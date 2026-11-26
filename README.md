@@ -29,7 +29,7 @@ Seis de los diez capítulos del plan están publicados, y con ellos **dos taller
 | 10 | ML espacial, datos espacio-temporales y proyecto | 16 | En preparación |
 
 Los siete capítulos suman 86 módulos, 82 simuladores, 58 mapas, 88 preguntas de
-autoevaluación, 33 ejercicios guiados y 75 bloques de código en cada lenguaje. Fuera de esa
+autoevaluación, 37 ejercicios guiados y 84 bloques de código en cada lenguaje. Fuera de esa
 cuenta van los dos talleres —el 1 con 9 módulos y 7 ejercicios, el 2 con 7 módulos, 5 tareas y
 las 36 preguntas de su banco de defensa— y los dos preparciales: el del Corte I —7 módulos y
 36 preguntas que cubren los 30 módulos de los capítulos 1 a 3 que entran en el parcial— y el del

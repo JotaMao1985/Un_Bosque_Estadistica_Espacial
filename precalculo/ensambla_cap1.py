@@ -471,7 +471,10 @@ MOD1 = cabecera(
         calles digitalizadas cubren bastante más terreno que las muertes, y cuanta más calle lejana entra en
         la cuenta, menor es la parte que le toca a Broad Street. La tabla rehace la cuenta con las calles
         recortadas al rectángulo que encierra las muertes y a ese rectángulo ensanchado; las distancias van
-        en las unidades del plano, que no tiene escala publicada.</p>
+        en las unidades del plano. <span data-afirma="c1-m1-13">Según la ayuda de <code>HistData</code>
+        <cite class="cita" data-ref="friendly2009histdata"></cite>, cada unidad de las coordenadas equivale a
+        100 metros, con un origen arbitrario</span>. Aquí no se convierten: todo lo que el módulo
+        argumenta son proporciones y cocientes, que no dependen de la unidad.</p>
 
       <table>
         <caption>La parte de calle de Broad Street según el marco que se le ponga al plano. La última
@@ -3820,9 +3823,13 @@ def ejercicio(k, e, datos="", codigo=""):
         f"""            <tr><th scope="row">{p['paso']}</th><td>{
             valor_paso(p['valor'])}</td></tr>"""
         for p in e["pasos"])
+    # R5 · T5.2: de qué módulo es cada ejercicio, dicho por R (`modulos`).
+    mods = e["modulos"]
+    de = f"{'Módulo' if len(mods) == 1 else 'Módulos'} {_une([str(m) for m in mods])}"
     return f"""
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">{k}.</span><strong>{e['titulo']}.</strong>
+            <span class="ejercicio-modulo text-sm">({de}.)</span>
             {e['enunciado'].replace('`', '')}</p>
 {datos}          <div class="ejercicio-acciones">
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap1-e{k}-pista">
@@ -3852,7 +3859,10 @@ def ejercicio(k, e, datos="", codigo=""):
 PISTAS = [
     "No calcules las distancias dos veces: la matriz muerte × bomba ya la tienes. Quitar una bomba es quedarse "
     "con las otras doce columnas y volver a tomar el mínimo por fila. Y separa los dos grupos ANTES de promediar; "
-    "si promedias las 578 juntas, el efecto se diluye y no verás nada.",
+    "si promedias las 578 juntas, el efecto se diluye y no verás nada. Para (b) y (c), escribe el cálculo de (a) "
+    "como una función de dos cosas, los puntos y la bomba que se retira: (b) la llama con otra bomba y (c) con "
+    "otros puntos. Y antes de mirar el resultado de (c), decide qué cociente esperarías si las muertes no "
+    "tuvieran nada que ver con la bomba. No es 1.",
     "Los dos intervalos se centran en la MISMA cifra, la media de los municipios, y lo que cambia entre ellos es "
     "la anchura. La media de las réplicas es otra cosa: la del remuestreo por departamentos no tiene por qué "
     "coincidir con la de los municipios, porque los departamentos no son del mismo tamaño, y una diferencia "
@@ -3864,8 +3874,28 @@ PISTAS = [
     "correlación fija. Para (c), vuelve a la tabla del módulo 5 que compara rellenar con ampliar. Para (d), los "
     "residuos se remuestrean igual que la temperatura: lo único que cambia es qué se ha tomado por media.",
     "Agrupa por CERCANÍA, no por departamento: así el efecto que veas será de la escala y no de dónde estén las "
-    "fronteras. Y antes de responder «¿cuál es la correlación?», pregúntate si la pregunta está bien planteada.",
+    "fronteras. Y antes de responder «¿cuál es la correlación?», pregúntate si la pregunta está bien planteada. "
+    "K-medias empieza con un sorteo: sin la semilla del enunciado, tu cifra de (b) no será la de la tabla, y eso "
+    "también es parte de la respuesta.",
+    "La clase de la geometría no contesta (a): los tres archivos traen puntos. Mira qué más trae cada fila y "
+    "pregúntate quién decidió dónde va cada punto: el fenómeno, quien midió o quien trazó los límites. Para (c), "
+    "escribe las dos cifras como dos promedios de las mismas tasas y fíjate en el peso que cada uno le da a un "
+    "condado.",
+    "Con pesos estandarizados por filas no hace falta escribir ninguna matriz de pesos: el rezago espacial de una "
+    "estación es la media de sus vecinas. La primera del orden de distancias es la propia estación, a distancia "
+    "cero: no la cuentes. En (b), permuta los valores y deja la vecindad quieta. En (c), antes de calcular nada, "
+    "decide si esperas que la altitud esté más o menos autocorrelacionada que la temperatura.",
+    "El peso de un archivo se le pregunta al sistema, sin abrirlo. Para las partes y los vértices, mira la "
+    "geometría de un solo departamento antes de recorrerlos todos: un multipolígono es una lista de polígonos, y "
+    "cada polígono, una lista de anillos de coordenadas. Para (d), no elijas el paquete por el formato del "
+    "archivo, sino por el tipo de dato.",
+    "Las dos validaciones son el mismo recorrido: para cada estación, decidir cuáles quedan, ordenar por "
+    "distancia las que quedan y promediar las primeras. Solo cambia a quién se deja fuera. En (b), la media y la "
+    "recta se ajustan también sin el departamento, o la comparación no sería justa. Para (c), piensa qué tendrá "
+    "cerca el sitio donde se va a predecir.",
 ]
+if len(PISTAS) != S["meta"]["n_ejercicios"]:
+    sys.exit(f"PARADO: hay {len(PISTAS)} pistas para {S['meta']['n_ejercicios']} ejercicios")
 
 # Lo que el ejercicio 3 lleva además de su enunciado y su tabla: el enlace al
 # archivo público —el mismo del Taller 1— y el código de la solución. Hasta
@@ -3980,6 +4010,823 @@ t_res = techo(res)
 print(f"con los residuos | {e3s['objetivos'][1]} bajo el techo: {{{e3s['objetivos'][1]} &lt; t_res}} | el techo sube: {{t_res &gt; t_temp}}")
 #> con los residuos | {e3s['objetivos'][1]} bajo el techo: {e3r['objetivo_50_alcanzable']} | el techo sube: {e3r['techo_sube']}""")
 
+# =====================================================================
+# R5 · T5.2 (P-04, P-18): el código de cada solución
+# =====================================================================
+# Cada solución lleva, detrás de su lectura, el código que da las cifras de
+# su tabla, en R y en Python. El de R hace las mismas operaciones que
+# `genera_soluciones.R`, con las mismas semillas, y sus `#>` son los campos
+# del JSON: `verifica_bloques.py` lo ejecuta y los contrasta, también con
+# `--fuera`, que lo corre solo y sin más datos que `entrega/datos/`. En
+# Python, lo que no sortea nada da las mismas cifras; lo que sortea da otras
+# parecidas —numpy y R no comparten generador— y entonces se imprime la
+# conclusión, que sale de un booleano del JSON y no de una frase a mano.
+#
+# El código se escribe tal cual, con «campo» donde va un valor del JSON:
+# así las llaves de R y de Python no hay que doblarlas. `codigo_ejercicio()`
+# para el ensamblado si queda un «campo» sin rellenar.
+def codigo_ejercicio(etiqueta, r_code, py_code, **campos):
+    def rellena(s):
+        for k, v in campos.items():
+            s = s.replace(f"«{k}»", str(v))
+        if "«" in s:
+            sys.exit(f"PARADO: queda un campo sin rellenar en el código de «{etiqueta}»: "
+                     f"{s[s.index('«'):s.index('«') + 30]!r}")
+        return html.escape(s.strip("\n"), quote=False)
+    return tabs(etiqueta, rellena(r_code), rellena(py_code))
+
+
+def datos_varios(claves, que):
+    """El enlace de descarga de un ejercicio que lee uno o varios archivos del extracto."""
+    varios = len(claves) > 1
+    return f"""          <p class="text-sm" style="margin:0.25rem 0 0.5rem;">Descargar {_une([enlace_datos(c) for c in claves])}
+            — {que} El código {'los' if varios else 'lo'} busca en <code>{CARPETA_DATOS}/</code>: esa ruta se
+            cambia por la del lugar donde se {'hayan' if varios else 'haya'} guardado.</p>
+"""
+
+
+e1s, e2s, e4s = S["e1"]["solucion"], S["e2"]["solucion"], S["e4"]["solucion"]
+e5s, e6s, e7s, e8s = (S[k]["solucion"] for k in ("e5", "e6", "e7", "e8"))
+e1n, e1o, e1c = e1s["nulo"], e1s["otras_celdas"], e1s["nulo_calles"]
+
+# Ronda 2 (V-01): la unidad de las coordenadas la da la ayuda de HistData
+# (Details: unidades de 100 metros, origen arbitrario). La frase va aquí y no
+# en el enunciado que escribe R porque lleva `data-afirma`, y el auditor de
+# citas busca la afirmación en este archivo (F12).
+E1_DATOS = datos_varios(["snow"], "las muertes y las bombas, para hacerlo en Python: en R vienen en "
+                        "<code>HistData</code>, que trae además las calles; el archivo no las trae, y la "
+                        "segunda parte de (c) se hace en R.") + """          <p class="text-sm" style="margin:0 0 0.5rem;"><span data-afirma="c1-m12-15">Según la ayuda de
+            <code>HistData</code> <cite class="cita" data-ref="friendly2009histdata"></cite>, cada unidad de las
+            coordenadas del plano equivale a 100 metros, con un origen arbitrario</span>. El ejercicio no las
+            convierte: compara cocientes.</p>
+"""
+E1_CODIGO = codigo_ejercicio(
+    "El ejercicio 1: el cociente de Broad Street, el de las otras bombas y el de las muertes recolocadas",
+    r"""
+library(HistData)
+
+muertes <- as.matrix(Snow.deaths[, c("x", "y")])
+bombas <- as.matrix(Snow.pumps[, c("x", "y")])
+broad <- which(Snow.pumps$label == "Broad St")
+
+# De los puntos p, los que tienen la bomba j como mas proxima: cuantos
+# son, su distancia media a esa bomba (con) y su distancia media a la mas
+# proxima de las otras (sin).
+factor_celda <- function(p, j) {
+  d <- sqrt(outer(p[, 1], bombas[, 1], "-")^2 + outer(p[, 2], bombas[, 2], "-")^2)
+  suyas <- max.col(-d, ties.method = "first") == j
+  if (!any(suyas)) return(c(n = 0, con = NA, sin = NA))
+  c(n = sum(suyas), con = mean(d[suyas, j]),
+    sin = mean(apply(d[suyas, -j, drop = FALSE], 1, min)))
+}
+
+# (a) Broad Street, con las muertes del mapa
+obs <- factor_celda(muertes, broad)
+f_obs <- obs[["sin"]] / obs[["con"]]
+cat(sprintf("%d muertes | con = %.5f | sin = %.5f | factor = %.5f\n",
+            obs[["n"]], obs[["con"]], obs[["sin"]], f_obs))
+#> «n_suyas» muertes | con = «d_con» | sin = «d_sin» | factor = «factor»
+
+# (b) lo mismo, retirando cada una de las otras bombas
+otras <- sapply(setdiff(seq_len(nrow(bombas)), broad), function(j) {
+  f <- factor_celda(muertes, j)
+  c(n = f[["n"]], factor = f[["sin"]] / f[["con"]])
+})
+hay <- otras["n", ] > 0
+cat(sprintf("%d celdas con muertes | de %.5f a %.5f\n", sum(hay),
+            min(otras["factor", hay]), max(otras["factor", hay])))
+#> «n_celdas» celdas con muertes | de «f_min» a «f_max»
+
+# (c) las muertes, recolocadas al azar en el rectangulo que las encierra.
+# Con la semilla y el generador por defecto de R sale la tabla; con otro
+# generador, cifras parecidas.
+caja <- c(range(muertes[, 1]), range(muertes[, 2]))
+set.seed(«semilla»)
+nulo <- t(replicate(«nrec», factor_celda(
+  cbind(runif(nrow(muertes), caja[1], caja[2]),
+        runif(nrow(muertes), caja[3], caja[4])), broad)))
+f_nulo <- nulo[, "sin"] / nulo[, "con"]
+alcanzan <- sum(f_nulo >= f_obs)
+cat(sprintf("recolocadas: media = %.5f | sd = %.5f | alcanzan = %d | p = %.5f\n",
+            mean(f_nulo), sd(f_nulo), alcanzan,
+            (alcanzan + 1) / (length(f_nulo) + 1)))
+#> recolocadas: media = «nulo_media» | sd = «nulo_sd» | alcanzan = «nulo_ge» | p = «nulo_p»
+
+# (c), otra vez, recolocando sobre las calles como el modulo 1. Cada par
+# de puntos seguidos de una calle es un tramo, y un tramo se elige con
+# probabilidad proporcional a su longitud.
+i <- which(diff(Snow.streets$street) == 0)
+a <- as.matrix(Snow.streets[i, c("x", "y")])
+b <- as.matrix(Snow.streets[i + 1, c("x", "y")])
+largo <- sqrt(rowSums((b - a)^2))
+set.seed(«sem_calles»)
+calles <- t(replicate(«nrec», {
+  k <- sample(length(largo), nrow(muertes), replace = TRUE, prob = largo)
+  factor_celda(a[k, ] + runif(nrow(muertes)) * (b[k, ] - a[k, ]), broad)
+}))
+f_calles <- calles[, "sin"] / calles[, "con"]
+cat(sprintf("calles: media = %.5f | sd = %.5f | alcanzan = %d | p = %.5f | en la celda = %.5f\n",
+            mean(f_calles), sd(f_calles), sum(f_calles >= f_obs),
+            (sum(f_calles >= f_obs) + 1) / (length(f_calles) + 1), mean(calles[, "n"])))
+#> calles: media = «c_media» | sd = «c_sd» | alcanzan = «c_ge» | p = «c_p» | en la celda = «c_n»
+
+# (d) que pone la geometria y que pone el dato
+cat(sprintf("observado / recolocado = %.5f | con = %.5f | sin = %.5f\n",
+            f_obs / mean(f_nulo), mean(nulo[, "con"]), mean(nulo[, "sin"])))
+#> observado / recolocado = «razon» | con = «nulo_con» | sin = «nulo_sin»
+""",
+    r"""
+import numpy as np, pandas as pd
+
+# HistData no existe en Python: el mismo dato viaja en un CSV.
+sw = pd.read_csv("«archivo»")
+muertes = sw.loc[sw.tipo == "muerte", ["x", "y"]].to_numpy()
+bombas = sw.loc[sw.tipo == "bomba", ["x", "y"]].to_numpy()
+nombres = sw.loc[sw.tipo == "bomba", "etiqueta"].to_numpy()
+broad = int(np.flatnonzero(nombres == "Broad St")[0])
+
+def factor_celda(p, j):
+    d = np.sqrt(((p[:, None, :] - bombas[None, :, :]) ** 2).sum(-1))
+    suyas = d.argmin(1) == j
+    if not suyas.any():
+        return 0, np.nan, np.nan
+    return (int(suyas.sum()), d[suyas, j].mean(),
+            np.delete(d[suyas], j, axis=1).min(1).mean())
+
+# (a) Broad Street, con las muertes del mapa
+n, con, sin = factor_celda(muertes, broad)
+f_obs = sin / con
+print(f"{n} muertes | con = {con:.5f} | sin = {sin:.5f} | factor = {f_obs:.5f}")
+#> «n_suyas» muertes | con = «d_con» | sin = «d_sin» | factor = «factor»
+
+# (b) lo mismo, retirando cada una de las otras bombas
+otras = [factor_celda(muertes, j) for j in range(len(bombas)) if j != broad]
+f_otras = [s / c for k, c, s in otras if k > 0]
+print(f"{len(f_otras)} celdas con muertes | de {min(f_otras):.5f} a {max(f_otras):.5f}")
+#> «n_celdas» celdas con muertes | de «f_min» a «f_max»
+
+# (c) OJO: esto NO reproduce las cifras de R. numpy y R tienen generadores
+# distintos y la misma semilla no da las mismas recolocaciones: las cifras
+# salen parecidas, no iguales. Lo que no cambia es la conclusion. Y solo se
+# hace el rectangulo: las calles estan en HistData y no en este archivo.
+rng = np.random.default_rng(«semilla»)
+lo, hi = muertes.min(0), muertes.max(0)
+nulo = np.array([factor_celda(rng.uniform(lo, hi, muertes.shape), broad)
+                 for _ in range(«nrec»)])
+f_nulo = nulo[:, 2] / nulo[:, 1]
+print(f"la geometria sola ya aleja: {f_nulo.mean() > «umbral»} | "
+      f"el observado supera el cuantil «cuantil» %: "
+      f"{f_obs > np.quantile(f_nulo, «cuantil» / 100)}")
+#> la geometria sola ya aleja: «geo_aleja» | el observado supera el cuantil «cuantil» %: «obs_sobre»
+""",
+    archivo=EX["snow"]["ruta"], n_suyas=e1s["n_suyas"], d_con=n(e1s["d_con_broad_suyas"]),
+    d_sin=n(e1s["d_sin_broad_suyas"]), factor=n(e1s["factor_suyas"]),
+    n_celdas=e1o["n_con_muertes"], f_min=n(e1o["minimo"]["factor"]), f_max=n(e1o["maximo"]["factor"]),
+    semilla=e1n["semilla"], nrec=e1n["n_recolocaciones"], nulo_media=n(e1n["media_factor"]),
+    nulo_sd=n(e1n["sd_factor"]), nulo_ge=e1n["n_mayor_o_igual"], nulo_p=n(e1n["p"]),
+    razon=n(e1s["razon_sobre_nulo"]), nulo_con=n(e1n["media_d_con"]), nulo_sin=n(e1n["media_d_sin"]),
+    umbral=e1n["umbral_geometria"], cuantil=e1n["cuantil_pct"], geo_aleja=e1n["geometria_aleja"],
+    obs_sobre=e1n["observado_sobre_cuantil"], sem_calles=e1c["semilla"], c_media=n(e1c["media_factor"]),
+    c_sd=n(e1c["sd_factor"]), c_ge=e1c["n_mayor_o_igual"], c_p=n(e1c["p"]), c_n=n(e1c["media_n_celda"]))
+
+E2_CODIGO = codigo_ejercicio(
+    "El ejercicio 2: los dos errores estándar, los dos intervalos y los tramos de desacuerdo",
+    r"""
+library(sf)
+
+mun <- st_read("«archivo»", quiet = TRUE)
+cob <- mun[!is.na(mun$cobertura), ]
+# Los bloques: los municipios de cada departamento, que son los dos
+# primeros digitos del codigo DIVIPOLA.
+bloques <- split(cob$cobertura, substr(cob$divipola, 1, 2))
+n <- nrow(cob)
+media <- mean(cob$cobertura)
+cat(sprintf("n = %d | %d departamentos | media = %.5f\n", n, length(bloques), media))
+#> n = «n» | «n_bloques» departamentos | media = «media»
+
+# Con estas semillas y el generador por defecto de R sale la tabla.
+set.seed(«sem_iid»)
+ee_iid <- sd(replicate(«nboot», mean(sample(cob$cobertura, n, replace = TRUE))))
+set.seed(«sem_blq»)
+ee_blq <- sd(replicate(«nboot», {
+  sel <- sample(seq_along(bloques), length(bloques), replace = TRUE)
+  mean(unlist(bloques[sel], use.names = FALSE))
+}))
+cat(sprintf("e.e. municipios = %.5f | e.e. departamentos = %.5f | factor = %.5f\n",
+            ee_iid, ee_blq, ee_blq / ee_iid))
+#> e.e. municipios = «ee_iid» | e.e. departamentos = «ee_blq» | factor = «factor»
+
+# Los dos intervalos, alrededor de la misma media
+z <- qnorm(0.975)
+ic_iid <- media + c(-1, 1) * z * ee_iid
+ic_blq <- media + c(-1, 1) * z * ee_blq
+cat(sprintf("IC municipios: %.5f a %.5f | IC departamentos: %.5f a %.5f\n",
+            ic_iid[1], ic_iid[2], ic_blq[1], ic_blq[2]))
+#> IC municipios: «ic_i0» a «ic_i1» | IC departamentos: «ic_b0» a «ic_b1»
+
+# La respuesta: los tramos a los que llega el segundo y no el primero
+cat(sprintf("desacuerdo: de %.5f a %.5f y de %.5f a %.5f\n",
+            ic_blq[1], ic_iid[1], ic_iid[2], ic_blq[2]))
+#> desacuerdo: de «ic_b0» a «ic_i0» y de «ic_i1» a «ic_b1»
+cat(sprintf("n efectivo = %.5f\n", n * (ee_iid / ee_blq)^2))
+#> n efectivo = «n_eff»
+""",
+    r"""
+import geopandas as gpd, numpy as np
+from scipy.stats import norm
+
+mun = gpd.read_file("«archivo»")
+cob = mun[mun.cobertura.notna()]
+x = cob.cobertura.to_numpy()
+dep = cob.divipola.str[:2].to_numpy()
+grupos = [x[dep == k] for k in np.unique(dep)]
+print(f"n = {x.size} | {len(grupos)} departamentos | media = {x.mean():.5f}")
+#> n = «n» | «n_bloques» departamentos | media = «media»
+
+# OJO: esto NO reproduce las cifras de R. numpy y R tienen generadores
+# distintos y la misma semilla no da las mismas replicas: los errores
+# estandar salen parecidos, no iguales. Lo que no cambia es la conclusion.
+rng = np.random.default_rng(«sem_iid»)
+B = «nboot»
+ee_iid = np.std([rng.choice(x, x.size, replace=True).mean() for _ in range(B)], ddof=1)
+ee_blq = np.std([np.concatenate([grupos[i] for i in
+                 rng.integers(0, len(grupos), len(grupos))]).mean()
+                 for _ in range(B)], ddof=1)
+z = norm.ppf(0.975)
+ic_iid = x.mean() + np.array([-1, 1]) * z * ee_iid
+ic_blq = x.mean() + np.array([-1, 1]) * z * ee_blq
+print(f"remuestrear departamentos ensancha: {ee_blq > ee_iid} | "
+      f"su intervalo contiene al otro: {ic_blq[0] <= ic_iid[0] and ic_iid[1] <= ic_blq[1]}")
+#> remuestrear departamentos ensancha: «ensancha» | su intervalo contiene al otro: «contiene»
+print(f"tramos de desacuerdo: de {ic_blq[0]:.2f} a {ic_iid[0]:.2f} "
+      f"y de {ic_iid[1]:.2f} a {ic_blq[1]:.2f}")
+""",
+    archivo=e2s["archivo"], n=e2s["n"], n_bloques=e2s["n_bloques"], media=n(e2s["media"]),
+    sem_iid=e2s["semilla_iid"], sem_blq=e2s["semilla_bloques"], nboot=e2s["nboot"],
+    ee_iid=n(e2s["ee_iid"]), ee_blq=n(e2s["ee_bloques"]), factor=n(e2s["factor"]),
+    ic_i0=n(e2s["ic_iid"][0]), ic_i1=n(e2s["ic_iid"][1]),
+    ic_b0=n(e2s["ic_bloques"][0]), ic_b1=n(e2s["ic_bloques"][1]), n_eff=n(e2s["n_eff"]),
+    ensancha=e2s["bloques_ensancha"], contiene=e2s["contiene"])
+
+E4_CODIGO = codigo_ejercicio(
+    "El ejercicio 4: la correlación por municipio, por conglomerado y por departamento",
+    r"""
+library(sf)
+
+mun <- st_read("«archivo»", quiet = TRUE)
+ok <- !is.na(mun$s11_punt_medio) & !is.na(mun$s11_pct_internet)
+d <- st_drop_geometry(mun)[ok, ]
+xy <- st_coordinates(mun[ok, ])          # el punto interior de cada municipio
+
+# La correlacion entre las MEDIAS de cada grupo, sin ponderar: un
+# municipio pesa lo mismo sea cual sea su numero de estudiantes.
+r_grupos <- function(g) cor(tapply(d$s11_punt_medio, g, mean),
+                            tapply(d$s11_pct_internet, g, mean))
+
+# (a) por municipio y (c) por departamento: no dependen de ningun sorteo
+cat(sprintf("municipio (%d) = %.5f | departamento (%d) = %.5f\n",
+            nrow(d), cor(d$s11_punt_medio, d$s11_pct_internet),
+            length(unique(substr(d$divipola, 1, 2))),
+            r_grupos(substr(d$divipola, 1, 2))))
+#> municipio («n_mun») = «r_mun» | departamento («n_dep») = «r_dep»
+
+# (b) por conglomerado: k-medias empieza con un sorteo, y la cifra es de
+# ESTA semilla con el generador por defecto de R
+set.seed(«semilla»)
+km <- kmeans(xy, centers = «k», nstart = «nstart», iter.max = «iter»)$cluster
+cat(sprintf("conglomerado (%d) = %.5f\n", length(unique(km)), r_grupos(km)))
+#> conglomerado («k») = «r_int»
+
+# (d) por cercania, pero a la escala de los departamentos: tantos grupos
+# como departamentos. El reparto depende del sorteo, y por eso se repite.
+k_dep <- length(unique(substr(d$divipola, 1, 2)))
+una <- function(semilla) {
+  set.seed(semilla)
+  r_grupos(kmeans(xy, centers = k_dep, nstart = «nstart», iter.max = «iter»)$cluster)
+}
+r_dep_cerca <- c(una(«sem33»), sapply(«sem33» + 100 * (1:«n_otras»), una))
+cat(sprintf("con %d grupos = %.5f | otras %d semillas: de %.5f a %.5f | media = %.5f\n",
+            k_dep, r_dep_cerca[1], «n_otras», min(r_dep_cerca[-1]), max(r_dep_cerca[-1]),
+            mean(r_dep_cerca)))
+#> con «n_dep» grupos = «r33» | otras «n_otras» semillas: de «r33_min» a «r33_max» | media = «r33_media»
+r_m <- cor(d$s11_punt_medio, d$s11_pct_internet)
+r_d <- r_grupos(substr(d$divipola, 1, 2))
+cat(sprintf("salto = %.5f | escala = %.5f | fronteras = %.5f\n",
+            r_d - r_m, mean(r_dep_cerca) - r_m, r_d - mean(r_dep_cerca)))
+#> salto = «salto» | escala = «s_esc» | fronteras = «s_fro»
+""",
+    r"""
+import geopandas as gpd, numpy as np
+from scipy.cluster.vq import kmeans2
+
+mun = gpd.read_file("«archivo»")
+d = mun[mun.s11_punt_medio.notna() & mun.s11_pct_internet.notna()]
+xy = np.column_stack([d.geometry.x, d.geometry.y])
+
+def r_grupos(g):
+    m = d.groupby(np.asarray(g))[["s11_punt_medio", "s11_pct_internet"]].mean()
+    return m.s11_punt_medio.corr(m.s11_pct_internet)
+
+# (a) y (c): las mismas cifras que en R
+r_mun = d.s11_punt_medio.corr(d.s11_pct_internet)
+r_dep = r_grupos(d.divipola.str[:2])
+print(f"municipio ({len(d)}) = {r_mun:.5f} | "
+      f"departamento ({d.divipola.str[:2].nunique()}) = {r_dep:.5f}")
+#> municipio («n_mun») = «r_mun» | departamento («n_dep») = «r_dep»
+
+# (b) OJO: el k-medias de scipy no es el de R ni sortea igual: salen otros
+# grupos y otra correlacion, que puede caer fuera del recorrido que da la
+# solucion para R. scipy no tiene `nstart`: aqui se hacen los «nstart»
+# arranques a mano y se guarda el de menor suma de cuadrados dentro de los
+# grupos. Lo que se mantiene es donde cae la correlacion.
+mejor = np.inf
+for arranque in range(«nstart»):
+    centros, grupos = kmeans2(xy, «k», iter=«iter», minit="++", seed=«semilla» + arranque)
+    dentro = ((xy - centros[grupos]) ** 2).sum()
+    if dentro < mejor:
+        mejor, km = dentro, grupos
+r_km = r_grupos(km)
+print(f"la de los conglomerados queda entre las otras dos: {r_mun <= r_km <= r_dep}")
+#> la de los conglomerados queda entre las otras dos: «monotona»
+
+# (d) tantos grupos como departamentos, por cercania. Tampoco son los de R.
+k_dep = d.divipola.str[:2].nunique()
+mejor = np.inf
+for arranque in range(«nstart»):
+    centros, grupos = kmeans2(xy, k_dep, iter=«iter», minit="++", seed=«sem33» + arranque)
+    dentro = ((xy - centros[grupos]) ** 2).sum()
+    if dentro < mejor:
+        mejor, km_dep = dentro, grupos
+print(f"a la escala de los departamentos, por cercania, queda por debajo de la departamental: "
+      f"{r_grupos(km_dep) < r_dep}")
+#> a la escala de los departamentos, por cercania, queda por debajo de la departamental: «bajo_dep»
+""",
+    archivo=e4s["archivo"], n_mun=e4s["municipal"]["n"], r_mun=n(e4s["municipal"]["r"]),
+    n_dep=e4s["departamental"]["n"], r_dep=n(e4s["departamental"]["r"]),
+    semilla=e4s["semilla_kmedias"], k=e4s["k_intermedia"], nstart=e4s["nstart"], iter=e4s["iter_max"],
+    r_int=n(e4s["conglomerado"]["r"]), monotona=e4s["monotona"], sem33=e4s["semilla_kmedias_dep"],
+    n_otras=e4s["otras_semillas_dep"]["n"], r33=n(e4s["conglomerado_dep"]["r"]),
+    r33_min=n(e4s["otras_semillas_dep"]["r_min"]), r33_max=n(e4s["otras_semillas_dep"]["r_max"]),
+    r33_media=n(e4s["r_media_dep"]), salto=n(e4s["salto"]), s_esc=n(e4s["salto_escala"]),
+    s_fro=n(e4s["salto_fronteras"]), bajo_dep=e4s["queda_bajo_departamental"])
+
+e5t, e5n = e5s["tres"], e5s["nc"]
+e5a, e5b = e5n["tasa_maxima"], e5n["tasa_fragil"]
+E5_DATOS = datos_varios(["pinos", "estaciones", "municipios", "nc"],
+                        "los tres archivos de puntos y el de Carolina del Norte.")
+E5_CODIGO = codigo_ejercicio(
+    "El ejercicio 5: los tres archivos de puntos y las dos tasas de Carolina del Norte",
+    r"""
+library(sf)
+
+pinos <- read.csv("«f_pin»")
+est <- st_read("«f_est»", quiet = TRUE)
+mun <- st_read("«f_mun»", quiet = TRUE)
+
+# (a) filas, y columnas que no son la posicion
+cat(sprintf("pinos: %d filas, %d columnas | estaciones: %d, %d | municipios: %d, %d\n",
+            nrow(pinos), ncol(pinos) - 2,
+            nrow(est), ncol(st_drop_geometry(est)),
+            nrow(mun), ncol(st_drop_geometry(mun))))
+#> pinos: «pin_n» filas, «pin_c» columnas | estaciones: «est_n», «est_c» | municipios: «mun_n», «mun_c»
+# La clase de la geometria es la misma en los dos que la traen
+cat(as.character(unique(st_geometry_type(est))),
+    as.character(unique(st_geometry_type(mun))), "\n")
+#> «est_g» «mun_g»
+
+# (c) el soporte: una tasa por condado, y dos maneras de resumirlas
+nc <- st_read("«f_nc»", quiet = TRUE)
+tasa <- 1000 * nc$SID79 / nc$BIR79
+cat(sprintf("media de las %d tasas = %.5f | tasa del estado = %.5f\n",
+            nrow(nc), mean(tasa), 1000 * sum(nc$SID79) / sum(nc$BIR79)))
+#> media de las «nc_n» tasas = «t_media» | tasa del estado = «t_estado»
+cat(sprintf("media ponderada por nacimientos = %.5f\n", weighted.mean(tasa, nc$BIR79)))
+#> media ponderada por nacimientos = «t_estado»
+
+# (d) el conteo sigue al tamano; la tasa no, pero su dispersion si
+cat(sprintf("cor(nacimientos, muertes) = %.5f | cor(nacimientos, tasa) = %.5f\n",
+            cor(nc$BIR79, nc$SID79), cor(nc$BIR79, tasa)))
+#> cor(nacimientos, muertes) = «c_conteo» | cor(nacimientos, tasa) = «c_tasa»
+chicos <- nc$BIR79 <= median(nc$BIR79)
+cat(sprintf("sd de la tasa: %.5f con menos nacimientos | %.5f con mas | tasa cero: %d, %d entre los primeros\n",
+            sd(tasa[chicos]), sd(tasa[!chicos]), sum(tasa == 0), sum(tasa == 0 & chicos)))
+#> sd de la tasa: «sd_ch» con menos nacimientos | «sd_gr» con mas | tasa cero: «n0», «n0ch» entre los primeros
+# las dos tasas mas altas: muertes, las esperadas con la tasa del estado y
+# la probabilidad de Poisson de ver tantas o mas con esa media
+esperadas <- nc$BIR79 * sum(nc$SID79) / sum(nc$BIR79)
+for (i in order(-tasa)[1:2])
+  cat(sprintf("%s: tasa = %.5f | %d muertes en %d nacimientos | esperadas = %.5f | P = %.5f\n",
+              nc$NAME[i], tasa[i], nc$SID79[i], nc$BIR79[i], esperadas[i],
+              ppois(nc$SID79[i] - 1, esperadas[i], lower.tail = FALSE)))
+#> «a_nom»: tasa = «a_tasa» | «a_d» muertes en «a_b» nacimientos | esperadas = «a_esp» | P = «a_p»
+#> «b_nom»: tasa = «b_tasa» | «b_d» muertes en «b_b» nacimientos | esperadas = «b_esp» | P = «b_p»
+""",
+    r"""
+import geopandas as gpd, numpy as np, pandas as pd
+from scipy.stats import poisson
+
+pinos = pd.read_csv("«f_pin»")
+est = gpd.read_file("«f_est»")
+mun = gpd.read_file("«f_mun»")
+
+# (a) filas, y columnas que no son la posicion
+print(f"pinos: {len(pinos)} filas, {pinos.shape[1] - 2} columnas | "
+      f"estaciones: {len(est)}, {est.shape[1] - 1} | municipios: {len(mun)}, {mun.shape[1] - 1}")
+#> pinos: «pin_n» filas, «pin_c» columnas | estaciones: «est_n», «est_c» | municipios: «mun_n», «mun_c»
+print(est.geom_type.unique()[0].upper(), mun.geom_type.unique()[0].upper())
+#> «est_g» «mun_g»
+
+# (c) el soporte: una tasa por condado, y dos maneras de resumirlas
+nc = gpd.read_file("«f_nc»")
+tasa = 1000 * nc.SID79 / nc.BIR79
+print(f"media de las {len(nc)} tasas = {tasa.mean():.5f} | "
+      f"tasa del estado = {1000 * nc.SID79.sum() / nc.BIR79.sum():.5f}")
+#> media de las «nc_n» tasas = «t_media» | tasa del estado = «t_estado»
+print(f"media ponderada por nacimientos = {np.average(tasa, weights=nc.BIR79):.5f}")
+#> media ponderada por nacimientos = «t_estado»
+
+# (d) el conteo sigue al tamano; la tasa no, pero su dispersion si
+print(f"cor(nacimientos, muertes) = {nc.BIR79.corr(nc.SID79):.5f} | "
+      f"cor(nacimientos, tasa) = {nc.BIR79.corr(tasa):.5f}")
+#> cor(nacimientos, muertes) = «c_conteo» | cor(nacimientos, tasa) = «c_tasa»
+chicos = nc.BIR79 <= nc.BIR79.median()
+print(f"sd de la tasa: {tasa[chicos].std():.5f} con menos nacimientos | {tasa[~chicos].std():.5f} con mas | "
+      f"tasa cero: {(tasa == 0).sum()}, {((tasa == 0) & chicos).sum()} entre los primeros")
+#> sd de la tasa: «sd_ch» con menos nacimientos | «sd_gr» con mas | tasa cero: «n0», «n0ch» entre los primeros
+# las dos tasas mas altas: muertes, las esperadas con la tasa del estado y
+# la probabilidad de Poisson de ver tantas o mas con esa media
+esperadas = nc.BIR79 * nc.SID79.sum() / nc.BIR79.sum()
+for i in tasa.sort_values(ascending=False).index[:2]:
+    print(f"{nc.NAME[i]}: tasa = {tasa[i]:.5f} | {nc.SID79[i]:.0f} muertes en {nc.BIR79[i]:.0f} nacimientos | "
+          f"esperadas = {esperadas[i]:.5f} | P = {poisson.sf(nc.SID79[i] - 1, esperadas[i]):.5f}")
+#> «a_nom»: tasa = «a_tasa» | «a_d» muertes en «a_b» nacimientos | esperadas = «a_esp» | P = «a_p»
+#> «b_nom»: tasa = «b_tasa» | «b_d» muertes en «b_b» nacimientos | esperadas = «b_esp» | P = «b_p»
+""",
+    f_pin=e5s["archivos"][0], f_est=e5s["archivos"][1], f_mun=e5s["archivos"][2], f_nc=e5s["archivo_nc"],
+    pin_n=e5t[0]["filas"], pin_c=e5t[0]["columnas_valor"], est_n=e5t[1]["filas"],
+    est_c=e5t[1]["columnas_valor"], mun_n=e5t[2]["filas"], mun_c=e5t[2]["columnas_valor"],
+    est_g=e5t[1]["geometria"], mun_g=e5t[2]["geometria"], nc_n=e5n["n"],
+    t_media=n(e5n["tasa_media"]), t_estado=n(e5n["tasa_estado"]),
+    c_conteo=n(e5n["cor_conteo_nacimientos"]), c_tasa=n(e5n["cor_tasa_nacimientos"]),
+    sd_ch=n(e5n["sd_tasa_mitad_menor"]), sd_gr=n(e5n["sd_tasa_mitad_mayor"]), n0=e5n["n_tasa_cero"],
+    n0ch=e5n["n_tasa_cero_mitad_menor"],
+    a_nom=e5a["nombre"], a_tasa=n(e5a["tasa"]), a_d=e5a["muertes"], a_b=e5a["nacimientos"],
+    a_esp=n(e5a["esperadas"]), a_p=n(e5a["p_poisson"]),
+    b_nom=e5b["nombre"], b_tasa=n(e5b["tasa"]), b_d=e5b["muertes"], b_b=e5b["nacimientos"],
+    b_esp=n(e5b["esperadas"]), b_p=n(e5b["p_poisson"]))
+
+e6p = e6s["permutacion"]
+E6_DATOS = datos_varios(["estaciones"], "el archivo de estaciones del Taller&nbsp;1, el mismo del ejercicio 3.")
+E6_CODIGO = codigo_ejercicio(
+    "El ejercicio 6: la I de Moran con los cinco vecinos más próximos, su control y la altitud",
+    r"""
+library(sf)
+
+est <- st_read("«archivo»", quiet = TRUE)
+temp <- est$t_media_anual
+alt <- est$altitud_m
+D <- as.matrix(dist(st_coordinates(est))) / 1000      # en km
+
+# Las «k» mas proximas de cada estacion. La primera del orden es ella
+# misma, a distancia cero, y no se cuenta.
+vecinas <- t(apply(D, 1, function(d) order(d)[2:(«k» + 1)]))
+# La I de Moran con pesos estandarizados por filas: el promedio de las
+# vecinas hace de rezago espacial, y no hace falta escribir la matriz.
+moran <- function(y) {
+  z <- y - mean(y)
+  sum(z * rowMeans(matrix(z[vecinas], ncol = «k»))) / sum(z^2)
+}
+
+# (a)
+cat(sprintf("I de la temperatura = %.5f\n", moran(temp)))
+#> I de la temperatura = «i_temp»
+
+# (b) el control: las mismas estaciones, las temperaturas permutadas.
+# Con la semilla y el generador por defecto de R sale la tabla.
+set.seed(«semilla»)
+perm <- replicate(«nperm», moran(sample(temp)))
+cat(sprintf("permutadas: media = %.5f | mayor = %.5f | alcanzan = %d\n",
+            mean(perm), max(perm), sum(perm >= moran(temp))))
+#> permutadas: media = «p_media» | mayor = «p_max» | alcanzan = «p_ge»
+
+# (c) la altitud, y lo que queda de la temperatura al descontarla
+res <- unname(residuals(lm(temp ~ alt)))
+cat(sprintf("I de la altitud = %.5f | I de los residuos = %.5f | caida = %.5f %%\n",
+            moran(alt), moran(res), 100 * (1 - moran(res) / moran(temp))))
+#> I de la altitud = «i_alt» | I de los residuos = «i_res» | caida = «caida» %
+perm_res <- replicate(«nperm», moran(sample(res)))
+cat(sprintf("residuos permutados: mayor = %.5f\n", max(perm_res)))
+#> residuos permutados: mayor = «pr_max»
+# lo mismo sin dividir por la varianza: el producto medio con las vecinas
+producto <- function(y) {
+  z <- y - mean(y)
+  mean(z * rowMeans(matrix(z[vecinas], ncol = «k»)))
+}
+cat(sprintf("producto medio: temperatura = %.5f | residuos = %.5f | queda = %.5f %%\n",
+            producto(temp), producto(res), 100 * producto(res) / producto(temp)))
+#> producto medio: temperatura = «ac_t» | residuos = «ac_r» | queda = «ac_q» %
+""",
+    r"""
+import geopandas as gpd, numpy as np
+
+est = gpd.read_file("«archivo»")
+temp = est.t_media_anual.to_numpy()
+alt = est.altitud_m.to_numpy()
+xy = np.column_stack([est.geometry.x, est.geometry.y])
+D = np.sqrt(((xy[:, None, :] - xy[None, :, :]) ** 2).sum(-1)) / 1000      # en km
+
+# Las «k» mas proximas de cada estacion: la primera del orden es ella misma.
+vecinas = np.argsort(D, axis=1, kind="stable")[:, 1:«k» + 1]
+
+def moran(y):
+    z = y - y.mean()
+    return (z * z[vecinas].mean(1)).sum() / (z ** 2).sum()
+
+# (a) y (c): no sortean nada, y dan las mismas cifras que en R
+res = temp - np.polyval(np.polyfit(alt, temp, 1), alt)
+print(f"I de la temperatura = {moran(temp):.5f}")
+#> I de la temperatura = «i_temp»
+print(f"I de la altitud = {moran(alt):.5f} | I de los residuos = {moran(res):.5f} | "
+      f"caida = {100 * (1 - moran(res) / moran(temp)):.5f} %")
+#> I de la altitud = «i_alt» | I de los residuos = «i_res» | caida = «caida» %
+# lo mismo sin dividir por la varianza: el producto medio con las vecinas
+def producto(y):
+    z = y - y.mean()
+    return (z * z[vecinas].mean(1)).mean()
+
+print(f"producto medio: temperatura = {producto(temp):.5f} | residuos = {producto(res):.5f} | "
+      f"queda = {100 * producto(res) / producto(temp):.5f} %")
+#> producto medio: temperatura = «ac_t» | residuos = «ac_r» | queda = «ac_q» %
+
+# (b) OJO: las permutaciones de numpy no son las de R, y las cifras de la
+# nula salen parecidas, no iguales. La conclusion es la misma.
+rng = np.random.default_rng(«semilla»)
+perm = np.array([moran(rng.permutation(temp)) for _ in range(«nperm»)])
+perm_res = np.array([moran(rng.permutation(res)) for _ in range(«nperm»)])
+print(f"ninguna permutacion alcanza la observada: {not (perm >= moran(temp)).any()} | "
+      f"tampoco con los residuos: {not (perm_res >= moran(res)).any()}")
+#> ninguna permutacion alcanza la observada: «ninguna» | tampoco con los residuos: «ninguna_res»
+""",
+    archivo=e6s["archivo"], k=e6s["k"], i_temp=n(e6s["I_temperatura"]), semilla=e6p["semilla"],
+    nperm=e6p["nperm"], p_media=n(e6p["media"]), p_max=n(e6p["max"]), p_ge=e6p["n_mayor_o_igual"],
+    i_alt=n(e6s["I_altitud"]), i_res=n(e6s["I_residuos"]), caida=n(e6s["caida_pct"]),
+    pr_max=n(e6p["residuos_max"]), ninguna=e6p["ninguna_alcanza"],
+    ninguna_res=e6p["residuos_ninguna_alcanza"], ac_t=n(e6s["autocov_temperatura"]),
+    ac_r=n(e6s["autocov_residuos"]), ac_q=n(e6s["autocov_queda_pct"]))
+
+e7d, e7m = e7s["departamentos"], e7s["municipios"]
+E7_DATOS = datos_varios(["departamentos", "municipios"],
+                        "los departamentos del Taller&nbsp;1 y los municipios del ejercicio 2.")
+E7_CODIGO = codigo_ejercicio(
+    "El ejercicio 7: bytes, partes y vértices de los departamentos y de los municipios",
+    r"""
+library(sf)
+
+f_dep <- "«f_dep»"
+f_mun <- "«f_mun»"
+dep <- st_read(f_dep, quiet = TRUE)
+mun <- st_read(f_mun, quiet = TRUE)
+
+# (a) lo que pesa cada archivo, y lo que pesa por fila
+cat(sprintf("departamentos: %d filas, %.0f bytes, %.0f por fila\n",
+            nrow(dep), file.size(f_dep), file.size(f_dep) / nrow(dep)))
+#> departamentos: «dep_n» filas, «dep_b» bytes, «dep_bf» por fila
+cat(sprintf("municipios: %d filas, %.0f bytes, %.0f por fila\n",
+            nrow(mun), file.size(f_mun), file.size(f_mun) / nrow(mun)))
+#> municipios: «mun_n» filas, «mun_b» bytes, «mun_bf» por fila
+
+# (b) un multipoligono es una lista de poligonos: su longitud son sus partes
+partes <- lengths(st_geometry(dep))
+cat(sprintf("con mas de una parte: %d | el que mas: %s, con %d\n",
+            sum(partes > 1), dep$shapeName[which.max(partes)], max(partes)))
+#> con mas de una parte: «varias» | el que mas: «mas_p_nombre», con «mas_p»
+
+# (c) los vertices: una fila de st_coordinates() por cada uno
+vert <- sapply(st_geometry(dep), function(g) nrow(st_coordinates(g)))
+cat(sprintf("vertices: %d | de %d (%s) a %d (%s)\n", sum(vert),
+            min(vert), dep$shapeName[which.min(vert)],
+            max(vert), dep$shapeName[which.max(vert)]))
+#> vertices: «vert» | de «v_min» («v_min_nombre») a «v_max» («v_max_nombre»)
+cat(sprintf("bytes por vertice = %.5f | dos coordenadas en doble precision = %d\n",
+            file.size(f_dep) / sum(vert), 2 * length(writeBin(1, raw()))))
+#> bytes por vertice = «bpv» | dos coordenadas en doble precision = «dos»
+# lo que pesa el contenedor sin ninguna fila: se escribe vacio y se mide
+vacio <- tempfile(fileext = ".gpkg")
+st_write(mun[0, ], vacio, quiet = TRUE)
+cat(sprintf("GeoPackage sin filas = %.0f bytes | sin el: %.5f por vertice, %.0f por municipio\n",
+            file.size(vacio), (file.size(f_dep) - file.size(vacio)) / sum(vert),
+            (file.size(f_mun) - file.size(vacio)) / nrow(mun)))
+#> GeoPackage sin filas = «vacio» bytes | sin el: «bpv_neto» por vertice, «bf_neto» por municipio
+""",
+    r"""
+import os, tempfile
+import geopandas as gpd, numpy as np, shapely
+
+f_dep = "«f_dep»"
+f_mun = "«f_mun»"
+dep = gpd.read_file(f_dep)
+mun = gpd.read_file(f_mun)
+
+# (a) lo que pesa cada archivo, y lo que pesa por fila
+print(f"departamentos: {len(dep)} filas, {os.path.getsize(f_dep)} bytes, "
+      f"{os.path.getsize(f_dep) / len(dep):.0f} por fila")
+#> departamentos: «dep_n» filas, «dep_b» bytes, «dep_bf» por fila
+print(f"municipios: {len(mun)} filas, {os.path.getsize(f_mun)} bytes, "
+      f"{os.path.getsize(f_mun) / len(mun):.0f} por fila")
+#> municipios: «mun_n» filas, «mun_b» bytes, «mun_bf» por fila
+
+# (b) las partes de cada geometria
+partes = shapely.get_num_geometries(dep.geometry.values)
+print(f"con mas de una parte: {(partes > 1).sum()} | "
+      f"el que mas: {dep.shapeName[partes.argmax()]}, con {partes.max()}")
+#> con mas de una parte: «varias» | el que mas: «mas_p_nombre», con «mas_p»
+
+# (c) los vertices de cada geometria
+vert = shapely.get_num_coordinates(dep.geometry.values)
+print(f"vertices: {vert.sum()} | de {vert.min()} ({dep.shapeName[vert.argmin()]}) "
+      f"a {vert.max()} ({dep.shapeName[vert.argmax()]})")
+#> vertices: «vert» | de «v_min» («v_min_nombre») a «v_max» («v_max_nombre»)
+print(f"bytes por vertice = {os.path.getsize(f_dep) / vert.sum():.5f} | "
+      f"dos coordenadas en doble precision = {2 * np.dtype('float64').itemsize}")
+#> bytes por vertice = «bpv» | dos coordenadas en doble precision = «dos»
+# lo que pesa el contenedor sin ninguna fila: se escribe vacio y se mide
+vacio = os.path.join(tempfile.mkdtemp(), "vacio.gpkg")
+mun.iloc[:0].to_file(vacio)
+v = os.path.getsize(vacio)
+print(f"GeoPackage sin filas = {v} bytes | sin el: {(os.path.getsize(f_dep) - v) / vert.sum():.5f} "
+      f"por vertice, {(os.path.getsize(f_mun) - v) / len(mun):.0f} por municipio")
+#> GeoPackage sin filas = «vacio» bytes | sin el: «bpv_neto» por vertice, «bf_neto» por municipio
+""",
+    f_dep=e7s["archivo"], f_mun=e7s["archivo_municipios"], dep_n=e7d["filas"], dep_b=e7d["bytes"],
+    dep_bf=e7d["bytes_por_fila"], mun_n=e7m["filas"], mun_b=e7m["bytes"], mun_bf=e7m["bytes_por_fila"],
+    varias=e7d["n_con_varias_partes"], mas_p_nombre=e7d["mas_partes"]["nombre"],
+    mas_p=e7d["mas_partes"]["partes"], vert=e7d["vertices"], v_min=e7d["menos_vertices"]["vertices"],
+    v_min_nombre=e7d["menos_vertices"]["nombre"], v_max=e7d["mas_vertices"]["vertices"],
+    v_max_nombre=e7d["mas_vertices"]["nombre"], bpv=n(e7d["bytes_por_vertice"]),
+    dos=e7s["bytes_dos_coordenadas"], vacio=e7s["bytes_vacio"], bpv_neto=n(e7s["bytes_por_vertice_neto"]),
+    bf_neto=e7s["bytes_por_fila_municipios_neto"])
+
+E8_DATOS = datos_varios(["estaciones"], "el archivo de estaciones del Taller&nbsp;1, el mismo del ejercicio 3.")
+E8_CODIGO = codigo_ejercicio(
+    "El ejercicio 8: las dos validaciones del modelo de las vecinas, y dos modelos sin vecinas",
+    r"""
+library(sf)
+
+est <- st_read("«archivo»", quiet = TRUE)
+temp <- est$t_media_anual
+alt <- est$altitud_m
+dep <- est$departamento
+n <- length(temp)
+D <- as.matrix(dist(st_coordinates(est))) / 1000      # en km
+
+# El modelo: la media de las «k» estaciones mas proximas ENTRE LAS QUE
+# QUEDAN. `fuera(i)` dice a cuales no puede mirar la estacion i.
+knn <- function(fuera) sapply(seq_len(n), function(i) {
+  quedan <- which(!fuera(i))
+  mean(temp[quedan[order(D[i, quedan])[1:«k»]]])
+})
+una <- function(i) seq_len(n) == i          # fuera, solo ella
+su_dep <- function(i) dep == dep[i]         # fuera, todo su departamento
+rmse <- function(p) sqrt(mean((temp - p)^2))
+
+# (a) el mismo modelo, validado de las dos maneras
+cat(sprintf("sin la estacion = %.5f | sin el departamento = %.5f\n",
+            rmse(knn(una)), rmse(knn(su_dep))))
+#> sin la estacion = «r_una» | sin el departamento = «r_dep»
+# de donde salen las vecinas en cada caso
+vecinas <- t(apply(D, 1, function(d) order(d)[2:(«k» + 1)]))
+dist_vec <- function(fuera) mean(sapply(seq_len(n), function(i)
+  mean(sort(D[i, !fuera(i)])[1:«k»])))
+cat(sprintf("del mismo departamento = %.5f %% | a %.5f km | sin el departamento, a %.5f km\n",
+            100 * mean(dep[vecinas] == rep(dep, «k»)), dist_vec(una), dist_vec(su_dep)))
+#> del mismo departamento = «pct» % | a «d_una» km | sin el departamento, a «d_dep» km
+
+# (b) dos modelos sin vecinas, ajustados tambien sin el departamento
+media <- sapply(seq_len(n), function(i) mean(temp[!su_dep(i)]))
+recta <- sapply(seq_len(n), function(i) {
+  q <- !su_dep(i)
+  b <- coef(lm(temp[q] ~ alt[q]))
+  b[[1]] + b[[2]] * alt[i]
+})
+cat(sprintf("media de las demas = %.5f | recta de la altitud = %.5f\n",
+            rmse(media), rmse(recta)))
+#> media de las demas = «r_media» | recta de la altitud = «r_recta»
+
+# (c) los departamentos donde no hay otra estacion que mirar
+cat(sprintf("departamentos con una sola estacion: %d\n", sum(table(dep) == 1)))
+#> departamentos con una sola estacion: «solas»
+# el promedio de la red no es el error de cada sitio: el error sin el
+# departamento sigue a la diferencia de ALTITUD con las vecinas de fuera
+fuera <- t(sapply(seq_len(n), function(i) {
+  quedan <- which(!su_dep(i))
+  quedan[order(D[i, quedan])[1:«k»]]
+}))
+error <- rowMeans(matrix(temp[fuera], ncol = «k»)) - temp
+dif_alt <- abs(alt - rowMeans(matrix(alt[fuera], ncol = «k»)))
+parecidas <- dif_alt <= median(dif_alt)
+cat(sprintf("cor(|error|, diferencia de altitud) = %.5f | RMSE: %.5f con vecinas a su altura, %.5f sin ellas\n",
+            cor(abs(error), dif_alt), sqrt(mean(error[parecidas]^2)), sqrt(mean(error[!parecidas]^2))))
+#> cor(|error|, diferencia de altitud) = «c_alt» | RMSE: «r_par» con vecinas a su altura, «r_dis» sin ellas
+# la distancia a esas vecinas, en cambio, no dice nada del error
+lejos <- rowMeans(matrix(D[cbind(rep(seq_len(n), «k»), as.vector(fuera))], ncol = «k»))
+cat(sprintf("cor(|error|, distancia a las vecinas) = %.5f\n", cor(abs(error), lejos)))
+#> cor(|error|, distancia a las vecinas) = «c_dist»
+# y la mitad es un corte grueso: la recta gana en ella, y las vecinas solo
+# donde la diferencia de altitud es de decenas de metros
+muy <- dif_alt <= «umbral»
+cat(sprintf("recta en esa mitad = %.5f | a %d m o menos (%d estaciones): vecinas = %.5f, recta = %.5f\n",
+            sqrt(mean((recta - temp)[parecidas]^2)), «umbral», sum(muy),
+            sqrt(mean(error[muy]^2)), sqrt(mean((recta - temp)[muy]^2))))
+#> recta en esa mitad = «rr_par» | a «umbral» m o menos («n_muy» estaciones): vecinas = «rk_muy», recta = «rr_muy»
+v <- which(dep == "«ejemplo»")
+cat(sprintf("«ejemplo»: vecinas a %.5f km y %.5f m de diferencia | error de las vecinas = %.5f | de la recta = %.5f\n",
+            mean(D[v, fuera[v, ]]), dif_alt[v], abs(error[v]), abs(recta[v] - temp[v])))
+#> «ejemplo»: vecinas a «ej_km» km y «ej_m» m de diferencia | error de las vecinas = «ej_knn» | de la recta = «ej_recta»
+""",
+    r"""
+import geopandas as gpd, numpy as np
+
+est = gpd.read_file("«archivo»")
+temp = est.t_media_anual.to_numpy()
+alt = est.altitud_m.to_numpy()
+dep = est.departamento.to_numpy()
+n = temp.size
+xy = np.column_stack([est.geometry.x, est.geometry.y])
+D = np.sqrt(((xy[:, None, :] - xy[None, :, :]) ** 2).sum(-1)) / 1000      # en km
+
+# El modelo: la media de las «k» estaciones mas proximas ENTRE LAS QUE
+# QUEDAN. `fuera(i)` dice a cuales no puede mirar la estacion i.
+def knn(fuera):
+    p = np.empty(n)
+    for i in range(n):
+        quedan = np.flatnonzero(~fuera(i))
+        p[i] = temp[quedan[np.argsort(D[i, quedan], kind="stable")[:«k»]]].mean()
+    return p
+
+una = lambda i: np.arange(n) == i           # fuera, solo ella
+su_dep = lambda i: dep == dep[i]            # fuera, todo su departamento
+rmse = lambda p: np.sqrt(((temp - p) ** 2).mean())
+
+# Aqui no se sortea nada: las cifras son las mismas que en R.
+# (a) el mismo modelo, validado de las dos maneras
+print(f"sin la estacion = {rmse(knn(una)):.5f} | sin el departamento = {rmse(knn(su_dep)):.5f}")
+#> sin la estacion = «r_una» | sin el departamento = «r_dep»
+vecinas = np.argsort(D, axis=1, kind="stable")[:, 1:«k» + 1]
+dist_vec = lambda fuera: np.mean([np.sort(D[i, ~fuera(i)])[:«k»].mean() for i in range(n)])
+print(f"del mismo departamento = {100 * (dep[vecinas] == dep[:, None]).mean():.5f} % | "
+      f"a {dist_vec(una):.5f} km | sin el departamento, a {dist_vec(su_dep):.5f} km")
+#> del mismo departamento = «pct» % | a «d_una» km | sin el departamento, a «d_dep» km
+
+# (b) dos modelos sin vecinas, ajustados tambien sin el departamento
+media = np.array([temp[~su_dep(i)].mean() for i in range(n)])
+recta = np.array([np.polyval(np.polyfit(alt[~su_dep(i)], temp[~su_dep(i)], 1), alt[i])
+                  for i in range(n)])
+print(f"media de las demas = {rmse(media):.5f} | recta de la altitud = {rmse(recta):.5f}")
+#> media de las demas = «r_media» | recta de la altitud = «r_recta»
+
+# (c) los departamentos donde no hay otra estacion que mirar
+print(f"departamentos con una sola estacion: {(np.unique(dep, return_counts=True)[1] == 1).sum()}")
+#> departamentos con una sola estacion: «solas»
+# el promedio de la red no es el error de cada sitio: el error sin el
+# departamento sigue a la diferencia de ALTITUD con las vecinas de fuera
+fuera = np.array([np.flatnonzero(~su_dep(i))[np.argsort(D[i, ~su_dep(i)], kind="stable")[:«k»]]
+                  for i in range(n)])
+error = temp[fuera].mean(1) - temp
+dif_alt = np.abs(alt - alt[fuera].mean(1))
+parecidas = dif_alt <= np.median(dif_alt)
+print(f"cor(|error|, diferencia de altitud) = {np.corrcoef(np.abs(error), dif_alt)[0, 1]:.5f} | "
+      f"RMSE: {np.sqrt((error[parecidas] ** 2).mean()):.5f} con vecinas a su altura, "
+      f"{np.sqrt((error[~parecidas] ** 2).mean()):.5f} sin ellas")
+#> cor(|error|, diferencia de altitud) = «c_alt» | RMSE: «r_par» con vecinas a su altura, «r_dis» sin ellas
+# la distancia a esas vecinas, en cambio, no dice nada del error
+lejos = np.take_along_axis(D, fuera, axis=1).mean(1)
+print(f"cor(|error|, distancia a las vecinas) = {np.corrcoef(np.abs(error), lejos)[0, 1]:.5f}")
+#> cor(|error|, distancia a las vecinas) = «c_dist»
+# y la mitad es un corte grueso: la recta gana en ella, y las vecinas solo
+# donde la diferencia de altitud es de decenas de metros
+muy = dif_alt <= «umbral»
+print(f"recta en esa mitad = {np.sqrt(((recta - temp)[parecidas] ** 2).mean()):.5f} | "
+      f"a «umbral» m o menos ({muy.sum()} estaciones): vecinas = {np.sqrt((error[muy] ** 2).mean()):.5f}, "
+      f"recta = {np.sqrt(((recta - temp)[muy] ** 2).mean()):.5f}")
+#> recta en esa mitad = «rr_par» | a «umbral» m o menos («n_muy» estaciones): vecinas = «rk_muy», recta = «rr_muy»
+v = int(np.flatnonzero(dep == "«ejemplo»")[0])
+print(f"«ejemplo»: vecinas a {D[v, fuera[v]].mean():.5f} km y {dif_alt[v]:.5f} m de diferencia | "
+      f"error de las vecinas = {abs(error[v]):.5f} | de la recta = {abs(recta[v] - temp[v]):.5f}")
+#> «ejemplo»: vecinas a «ej_km» km y «ej_m» m de diferencia | error de las vecinas = «ej_knn» | de la recta = «ej_recta»
+""",
+    archivo=e8s["archivo"], k=e8s["k"], r_una=n(e8s["rmse_sin_estacion"]),
+    r_dep=n(e8s["rmse_sin_departamento"]), pct=n(e8s["pct_vecinas_mismo_departamento"]),
+    d_una=n(e8s["dist_vecinas_sin_estacion_km"]), d_dep=n(e8s["dist_vecinas_sin_departamento_km"]),
+    r_media=n(e8s["rmse_media"]), r_recta=n(e8s["rmse_recta"]), solas=e8s["n_departamentos_una_estacion"],
+    ejemplo=e8s["ejemplo"], c_alt=n(e8s["cor_error_dif_altitud"]), r_par=n(e8s["rmse_altitud_parecida"]),
+    r_dis=n(e8s["rmse_altitud_distinta"]), ej_km=n(e8s["ejemplo_dist_vecinas_km"]),
+    ej_m=n(e8s["ejemplo_dif_altitud_m"]), ej_knn=n(e8s["ejemplo_error_vecinas"]),
+    ej_recta=n(e8s["ejemplo_error_recta"]), c_dist=n(e8s["cor_error_distancia"]),
+    umbral=e8s["umbral_altitud_m"], rr_par=n(e8s["rmse_recta_altitud_parecida"]),
+    n_muy=e8s["n_altitud_muy_parecida"], rk_muy=n(e8s["rmse_vecinas_muy_parecida"]),
+    rr_muy=n(e8s["rmse_recta_muy_parecida"]))
+
+
 # R3 · T3.1 (H-01): el arco. El módulo 1 abre con la tesis del curso —qué se
 # rompe cuando una observación sí dice algo de la siguiente, cuánto y qué se
 # hace— y el capítulo acababa sin volver a ella. La síntesis va AQUÍ, al
@@ -4015,9 +4862,15 @@ print(f"con los residuos | {e3s['objetivos'][1]} bajo el techo: {{{e3s['objetivo
 #     independientes. Confundirlo es enseñar al revés el capítulo 4.
 #   · Ningún capítulo posterior se nombra: las promesas a los caps. 8-10 son
 #     de otra tarea (H-15, H-16).
+# R5 · T5.2: cuántos problemas hay lo dice R (`meta.n_ejercicios`), y aquí
+# solo se escribe en letra. Un número que no esté en la tabla para.
+_EN_LETRA_EJ = {4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho"}
+if S["meta"]["n_ejercicios"] not in _EN_LETRA_EJ:
+    sys.exit(f"PARADO: {S['meta']['n_ejercicios']} ejercicios, y no hay cómo escribirlo en letra")
+N_EJERCICIOS_LETRA = _EN_LETRA_EJ[S["meta"]["n_ejercicios"]]
 MOD12 = cabecera(
     12, "Autoevaluación y ejercicios guiados", "Self-assessment",
-    "Comprobar que lo del capítulo se sostiene sin mirar, y resolver cuatro "
+    f"Comprobar que lo del capítulo se sostiene sin mirar, y resolver {N_EJERCICIOS_LETRA} "
     "problemas con la solución calculada en R.") + f"""
       <div class="definition">
         <h3>La pregunta del módulo 1, con las cifras del capítulo</h3>
@@ -4076,8 +4929,12 @@ MOD12 = cabecera(
         <h4><i class="fas fa-pen-to-square mr-2" aria-hidden="true"></i>Ejercicios propuestos</h4>
         <p class="text-sm" style="margin-bottom:0.5rem;">Intenta cada uno <strong>antes</strong> de abrir nada. La
           pista dice por dónde entrar sin dar la respuesta; la solución trae los pasos con sus cifras, calculadas en
-          R por <code>precalculo/genera_soluciones.R</code> y no escritas de memoria.</p>
-{ejercicio(1, S['e1'])}{ejercicio(2, S['e2'], datos=E2_DATOS)}{ejercicio(3, S['e3'], datos=E3_DATOS, codigo=E3_CODIGO)}{ejercicio(4, S['e4'], datos=E4_DATOS)}
+          R por <code>precalculo/genera_soluciones.R</code> y no escritas de memoria, y detrás el código que las
+          da, en R y en Python. Son {N_EJERCICIOS_LETRA}, y cada uno dice de qué módulo es. Los que sortean algo
+          dan su semilla: con ella y con R sale la tabla. Con otra semilla o en Python salen cifras parecidas, no
+          iguales: la solución da el recorrido que se midió en R con otras semillas, y el código de Python
+          imprime entonces la conclusión, que es lo que no cambia.</p>
+{ejercicio(1, S['e1'], datos=E1_DATOS, codigo=E1_CODIGO)}{ejercicio(2, S['e2'], datos=E2_DATOS, codigo=E2_CODIGO)}{ejercicio(3, S['e3'], datos=E3_DATOS, codigo=E3_CODIGO)}{ejercicio(4, S['e4'], datos=E4_DATOS, codigo=E4_CODIGO)}{ejercicio(5, S['e5'], datos=E5_DATOS, codigo=E5_CODIGO)}{ejercicio(6, S['e6'], datos=E6_DATOS, codigo=E6_CODIGO)}{ejercicio(7, S['e7'], datos=E7_DATOS, codigo=E7_CODIGO)}{ejercicio(8, S['e8'], datos=E8_DATOS, codigo=E8_CODIGO)}
       </div>
 
       <div class="definition">
@@ -4245,7 +5102,7 @@ MODULOS_NAV = [
     ("Anatomía de un objeto sf", "6 min"),
     ("Dependencia espacial en ciencia de datos", "18 min"),
     ("Glosario de notación del curso", "10 min"),
-    ("Autoevaluación y ejercicios guiados", "23 min"),
+    ("Autoevaluación y ejercicios guiados", "29 min"),
 ]
 
 _mods = ",\n".join(
@@ -8624,6 +9481,7 @@ def pregs_de(quices: dict[str, list[dict]]) -> list[dict]:
 
 
 BARAJAS_QUE_SE_PRUEBAN = 500
+SEMILLA_CONOCIDA = "cap1-r5-436"   # la primera que reparte, según la última búsqueda entera
 
 
 def baraja_repartida(doc: str) -> str:
@@ -8638,11 +9496,20 @@ def baraja_repartida(doc: str) -> str:
     sigue siendo reproducible byte a byte, y añadir o quitar una pregunta
     vuelve a buscar sola. El apéndice A ya pasa un identificador propio.
     """
-    for k in range(BARAJAS_QUE_SE_PRUEBAN):
-        ident = "cap1" if k == 0 else f"cap1-r5-{k}"
+    # La búsqueda entera tarda (cientos de barajas) y el arnés de inyección
+    # ensambla cientos de veces: se prueba primero la semilla que la búsqueda
+    # dio la última vez. Si deja de repartir, se busca desde el principio y el
+    # ensamblado pide actualizar SEMILLA_CONOCIDA.
+    orden = ["cap1" if k == 0 else f"cap1-r5-{k}" for k in range(BARAJAS_QUE_SE_PRUEBAN)]
+    if SEMILLA_CONOCIDA in orden:
+        orden.insert(0, orden.pop(orden.index(SEMILLA_CONOCIDA)))
+    for ident in orden:
         candidato = baraja_documento(doc, ident, verboso=False)
         if not posiciones_cargadas(preguntas_del_quiz(candidato)[0]):
             print(f"  Semilla de la baraja: «{ident}»")
+            if SEMILLA_CONOCIDA is not None and ident != SEMILLA_CONOCIDA:
+                print(f"  AVISO: la semilla conocida («{SEMILLA_CONOCIDA}») ya no reparte; pon "
+                      f"SEMILLA_CONOCIDA = \"{ident}\" en ensambla_cap1.py")
             return baraja_documento(doc, ident)
     sys.exit(f"PARADO: ninguna de las {BARAJAS_QUE_SE_PRUEBAN} semillas de la baraja reparte la letra de la "
              f"correcta en los dos cuestionarios")
@@ -9071,6 +9938,335 @@ def guardas_de_t35(doc: str) -> list[str]:
 
 
 # =====================================================================
+# R5 · T5.2 · Los ejercicios: la respuesta en la tabla, el código, el dato
+#
+# La revisión de práctica del 2026-11-13 encontró soluciones que no
+# contestaban su pregunta (P-04), un ejercicio sin referencia (P-06), otro
+# con una cifra que dependía de un sorteo sin declarar (P-07) y seis módulos
+# sin práctica (P-18). Lo que aquí se vigila es lo que ningún auditor de
+# cifras ve: que cada solución traiga SU código y la cifra que responde, que
+# el ejercicio enlace lo que su código lee, y que las frases de las lecturas
+# —«ninguna llega», «las pone la geometría», «apenas lo mejora»— sigan
+# siendo lo que las cifras dicen.
+# =====================================================================
+# Las cifras que CONTESTAN la pregunta de cada ejercicio, tal como se pintan,
+# con el rótulo de su fila: cada una tiene que estar en ESA fila de la tabla
+# de pasos y en un `#>` del código de R. El rótulo importa: los cuatro
+# extremos de los tramos del ejercicio 2 están también en las filas de los
+# dos intervalos, y buscarlos en la tabla entera no vería que faltan los tramos.
+RESPUESTAS_T52 = {
+    1: lambda s: [("(a) Cuánto se alejan", n(s["factor_suyas"])),
+                  ("(c) Factor medio con las muertes recolocadas", n(s["nulo"]["media_factor"])),
+                  ("(c) Valor p", n(s["nulo"]["p"])),
+                  ("(c) Factor medio, recolocando sobre las calles", n(s["nulo_calles"]["media_factor"])),
+                  ("(c) Valor p, sobre las calles", n(s["nulo_calles"]["p"])),
+                  ("(d) Observado sobre recolocado", n(s["razon_sobre_nulo"]))],
+    2: lambda s: [("Tramo de desacuerdo, por debajo", n(v)) for v in s["zona_desacuerdo_inferior"]]
+                 + [("Tramo de desacuerdo, por encima", n(v)) for v in s["zona_desacuerdo_superior"]],
+    3: lambda s: [("(a) Tamaño efectivo", n(s["n_eff"])), ("(b) Techo con esa correlación", n(s["techo"])),
+                  ("(b) n que despeja", n(s["n_para_25"]))],
+    4: lambda s: [("r por municipio", n(s["municipal"]["r"])),
+                  ("r por conglomerado (", n(s["conglomerado"]["r"])),
+                  ("r por departamento", n(s["departamental"]["r"])),
+                  ("(d) r con", n(s["conglomerado_dep"]["r"])),
+                  ("(d) Del salto, las fronteras", n(s["salto_fronteras"]))],
+    5: lambda s: [("(c) Media de las tasas", n(s["nc"]["tasa_media"])),
+                  ("(c) Tasa del estado", n(s["nc"]["tasa_estado"])),
+                  ("(d) sd de la tasa, mitad con menos nacimientos", n(s["nc"]["sd_tasa_mitad_menor"]))],
+    6: lambda s: [("(a) I de Moran de la temperatura", n(s["I_temperatura"])),
+                  ("(c) I de Moran de los residuos", n(s["I_residuos"])),
+                  ("(c) Caída de la I", n(s["caida_pct"]))],
+    7: lambda s: [("(c) Bytes del archivo por vértice", n(s["departamentos"]["bytes_por_vertice"]))],
+    8: lambda s: [("(a) RMSE dejando fuera la estación", n(s["rmse_sin_estacion"])),
+                  ("(a) RMSE dejando fuera el departamento", n(s["rmse_sin_departamento"])),
+                  ("(b) RMSE de la recta", n(s["rmse_recta"])),
+                  ("(c) Vaupés: error de las vecinas", n(s["ejemplo_error_vecinas"])),
+                  ("(c) RMSE, mitad con vecinas a altitud parecida", n(s["rmse_altitud_parecida"]))],
+}
+_FILA_PASO = re.compile(r'<tr><th scope="row">((?:(?!</th>).)*)</th><td>((?:(?!</td>).)*)</td></tr>', re.S)
+MODULOS_SIN_PRACTICA_EN_P18 = (2, 3, 8, 9, 10)
+_E1_CONCLUSION_VIEJA = re.compile(r"geom[ée]tric\w*\s*,?\s*(?:y\s+|pero\s+)?no\s+(?:es\s+)?epidemiol", re.I)
+# Ronda 2 (V-11) y ronda 3 (R-04): la guarda de «lo que el código lee» solo
+# ve rutas escritas enteras, `entrega/datos/archivo`. Una ruta armada a
+# trozos se le escaparía, así que en el código de un ejercicio paran el
+# ensamblado TRES formas, y solo esas: la carpeta `entrega/datos` sin archivo
+# detrás (file.path("entrega/datos", …)), los dos trozos como argumentos
+# seguidos ("entrega", "datos": file.path(), os.path.join()) y el operador de
+# pathlib (Path("entrega") / "datos"). Se mira el código SIN sus comentarios:
+# uno que diga «cambia entrega/datos por tu carpeta» no arma ninguna ruta.
+# Una ruta armada con paste0() o con una variable no se ve.
+_CARPETA_SUELTA = re.compile(r"entrega/datos(?!/[\w.-]+\.\w+)"
+                             r"""|["']entrega["']\s*,\s*["']datos["']"""
+                             r"""|["']entrega["']\s*\)\s*/\s*["']datos["']""")
+# Ronda 3 (R-03).
+_SIN_ESCALA = re.compile(r"(?:no\s+(?:tiene|trae|lleva)|sin|carece\s+de)\s+(?:(?:una|ninguna)\s+)?escala\b"
+                         r"|escala\s+desconocida|unidades\s+arbitrarias", re.I)
+
+
+def _prosa_t52(doc: str) -> str:
+    """Lo que el estudiante lee como prosa: el marcado de los módulos sin código ni guiones."""
+    ini = doc.find('<template id="module-1">')
+    fin = doc.rfind("\n  <script>")
+    t = doc[ini:fin] if 0 <= ini < fin else doc
+    t = re.sub(r"<!--.*?-->", " ", t, flags=re.S)
+    t = re.sub(r"<pre\b.*?</pre>", " ", t, flags=re.S)
+    return re.sub(r"<(script|style)\b.*?</\1>", " ", t, flags=re.S)
+
+
+def _solucion_de(doc: str, k: int) -> str:
+    """El panel de solución del ejercicio k, hasta el ejercicio siguiente."""
+    i = doc.find(f'id="cap1-e{k}-sol"')
+    if i < 0:
+        return ""
+    j = doc.find('<div class="ejercicio-guiado">', i)
+    fin = doc.find("</template>", i)
+    return doc[i:j if 0 <= j < fin else fin]
+
+
+def guardas_de_t52(doc: str) -> list[str]:
+    problemas = []
+    rutas_ex = {v["ruta"] for v in EX.values() if isinstance(v, dict) and "ruta" in v}
+    n_ej = S["meta"]["n_ejercicios"]
+    cubiertos = set()
+    for k in range(1, n_ej + 1):
+        e = S[f"e{k}"]
+        s = e["solucion"]
+        cubiertos |= set(e["modulos"])
+        panel = _solucion_de(doc, k)
+        tabla = panel[:panel.find("</table>")]
+        bloques = [(lang, html.unescape(c)) for lang, c in _BLOQUE_EJECUTABLE.findall(panel)]
+        de_r = [c for lang, c in bloques if lang == "r"]
+        de_py = [c for lang, c in bloques if lang == "python"]
+        # 1. Su código, en los dos lenguajes, y con salida anunciada.
+        if len(de_r) != 1 or len(de_py) != 1:
+            problemas.append(f"T5.2: la solución del ejercicio {k} no trae su código en R y en Python "
+                             f"({len(de_r)} y {len(de_py)} bloques)")
+            continue
+        salidas_r = "\n".join(l for l in de_r[0].splitlines() if l.startswith("#>"))
+        if not salidas_r or not any(l.startswith("#>") for l in de_py[0].splitlines()):
+            problemas.append(f"T5.2: el código del ejercicio {k} no anuncia ninguna salida (#>) en R o en "
+                             f"Python, y no hay nada que contrastar")
+        # 2. La cifra que contesta la pregunta: en la tabla y en la salida de R.
+        filas = [(html.unescape(th), td) for th, td in _FILA_PASO.findall(tabla)]
+        for rotulo, cifra in RESPUESTAS_T52[k](s):
+            if not any(rotulo in th and cifra in td for th, td in filas):
+                problemas.append(f"T5.2: la tabla del ejercicio {k} no trae {cifra} en la fila «{rotulo}…», "
+                                 f"que es una cifra que contesta su pregunta")
+            if cifra not in salidas_r:
+                problemas.append(f"T5.2: el código de R del ejercicio {k} no da {cifra}, que es una cifra "
+                                 f"que contesta su pregunta")
+        # 3. Lo que el código lee está publicado y el ejercicio lo enlaza.
+        enun = _enunciado_de(doc, k)
+        for ruta in sorted({m for _, c in bloques for m in _RUTA_DATOS.findall(c)}):
+            if ruta not in rutas_ex:
+                problemas.append(f"T5.2: el código del ejercicio {k} lee {ruta}, que no es del extracto "
+                                 f"publicado")
+            elif f'href="../{ruta}"' not in enun:
+                problemas.append(f"T5.2: el código del ejercicio {k} lee {ruta} y el ejercicio no enlaza "
+                                 f"su descarga")
+        if any(_CARPETA_SUELTA.search(_sin_comentarios(c)) for _, c in bloques):
+            problemas.append(f"T5.2: el código del ejercicio {k} arma una ruta de `entrega/datos` a trozos, "
+                             f"y así no se puede comprobar que lee lo que el ejercicio enlaza")
+        if f"({'Módulo' if len(e['modulos']) == 1 else 'Módulos'} " not in enun:
+            problemas.append(f"T5.2: el ejercicio {k} no dice de qué módulo es")
+    faltan = sorted(set(MODULOS_SIN_PRACTICA_EN_P18) - cubiertos)
+    if faltan:
+        problemas.append(f"T5.2: ningún ejercicio practica los módulos {faltan}, que no tenían práctica (P-18)")
+
+    # --- E1: su nulo, su referencia y lo que la lectura afirma (P-06) ---
+    t1, s1 = S["e1"], S["e1"]["solucion"]
+    nu, oc = s1["nulo"], s1["otras_celdas"]
+    pasos1 = [p["paso"] for p in t1["pasos"]]
+    if not any(p.startswith("(b)") for p in pasos1) or not any(p.startswith("(c)") for p in pasos1):
+        problemas.append("T5.2: la tabla del ejercicio 1 no publica su referencia (las otras celdas) o su "
+                         "nulo (las muertes recolocadas)")
+    # Ronda 2 (V-01): la unidad es la que da la ayuda de HistData, declarada en
+    # el ejercicio con su `data-afirma`; y el capítulo no vuelve a decir que
+    # el plano no tiene escala. No se exige un literal del enunciado: la
+    # primera versión pedía «unidades del plano» y blindaba la frase errónea.
+    enun1 = _plano(_enunciado_de(doc, 1))
+    if not re.search(r'data-afirma="c1-m12-\d+">(?:(?!</span>).){0,600}HistData(?:(?!</span>).){0,600}\b100 metros',
+                     _enunciado_de(doc, 1), re.S) or "cocientes" not in enun1:
+        problemas.append("T5.2: el ejercicio 1 no declara en qué unidades van las distancias (las de la "
+                         "ayuda de HistData, con su `data-afirma`) o no dice que compara cocientes")
+    # Ronda 3 (R-03): sobre la PROSA —sin `script`, `style` ni `pre`—, con
+    # límite de palabra («sin escalar» no es «sin escala»), con un artículo
+    # por medio («no tiene una escala publicada») y con las otras dos formas
+    # de decir lo mismo.
+    sin_escala = _SIN_ESCALA.search(_plano(_prosa_t52(doc)))
+    if sin_escala:
+        problemas.append(f"T5.2: el capítulo vuelve a decir que el plano de Snow no tiene escala "
+                         f"(«{sin_escala.group(0)}»): la ayuda de HistData da la unidad")
+    if abs(nu["p"] - (nu["n_mayor_o_igual"] + 1) / (nu["n_recolocaciones"] + 1)) > 1e-9 \
+            or abs(s1["razon_sobre_nulo"] - s1["factor_suyas"] / nu["media_factor"]) > 1e-7:
+        problemas.append("T5.2: ejercicio 1: el valor p o el cociente sobre el nulo no salen de las cifras "
+                         "del nulo que se publican")
+    for que, cifra in (("la media del nulo", n(nu["media_factor"])), ("el valor p", n(nu["p"])),
+                       ("el mayor factor de las otras celdas", n(oc["maximo"]["factor"])),
+                       ("el exceso sobre el nulo", n(s1["exceso_sobre_nulo_pct"]))):
+        if cifra not in t1["lectura"]:
+            problemas.append(f"T5.2: la lectura del ejercicio 1 no cita {que} ({cifra})")
+    if oc["n_alcanzan_broad"] != 0 or not oc["maximo"]["factor"] < s1["factor_suyas"]:
+        problemas.append("T5.2: ejercicio 1: alguna otra celda alcanza el factor de Broad Street, y la "
+                         "lectura dice que ninguna llega")
+    if not nu["media_factor"] - 1 > s1["factor_suyas"] - nu["media_factor"] > 0:
+        problemas.append("T5.2: ejercicio 1: la geometría ya no pone la mayor parte del alejamiento, o el "
+                         "observado no queda por encima del nulo: la lectura dice lo contrario")
+    if not s1["d_con_vs_nulo_pct"] < 0 or not abs(s1["d_sin_vs_nulo_pct"]) < abs(s1["d_con_vs_nulo_pct"]):
+        problemas.append("T5.2: ejercicio 1: el exceso ya no está en la distancia a la propia bomba, que "
+                         "es donde la lectura lo pone")
+    # Ronda 2 (V-10): lo que se veta es la OPOSICIÓN «geométrico, no
+    # epidemiológico» en cualquiera de sus formas («geométrico y no es
+    # epidemiológico»), no la palabra: «eso no lo vuelve no epidemiológico» pasa.
+    if _E1_CONCLUSION_VIEJA.search(t1["lectura"]):
+        problemas.append("T5.2: la lectura del ejercicio 1 vuelve a «geométrico, no epidemiológico», que el "
+                         "cálculo no sostiene")
+    # Ronda 2 (V-03): el nulo no es el del módulo 1, y la lectura dice qué
+    # aguanta el cambio de marco (la media) y qué no (el valor p).
+    nc1 = s1["nulo_calles"]
+    if not abs(nc1["media_factor"] / nu["media_factor"] - 1) < 0.02 or not nu["p"] < nc1["p"] < 0.05 \
+            or abs(nc1["p"] - (nc1["n_mayor_o_igual"] + 1) / (nc1["n_recolocaciones"] + 1)) > 1e-9:
+        problemas.append("T5.2: ejercicio 1: sobre las calles la media del nulo ya no es la del rectángulo, o "
+                         "su valor p ya no es mayor y pequeño: la lectura dice que la media aguanta el marco y "
+                         "el valor p no")
+    for que, cifra in (("la media del nulo sobre las calles", n(nc1["media_factor"])),
+                       ("el valor p sobre las calles", n(nc1["p"]))):
+        if cifra not in t1["lectura"]:
+            problemas.append(f"T5.2: la lectura del ejercicio 1 no cita {que} ({cifra})")
+    if "dónde vivía la gente" not in t1["lectura"] or "módulo 1" not in t1["lectura"]:
+        problemas.append("T5.2: la lectura del ejercicio 1 no dice que el exceso sobre el nulo mezcla la "
+                         "bomba con dónde vivía la gente, o no remite al módulo 1")
+
+    # --- E4: la semilla, la regla de agregación y cuánto mueve el sorteo (P-07) ---
+    t4, s4 = S["e4"], S["e4"]["solucion"]
+    os4 = s4["otras_semillas"]
+    if "sin ponderar" not in t4["enunciado"] or f"semilla {s4['semilla_kmedias']}" not in t4["enunciado"]:
+        problemas.append("T5.2: el enunciado del ejercicio 4 no da la semilla de k-medias o no dice que "
+                         "las medias son sin ponderar")
+    if n(os4["r_min"]) not in t4["lectura"] or n(os4["r_max"]) not in t4["lectura"] \
+            or not s4["municipal"]["r"] < os4["r_min"] <= os4["r_max"] < s4["departamental"]["r"]:
+        problemas.append("T5.2: ejercicio 4: la lectura no da el recorrido de la correlación con otras "
+                         "semillas, o ese recorrido ya no queda entre la municipal y la departamental")
+
+    # Ronda 3 (R-01): cuánto del salto es escala y cuánto son las fronteras,
+    # medido con conglomerados a la escala de los departamentos.
+    c33, o33 = s4["conglomerado_dep"], s4["otras_semillas_dep"]
+    if not max(s4["conglomerado"]["r"], s4["municipal"]["r"]) < s4["r_min_dep"] <= s4["r_max_dep"] \
+            < s4["departamental"]["r"] \
+            or abs(s4["salto_escala"] + s4["salto_fronteras"] - s4["salto"]) > 1e-8 \
+            or not s4["salto_fronteras_min"] > 0.05 or not s4["r_min_dep"] - s4["municipal"]["r"] > 0.05 \
+            or c33["n"] != s4["departamental"]["n"]:
+        problemas.append("T5.2: ejercicio 4: con tantos conglomerados como departamentos la correlación ya no "
+                         "queda entre la de 150 y la departamental, o la escala o las fronteras dejan de poner "
+                         "una parte del salto: la lectura dice que ninguna es despreciable")
+    for que, cifra in (("la correlación con tantos conglomerados como departamentos", n(c33["r"])),
+                       ("lo que pone la escala", n(s4["salto_escala"])),
+                       ("lo que ponen las fronteras", n(s4["salto_fronteras"]))):
+        if cifra not in t4["lectura"]:
+            problemas.append(f"T5.2: la lectura del ejercicio 4 no cita {que} ({cifra})")
+    if re.search(r"es de la escala y no de", t4["lectura"]):
+        problemas.append("T5.2: la lectura del ejercicio 4 vuelve a decir que el salto es de la escala y no "
+                         "de las fronteras, que el cálculo desmiente")
+
+    # --- E5 a E8: lo que sus lecturas afirman ---
+    t5, s5 = S["e5"], S["e5"]["solucion"]
+    # Ronda 2 (V-04): la causa, al derecho, y nada que contradiga al módulo 2.
+    n5c = s5["nc"]
+    if re.search(r"la tasa no depende del tamaño|por eso se pueden sumar", t5["lectura"]) \
+            or not n5c["sd_tasa_mitad_menor"] > 1.5 * n5c["sd_tasa_mitad_mayor"] \
+            or n5c["n_tasa_cero_mitad_menor"] != n5c["n_tasa_cero"] \
+            or n(n5c["sd_tasa_mitad_menor"]) not in t5["lectura"]:
+        problemas.append("T5.2: ejercicio 5: la lectura vuelve a decir que la tasa no depende del tamaño o que "
+                         "el conteo se suma porque correlaciona, o la tasa ya no varía más en los condados "
+                         "pequeños, que es lo que la lectura dice")
+    # Ronda 3 (R-02): la tasa más alta es un exceso FIRME, y el ejemplo de tasa
+    # frágil es otro condado, pequeño de verdad. La lectura no enseña a
+    # desconfiar del primero.
+    fm, fr = n5c["tasa_maxima"], n5c["tasa_fragil"]
+    if fm["en_cuarto_menor"] or not fm["p_poisson"] < 0.001 or not fm["muertes"] > 2 * fm["esperadas"] \
+            or not fr["en_cuarto_menor"] or not fr["p_poisson"] > 0.05 or fr["muertes"] > 3 \
+            or fr["puesto"] != 2 or fr["nombre"] == fm["nombre"]:
+        problemas.append("T5.2: ejercicio 5: la tasa más alta ya no es un exceso firme de un condado que no "
+                         "es pequeño, o el ejemplo de tasa frágil ya no es un condado pequeño con muy pocas "
+                         "muertes: la lectura los contrapone")
+    lec5 = t5["lectura"]
+    i_fm, i_fr = lec5.find(fm["nombre"]), lec5.find(fr["nombre"])
+    if i_fm < 0 or i_fr < 0 or "no es frágil" not in lec5[i_fm:i_fm + 120] \
+            or n(fm["esperadas"]) not in lec5 or n(fr["esperadas"]) not in lec5 \
+            or re.search(r"menos hay que fiarse", lec5):
+        problemas.append("T5.2: ejercicio 5: la lectura no dice que la tasa más alta no es frágil, no da las "
+                         "muertes esperadas de los dos condados, o vuelve a mandar desconfiar de todos")
+    lado5 = "por encima" if s5["nc"]["media_sobre_estado"] else "por debajo"
+    if (s5["nc"]["tasa_media"] > s5["nc"]["tasa_estado"]) != s5["nc"]["media_sobre_estado"] \
+            or f"la primera queda {lado5}" not in t5["lectura"] \
+            or n(s5["nc"]["tasa_media"]) == n(s5["nc"]["tasa_estado"]):
+        problemas.append("T5.2: ejercicio 5: la lectura no dice de qué lado queda la media de las tasas, "
+                         "o las dos tasas ya coinciden")
+    if s5["tres"][0]["columnas_valor"] != 0 or any(a["geometria"] != "POINT" for a in s5["tres"][1:]):
+        problemas.append("T5.2: ejercicio 5: los tres archivos ya no son uno sin más columnas que la "
+                         "posición y dos con geometría de punto")
+    s6, p6 = S["e6"]["solucion"], S["e6"]["solucion"]["permutacion"]
+    if not s6["I_altitud"] > s6["I_temperatura"] > s6["I_residuos"] > p6["residuos_max"] \
+            or p6["n_mayor_o_igual"] != 0 \
+            or abs(s6["caida_pct"] - 100 * (1 - s6["I_residuos"] / s6["I_temperatura"])) > 1e-6:
+        problemas.append("T5.2: ejercicio 6: ya no se cumple altitud > temperatura > residuos > "
+                         "permutaciones, o la caída no sale de las dos I: la lectura dice lo contrario")
+    t7, s7 = S["e7"], S["e7"]["solucion"]
+    nombres8 = {p["nombre"] for p in eco["paquetes"]}
+    pq = s7["paquetes"]
+    if not set(pq.values()) <= nombres8 or any(v not in t7["lectura"] for v in pq.values()) \
+            or pq["vecindad"] not in eco["necesitan_sf"] or pq["interpolar"] not in eco["necesitan_sf"] \
+            or pq["patron"] not in eco["sin_sf"]:
+        problemas.append("T5.2: ejercicio 7: nombra un paquete que no está en la tabla del módulo 8, o "
+                         "dice que se apoya en sf uno que no lo necesita")
+    d7 = s7["departamentos"]
+    if not 2 * s7["bytes_coordenada"] == s7["bytes_dos_coordenadas"] < d7["bytes_por_vertice"] \
+            < 1.1 * s7["bytes_dos_coordenadas"]:
+        problemas.append("T5.2: ejercicio 7: los bytes por vértice ya no son poco más que dos "
+                         "coordenadas, y la lectura dice que el archivo es casi todo vértices")
+    t8, s8 = S["e8"], S["e8"]["solucion"]
+    if not s8["rmse_recta"] < s8["rmse_sin_estacion"] < s8["rmse_sin_departamento"] < s8["rmse_media"] \
+            or not s8["rmse_sin_departamento"] > 0.95 * s8["rmse_media"]:
+        problemas.append("T5.2: ejercicio 8: el orden recta < sin la estación < sin el departamento < "
+                         "media ya no se cumple, o las vecinas mejoran de verdad a la media: la lectura "
+                         "dice lo contrario")
+    # Ronda 2 (V-02): lo que la lectura dice de la red y del ejemplo. El
+    # promedio de la segunda validación no es el error del ejemplo.
+    if not s8["cor_error_dif_altitud"] > 0.8 \
+            or not s8["rmse_altitud_distinta"] > 3 * s8["rmse_altitud_parecida"] \
+            or not s8["ejemplo_error_vecinas"] < 0.5 * s8["rmse_sin_estacion"] \
+            or not s8["ejemplo_error_recta"] > s8["ejemplo_error_vecinas"] \
+            or not s8["ejemplo_dif_altitud_m"] <= s8["umbral_altitud_m"] <= s8["dif_altitud_mediana_m"] \
+            or not abs(s8["cor_error_distancia"]) < 0.3 \
+            or not s8["rmse_recta_altitud_parecida"] < s8["rmse_altitud_parecida"] \
+            or not s8["rmse_vecinas_muy_parecida"] < s8["rmse_recta_muy_parecida"] \
+            or not s8["ejemplo_dist_vecinas_km"] > s8["dist_vecinas_sin_departamento_km"]:
+        problemas.append("T5.2: ejercicio 8: el error sin el departamento ya no sigue a la diferencia de "
+                         "altitud, o el ejemplo ya no es el caso que la lectura cuenta (vecinas lejos y a su "
+                         "altura, error pequeño, y la recta peor que las vecinas)")
+    for que, cifra in (("el error de las vecinas en el ejemplo", n(s8["ejemplo_error_vecinas"], 2)),
+                       ("el error de la recta en el ejemplo", n(s8["ejemplo_error_recta"], 2)),
+                       ("la correlación del error con la distancia", n(abs(s8["cor_error_distancia"]))),
+                       ("el RMSE de las vecinas donde la altitud es muy parecida",
+                        n(s8["rmse_vecinas_muy_parecida"])),
+                       ("la correlación del error con la diferencia de altitud",
+                        n(s8["cor_error_dif_altitud"]))):
+        if cifra not in t8["lectura"]:
+            problemas.append(f"T5.2: la lectura del ejercicio 8 no cita {que} ({cifra})")
+    if re.search(r"sería anunciar", t8["lectura"]) or "promedio" not in t8["lectura"]:
+        problemas.append("T5.2: la lectura del ejercicio 8 vuelve a dar el RMSE de la red como el error del "
+                         "ejemplo, o no dice que la segunda validación da un promedio")
+    if s8["ejemplo"] not in t8["enunciado"] or s8["ejemplo"] not in t8["lectura"] \
+            or not s8["n_departamentos_una_estacion"] >= 1:
+        problemas.append("T5.2: ejercicio 8: el departamento del ejemplo no está en el enunciado y en la "
+                         "lectura, o ya no hay departamentos con una sola estación")
+    print(f"  T5.2: {n_ej} ejercicios con su código en R y en Python · módulos {sorted(cubiertos)} · "
+          f"ejercicio 1: {n(s1['factor_suyas'])} observado, {n(nu['media_factor'])} con las muertes "
+          f"recolocadas, p = {n(nu['p'])}")
+    return problemas
+
+
+# =====================================================================
 # El ensamblado
 # =====================================================================
 def reemplaza_region(texto, abre, cierra, nuevo, que, max_lineas, min_lineas=0):
@@ -9264,8 +10460,9 @@ def main() -> int:
         problemas.append(f"{lienzos - con_alt} lienzo(s) sin aria-label")
     if cifras < 20:
         problemas.append(f"solo {cifras} líneas #> — hay poco que verificar")
-    if ejercicios != 4:
-        problemas.append(f"{ejercicios} ejercicios guiados, se esperaban 4")
+    if ejercicios != S["meta"]["n_ejercicios"] or ejercicios != 8:
+        problemas.append(f"{ejercicios} ejercicios guiados, se esperaban 8 y el precálculo trae "
+                         f"{S['meta']['n_ejercicios']}")
     if len(quiz_usados) != 2:
         problemas.append(f"{len(quiz_usados)} autoevaluaciones, se esperaban 2 "
                          f"(la diagnóstica de entrada y la del capítulo)")
@@ -10372,6 +11569,8 @@ def main() -> int:
     problemas += guardas_de_t35(doc)
     # R5 · T5.1: la cobertura, la forma y el módulo de las dos autoevaluaciones.
     problemas += guardas_del_quiz(doc)
+    # R5 · T5.2: los ejercicios, su código, su dato y lo que sus lecturas afirman.
+    problemas += guardas_de_t52(doc)
     if problemas:
         for p in problemas:
             print(f"  MAL  {p}")

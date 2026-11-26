@@ -1,7 +1,10 @@
 {
   "e1": {
     "titulo": "Quitarle a Snow su bomba",
-    "enunciado": "Con `HistData::Snow.deaths` y `Snow.pumps`, calcula para cada muerte la bomba más próxima. Después repite el cálculo ELIMINANDO la bomba de Broad Street de la lista. ¿Cuánto se alejan de su bomba las muertes que la tenían como más próxima? ¿Y las demás? ¿Qué te dice la comparación entre los dos grupos?",
+    "modulos": [
+      1
+    ],
+    "enunciado": "Con `HistData::Snow.deaths` y `Snow.pumps`, calcula para cada muerte la bomba más próxima. Las distancias van en las unidades del plano; lo que se compara son cocientes, que no dependen de la unidad. (a) Repite el cálculo ELIMINANDO la bomba de Broad Street de la lista. ¿Cuántas veces más lejos quedan de una bomba las muertes que la tenían como más próxima? (b) Ese cociente es mayor que 1 con cualquier bomba que se retire. Calcúlalo para cada una de las otras 12, con las muertes de su celda. (c) Recoloca las 578 muertes al azar dentro del rectángulo que las encierra, 9 999 veces (semilla 2996), y calcula cada vez el cociente de (a) con las que caen en la celda de Broad Street. Repítelo recolocándolas sobre las calles (`Snow.streets`, semilla 2997), que es como las recoloca el módulo 1: ¿qué cambia y qué no? (d) Del cociente de (a), ¿qué parte pone la posición de las bombas y qué parte pone el dato? ¿Y qué mezcla esa segunda parte?",
     "pasos": [
       {
         "paso": "Muertes y bombas leídas",
@@ -20,12 +23,60 @@
         "valor": 3.3426512622
       },
       {
-        "paso": "Cuánto se alejan esas muertes (factor)",
+        "paso": "(a) Cuánto se alejan esas muertes (factor)",
         "valor": 2.0740140453
       },
       {
-        "paso": "Y las demás muertes, cuánto se alejan (factor)",
+        "paso": "(b) Otras celdas con alguna muerte",
+        "valor": 11
+      },
+      {
+        "paso": "(b) Factor menor: Dean St, 2 muertes",
+        "valor": 1.0490743006
+      },
+      {
+        "paso": "(b) Factor mayor: Briddle St, 27 muertes",
+        "valor": 1.7803921156
+      },
+      {
+        "paso": "(c) Factor medio con las muertes recolocadas",
+        "valor": 1.7344789327
+      },
+      {
+        "paso": "(c) Desviación típica de ese factor",
+        "valor": 0.0735675359
+      },
+      {
+        "paso": "(c) Recolocaciones que alcanzan el observado",
         "valor": 1
+      },
+      {
+        "paso": "(c) Valor p",
+        "valor": 0.0002
+      },
+      {
+        "paso": "(c) Factor medio, recolocando sobre las calles",
+        "valor": 1.7286919847
+      },
+      {
+        "paso": "(c) Sobre las calles, alcanzan el observado",
+        "valor": 28
+      },
+      {
+        "paso": "(c) Valor p, sobre las calles",
+        "valor": 0.0029
+      },
+      {
+        "paso": "(d) Observado sobre recolocado (factor)",
+        "valor": 1.1957562621
+      },
+      {
+        "paso": "(d) Distancia a su bomba, recolocadas",
+        "valor": 1.8900123167
+      },
+      {
+        "paso": "(d) Distancia a la siguiente, recolocadas",
+        "valor": 3.2731301703
       }
     ],
     "solucion": {
@@ -37,13 +88,131 @@
       "d_con_broad_otras": 1.9568535305,
       "d_sin_broad_otras": 1.9568535305,
       "factor_otras": 1,
-      "exceso_pct": 107.4014045334
+      "exceso_pct": 107.4014045334,
+      "n_muertes": 578,
+      "n_bombas": 13,
+      "otras_celdas": {
+        "n": 12,
+        "n_con_muertes": 11,
+        "por_bomba": [
+          {
+            "bomba": "Oxford Market",
+            "muertes": 0,
+            "factor": null
+          },
+          {
+            "bomba": "Castle St E",
+            "muertes": 1,
+            "factor": 1.2769771806
+          },
+          {
+            "bomba": "Oxford St #1",
+            "muertes": 12,
+            "factor": 1.1868463509
+          },
+          {
+            "bomba": "Oxford St #2",
+            "muertes": 24,
+            "factor": 1.1240217976
+          },
+          {
+            "bomba": "Gt Marlborough",
+            "muertes": 6,
+            "factor": 1.4187082807
+          },
+          {
+            "bomba": "Crown Chapel",
+            "muertes": 61,
+            "factor": 1.6991728178
+          },
+          {
+            "bomba": "Warwick",
+            "muertes": 16,
+            "factor": 1.2087168817
+          },
+          {
+            "bomba": "Briddle St",
+            "muertes": 27,
+            "factor": 1.7803921156
+          },
+          {
+            "bomba": "So Soho",
+            "muertes": 64,
+            "factor": 1.46743153
+          },
+          {
+            "bomba": "Dean St",
+            "muertes": 2,
+            "factor": 1.0490743006
+          },
+          {
+            "bomba": "Coventry St",
+            "muertes": 2,
+            "factor": 1.5766852212
+          },
+          {
+            "bomba": "Vigo St",
+            "muertes": 4,
+            "factor": 1.1509136461
+          }
+        ],
+        "minimo": {
+          "bomba": "Dean St",
+          "muertes": 2,
+          "factor": 1.0490743006
+        },
+        "maximo": {
+          "bomba": "Briddle St",
+          "muertes": 27,
+          "factor": 1.7803921156
+        },
+        "n_alcanzan_broad": 0
+      },
+      "nulo": {
+        "n_recolocaciones": 9999,
+        "semilla": 2996,
+        "caja": [8.280715, 17.93893, 6.090047, 16.97276],
+        "media_factor": 1.7344789327,
+        "sd_factor": 0.0735675359,
+        "min_factor": 1.4589051621,
+        "max_factor": 2.0881505469,
+        "emc_media": 0.0007357121,
+        "n_mayor_o_igual": 1,
+        "p": 0.0002,
+        "z": 4.6152845595,
+        "umbral_geometria": 1.5,
+        "cuantil_pct": 99,
+        "geometria_aleja": true,
+        "observado_sobre_cuantil": true,
+        "media_n_celda": 119.2748274827,
+        "media_d_con": 1.8900123167,
+        "media_d_sin": 3.2731301703
+      },
+      "nulo_calles": {
+        "n_recolocaciones": 9999,
+        "semilla": 2997,
+        "n_tramos": 713,
+        "media_factor": 1.7286919847,
+        "sd_factor": 0.1072432063,
+        "n_mayor_o_igual": 28,
+        "p": 0.0029,
+        "media_n_celda": 49.7464746475,
+        "media_d_con": 1.9317949055,
+        "media_d_sin": 3.3282969424
+      },
+      "razon_sobre_nulo": 1.1957562621,
+      "exceso_sobre_nulo_pct": 19.5756262145,
+      "d_con_vs_nulo_pct": -14.7263717958,
+      "d_sin_vs_nulo_pct": 2.1239941064
     },
-    "lectura": "Las muertes de la celda de Broad Street se alejan de forma sustancial cuando se retira esa bomba, mientras que las demás no se mueven: por construcción, quitar una bomba solo afecta a quien la tenía como más próxima. El ejercicio deja ver que el argumento de Snow es GEOMÉTRICO —una concentración alrededor de un punto— y no epidemiológico: el dato por sí solo no distingue el agua de cualquier otra cosa que estuviera en esa esquina. Lo que convierte el mapa en evidencia es el mecanismo que Snow ya sospechaba, no el mapa solo. Esa distinción vuelve en el capítulo 3 (falacia ecológica) y en el 8 (los tres orígenes de la dependencia)."
+    "lectura": "(a) Al retirar la bomba de Broad Street, las 359 muertes de su celda pasan de estar a 1.61168 de su bomba a estar a 3.34265 de la siguiente: 2.07401 veces más lejos. Las demás muertes no se mueven, porque retirar una bomba solo afecta a quien la tenía como más próxima.\n\n(b) Ese cociente, solo, todavía no dice nada: retirar cualquier bomba aleja a las muertes de su celda. En las otras 11 celdas con alguna muerte el cociente va de 1.04907, en Dean St con 2 muertes, a 1.78039, en Briddle St con 27. Ninguna llega al de Broad Street. Aun así, la mayor tampoco es pequeña, y es una celda de la que nadie ha dicho nada.\n\n(c) La referencia que falta es lo que da la posición de las bombas sin ningún brote. Con las 578 muertes recolocadas al azar en su rectángulo, las que caen en la celda de Broad Street se alejan en promedio 1.73448 veces al retirar la bomba, con una desviación típica de 0.07357. El observado queda 4.61528 desviaciones típicas por encima, y solo una de las 9 999 recolocaciones lo alcanza. Contando el dato como una recolocación más, el valor p queda en 0.00020.\n\nEse rectángulo no es el marco del módulo 1, que recoloca las muertes sobre las calles. Hecho así, el factor medio es 1.72869: la media apenas se entera del cambio. El valor p sí: sobre las calles alcanzan el observado 28 de las 9 999 recolocaciones, y el valor p pasa a 0.00290. La razón no es que sean calles: es que las calles del plano llegan mucho más lejos que el rectángulo de las muertes, como mide el módulo 1, y entonces caen menos muertes en la celda de Broad Street, 49.74647 de media frente a 119.27483. Con menos muertes el cociente varía más: su desviación típica es 0.10724. El valor p, entonces, se lee como el del módulo 1: depende del marco que se le ponga al plano y de suponer que las muertes caen cada una por su cuenta, y lo que se puede afirmar es que es pequeño con los dos marcos, no su cifra. Lo que sí aguanta el cambio de marco es la media, y sobre ella descansa el apartado (d).\n\n(d) De las 2.07401 veces, entonces, 1.73448 las pone la geometría: salen igual con muertes repartidas al azar. El dato añade un 19.57563 % sobre eso. Y se ve de dónde sale. La distancia a la bomba siguiente es casi la misma con las muertes reales que con las recolocadas, 3.34265 frente a 3.27313. Lo que cambia es la distancia a la propia bomba: 1.61168 frente a 1.89001, un 14.72637 % menos. Ese exceso es lo que un reparto al azar no explica, y un reparto al azar ignora dos cosas a la vez: la bomba y dónde vivía la gente. Si las casas se apiñaban alrededor de esa esquina, las muertes también lo harían aunque el agua no tuviera nada que ver. Ninguno de los dos nulos lo separa, porque ni el rectángulo ni las calles saben cuánta gente vivía en cada sitio. Lo que el cálculo sostiene es, entonces, esto: dentro de su celda, las muertes están más cerca de la bomba de lo que estarían repartidas al azar. Es una afirmación sobre posiciones. No distingue el agua de la densidad de casas ni de cualquier otra cosa que hubiera en esa esquina: lo que hizo falta además del mapa lo cuenta el módulo 1."
   },
   "e2": {
     "titulo": "El intervalo de confianza que miente",
-    "enunciado": "Descarga `cap1_municipios.gpkg`: los 1 122 municipios, 1 121 de ellos con su cobertura neta (columna `cobertura`), y el código DIVIPOLA de cada uno (columna `divipola`), cuyos dos primeros dígitos son los que el módulo 4 usa para agrupar por departamento. Toma la cobertura neta municipal. Calcula (a) el error estándar de la media suponiendo independencia, por remuestreo de municipios uno a uno, y (b) el mismo error estándar remuestreando DEPARTAMENTOS enteros. Con cada uno construye el intervalo normal al 95 % alrededor de la media de los municipios: la media más y menos el cuantil normal por el error estándar. Después identifica el conjunto de valores de referencia que el intervalo ingenuo descartaría y el de bloques no: ¿sobre qué coberturas objetivo llevarían los dos métodos a conclusiones OPUESTAS?",
+    "modulos": [
+      4
+    ],
+    "enunciado": "Descarga `cap1_municipios.gpkg`: los 1 122 municipios, 1 121 de ellos con su cobertura neta (columna `cobertura`), y el código DIVIPOLA de cada uno (columna `divipola`), cuyos dos primeros dígitos son los que el módulo 4 usa para agrupar por departamento. Toma la cobertura neta municipal. Calcula (a) el error estándar de la media suponiendo independencia, por remuestreo de municipios uno a uno, y (b) el mismo error estándar remuestreando DEPARTAMENTOS enteros, con 4 000 réplicas cada uno (semillas 2926 y 2927). Con cada uno construye el intervalo normal al 95 % alrededor de la media de los municipios: la media más y menos el cuantil normal por el error estándar. Después identifica el conjunto de valores de referencia que el intervalo ingenuo descartaría y el de bloques no: ¿sobre qué coberturas objetivo llevarían los dos métodos a conclusiones OPUESTAS?",
     "pasos": [
       {
         "paso": "Municipios con dato de cobertura",
@@ -68,6 +237,26 @@
       {
         "paso": "Factor de subestimación",
         "valor": 2.1005940577
+      },
+      {
+        "paso": "IC al 95 %, municipios sueltos",
+        "valor": "80.13270 a 81.90434"
+      },
+      {
+        "paso": "IC al 95 %, departamentos enteros",
+        "valor": "79.15777 a 82.87927"
+      },
+      {
+        "paso": "Tramo de desacuerdo, por debajo",
+        "valor": "79.15777 a 80.13270"
+      },
+      {
+        "paso": "Tramo de desacuerdo, por encima",
+        "valor": "81.90434 a 82.87927"
+      },
+      {
+        "paso": "Municipios independientes a los que equivalen",
+        "valor": 254.05125663
       }
     ],
     "solucion": {
@@ -75,6 +264,9 @@
       "n": 1121,
       "n_bloques": 33,
       "nboot": 4000,
+      "semilla_iid": 2926,
+      "semilla_bloques": 2927,
+      "nivel_pct": 95,
       "media": 81.0185191793,
       "ee_iid": 0.4519573283,
       "ee_bloques": 0.9493788782,
@@ -95,12 +287,17 @@
       "zona_desacuerdo_inferior": [79.1577707557, 80.1326990863],
       "zona_desacuerdo_superior": [81.9043392723, 82.8792676029],
       "ancho_zona_desacuerdo": 1.9498566611,
-      "contiene": true
+      "contiene": true,
+      "bloques_ensancha": true
     },
-    "lectura": "Los dos intervalos se construyen alrededor de la misma cifra, la media de los 1 121 municipios, sumándole y restándole el error estándar de cada remuestreo multiplicado por el cuantil normal: por eso comparten centro. Lo que cambia es la anchura, y con ella lo que se puede afirmar. Sobre los dos tramos de desacuerdo el método ingenuo declara una diferencia significativa donde el de bloques no la ve. Ése es el daño de ignorar la dependencia espacial: no mueve la estimación, infla la CONFIANZA. Para la media de la cobertura, los 1 121 municipios informan como 254.05126 independientes.\n\nLas réplicas, en cambio, no comparten centro. Las 4 000 del remuestreo por departamentos promedian 80.97576, con un error de Monte Carlo de 0.01501: con tan pocas, buena parte de su distancia a la media de los municipios es ruido, y con otra semilla puede cambiar de signo. Lo que no es ruido es su esperanza. Calculada con 2 000 000 réplicas, vale 80.99717: 0.02135 por debajo de la media de los municipios, con un error de Monte Carlo de 0.00067. No es un fallo del montaje: los departamentos no tienen el mismo número de municipios, así que cada réplica reúne una cantidad distinta y su media es un cociente de dos sumas que cambian a la vez. La esperanza de un cociente así no es la media de partida. El módulo 4 mide ese desvío en la deserción."
+    "lectura": "Los dos intervalos se construyen alrededor de la misma cifra, la media de los 1 121 municipios, sumándole y restándole el error estándar de cada remuestreo multiplicado por el cuantil normal: por eso comparten centro. Lo que cambia es la anchura, y con ella lo que se puede afirmar. El intervalo de los municipios sueltos va de 80.13270 a 81.90434 y el de los departamentos, de 79.15777 a 82.87927. Quedan dos tramos a los que el segundo llega y el primero no: de 79.15777 a 80.13270 y de 81.90434 a 82.87927. Para una cobertura objetivo que caiga en uno de ellos, el método ingenuo declara una diferencia significativa y el de bloques no la ve. Ése es el daño de ignorar la dependencia espacial: no mueve la estimación, infla la CONFIANZA. Para la media de la cobertura, los 1 121 municipios informan como 254.05126 independientes.\n\nLas réplicas, en cambio, no comparten centro. Las 4 000 del remuestreo por departamentos promedian 80.97576, con un error de Monte Carlo de 0.01501: con tan pocas, buena parte de su distancia a la media de los municipios es ruido, y con otra semilla puede cambiar de signo. Lo que no es ruido es su esperanza. Calculada con 2 000 000 réplicas, vale 80.99717: 0.02135 por debajo de la media de los municipios, con un error de Monte Carlo de 0.00067. No es un fallo del montaje: los departamentos no tienen el mismo número de municipios, así que cada réplica reúne una cantidad distinta y su media es un cociente de dos sumas que cambian a la vez. La esperanza de un cociente así no es la media de partida. El módulo 4 mide ese desvío en la deserción."
   },
   "e3": {
     "titulo": "Cuántas estaciones hacen falta de verdad",
+    "modulos": [
+      5,
+      6
+    ],
     "enunciado": "Descarga `taller1_estaciones.gpkg`: las 361 estaciones del IDEAM, con su temperatura media anual (columna `t_media_anual`), su altitud (columna `altitud_m`) y su departamento (columna `departamento`). (a) Calcula el error estándar de la temperatura media de dos maneras, como en el módulo 4 y con 4 000 réplicas cada una: remuestreando estaciones sueltas (semilla 2986) y remuestreando departamentos enteros (semilla 2987). Con el cociente de los dos, ¿a cuántas estaciones independientes equivale la red, y con qué fracción de la información se queda? (b) ¿Qué correlación media entre pares corresponde a esa varianza? Si esa correlación se mantuviera fija al cambiar el número de estaciones, ¿cuántas harían falta para tener la precisión de 25 independientes? ¿Y la de 50? (c) Sin calcular nada más: ¿de qué depende que esa correlación se mantenga fija cuando se añaden estaciones? ¿Y por qué no vale obtenerla promediando un correlograma de las 361? (d) Repite (a) y (b), con las mismas semillas, sobre los residuos de la regresión lineal de la temperatura sobre la altitud. ¿Qué cambia, y por qué?",
     "pasos": [
       {
@@ -413,7 +610,10 @@
   },
   "e4": {
     "titulo": "¿Cuál es «la» correlación?",
-    "enunciado": "Toma el puntaje medio de Saber 11 y el porcentaje de hogares con internet, por municipio: son las columnas `s11_punt_medio` y `s11_pct_internet` de `cap1_municipios.gpkg`, el archivo del ejercicio 2. Calcula su correlación (a) por municipio, (b) agrupando los municipios en 150 conglomerados espaciales con k-medias sobre el punto interior de cada uno, que es la geometría del archivo, y (c) por departamento. Escribe cuál de las tres es la correlación entre puntaje e internet en Colombia.",
+    "modulos": [
+      7
+    ],
+    "enunciado": "Toma el puntaje medio de Saber 11 y el porcentaje de hogares con internet, por municipio: son las columnas `s11_punt_medio` y `s11_pct_internet` de `cap1_municipios.gpkg`, el archivo del ejercicio 2. Calcula su correlación (a) por municipio, (b) agrupando los municipios en 150 conglomerados espaciales con k-medias sobre el punto interior de cada uno, que es la geometría del archivo (semilla 2976, 25 arranques y hasta 100 iteraciones), y (c) por departamento, con los dos primeros dígitos de `divipola`. La cifra de cada conglomerado y de cada departamento es la media sin ponderar de sus municipios. Escribe cuál de las tres es la correlación entre puntaje e internet en Colombia. (d) Repite (b) con tantos conglomerados como departamentos, 33 (semilla 2977). Del salto que va de la cifra municipal a la departamental, ¿cuánto pone la escala y cuánto pone por dónde pasan las fronteras de los departamentos?",
     "pasos": [
       {
         "paso": "Municipios con las dos variables",
@@ -428,13 +628,74 @@
         "valor": 0.5652758463
       },
       {
+        "paso": "r por conglomerado, menor de otras 20 semillas",
+        "valor": 0.5405735499
+      },
+      {
+        "paso": "r por conglomerado, mayor de otras 20 semillas",
+        "valor": 0.6288270187
+      },
+      {
         "paso": "r por departamento (33 unidades)",
         "valor": 0.8056024772
+      },
+      {
+        "paso": "(d) r con 33 conglomerados por cercanía",
+        "valor": 0.6436491809
+      },
+      {
+        "paso": "(d) Con otras 20 semillas, el menor",
+        "valor": 0.6652557852
+      },
+      {
+        "paso": "(d) Con otras 20 semillas, el mayor",
+        "valor": 0.7306454329
+      },
+      {
+        "paso": "(d) Media de las 21 corridas",
+        "valor": 0.6861207417
+      },
+      {
+        "paso": "(d) Del salto, la escala (con esa media)",
+        "valor": 0.1841028226
+      },
+      {
+        "paso": "(d) Del salto, las fronteras (con esa media)",
+        "valor": 0.1194817355
       }
     ],
     "solucion": {
       "archivo": "entrega/datos/cap1_municipios.gpkg",
       "k_intermedia": 150,
+      "semilla_kmedias": 2976,
+      "nstart": 25,
+      "iter_max": 100,
+      "otras_semillas": {
+        "n": 20,
+        "r_min": 0.5405735499,
+        "r_max": 0.6288270187
+      },
+      "ponderada": false,
+      "conglomerado_dep": {
+        "n": 33,
+        "r": 0.6436491809
+      },
+      "semilla_kmedias_dep": 2977,
+      "otras_semillas_dep": {
+        "n": 20,
+        "r_min": 0.6652557852,
+        "r_max": 0.7306454329
+      },
+      "n_corridas_dep": 21,
+      "r_media_dep": 0.6861207417,
+      "r_min_dep": 0.6436491809,
+      "r_max_dep": 0.7306454329,
+      "salto": 0.3035845581,
+      "salto_escala": 0.1841028226,
+      "salto_fronteras": 0.1194817355,
+      "salto_fronteras_min": 0.0749570443,
+      "salto_fronteras_max": 0.1619532963,
+      "queda_bajo_departamental": true,
       "municipal": {
         "n": 1113,
         "r": 0.5020179191
@@ -451,13 +712,527 @@
       "monotona": true,
       "respuesta": "Ninguna de las tres, y las tres. La pregunta está mal planteada: «la correlación entre puntaje e internet en Colombia» no existe hasta que se dice sobre qué unidades se calcula. Las tres cifras son correctas y responden a tres preguntas distintas."
     },
-    "lectura": "Éste es el problema de la unidad de área modificable (MAUP) en su forma más simple, el efecto ESCALA. El capítulo 3 añade el efecto ZONIFICACIÓN —misma escala, distinta partición— y la falacia ecológica, que es lo que pasa cuando la correlación entre agregados se lee como si fuera la correlación entre personas. Fíjate en que el enunciado agrupa por cercanía y no por departamento: así queda claro que el efecto es de la escala y no de dónde estén las fronteras."
+    "lectura": "Éste es el problema de la unidad de área modificable (MAUP) en su forma más simple, el efecto ESCALA. El capítulo 3 añade el efecto ZONIFICACIÓN —misma escala, distinta partición— y la falacia ecológica, que es lo que pasa cuando la correlación entre agregados se lee como si fuera la correlación entre personas. Fíjate en que el enunciado agrupa por cercanía y no por departamento: los conglomerados cambian la escala sin usar ninguna frontera administrativa, y eso es lo que permite, en (d), separar una cosa de la otra. \n\nLa cifra de los conglomerados no es única ni con la escala fijada: k-medias empieza con un sorteo, y con otro sorteo salen otros 150 grupos. Con otras 20 semillas la correlación va de 0.54057 a 0.62883, siempre entre la municipal y la departamental. Ese recorrido es el del k-medias de R con 25 arranques; el de otro programa busca los grupos de otra manera y puede salirse de él, y lo que se mantiene es que cae entre las otras dos. Es el efecto de zonificación del párrafo anterior, visto de cerca: misma escala, otra partición, otra cifra. Y las tres correlaciones son de medias sin ponderar: un municipio pequeño pesa en su grupo lo mismo que uno grande. Ponderar por el número de estudiantes sería otra regla de agregación, y el archivo no la permite porque no trae ese número.\n\n(d) Con 33 conglomerados por cercanía, tantos como departamentos, la correlación es 0.64365, y con otras 20 semillas va de 0.66526 a 0.73065: siempre por debajo de la departamental, que es 0.80560. A la misma escala, entonces, los departamentos dan más correlación que unos grupos hechos solo por cercanía. El salto que va de la cifra municipal a la departamental es de 0.30358. Con la media de las 21 corridas, 0.68612, la escala pone 0.18410 y por dónde pasan las fronteras, 0.11948. El reparto se mueve con el sorteo: lo que ponen las fronteras va de 0.07496 a 0.16195 según la corrida. Lo que no cambia es que ninguna de las dos partes es despreciable. Las fronteras no son neutras: un departamento no es un trozo de mapa cualquiera, y agrupa municipios que se parecen en algo más que en estar cerca. Decir que la correlación sube «por la escala» es decir solo una parte."
+  },
+  "e5": {
+    "titulo": "Tres archivos de puntos, tres tipos de dato",
+    "modulos": [
+      2
+    ],
+    "enunciado": "Los archivos `cap1_japanesepines.csv`, `taller1_estaciones.gpkg` y `cap1_municipios.gpkg` traen los tres un punto por fila. (a) Lee cada uno y cuenta sus filas y las columnas que trae además de la posición. Decide de qué tipo es cada dato con la pregunta del módulo 2: si se volviera a tomar, ¿qué saldría distinto, las posiciones o los valores? (b) El punto de cada municipio es un punto interior de su polígono. ¿De qué trozo del municipio habla su columna `desercion`? (c) El soporte, con `cap1_nc.gpkg` y el par de columnas que el módulo 2 no usó: calcula la tasa de muerte súbita por mil nacidos de cada condado con `SID79` y `BIR79`, la media de las 100 tasas y la tasa del estado entero. ¿Por qué no coinciden, y cuál de las dos contesta qué riesgo corre un bebé nacido en Carolina del Norte? (d) Calcula la correlación de los nacimientos con las muertes y con la tasa, y la desviación típica de la tasa en la mitad de condados con menos nacimientos y en la otra mitad. ¿Cuál de las dos cifras de un condado se puede sumar? Mira después los dos condados con la tasa más alta: ¿cuántas muertes tiene cada uno, y cuántas se esperarían con la tasa del estado? ¿De cuál de las dos tasas te fías?",
+    "pasos": [
+      {
+        "paso": "(a) Pinos: filas",
+        "valor": 65
+      },
+      {
+        "paso": "(a) Estaciones: filas",
+        "valor": 361
+      },
+      {
+        "paso": "(a) Municipios: filas",
+        "valor": 1122
+      },
+      {
+        "paso": "(a) Pinos: columnas además de la posición",
+        "valor": 0
+      },
+      {
+        "paso": "(a) Estaciones: columnas además de la posición",
+        "valor": 8
+      },
+      {
+        "paso": "(a) Municipios: columnas además de la posición",
+        "valor": 5
+      },
+      {
+        "paso": "(a) Pinos: tipo de dato",
+        "valor": "patrón puntual"
+      },
+      {
+        "paso": "(a) Estaciones: tipo de dato",
+        "valor": "geoestadístico"
+      },
+      {
+        "paso": "(a) Municipios: tipo de dato",
+        "valor": "de área"
+      },
+      {
+        "paso": "(c) Muertes en el estado (SID79)",
+        "valor": 836
+      },
+      {
+        "paso": "(c) Nacimientos en el estado (BIR79)",
+        "valor": 422392
+      },
+      {
+        "paso": "(c) Media de las tasas (por mil)",
+        "valor": 2.0388859756
+      },
+      {
+        "paso": "(c) Tasa del estado (por mil)",
+        "valor": 1.9792041516
+      },
+      {
+        "paso": "(d) Correlación de nacimientos con muertes",
+        "valor": 0.8952923122
+      },
+      {
+        "paso": "(d) Correlación de nacimientos con la tasa",
+        "valor": -0.0405711612
+      },
+      {
+        "paso": "(d) sd de la tasa, mitad con menos nacimientos",
+        "valor": 1.5265951777
+      },
+      {
+        "paso": "(d) sd de la tasa, la otra mitad",
+        "valor": 0.7924274205
+      },
+      {
+        "paso": "(d) Condados con tasa cero",
+        "valor": 9
+      },
+      {
+        "paso": "(d) De ellos, en la mitad con menos nacimientos",
+        "valor": 9
+      },
+      {
+        "paso": "(d) Scotland: muertes",
+        "valor": 16
+      },
+      {
+        "paso": "(d) Scotland: muertes esperadas",
+        "valor": 5.1795772647
+      },
+      {
+        "paso": "(d) Camden: muertes",
+        "valor": 2
+      },
+      {
+        "paso": "(d) Camden: muertes esperadas",
+        "valor": 0.6927214531
+      }
+    ],
+    "solucion": {
+      "archivos": [
+        "entrega/datos/cap1_japanesepines.csv",
+        "entrega/datos/taller1_estaciones.gpkg",
+        "entrega/datos/cap1_municipios.gpkg"
+      ],
+      "archivo_nc": "entrega/datos/cap1_nc.gpkg",
+      "tres": [
+        {
+          "nombre": "Pinos",
+          "archivo": "cap1_japanesepines.csv",
+          "filas": 65,
+          "geometria": "ninguna",
+          "columnas_valor": 0,
+          "tipo": "patrón puntual"
+        },
+        {
+          "nombre": "Estaciones",
+          "archivo": "taller1_estaciones.gpkg",
+          "filas": 361,
+          "geometria": "POINT",
+          "columnas_valor": 8,
+          "tipo": "geoestadístico"
+        },
+        {
+          "nombre": "Municipios",
+          "archivo": "cap1_municipios.gpkg",
+          "filas": 1122,
+          "geometria": "POINT",
+          "columnas_valor": 5,
+          "tipo": "de área"
+        }
+      ],
+      "nc": {
+        "n": 100,
+        "muertes": 836,
+        "nacimientos": 422392,
+        "tasa_media": 2.0388859756,
+        "tasa_estado": 1.9792041516,
+        "diferencia": 0.059681824,
+        "media_sobre_estado": true,
+        "cor_conteo_nacimientos": 0.8952923122,
+        "cor_tasa_nacimientos": -0.0405711612,
+        "sd_tasa_mitad_menor": 1.5265951777,
+        "sd_tasa_mitad_mayor": 0.7924274205,
+        "n_tasa_cero": 9,
+        "n_tasa_cero_mitad_menor": 9,
+        "tasa_maxima": {
+          "nombre": "Scotland",
+          "tasa": 6.1138708445,
+          "nacimientos": 2617,
+          "muertes": 16,
+          "esperadas": 5.1795772647,
+          "p_poisson": 0.0001028655,
+          "en_cuarto_menor": false
+        },
+        "tasa_fragil": {
+          "nombre": "Camden",
+          "tasa": 5.7142857143,
+          "nacimientos": 350,
+          "muertes": 2,
+          "esperadas": 0.6927214531,
+          "p_poisson": 0.1532788777,
+          "puesto": 2,
+          "tasa_con_una_menos": 2.8571428571,
+          "muertes_otra_columna": 0,
+          "en_cuarto_menor": true
+        },
+        "condado_menor": {
+          "nombre": "Tyrrell",
+          "nacimientos": 319
+        },
+        "condado_mayor": {
+          "nombre": "Mecklenburg",
+          "nacimientos": 30757
+        }
+      }
+    },
+    "lectura": "(a) Los tres archivos traen un punto por fila y son tres tipos de dato distintos. El de los 65 pinos no trae nada más que la posición: la posición es el dato, y es lo que saldría distinto en otro bosque igual. Es un patrón puntual. El de las 361 estaciones trae posición y medida. La posición la decidió quien montó la red, y lo que saldría distinto es la temperatura, que existe también donde no hay estación: es un dato geoestadístico. El de los 1 122 municipios también trae un punto y unas medidas, pero ese punto no es ni el dato ni el sitio de la medida: es una marca dentro de un polígono que no se mueve. Es un dato de área. La clase de la geometría no decide el tipo. Lo decide qué es aleatorio.\n\n(b) La deserción de un municipio habla del municipio entero, de todos sus estudiantes, y no del punto que lo representa en el archivo. Tratar esos puntos como un patrón puntual sería estudiar dónde cae el punto interior de cada polígono, que depende del trazado de los límites y de nada más.\n\n(c) La media de las 100 tasas es 2.03889 por mil y la tasa del estado, 1.97920: la primera queda por encima. No coinciden porque la media de las tasas da el mismo peso a cada condado, al de 319 nacimientos (Tyrrell) igual que al de 30 757 (Mecklenburg). La tasa del estado reparte 836 muertes entre 422 392 nacimientos, y cada nacimiento cuenta una vez: es la media de las tasas ponderada por los nacimientos. El riesgo de un bebé nacido en el estado lo contesta esa. La media sin ponderar contesta otra pregunta, la de la tasa de un condado típico.\n\n(d) Las muertes son un conteo: las del estado son la suma de las de sus condados, y por eso crecen con los nacimientos (correlación 0.89529). Esa es la cifra que se puede sumar. La tasa no se suma, y su nivel no sigue al tamaño (−0.04057). Su precisión sí, que es el aviso del módulo 2: en la mitad de condados con menos nacimientos la desviación típica de la tasa es 1.52660, y en la otra mitad, 0.79243. Los 9 condados con tasa cero están todos en la primera mitad: con pocos nacimientos, una muerte de más o de menos mueve mucho la tasa.\n\nPero el tamaño hay que mirarlo condado a condado, y las dos tasas más altas lo enseñan. La mayor es la de Scotland, 6.11387 por mil, y no es frágil: son 16 muertes sobre 2 617 nacimientos, donde con la tasa del estado se esperaban 5.17958. Si las muertes fueran de Poisson con esa media, ver tantas o más tendría una probabilidad de 0.00010. La segunda es la de Camden, 5.71429: 2 muertes sobre 350 nacimientos, donde se esperaban 0.69272, y la misma probabilidad es 0.15328. Con una muerte menos su tasa sería 2.85714, y en la columna SID74, la del módulo 2, tiene 0. Un mapa de tasas pinta a los dos condados casi del mismo color. La tasa sola no distingue un exceso firme de uno que depende de una muerte: hay que mirar con ella el denominador."
+  },
+  "e6": {
+    "titulo": "Tobler con los cinco vecinos más próximos",
+    "modulos": [
+      3
+    ],
+    "enunciado": "Con `taller1_estaciones.gpkg`, toma como vecinas de cada estación las 5 más próximas. (a) Calcula la I de Moran de la temperatura (`t_media_anual`) con esa vecindad y pesos estandarizados por filas, a mano: centra la variable, promedia para cada estación los valores centrados de sus 5 vecinas, y divide la suma de los productos de cada valor por ese promedio entre la suma de los cuadrados. (b) El control: permuta las temperaturas entre las estaciones 9 999 veces (semilla 3006) y recalcula la I cada vez. ¿Dónde queda la observada? (c) Repite (a) con la altitud (`altitud_m`) y con los residuos de la regresión lineal de la temperatura sobre la altitud. ¿Qué parte de la dependencia de la temperatura es la de la altitud, y qué queda?",
+    "pasos": [
+      {
+        "paso": "Estaciones",
+        "valor": 361
+      },
+      {
+        "paso": "Distancia mediana a la quinta vecina (km)",
+        "valor": 44.3902376774
+      },
+      {
+        "paso": "Distancia máxima a la quinta vecina (km)",
+        "valor": 784.8997045187
+      },
+      {
+        "paso": "(a) I de Moran de la temperatura",
+        "valor": 0.6993437082
+      },
+      {
+        "paso": "(b) Media de la I en las permutaciones",
+        "valor": -0.002532768
+      },
+      {
+        "paso": "(b) Mayor I de las permutaciones",
+        "valor": 0.1298295503
+      },
+      {
+        "paso": "(b) Permutaciones que alcanzan la observada",
+        "valor": 0
+      },
+      {
+        "paso": "(b) Valor p (cota)",
+        "valor": 0.0001
+      },
+      {
+        "paso": "(c) I de Moran de la altitud",
+        "valor": 0.7408193579
+      },
+      {
+        "paso": "(c) I de Moran de los residuos",
+        "valor": 0.4880668333
+      },
+      {
+        "paso": "(c) Caída de la I al descontar la altitud (%)",
+        "valor": 30.2107350729
+      },
+      {
+        "paso": "(c) Mayor I de los residuos permutados",
+        "valor": 0.1400000324
+      },
+      {
+        "paso": "(c) Producto medio con las vecinas, temperatura",
+        "valor": 20.8813880342
+      },
+      {
+        "paso": "(c) Producto medio con las vecinas, residuos",
+        "valor": 0.6024817903
+      },
+      {
+        "paso": "(c) Lo que queda de ese producto (%)",
+        "valor": 2.8852573847
+      }
+    ],
+    "solucion": {
+      "archivo": "entrega/datos/taller1_estaciones.gpkg",
+      "n": 361,
+      "k": 5,
+      "d5_mediana_km": 44.3902376774,
+      "d5_max_km": 784.8997045187,
+      "I_temperatura": 0.6993437082,
+      "I_altitud": 0.7408193579,
+      "I_residuos": 0.4880668333,
+      "r2_altitud": 0.958657576,
+      "caida_pct": 30.2107350729,
+      "autocov_temperatura": 20.8813880342,
+      "autocov_residuos": 0.6024817903,
+      "autocov_queda_pct": 2.8852573847,
+      "permutacion": {
+        "nperm": 9999,
+        "semilla": 3006,
+        "esperanza": -0.0027777778,
+        "media": -0.002532768,
+        "sd": 0.0309705629,
+        "min": -0.1006454864,
+        "max": 0.1298295503,
+        "n_mayor_o_igual": 0,
+        "ninguna_alcanza": true,
+        "residuos_ninguna_alcanza": true,
+        "p_cota": 0.0001,
+        "residuos_max": 0.1400000324,
+        "residuos_n_mayor_o_igual": 0
+      }
+    },
+    "lectura": "(a) Con las 5 vecinas más próximas, la I de Moran de la temperatura es 0.69934. Con pesos estandarizados por filas, la I es la pendiente de la recta que ajusta el promedio de las vecinas sobre el valor de la estación, los dos centrados: una estación un grado por encima de la media tiene vecinas que, en promedio, están 0.69934 grados por encima. La vecindad no es de una distancia fija: la quinta vecina está a 44.39024 km en la estación mediana y a 784.89970 km en la más aislada.\n\n(b) Permutadas, las temperaturas dan una I que va de −0.10065 a 0.12983, con media −0.00253: ninguna de las 9 999 permutaciones alcanza la observada, y el valor p es, como mucho, 0.00010. Las estaciones son las mismas y están en el mismo sitio. Lo que la permutación rompe es qué temperatura va en cada una, y con eso basta para que la I se quede en torno a cero.\n\n(c) La altitud está todavía más autocorrelacionada que la temperatura: su I es 0.74082. Y la temperatura es casi toda altitud (el R² de la regresión es 0.95866), así que parte de su parecido entre vecinas es heredado: las estaciones vecinas están a alturas parecidas. Con los residuos la I baja a 0.48807, un 30.21074 % menos. «Qué parte» tiene dos respuestas, y hay que decir cuál se da. La I mide el parecido entre vecinas en proporción a lo que varía cada variable, y en esa medida la altitud se lleva un 30.21074 %. Pero los residuos varían mucho menos que la temperatura. Sin dividir por la varianza, el producto medio de cada valor centrado por el promedio de sus vecinas pasa de 20.88139 a 0.60248: queda el 2.88526 %. Las dos cifras salen de esta vecindad y de una recta, y dicen cosas distintas: casi todo lo que las vecinas comparten en grados es altitud, y lo poco que queda sigue ordenado en el espacio. No es ruido: la mayor I de los residuos permutados es 0.14000."
+  },
+  "e7": {
+    "titulo": "Lo que pesa una geometría",
+    "modulos": [
+      8,
+      9
+    ],
+    "enunciado": "Compara `taller1_departamentos.gpkg`, los 33 departamentos con su polígono, y `cap1_municipios.gpkg`, los 1 122 municipios con un punto cada uno. (a) ¿Cuánto pesa cada archivo en disco, y cuánto por fila? (b) En los departamentos, cuenta las partes de cada geometría: ¿cuántos tienen más de una, y cuál tiene más? (c) Cuenta los vértices de cada departamento y los de todos. ¿Cuántos bytes del archivo tocan por vértice, y qué te dice esa cifra de lo que el archivo guarda? (d) Con la tabla del módulo 8: ¿qué paquete usarías para leer estos dos archivos, cuál para decidir qué departamentos son vecinos, cuál para estudiar si los pinos del ejercicio 5 están agrupados y cuál para interpolar la temperatura entre las estaciones?",
+    "pasos": [
+      {
+        "paso": "(a) Departamentos: filas",
+        "valor": 33
+      },
+      {
+        "paso": "(a) Departamentos: bytes en disco",
+        "valor": 5214208
+      },
+      {
+        "paso": "(a) Departamentos: bytes por fila, redondeados",
+        "valor": 158006
+      },
+      {
+        "paso": "(a) Municipios: filas",
+        "valor": 1122
+      },
+      {
+        "paso": "(a) Municipios: bytes en disco",
+        "valor": 253952
+      },
+      {
+        "paso": "(a) Municipios: bytes por fila, redondeados",
+        "valor": 226
+      },
+      {
+        "paso": "(b) Departamentos con más de una parte",
+        "valor": 5
+      },
+      {
+        "paso": "(b) Más partes: Bolívar",
+        "valor": 6
+      },
+      {
+        "paso": "(c) Vértices de los departamentos",
+        "valor": 317793
+      },
+      {
+        "paso": "(c) Más vértices: Norte de Santander",
+        "valor": 23203
+      },
+      {
+        "paso": "(c) Menos vértices: Atlántico",
+        "valor": 1775
+      },
+      {
+        "paso": "(c) Bytes del archivo por vértice",
+        "valor": 16.4075608966
+      },
+      {
+        "paso": "(c) Bytes de dos coordenadas (doble precisión)",
+        "valor": 16
+      },
+      {
+        "paso": "(c) Bytes de un GeoPackage sin filas",
+        "valor": 98304
+      },
+      {
+        "paso": "(c) Bytes por vértice, sin ese peso fijo",
+        "valor": 16.0982274625
+      }
+    ],
+    "solucion": {
+      "archivo": "entrega/datos/taller1_departamentos.gpkg",
+      "archivo_municipios": "entrega/datos/cap1_municipios.gpkg",
+      "departamentos": {
+        "filas": 33,
+        "bytes": 5214208,
+        "bytes_por_fila": 158006,
+        "geometria": "MULTIPOLYGON",
+        "n_con_varias_partes": 5,
+        "mas_partes": {
+          "nombre": "Bolívar",
+          "partes": 6
+        },
+        "vertices": 317793,
+        "mas_vertices": {
+          "nombre": "Norte de Santander",
+          "vertices": 23203
+        },
+        "menos_vertices": {
+          "nombre": "Atlántico",
+          "vertices": 1775
+        },
+        "bytes_por_vertice": 16.4075608966
+      },
+      "municipios": {
+        "filas": 1122,
+        "bytes": 253952,
+        "bytes_por_fila": 226,
+        "geometria": "POINT"
+      },
+      "razon_bytes": 20.5322580645,
+      "bytes_vacio": 98304,
+      "pct_vacio_municipios": 38.7096774194,
+      "bytes_por_vertice_neto": 16.0982274625,
+      "bytes_por_fila_municipios_neto": 139,
+      "bytes_coordenada": 8,
+      "bytes_dos_coordenadas": 16,
+      "paquetes": {
+        "leer": "sf",
+        "vecindad": "spdep",
+        "patron": "spatstat",
+        "interpolar": "gstat"
+      }
+    },
+    "lectura": "(a) El archivo de los 33 departamentos pesa 5 214 208 bytes y el de los 1 122 municipios, 253 952: 20.53226 veces más peso, con 33 filas frente a 1 122. Por fila son unos 158 006 bytes frente a unos 226. Los atributos no lo explican, porque son unas pocas columnas en los dos. Lo explica la geometría.\n\n(b) Los 33 departamentos son multipolígonos, y 5 tienen más de una parte, es decir, trozos que no se tocan, como una isla. El que más tiene es Bolívar, con 6. Un punto no tiene nada de esto: es un par de coordenadas.\n\n(c) Entre todos suman 317 793 vértices, de los 1 775 de Atlántico a los 23 203 de Norte de Santander. Al archivo le tocan 16.40756 bytes por vértice, y dos coordenadas en doble precisión ocupan 16: el archivo es, casi entero, la lista de vértices. La cuenta por fila de (a) tiene una trampa que en esta casi no cuenta: un GeoPackage ocupa 98 304 bytes aunque no lleve ninguna fila. En el archivo de los municipios eso es el 38.70968 % del peso, y descontado quedan unos 139 bytes por municipio; en el de los departamentos apenas se nota, y los bytes por vértice pasan a 16.09823. Por eso el detalle del trazado es lo que cuesta, y no el número de filas, y por eso el archivo de municipios del capítulo viaja con un punto y no con su polígono.\n\n(d) Leer los dos archivos, contar partes y vértices: sf. Decidir qué departamentos son vecinos y construir sus pesos: spdep, que trabaja sobre lo que sf ha leído. Estudiar si los pinos están agrupados: spatstat, que tiene su propio objeto para un patrón puntual. Interpolar la temperatura entre estaciones: gstat. Son las tres ramas del módulo 2, cada una con su paquete, y sf debajo de dos de ellas."
+  },
+  "e8": {
+    "titulo": "Validar según la pregunta",
+    "modulos": [
+      10
+    ],
+    "enunciado": "Con `taller1_estaciones.gpkg`, predice la temperatura de cada estación con la media de las 5 estaciones más próximas, que es el modelo del módulo 10. (a) Valídalo de dos maneras: dejando fuera solo la estación que se predice, y dejando fuera todas las de su departamento (columna `departamento`). Calcula el RMSE de cada una. (b) Sin el departamento, compara ese modelo con dos que no usan vecinas: la media de las estaciones que quedan, y la recta de la temperatura sobre la altitud ajustada con las que quedan. (c) ¿Cuál de las dos validaciones de (a) usarías para decir cuánto se equivoca el modelo al rellenar entre estaciones, y cuál para decir cuánto se equivocaría en un departamento sin estaciones? ¿Es esa la cifra que hay que esperar en Vaupés, que tiene una sola estación, a 180 m de altitud?",
+    "pasos": [
+      {
+        "paso": "Estaciones",
+        "valor": 361
+      },
+      {
+        "paso": "Desviación típica de la temperatura (°C)",
+        "valor": 5.4718816617
+      },
+      {
+        "paso": "(a) RMSE dejando fuera la estación",
+        "valor": 3.1480133119
+      },
+      {
+        "paso": "(a) RMSE dejando fuera el departamento",
+        "valor": 5.4704336502
+      },
+      {
+        "paso": "(a) Vecinas del mismo departamento (%)",
+        "valor": 75.4570637119
+      },
+      {
+        "paso": "(a) Km a las vecinas, sin la estación",
+        "valor": 46.7291765915
+      },
+      {
+        "paso": "(a) Km a las vecinas, sin el departamento",
+        "valor": 83.8784278412
+      },
+      {
+        "paso": "(b) RMSE de la media de las demás",
+        "valor": 5.6102073653
+      },
+      {
+        "paso": "(b) RMSE de la recta de la altitud",
+        "valor": 1.144500917
+      },
+      {
+        "paso": "(c) Departamentos con una sola estación",
+        "valor": 4
+      },
+      {
+        "paso": "(c) Correlación del error con la diferencia de altitud",
+        "valor": 0.9627199902
+      },
+      {
+        "paso": "(c) RMSE, mitad con vecinas a altitud parecida",
+        "valor": 1.7151473367
+      },
+      {
+        "paso": "(c) RMSE, la otra mitad",
+        "valor": 7.5537718319
+      },
+      {
+        "paso": "(c) Correlación del error con la distancia a las vecinas",
+        "valor": -0.1262662288
+      },
+      {
+        "paso": "(c) Estaciones a 100 m o menos de sus vecinas",
+        "valor": 68
+      },
+      {
+        "paso": "(c) En ellas, RMSE de las vecinas",
+        "valor": 0.6374858707
+      },
+      {
+        "paso": "(c) En ellas, RMSE de la recta",
+        "valor": 0.9604854944
+      },
+      {
+        "paso": "(c) Vaupés: error de las vecinas (°C)",
+        "valor": 0.44
+      },
+      {
+        "paso": "(c) Vaupés: error de la recta (°C)",
+        "valor": 2.0175049368
+      }
+    ],
+    "solucion": {
+      "archivo": "entrega/datos/taller1_estaciones.gpkg",
+      "n": 361,
+      "k": 5,
+      "sd_temperatura": 5.4718816617,
+      "rmse_sin_estacion": 3.1480133119,
+      "rmse_sin_departamento": 5.4704336502,
+      "razon": 1.7377415876,
+      "inflacion_pct": 73.774158756,
+      "pct_vecinas_mismo_departamento": 75.4570637119,
+      "dist_vecinas_sin_estacion_km": 46.7291765915,
+      "dist_vecinas_sin_departamento_km": 83.8784278412,
+      "rmse_media": 5.6102073653,
+      "rmse_recta": 1.144500917,
+      "n_departamentos": 32,
+      "n_departamentos_una_estacion": 4,
+      "ejemplo": "Vaupés",
+      "cor_error_dif_altitud": 0.9627199902,
+      "dif_altitud_mediana_m": 521.2,
+      "rmse_altitud_parecida": 1.7151473367,
+      "rmse_altitud_distinta": 7.5537718319,
+      "cor_error_distancia": -0.1262662288,
+      "rmse_recta_altitud_parecida": 1.0635005449,
+      "umbral_altitud_m": 100,
+      "n_altitud_muy_parecida": 68,
+      "rmse_vecinas_muy_parecida": 0.6374858707,
+      "rmse_recta_muy_parecida": 0.9604854944,
+      "ejemplo_altitud_m": 180,
+      "ejemplo_dif_altitud_m": 21.4,
+      "ejemplo_dist_vecinas_km": 300.655408126,
+      "ejemplo_error_vecinas": 0.44,
+      "ejemplo_error_recta": 2.0175049368
+    },
+    "lectura": "(a) Dejando fuera solo la estación, el RMSE es 3.14801 °C. Dejando fuera su departamento sube a 5.47043, un 73.77416 % más. El modelo es el mismo en las dos. Cambia de dónde salen las vecinas: sin la estación, el 75.45706 % son de su mismo departamento y están, en promedio, a 46.72918 km; sin el departamento hay que ir a buscarlas a 83.87843 km.\n\n(b) Sin el departamento, la media de las estaciones que quedan da un RMSE de 5.61021: el modelo de las vecinas, con 5.47043, apenas lo mejora. La recta de la altitud, en cambio, da 1.14450, menos que las vecinas incluso cuando estas pueden ser del mismo departamento. En el promedio de la red, lo que sirve para predecir lejos no son las estaciones próximas, sino una variable que se conoce en el sitio nuevo.\n\n(c) Depende de la pregunta, y las dos cifras son correctas. Para rellenar entre estaciones, el sitio nuevo tendrá vecinas tan cerca como las tiene una estación cualquiera, y la primera validación imita esa situación. Para un departamento sin estaciones la que la imita es la segunda. Pero la segunda da un promedio de toda la red, y ese promedio no es el error de cada sitio. Lo que decide el error de las vecinas de fuera no es lo lejos que están, sino a qué altura. La correlación del error absoluto con la distancia media a esas vecinas es −0.12627. Con la diferencia entre la altitud de la estación y la altitud media de sus vecinas es 0.96272. En la mitad de la red donde esa diferencia es menor el RMSE es 1.71515, y en la otra mitad, 7.55377. Esa mitad es un corte grueso, y en ella la recta de la altitud todavía gana, con 1.06350. Las vecinas ganan donde la diferencia es de decenas de metros: en las 68 estaciones que están a 100 m o menos de la altitud media de sus vecinas, el RMSE de las vecinas es 0.63749 y el de la recta, 0.96049.\n\nVaupés es de ese grupo. Su estación tiene las vecinas de fuera a 300.7 km, pero a una altitud media que difiere de la suya en 21.4 m, y sin su departamento las vecinas se equivocan en 0.44 °C. La recta de la altitud, que gana en el promedio de la red, se equivoca ahí en 2.02. Así que en Vaupés no hay que esperar ni 3.14801 ni 5.47043. La validación correcta para un sitio sin vecinas cerca es la segunda, y lo que hay que leer en ella no es su promedio, sino el error de las estaciones que se parecen al sitio. Es una sola estación, y por eso es un ejemplo y no una estimación: Vaupés es uno de los 4 departamentos con una sola."
   },
   "meta": {
     "capitulo": 1,
     "semilla": 2026,
-    "n_ejercicios": 4,
-    "generado": "2026-11-23",
+    "n_ejercicios": 8,
+    "generado": "2026-11-26",
     "r": "R version 4.4.1 (2024-06-14)"
   }
 }

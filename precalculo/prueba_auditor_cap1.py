@@ -515,6 +515,171 @@ def defectos() -> list[tuple[str, str, str, object]]:
         m(lambda o: o["e4"]["solucion"]["conglomerado"].__setitem__("r", 0.41739)))
     add("E4: la r municipal deja de ser la del módulo 7", "soluciones",
         m(lambda o: o["e4"]["solucion"]["municipal"].__setitem__("r", 0.4173941)))
+    # --- R5 · T5.2: las referencias del E1, los tramos del E2, el sorteo del
+    # E4 y los cuatro ejercicios nuevos. `--solo "R5 · T5.2"` corre solo esta
+    # tanda. Cada mutante toca UNA cifra publicada y la comprobación que la
+    # rehace tiene que saltar.
+    def muta(k, ruta, valor):
+        def f(o):
+            x = o[k]["solucion"]
+            for c in ruta[:-1]:
+                x = x[c]
+            x[ruta[-1]] = valor
+        return m(f)
+    add("R5 · T5.2 E1: el factor mayor de las otras celdas cambia", "soluciones",
+        muta("e1", ["otras_celdas", "maximo", "factor"], 1.8173941))
+    add("R5 · T5.2 E1: una celda gana una muerte", "soluciones",
+        muta("e1", ["otras_celdas", "por_bomba", 2, "muertes"], 13))
+    add("R5 · T5.2 E1: otra celda alcanza el factor de Broad St", "soluciones",
+        muta("e1", ["otras_celdas", "n_alcanzan_broad"], 1))
+    add("R5 · T5.2 E1: la media del nulo se va a 1.9", "soluciones",
+        muta("e1", ["nulo", "media_factor"], 1.9173941))
+    add("R5 · T5.2 E1: la desviación típica del nulo se duplica", "soluciones",
+        muta("e1", ["nulo", "sd_factor"], 0.1473941))
+    add("R5 · T5.2 E1: el valor p no cuenta el dato", "soluciones",
+        muta("e1", ["nulo", "p"], 0.0001))
+    add("R5 · T5.2 E1: la distancia nula a la propia bomba cambia", "soluciones",
+        muta("e1", ["nulo", "media_d_con"], 1.6173941))
+    add("R5 · T5.2 E1: el cociente sobre el nulo no es el de sus dos cifras", "soluciones",
+        muta("e1", ["razon_sobre_nulo"], 1.3173941))
+    add("R5 · T5.2 E1: el exceso pasa a la distancia a la bomba siguiente", "soluciones",
+        muta("e1", ["d_sin_vs_nulo_pct"], -30.1739417))
+    add("R5 · T5.2 E1: el rectángulo del nulo no es el de las muertes", "soluciones",
+        muta("e1", ["nulo", "caja", 1], 19.9120007))
+    add("R5 · T5.2 E1: la bandera del cuantil dice lo contrario", "soluciones",
+        muta("e1", ["nulo", "observado_sobre_cuantil"], False))
+    add("R5 · T5.2 E2: la tabla pierde los tramos de desacuerdo", "soluciones",
+        m(lambda o: o["e2"].__setitem__(
+            "pasos", [q for q in o["e2"]["pasos"] if "Tramo" not in q["paso"]])))
+    add("R5 · T5.2 E2: un tramo de la tabla no es el de la solución", "soluciones",
+        m(lambda o: [q.__setitem__("valor", "79.00000 a 80.00000")
+                     for q in o["e2"]["pasos"] if q["paso"] == "Tramo de desacuerdo, por debajo"]))
+    add("R5 · T5.2 E4: con otra semilla el r pasa del departamental", "soluciones",
+        muta("e4", ["otras_semillas", "r_max"], 0.8173941))
+    add("R5 · T5.2 E4: el recorrido de las otras semillas queda lejos del publicado", "soluciones",
+        muta("e4", ["otras_semillas", "r_min"], 0.7173941))
+    add("R5 · T5.2 E4: la semilla de k-medias no es la del guion", "soluciones",
+        muta("e4", ["semilla_kmedias"], 2977))
+    add("R5 · T5.2 E5: el archivo de estaciones pierde una fila", "soluciones",
+        muta("e5", ["tres", 1, "filas"], 360))
+    add("R5 · T5.2 E5: los municipios traen una columna más", "soluciones",
+        muta("e5", ["tres", 2, "columnas_valor"], 6))
+    add("R5 · T5.2 E5: la geometría de los municipios es un polígono", "soluciones",
+        muta("e5", ["tres", 2, "geometria"], "MULTIPOLYGON"))
+    add("R5 · T5.2 E5: la media de las tasas cambia", "soluciones",
+        muta("e5", ["nc", "tasa_media"], 2.0173941))
+    add("R5 · T5.2 E5: la tasa del estado es la media sin ponderar", "soluciones",
+        muta("e5", ["nc", "tasa_estado"], 2.0388859756))
+    add("R5 · T5.2 E5: la tasa pasa a depender del tamaño", "soluciones",
+        muta("e5", ["nc", "cor_tasa_nacimientos"], 0.4173941))
+    add("R5 · T5.2 E5: el condado con más nacimientos es otro", "soluciones",
+        muta("e5", ["nc", "condado_mayor", "nombre"], "Wake"))
+    add("R5 · T5.2 E6: la I de la temperatura cambia", "soluciones",
+        muta("e6", ["I_temperatura"], 0.6173941))
+    add("R5 · T5.2 E6: la I de los residuos cambia", "soluciones",
+        muta("e6", ["I_residuos"], 0.4173941))
+    add("R5 · T5.2 E6: la altitud queda menos autocorrelacionada que la temperatura", "soluciones",
+        muta("e6", ["I_altitud"], 0.6173941))
+    add("R5 · T5.2 E6: la caída no sale de las dos I", "soluciones",
+        muta("e6", ["caida_pct"], 40.1739417))
+    add("R5 · T5.2 E6: una permutación alcanza la observada", "soluciones",
+        muta("e6", ["permutacion", "n_mayor_o_igual"], 3))
+    add("R5 · T5.2 E6: la media de las permutaciones se aparta de su esperanza", "soluciones",
+        muta("e6", ["permutacion", "media"], 0.0173941))
+    add("R5 · T5.2 E6: la distancia a la quinta vecina cambia", "soluciones",
+        muta("e6", ["d5_mediana_km"], 41.7394173))
+    add("R5 · T5.2 E7: un vértice de más", "soluciones",
+        muta("e7", ["departamentos", "vertices"], 317794))
+    add("R5 · T5.2 E7: el que más partes tiene es otro", "soluciones",
+        muta("e7", ["departamentos", "mas_partes", "nombre"], "Nariño"))
+    add("R5 · T5.2 E7: un departamento más con varias partes", "soluciones",
+        muta("e7", ["departamentos", "n_con_varias_partes"], 6))
+    add("R5 · T5.2 E7: los bytes del archivo de municipios cambian", "soluciones",
+        muta("e7", ["municipios", "bytes"], 253953))
+    add("R5 · T5.2 E7: los bytes por vértice no son los del archivo", "soluciones",
+        muta("e7", ["departamentos", "bytes_por_vertice"], 17.1739417))
+    add("R5 · T5.2 E7: el paquete de patrones puntuales necesita sf", "soluciones",
+        muta("e7", ["paquetes", "patron"], "spdep"))
+    add("R5 · T5.2 E8: el RMSE sin la estación cambia", "soluciones",
+        muta("e8", ["rmse_sin_estacion"], 3.1739417))
+    add("R5 · T5.2 E8: el RMSE sin el departamento cambia", "soluciones",
+        muta("e8", ["rmse_sin_departamento"], 5.1739417))
+    add("R5 · T5.2 E8: la recta de la altitud empeora", "soluciones",
+        muta("e8", ["rmse_recta"], 1.1739417))
+    add("R5 · T5.2 E8: la media de las demás cambia", "soluciones",
+        muta("e8", ["rmse_media"], 5.7173941))
+    add("R5 · T5.2 E8: las vecinas del mismo departamento cambian", "soluciones",
+        muta("e8", ["pct_vecinas_mismo_departamento"], 71.7394173))
+    add("R5 · T5.2 E8: un departamento más con una sola estación", "soluciones",
+        muta("e8", ["n_departamentos_una_estacion"], 5))
+    add("R5 · T5.2 E8: el ejemplo no tiene una sola estación", "soluciones",
+        muta("e8", ["ejemplo"], "Antioquia"))
+    # Ronda 2 de T5.2.
+    add("R5 · T5.2r2 E1: la media del nulo sobre las calles cambia", "soluciones",
+        muta("e1", ["nulo_calles", "media_factor"], 1.6173941))
+    add("R5 · T5.2r2 E1: el valor p sobre las calles no sale de su recuento", "soluciones",
+        muta("e1", ["nulo_calles", "p"], 0.0001))
+    add("R5 · T5.2r2 E1: sobre las calles alcanzan el observado muchas más", "soluciones",
+        muta("e1", ["nulo_calles", "n_mayor_o_igual"], 400))
+    add("R5 · T5.2r2 E1: sobre las calles caen más muertes en la celda", "soluciones",
+        muta("e1", ["nulo_calles", "media_n_celda"], 130.1739417))
+    add("R5 · T5.2r2 E5: la tasa deja de variar más en los condados pequeños", "soluciones",
+        muta("e5", ["nc", "sd_tasa_mitad_menor"], 0.8173941))
+    add("R5 · T5.2r2 E5: un cero de la tasa pasa a los condados grandes", "soluciones",
+        muta("e5", ["nc", "n_tasa_cero_mitad_menor"], 8))
+    add("R5 · T5.2r2 E5: el condado de la tasa más alta es otro", "soluciones",
+        muta("e5", ["nc", "tasa_maxima", "nombre"], "Anson"))
+    add("R5 · T5.2r2 E6: el producto medio de los residuos cambia", "soluciones",
+        muta("e6", ["autocov_residuos"], 6.1739417))
+    add("R5 · T5.2r2 E6: lo que queda no sale de sus dos productos", "soluciones",
+        muta("e6", ["autocov_queda_pct"], 3.1739417))
+    add("R5 · T5.2r2 E7: el GeoPackage sin filas pesa otra cosa", "soluciones",
+        muta("e7", ["bytes_vacio"], 65536))
+    add("R5 · T5.2r2 E7: los bytes netos por vértice no son los del archivo", "soluciones",
+        muta("e7", ["bytes_por_vertice_neto"], 16.1739417))
+    add("R5 · T5.2r2 E8: la correlación del error con la altitud cambia", "soluciones",
+        muta("e8", ["cor_error_dif_altitud"], 0.9173941))
+    add("R5 · T5.2r2 E8: el RMSE de la mitad con vecinas a su altura cambia", "soluciones",
+        muta("e8", ["rmse_altitud_parecida"], 1.7394173))
+    add("R5 · T5.2r2 E8: en el ejemplo las vecinas fallan como en la red", "soluciones",
+        muta("e8", ["ejemplo_error_vecinas"], 5.4173941))
+    add("R5 · T5.2r2 E8: en el ejemplo la recta falla menos", "soluciones",
+        muta("e8", ["ejemplo_error_recta"], 0.1739417))
+    add("R5 · T5.2r2 E8: las vecinas del ejemplo están a otra altura", "soluciones",
+        muta("e8", ["ejemplo_dif_altitud_m"], 921.4))
+    # Ronda 3 de T5.2.
+    add("R5 · T5.2r3 E4: con 33 conglomerados se pasa de la departamental", "soluciones",
+        muta("e4", ["r_max_dep"], 0.8173941))
+    add("R5 · T5.2r3 E4: lo que ponen las fronteras no sale de sus dos cifras", "soluciones",
+        muta("e4", ["salto_fronteras"], 0.0173941))
+    add("R5 · T5.2r3 E4: la media de las corridas queda fuera de su recorrido", "soluciones",
+        muta("e4", ["r_media_dep"], 0.7739417))
+    add("R5 · T5.2r3 E4: los conglomerados de (d) no son tantos como departamentos", "soluciones",
+        muta("e4", ["conglomerado_dep", "n"], 32))
+    add("R5 · T5.2r3 E5: las muertes esperadas de la tasa más alta cambian", "soluciones",
+        muta("e5", ["nc", "tasa_maxima", "esperadas"], 15.1739417))
+    add("R5 · T5.2r3 E5: la probabilidad de la tasa más alta deja de ser pequeña", "soluciones",
+        muta("e5", ["nc", "tasa_maxima", "p_poisson"], 0.1739417))
+    add("R5 · T5.2r3 E5: el ejemplo de tasa frágil es otro condado", "soluciones",
+        muta("e5", ["nc", "tasa_fragil", "nombre"], "Scotland"))
+    add("R5 · T5.2r3 E5: la tasa frágil tiene muchas muertes", "soluciones",
+        muta("e5", ["nc", "tasa_fragil", "muertes"], 16))
+    add("R5 · T5.2r3 E5: la tasa frágil no es la segunda", "soluciones",
+        muta("e5", ["nc", "tasa_fragil", "puesto"], 5))
+    add("R5 · T5.2r3 E8: el error pasa a depender de la distancia", "soluciones",
+        muta("e8", ["cor_error_distancia"], 0.8173941))
+    add("R5 · T5.2r3 E8: en la mitad de la mediana la recta deja de ganar", "soluciones",
+        muta("e8", ["rmse_recta_altitud_parecida"], 2.1739417))
+    add("R5 · T5.2r3 E8: donde la altitud casi coincide gana la recta", "soluciones",
+        muta("e8", ["rmse_recta_muy_parecida"], 0.4173941))
+    add("R5 · T5.2r3 E8: las estaciones a la altitud de sus vecinas son otras", "soluciones",
+        muta("e8", ["n_altitud_muy_parecida"], 70))
+    add("R5 · T5.2: un ejercicio se queda sin módulo", "soluciones",
+        m(lambda o: o["e7"].__setitem__("modulos", [])))
+    add("R5 · T5.2: el módulo 10 se queda sin ejercicio", "soluciones",
+        m(lambda o: o["e8"].__setitem__("modulos", [4])))
+    add("R5 · T5.2: el metadato declara un ejercicio de más", "soluciones",
+        m(lambda o: o["meta"].__setitem__("n_ejercicios", 9)))
 
     # --- El recuadro de los 13 pares y su caso de aviso (2026-09-24) -------
     # El módulo 7 publicaba «8 suben, 5 bajan y 1 invierte» —suma 14— y

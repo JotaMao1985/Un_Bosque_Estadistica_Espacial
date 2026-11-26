@@ -45,7 +45,7 @@ CAPS <- if (length(args)) as.integer(args) else 1L
 # CAPÍTULO 1 — «Datos espaciales y la primera ley de la geografía»
 # =====================================================================
 solucion_cap1 <- function() {
-  message("Capítulo 1 · los cuatro ejercicios guiados")
+  message("Capítulo 1 · los ocho ejercicios guiados")
   set.seed(SEMILLA)
   E <- list()
 
@@ -75,15 +75,137 @@ solucion_cap1 <- function() {
 
   suyas <- cerca == i_broad      # las 359 muertes de la celda de Broad St
   otras <- !suyas
+  factor_obs <- mean(d_min_sin[suyas]) / mean(d_min[suyas])
+
+  # R5 · T5.2 (P-06): EL FACTOR NECESITA SU REFERENCIA. Retirar CUALQUIER
+  # bomba aleja a las muertes de su celda —el cociente es mayor que 1 por
+  # construcción—, así que un 2,07 suelto no dice cuánto es dato y cuánto es
+  # la posición de las trece bombas. Se le ponen dos referencias, las dos con
+  # la misma función que el estudiante ve en la solución:
+  #   (b) el mismo cociente en las otras celdas, con las muertes reales;
+  #   (c) un nulo: las 578 muertes recolocadas al azar en el rectángulo que
+  #       las encierra, y el cociente de las que caen en la celda de Broad St.
+  # `factor_celda(p, j)` devuelve, para los puntos `p` cuya bomba más próxima
+  # es la `j`: cuántos son, su distancia media a esa bomba y su distancia
+  # media a la más próxima de las otras doce.
+  factor_celda <- function(p, j) {
+    d <- sqrt(outer(p[, 1], bombas[, 1], "-")^2 + outer(p[, 2], bombas[, 2], "-")^2)
+    suyas <- max.col(-d, ties.method = "first") == j
+    if (!any(suyas)) return(c(n = 0, con = NA, sin = NA))
+    c(n = sum(suyas), con = mean(d[suyas, j]),
+      sin = mean(apply(d[suyas, -j, drop = FALSE], 1, min)))
+  }
+  # La función nueva tiene que dar lo que el cálculo de arriba ya publicaba.
+  fb <- factor_celda(muertes, i_broad)
+  stopifnot(fb[["n"]] == sum(suyas),
+            abs(fb[["con"]] - mean(d_min[suyas])) < 1e-9,
+            abs(fb[["sin"]] - mean(d_min_sin[suyas])) < 1e-9)
+
+  # (b) Las otras doce bombas, con las muertes reales.
+  etiquetas <- as.character(Snow.pumps$label)
+  celdas <- lapply(setdiff(seq_len(nrow(bombas)), i_broad), function(j) {
+    f <- factor_celda(muertes, j)
+    list(bomba = etiquetas[j], muertes = as.integer(f[["n"]]),
+         factor = if (f[["n"]] > 0) r10(f[["sin"]] / f[["con"]]) else NA_real_)
+  })
+  con_muertes <- Filter(function(c) c$muertes > 0, celdas)
+  f_celdas <- vapply(con_muertes, function(c) c$factor, numeric(1))
+  c_min <- con_muertes[[which.min(f_celdas)]]
+  c_max <- con_muertes[[which.max(f_celdas)]]
+  # La lectura dice que todas pasan de 1 y que ninguna llega a la de Broad St.
+  if (!all(f_celdas > 1) || !all(f_celdas < factor_obs))
+    stop("E1: alguna otra celda no pasa de 1 o alcanza el factor de Broad Street; reescribe la lectura")
+
+  # (c) El nulo. El rectángulo es el de las propias muertes, que es uno de los
+  # marcos del módulo 1; y el generador es el de R por defecto.
+  NREC_E1 <- 9999L
+  SEM_NULO_E1 <- SEMILLA + 970L
+  caja_e1 <- c(range(muertes[, 1]), range(muertes[, 2]))
+  set.seed(SEM_NULO_E1)
+  nulo <- t(replicate(NREC_E1, factor_celda(
+    cbind(runif(nrow(muertes), caja_e1[1], caja_e1[2]),
+          runif(nrow(muertes), caja_e1[3], caja_e1[4])), i_broad)))
+  stopifnot(all(nulo[, "n"] > 0))
+  f_nulo <- nulo[, "sin"] / nulo[, "con"]
+  n_ge_e1 <- sum(f_nulo >= factor_obs)
+  p_e1 <- (n_ge_e1 + 1) / (NREC_E1 + 1)
+  z_e1 <- (factor_obs - mean(f_nulo)) / sd(f_nulo)
+  con_vs_nulo <- 100 * (mean(d_min[suyas]) / mean(nulo[, "con"]) - 1)
+  sin_vs_nulo <- 100 * (mean(d_min_sin[suyas]) / mean(nulo[, "sin"]) - 1)
+  exceso_nulo <- 100 * (factor_obs / mean(f_nulo) - 1)
+  # Lo que la lectura AFIRMA y aquí se guarda: la geometría sola ya aleja
+  # (media del nulo bien por encima de 1), el observado queda por encima del
+  # nulo y no es ruido, y el exceso está en la distancia a la propia bomba,
+  # no en la distancia a la siguiente.
+  if (!(mean(f_nulo) > 1.5) || !(z_e1 > 3) || !(p_e1 < 0.01) ||
+      !(factor_obs > quantile(f_nulo, 0.99)))
+    stop("E1: el nulo ya no deja el observado claramente por encima; reescribe la lectura")
+  if (!(con_vs_nulo < 0) || !(abs(sin_vs_nulo) < abs(con_vs_nulo) / 3))
+    stop("E1: el exceso ya no está en la distancia a la propia bomba; reescribe la lectura")
+  if (!((mean(f_nulo) - 1) > (factor_obs - mean(f_nulo))))
+    stop("E1: la geometría ya no pone la mayor parte del alejamiento; reescribe la lectura")
+
+  # Ronda 2 (V-03): EL NULO DEL MÓDULO 1 NO ES ESTE. Allí las muertes se
+  # recolocan sobre las CALLES; aquí, en un rectángulo, que es lo que se puede
+  # hacer también con el CSV de la pestaña de Python. Se repite sobre las
+  # calles (`Snow.streets`: cada par de puntos seguidos de una calle es un
+  # tramo, y un tramo se elige con probabilidad proporcional a su longitud)
+  # para medir qué aguanta el cambio de marco y qué no: la MEDIA aguanta, el
+  # valor p no. La lectura dice las dos cosas, y aquí se guardan.
+  data(Snow.streets)
+  i_tr <- which(diff(Snow.streets$street) == 0)
+  tr_a <- as.matrix(Snow.streets[i_tr, c("x", "y")])
+  tr_b <- as.matrix(Snow.streets[i_tr + 1L, c("x", "y")])
+  tr_largo <- sqrt(rowSums((tr_b - tr_a)^2))
+  SEM_CALLES_E1 <- SEMILLA + 971L
+  set.seed(SEM_CALLES_E1)
+  nulo_c <- t(replicate(NREC_E1, {
+    k <- sample(length(tr_largo), nrow(muertes), replace = TRUE, prob = tr_largo)
+    factor_celda(tr_a[k, ] + runif(nrow(muertes)) * (tr_b[k, ] - tr_a[k, ]), i_broad)
+  }))
+  stopifnot(all(nulo_c[, "n"] > 0))
+  f_nulo_c <- nulo_c[, "sin"] / nulo_c[, "con"]
+  n_ge_c <- sum(f_nulo_c >= factor_obs)
+  p_c <- (n_ge_c + 1) / (NREC_E1 + 1)
+  if (!(abs(mean(f_nulo_c) / mean(f_nulo) - 1) < 0.02))
+    stop("E1: la media del nulo ya no aguanta el cambio del rectángulo a las calles; reescribe la lectura")
+  if (!(p_c > 5 * p_e1) || !(p_c < 0.05) || !(sd(f_nulo_c) > sd(f_nulo)) ||
+      !(mean(nulo_c[, "n"]) < mean(nulo[, "n"])))
+    stop("E1: el valor p sobre las calles ya no es claramente mayor que en el rectángulo, o la razón ",
+         "que da la lectura (menos muertes en la celda, más dispersión) ya no vale")
+  if (!(mean(d_min[suyas]) < mean(nulo_c[, "con"])))
+    stop("E1: sobre las calles las muertes recolocadas ya no quedan más lejos de la bomba que las reales")
+
+  f5 <- function(x) sprintf("%.5f", x)
+  fino <- function(x) format(as.integer(x), big.mark = " ")
+  alcanzan <- if (n_ge_e1 == 0L) {
+    paste0("ninguna de las ", fino(NREC_E1), " recolocaciones lo alcanza")
+  } else if (n_ge_e1 == 1L) {
+    paste0("solo una de las ", fino(NREC_E1), " recolocaciones lo alcanza")
+  } else {
+    paste0("solo ", n_ge_e1, " de las ", fino(NREC_E1), " recolocaciones lo alcanzan")
+  }
 
   E$e1 <- list(
     titulo = "Quitarle a Snow su bomba",
-    enunciado = paste(
-      "Con `HistData::Snow.deaths` y `Snow.pumps`, calcula para cada",
-      "muerte la bomba más próxima. Después repite el cálculo ELIMINANDO",
-      "la bomba de Broad Street de la lista. ¿Cuánto se alejan de su",
-      "bomba las muertes que la tenían como más próxima? ¿Y las demás?",
-      "¿Qué te dice la comparación entre los dos grupos?"),
+    modulos = list(1L),
+    enunciado = paste0(
+      "Con `HistData::Snow.deaths` y `Snow.pumps`, calcula para cada muerte ",
+      "la bomba más próxima. Las distancias van en las unidades del plano; ",
+      "lo que se compara son cocientes, que no dependen de la unidad. ",
+      "(a) Repite el cálculo ELIMINANDO la bomba de Broad Street de la lista. ",
+      "¿Cuántas veces más lejos quedan de una bomba las muertes que la ",
+      "tenían como más próxima? (b) Ese cociente es mayor que 1 con cualquier ",
+      "bomba que se retire. Calcúlalo para cada una de las otras ",
+      nrow(bombas) - 1L, ", con las muertes de su celda. (c) Recoloca las ",
+      nrow(muertes), " muertes al azar dentro del rectángulo que las ",
+      "encierra, ", fino(NREC_E1), " veces (semilla ", SEM_NULO_E1, "), y ",
+      "calcula cada vez el cociente de (a) con las que caen en la celda de ",
+      "Broad Street. Repítelo recolocándolas sobre las calles ",
+      "(`Snow.streets`, semilla ", SEM_CALLES_E1, "), que es como las ",
+      "recoloca el módulo 1: ¿qué cambia y qué no? (d) Del cociente de (a), ",
+      "¿qué parte pone la posición de las bombas y qué parte pone el dato? ",
+      "¿Y qué mezcla esa segunda parte?"),
     pasos = list(
       list(paso = "Muertes y bombas leídas",
            valor = sprintf("%d muertes, %d bombas", nrow(muertes), nrow(bombas))),
@@ -93,34 +215,140 @@ solucion_cap1 <- function() {
            valor = r10(mean(d_min[suyas]))),
       list(paso = "Distancia media a su bomba, sin Broad Street",
            valor = r10(mean(d_min_sin[suyas]))),
-      list(paso = "Cuánto se alejan esas muertes (factor)",
-           valor = r10(mean(d_min_sin[suyas]) / mean(d_min[suyas]))),
-      list(paso = "Y las demás muertes, cuánto se alejan (factor)",
-           valor = r10(mean(d_min_sin[otras]) / mean(d_min[otras])))
+      list(paso = "(a) Cuánto se alejan esas muertes (factor)",
+           valor = r10(factor_obs)),
+      list(paso = "(b) Otras celdas con alguna muerte",
+           valor = as.integer(length(con_muertes))),
+      list(paso = sprintf("(b) Factor menor: %s, %d muertes", c_min$bomba, c_min$muertes),
+           valor = c_min$factor),
+      list(paso = sprintf("(b) Factor mayor: %s, %d muertes", c_max$bomba, c_max$muertes),
+           valor = c_max$factor),
+      list(paso = "(c) Factor medio con las muertes recolocadas",
+           valor = r10(mean(f_nulo))),
+      list(paso = "(c) Desviación típica de ese factor",
+           valor = r10(sd(f_nulo))),
+      list(paso = "(c) Recolocaciones que alcanzan el observado",
+           valor = as.integer(n_ge_e1)),
+      list(paso = "(c) Valor p", valor = r10(p_e1)),
+      list(paso = "(c) Factor medio, recolocando sobre las calles",
+           valor = r10(mean(f_nulo_c))),
+      list(paso = "(c) Sobre las calles, alcanzan el observado",
+           valor = as.integer(n_ge_c)),
+      list(paso = "(c) Valor p, sobre las calles", valor = r10(p_c)),
+      list(paso = "(d) Observado sobre recolocado (factor)",
+           valor = r10(factor_obs / mean(f_nulo))),
+      list(paso = "(d) Distancia a su bomba, recolocadas",
+           valor = r10(mean(nulo[, "con"]))),
+      list(paso = "(d) Distancia a la siguiente, recolocadas",
+           valor = r10(mean(nulo[, "sin"])))
     ),
     solucion = list(
       n_suyas = as.integer(sum(suyas)),
       n_otras = as.integer(sum(otras)),
       d_con_broad_suyas = r10(mean(d_min[suyas])),
       d_sin_broad_suyas = r10(mean(d_min_sin[suyas])),
-      factor_suyas = r10(mean(d_min_sin[suyas]) / mean(d_min[suyas])),
+      factor_suyas = r10(factor_obs),
       d_con_broad_otras = r10(mean(d_min[otras])),
       d_sin_broad_otras = r10(mean(d_min_sin[otras])),
       factor_otras = r10(mean(d_min_sin[otras]) / mean(d_min[otras])),
       # La cifra que cierra el ejercicio
-      exceso_pct = r10(100 * (mean(d_min_sin[suyas]) / mean(d_min[suyas]) - 1))
+      exceso_pct = r10(100 * (factor_obs - 1)),
+      n_muertes = as.integer(nrow(muertes)), n_bombas = as.integer(nrow(bombas)),
+      # (b) la referencia de las otras celdas
+      otras_celdas = list(
+        n = as.integer(length(celdas)),
+        n_con_muertes = as.integer(length(con_muertes)),
+        por_bomba = celdas,
+        minimo = c_min, maximo = c_max,
+        n_alcanzan_broad = as.integer(sum(f_celdas >= factor_obs))),
+      # (c) el nulo de las muertes recolocadas
+      nulo = list(
+        n_recolocaciones = NREC_E1, semilla = SEM_NULO_E1,
+        caja = r10(caja_e1),
+        media_factor = r10(mean(f_nulo)), sd_factor = r10(sd(f_nulo)),
+        min_factor = r10(min(f_nulo)), max_factor = r10(max(f_nulo)),
+        emc_media = r10(sd(f_nulo) / sqrt(NREC_E1)),
+        n_mayor_o_igual = as.integer(n_ge_e1),
+        p = r10(p_e1), z = r10(z_e1),
+        # Lo que imprime quien lo haga con otro generador: la conclusión.
+        umbral_geometria = 1.5, cuantil_pct = 99L,
+        geometria_aleja = mean(f_nulo) > 1.5,
+        observado_sobre_cuantil = factor_obs > quantile(f_nulo, 0.99, names = FALSE),
+        media_n_celda = r10(mean(nulo[, "n"])),
+        media_d_con = r10(mean(nulo[, "con"])),
+        media_d_sin = r10(mean(nulo[, "sin"]))),
+      # (c) el mismo nulo sobre las calles, el marco del módulo 1 (ronda 2)
+      nulo_calles = list(
+        n_recolocaciones = NREC_E1, semilla = SEM_CALLES_E1,
+        n_tramos = as.integer(length(tr_largo)),
+        media_factor = r10(mean(f_nulo_c)), sd_factor = r10(sd(f_nulo_c)),
+        n_mayor_o_igual = as.integer(n_ge_c), p = r10(p_c),
+        media_n_celda = r10(mean(nulo_c[, "n"])),
+        media_d_con = r10(mean(nulo_c[, "con"])),
+        media_d_sin = r10(mean(nulo_c[, "sin"]))),
+      # (d) el reparto entre geometría y dato
+      razon_sobre_nulo = r10(factor_obs / mean(f_nulo)),
+      exceso_sobre_nulo_pct = r10(exceso_nulo),
+      d_con_vs_nulo_pct = r10(con_vs_nulo),
+      d_sin_vs_nulo_pct = r10(sin_vs_nulo)
     ),
-    lectura = paste(
-      "Las muertes de la celda de Broad Street se alejan de forma",
-      "sustancial cuando se retira esa bomba, mientras que las demás no",
-      "se mueven: por construcción, quitar una bomba solo afecta a quien",
-      "la tenía como más próxima. El ejercicio deja ver que el argumento",
-      "de Snow es GEOMÉTRICO —una concentración alrededor de un punto—",
-      "y no epidemiológico: el dato por sí solo no distingue el agua de",
-      "cualquier otra cosa que estuviera en esa esquina. Lo que convierte",
-      "el mapa en evidencia es el mecanismo que Snow ya sospechaba, no el",
-      "mapa solo. Esa distinción vuelve en el capítulo 3 (falacia",
-      "ecológica) y en el 8 (los tres orígenes de la dependencia).")
+    lectura = paste0(
+      "(a) Al retirar la bomba de Broad Street, las ", sum(suyas),
+      " muertes de su celda pasan de estar a ", f5(mean(d_min[suyas])),
+      " de su bomba a estar a ", f5(mean(d_min_sin[suyas])),
+      " de la siguiente: ", f5(factor_obs), " veces más lejos. Las demás ",
+      "muertes no se mueven, porque retirar una bomba solo afecta a quien la ",
+      "tenía como más próxima.",
+      "\n\n(b) Ese cociente, solo, todavía no dice nada: retirar cualquier ",
+      "bomba aleja a las muertes de su celda. En las otras ",
+      length(con_muertes), " celdas con alguna muerte el cociente va de ",
+      f5(c_min$factor), ", en ", c_min$bomba, " con ", c_min$muertes,
+      " muertes, a ", f5(c_max$factor), ", en ", c_max$bomba, " con ",
+      c_max$muertes, ". Ninguna llega al de Broad Street. Aun así, la mayor ",
+      "tampoco es pequeña, y es una celda de la que nadie ha dicho nada.",
+      "\n\n(c) La referencia que falta es lo que da la posición de las bombas ",
+      "sin ningún brote. Con las ", nrow(muertes), " muertes recolocadas al ",
+      "azar en su rectángulo, las que caen en la celda de Broad Street se ",
+      "alejan en promedio ", f5(mean(f_nulo)), " veces al retirar la bomba, ",
+      "con una desviación típica de ", f5(sd(f_nulo)), ". El observado queda ",
+      f5(z_e1), " desviaciones típicas por encima, y ", alcanzan,
+      ". Contando el dato como una recolocación más, el valor p queda en ",
+      f5(p_e1), ".",
+      "\n\nEse rectángulo no es el marco del módulo 1, que recoloca las ",
+      "muertes sobre las calles. Hecho así, el factor medio es ",
+      f5(mean(f_nulo_c)), ": la media apenas se entera del cambio. El valor ",
+      "p sí: sobre las calles alcanzan el observado ", n_ge_c, " de las ",
+      fino(NREC_E1), " recolocaciones, y el valor p pasa a ", f5(p_c),
+      ". La razón no es que sean calles: es que las calles del plano llegan ",
+      "mucho más lejos que el rectángulo de las muertes, como mide el módulo ",
+      "1, y entonces caen menos muertes en la celda de Broad Street, ",
+      f5(mean(nulo_c[, "n"])), " de media frente a ",
+      f5(mean(nulo[, "n"])), ". Con menos muertes el cociente varía más: ",
+      "su desviación típica es ", f5(sd(f_nulo_c)), ". El valor p, entonces, ",
+      "se lee como el del módulo 1: depende del marco que se le ponga al ",
+      "plano y de suponer que las muertes caen cada una por su cuenta, y lo ",
+      "que se puede afirmar es que es pequeño con los dos marcos, no su ",
+      "cifra. Lo que sí aguanta el cambio de marco es la media, y sobre ella ",
+      "descansa el apartado (d).",
+      "\n\n(d) De las ", f5(factor_obs), " veces, entonces, ", f5(mean(f_nulo)),
+      " las pone la geometría: salen igual con muertes repartidas al azar. ",
+      "El dato añade un ", f5(exceso_nulo), "\u00a0% sobre eso. Y se ve de ",
+      "dónde sale. La distancia a la bomba siguiente es casi la misma con ",
+      "las muertes reales que con las recolocadas, ", f5(mean(d_min_sin[suyas])),
+      " frente a ", f5(mean(nulo[, "sin"])), ". Lo que cambia es la distancia ",
+      "a la propia bomba: ", f5(mean(d_min[suyas])), " frente a ",
+      f5(mean(nulo[, "con"])), ", un ", f5(abs(con_vs_nulo)), "\u00a0% menos. ",
+      "Ese exceso es lo que un reparto al azar no explica, y un reparto al ",
+      "azar ignora dos cosas a la vez: la bomba y dónde vivía la gente. Si ",
+      "las casas se apiñaban alrededor de esa esquina, las muertes también ",
+      "lo harían aunque el agua no tuviera nada que ver. Ninguno de los dos ",
+      "nulos lo separa, porque ni el rectángulo ni las calles saben cuánta ",
+      "gente vivía en cada sitio. Lo que el cálculo sostiene es, entonces, ",
+      "esto: dentro de su celda, las muertes están más cerca de la bomba de ",
+      "lo que estarían repartidas al azar. Es una afirmación sobre ",
+      "posiciones. No distingue el agua de la densidad de casas ni de ",
+      "cualquier otra cosa que hubiera en esa esquina: lo que hizo falta ",
+      "además del mapa lo cuenta el módulo 1.")
   )
 
   # -------------------------------------------------------------------
@@ -145,9 +373,9 @@ solucion_cap1 <- function() {
   n <- nrow(cob)
   NB <- 4000L
 
-  set.seed(SEMILLA + 900L)
+  set.seed(SEMILLA + 900L)      # = SEM_E2_IID, que el enunciado publica
   b_iid <- replicate(NB, mean(sample(cob$cobertura, n, replace = TRUE)))
-  set.seed(SEMILLA + 901L)
+  set.seed(SEMILLA + 901L)      # = SEM_E2_BLQ
   b_blq <- replicate(NB, {
     e <- sample(seq_along(bloques), length(bloques), replace = TRUE)
     mean(unlist(bloques[e], use.names = FALSE))
@@ -193,9 +421,13 @@ solucion_cap1 <- function() {
   n_eff2 <- n * (ee_i / ee_b)^2
   f5e2 <- function(x) sprintf("%.5f", x)
   fino2 <- function(x) format(as.integer(x), big.mark = "\u202f")
+  tramo2 <- function(v) sprintf("%.5f a %.5f", v[1], v[2])
+  SEM_E2_IID <- SEMILLA + 900L
+  SEM_E2_BLQ <- SEMILLA + 901L
 
   E$e2 <- list(
     titulo = "El intervalo de confianza que miente",
+    modulos = list(4L),
     enunciado = paste(
       # Ronda 2 (V-08): no todos traen cobertura; los dos conteos, de R.
       paste0("Descarga `cap1_municipios.gpkg`: los ", fino2(nrow(muni)),
@@ -206,7 +438,9 @@ solucion_cap1 <- function() {
       "Toma la cobertura neta municipal.",
       "Calcula (a) el error estándar de la media suponiendo",
       "independencia, por remuestreo de municipios uno a uno, y (b) el",
-      "mismo error estándar remuestreando DEPARTAMENTOS enteros. Con",
+      "mismo error estándar remuestreando DEPARTAMENTOS enteros,",
+      paste0("con ", fino2(NB), " réplicas cada uno (semillas ", SEM_E2_IID,
+             " y ", SEM_E2_BLQ, "). Con"),
       "cada uno construye el intervalo normal al 95 % alrededor de la",
       "media de los municipios: la media más y menos el cuantil normal",
       "por el error estándar. Después identifica el conjunto de valores",
@@ -220,11 +454,26 @@ solucion_cap1 <- function() {
       list(paso = "Media de la cobertura neta (%)", valor = r10(media)),
       list(paso = "e.e. remuestreando municipios", valor = r10(ee_i)),
       list(paso = "e.e. remuestreando departamentos", valor = r10(ee_b)),
-      list(paso = "Factor de subestimación", valor = r10(ee_b / ee_i))
+      list(paso = "Factor de subestimación", valor = r10(ee_b / ee_i)),
+      # R5 · T5.2 (P-04): la respuesta a la pregunta del enunciado va en la
+      # tabla. Los dos intervalos y los dos tramos en que uno llega y el otro
+      # no. Van como texto «de a», con los cinco decimales del resto.
+      list(paso = "IC al 95 %, municipios sueltos",
+           valor = tramo2(media + c(-1, 1) * z * ee_i)),
+      list(paso = "IC al 95 %, departamentos enteros",
+           valor = tramo2(media + c(-1, 1) * z * ee_b)),
+      list(paso = "Tramo de desacuerdo, por debajo",
+           valor = tramo2(c(media - z * ee_b, media - z * ee_i))),
+      list(paso = "Tramo de desacuerdo, por encima",
+           valor = tramo2(c(media + z * ee_i, media + z * ee_b))),
+      list(paso = "Municipios independientes a los que equivalen",
+           valor = r10(n_eff2))
     ),
     solucion = list(
       archivo = ARCHIVO_MUN,
       n = as.integer(n), n_bloques = as.integer(length(bloques)), nboot = NB,
+      semilla_iid = SEM_E2_IID, semilla_bloques = SEM_E2_BLQ,
+      nivel_pct = 95L,
       media = r10(media),
       ee_iid = r10(ee_i), ee_bloques = r10(ee_b),
       factor = r10(ee_b / ee_i),
@@ -253,16 +502,22 @@ solucion_cap1 <- function() {
       # Y la comprobación interna que hace que el ejercicio no pueda
       # salir mal sin avisar: el intervalo honesto contiene al ingenuo.
       contiene = (media - z * ee_b) <= (media - z * ee_i) &&
-                 (media + z * ee_i) <= (media + z * ee_b)
+                 (media + z * ee_i) <= (media + z * ee_b),
+      bloques_ensancha = ee_b > ee_i
     ),
     lectura = paste0(
       "Los dos intervalos se construyen alrededor de la misma cifra, la ",
       "media de los ", fino2(n), " municipios, sumándole y restándole el ",
       "error estándar de cada remuestreo multiplicado por el cuantil ",
       "normal: por eso comparten centro. Lo que cambia es la anchura, y ",
-      "con ella lo que se puede afirmar. Sobre los dos tramos de ",
-      "desacuerdo el método ingenuo declara una diferencia significativa ",
-      "donde el de bloques no la ve. Ése es el daño de ignorar la ",
+      "con ella lo que se puede afirmar. El intervalo de los municipios ",
+      "sueltos va de ", tramo2(media + c(-1, 1) * z * ee_i), " y el de los ",
+      "departamentos, de ", tramo2(media + c(-1, 1) * z * ee_b), ". Quedan ",
+      "dos tramos a los que el segundo llega y el primero no: de ",
+      tramo2(c(media - z * ee_b, media - z * ee_i)), " y de ",
+      tramo2(c(media + z * ee_i, media + z * ee_b)), ". Para una cobertura ",
+      "objetivo que caiga en uno de ellos, el método ingenuo declara una ",
+      "diferencia significativa y el de bloques no la ve. Ése es el daño de ignorar la ",
       "dependencia espacial: no mueve la estimación, infla la CONFIANZA. ",
       "Para la media de la cobertura, los ", fino2(n), " municipios ",
       "informan como ", f5e2(n_eff2), " independientes.",
@@ -494,6 +749,7 @@ solucion_cap1 <- function() {
 
   E$e3 <- list(
     titulo = "Cuántas estaciones hacen falta de verdad",
+    modulos = list(5L, 6L),
     enunciado = paste0(
       "Descarga `taller1_estaciones.gpkg`: las ", n_est, " estaciones del ",
       "IDEAM, con su temperatura media anual (columna `t_media_anual`), su ",
@@ -736,8 +992,56 @@ solucion_cap1 <- function() {
   esc_int <- agr_por(grupos)
   esc_dep <- agr_por(dd$dpto)
 
+  # R5 · T5.2 (P-07): el r de los conglomerados depende del sorteo inicial de
+  # k-medias. El enunciado fija la semilla, y aquí se mide cuánto se mueve
+  # con otras: quien lo haga en Python, o con otra semilla, tiene que saber
+  # dónde espera caer.
+  SEM_KM <- SEMILLA + 950L
+  NSTART_KM <- 25L
+  ITER_KM <- 100L
+  N_OTRAS_KM <- 20L
+  r_otras_km <- vapply(seq_len(N_OTRAS_KM), function(k) {
+    set.seed(SEM_KM + k)
+    agr_por(kmeans(cen, centers = K_INTERMEDIA, nstart = NSTART_KM,
+                   iter.max = ITER_KM)$cluster)$r
+  }, numeric(1))
+  # La lectura dice que con cualquiera de ellas el r queda entre los otros dos.
+  if (!all(r_otras_km > esc_mun$r & r_otras_km < esc_dep$r))
+    stop("E4: con alguna semilla el r de los conglomerados sale de entre el municipal y el departamental")
+  if (!(esc_int$r >= min(r_otras_km) - 0.05 && esc_int$r <= max(r_otras_km) + 0.05))
+    stop("E4: el r publicado queda lejos del recorrido de las otras semillas")
+
+  # Ronda 3 (R-01): CUÁNTO DEL SALTO ES ESCALA Y CUÁNTO SON LAS FRONTERAS. Con
+  # 150 conglomerados no se puede saber: para separar las dos cosas hacen
+  # falta conglomerados por cercanía A LA ESCALA DE LOS DEPARTAMENTOS, tantos
+  # como departamentos. La ronda 2 afirmaba que el salto «es de la escala y
+  # no de las fronteras» sin haberlo medido, y medido no es así.
+  K_DEP <- as.integer(esc_dep$n)
+  SEM_KM33 <- SEMILLA + 951L
+  set.seed(SEM_KM33)
+  esc_33 <- agr_por(kmeans(cen, centers = K_DEP, nstart = NSTART_KM, iter.max = ITER_KM)$cluster)
+  r_otras_33 <- vapply(seq_len(N_OTRAS_KM), function(k) {
+    set.seed(SEM_KM33 + 100L * k)
+    agr_por(kmeans(cen, centers = K_DEP, nstart = NSTART_KM, iter.max = ITER_KM)$cluster)$r
+  }, numeric(1))
+  # El reparto depende del sorteo —con la semilla del enunciado las fronteras
+  # ponen más que la escala, y con la mayoría de las otras, menos—, así que se
+  # da con la MEDIA de las 21 corridas y con su recorrido, no con una sola.
+  r_33 <- c(esc_33$r, r_otras_33)
+  por_escala <- mean(r_33) - esc_mun$r
+  por_fronteras <- esc_dep$r - mean(r_33)
+  # Lo que la lectura afirma: a la escala de los departamentos, por cercanía,
+  # la correlación queda por encima de la de 150 grupos y por debajo de la
+  # departamental, con cualquier semilla; y ni la escala ni las fronteras
+  # ponen una parte despreciable, con ninguna.
+  if (!all(r_33 > max(esc_int$r, esc_mun$r) & r_33 < esc_dep$r))
+    stop("E4: con 33 conglomerados la correlación ya no queda entre la de 150 y la departamental")
+  if (!(min(r_33) - esc_mun$r > 0.05 && esc_dep$r - max(r_33) > 0.05))
+    stop("E4: con alguna semilla la escala o las fronteras ponen menos de 0.05 del salto; reescribe la lectura")
+
   E$e4 <- list(
     titulo = "¿Cuál es «la» correlación?",
+    modulos = list(7L),
     enunciado = paste(
       "Toma el puntaje medio de Saber 11 y el porcentaje de hogares con",
       "internet, por municipio: son las columnas `s11_punt_medio` y",
@@ -745,20 +1049,54 @@ solucion_cap1 <- function() {
       "ejercicio 2. Calcula su correlación (a) por",
       "municipio, (b) agrupando los municipios en 150 conglomerados",
       "espaciales con k-medias sobre el punto interior de cada uno, que es",
-      "la geometría del archivo, y (c) por",
-      "departamento. Escribe cuál de las tres es la correlación entre",
-      "puntaje e internet en Colombia."),
+      paste0("la geometría del archivo (semilla ", SEM_KM, ", ", NSTART_KM,
+             " arranques y hasta ", ITER_KM, " iteraciones), y (c) por"),
+      "departamento, con los dos primeros dígitos de `divipola`. La cifra",
+      "de cada conglomerado y de cada departamento es la media sin",
+      "ponderar de sus municipios. Escribe cuál de las tres es la",
+      "correlación entre puntaje e internet en Colombia. (d) Repite (b) con",
+      paste0("tantos conglomerados como departamentos, ", K_DEP, " (semilla ",
+             SEM_KM33, "). Del salto que va de la cifra municipal a la"),
+      "departamental, ¿cuánto pone la escala y cuánto pone por dónde pasan",
+      "las fronteras de los departamentos?"),
     pasos = list(
       list(paso = "Municipios con las dos variables", valor = as.integer(esc_mun$n)),
       list(paso = "r por municipio", valor = esc_mun$r),
       list(paso = sprintf("r por conglomerado (%d grupos)", esc_int$n),
            valor = esc_int$r),
+      list(paso = sprintf("r por conglomerado, menor de otras %d semillas", N_OTRAS_KM),
+           valor = r10(min(r_otras_km))),
+      list(paso = sprintf("r por conglomerado, mayor de otras %d semillas", N_OTRAS_KM),
+           valor = r10(max(r_otras_km))),
       list(paso = sprintf("r por departamento (%d unidades)", esc_dep$n),
-           valor = esc_dep$r)
+           valor = esc_dep$r),
+      list(paso = sprintf("(d) r con %d conglomerados por cercanía", K_DEP), valor = esc_33$r),
+      list(paso = sprintf("(d) Con otras %d semillas, el menor", N_OTRAS_KM),
+           valor = r10(min(r_otras_33))),
+      list(paso = sprintf("(d) Con otras %d semillas, el mayor", N_OTRAS_KM),
+           valor = r10(max(r_otras_33))),
+      list(paso = "(d) Media de las 21 corridas", valor = r10(mean(r_33))),
+      list(paso = "(d) Del salto, la escala (con esa media)", valor = r10(por_escala)),
+      list(paso = "(d) Del salto, las fronteras (con esa media)", valor = r10(por_fronteras))
     ),
     solucion = list(
       archivo = ARCHIVO_MUN,
       k_intermedia = K_INTERMEDIA,
+      semilla_kmedias = SEM_KM, nstart = NSTART_KM, iter_max = ITER_KM,
+      otras_semillas = list(n = N_OTRAS_KM, r_min = r10(min(r_otras_km)),
+                            r_max = r10(max(r_otras_km))),
+      ponderada = FALSE,
+      # (d) por cercanía, a la escala de los departamentos (ronda 3)
+      conglomerado_dep = esc_33, semilla_kmedias_dep = SEM_KM33,
+      otras_semillas_dep = list(n = N_OTRAS_KM, r_min = r10(min(r_otras_33)),
+                                r_max = r10(max(r_otras_33))),
+      n_corridas_dep = as.integer(length(r_33)),
+      r_media_dep = r10(mean(r_33)), r_min_dep = r10(min(r_33)), r_max_dep = r10(max(r_33)),
+      salto = r10(esc_dep$r - esc_mun$r),
+      salto_escala = r10(por_escala), salto_fronteras = r10(por_fronteras),
+      salto_fronteras_min = r10(esc_dep$r - max(r_33)),
+      salto_fronteras_max = r10(esc_dep$r - min(r_33)),
+      queda_bajo_departamental = esc_33$r < esc_dep$r,
       municipal = esc_mun, conglomerado = esc_int, departamental = esc_dep,
       subida_mun_dep_pct = r10(100 * (esc_dep$r / esc_mun$r - 1)),
       # La correlación crece de forma monótona con el tamaño de la unidad
@@ -776,11 +1114,755 @@ solucion_cap1 <- function() {
       "ecológica, que es lo que pasa cuando la correlación entre",
       "agregados se lee como si fuera la correlación entre personas.",
       "Fíjate en que el enunciado agrupa por cercanía y no por",
-      "departamento: así queda claro que el efecto es de la escala y no",
-      "de dónde estén las fronteras.")
+      "departamento: los conglomerados cambian la escala sin usar ninguna",
+      "frontera administrativa, y eso es lo que permite, en (d), separar",
+      "una cosa de la otra.",
+      paste0("\n\nLa cifra de los conglomerados no es única ni con la escala ",
+             "fijada: k-medias empieza con un sorteo, y con otro sorteo salen ",
+             "otros ", K_INTERMEDIA, " grupos. Con otras ", N_OTRAS_KM,
+             " semillas la correlación va de ", sprintf("%.5f", min(r_otras_km)),
+             " a ", sprintf("%.5f", max(r_otras_km)), ", siempre entre la ",
+             "municipal y la departamental. Ese recorrido es el del k-medias ",
+             "de R con ", NSTART_KM, " arranques; el de otro programa busca ",
+             "los grupos de otra manera y puede salirse de él, y lo que se ",
+             "mantiene es que cae entre las otras dos. Es el efecto de zonificación del ",
+             "párrafo anterior, visto de cerca: misma escala, otra partición, ",
+             "otra cifra. Y las tres correlaciones son de medias sin ponderar: ",
+             "un municipio pequeño pesa en su grupo lo mismo que uno grande. ",
+             "Ponderar por el número de estudiantes sería otra regla de ",
+             "agregación, y el archivo no la permite porque no trae ese número.",
+             "\n\n(d) Con ", K_DEP, " conglomerados por cercanía, tantos como ",
+             "departamentos, la correlación es ", sprintf("%.5f", esc_33$r),
+             ", y con otras ", N_OTRAS_KM, " semillas va de ",
+             sprintf("%.5f", min(r_otras_33)), " a ", sprintf("%.5f", max(r_otras_33)),
+             ": siempre por debajo de la departamental, que es ",
+             sprintf("%.5f", esc_dep$r), ". A la misma escala, entonces, los ",
+             "departamentos dan más correlación que unos grupos hechos solo por ",
+             "cercanía. El salto que va de la cifra municipal a la departamental ",
+             "es de ", sprintf("%.5f", esc_dep$r - esc_mun$r), ". Con la media de ",
+             "las ", length(r_33), " corridas, ", sprintf("%.5f", mean(r_33)),
+             ", la escala pone ", sprintf("%.5f", por_escala), " y por dónde ",
+             "pasan las fronteras, ", sprintf("%.5f", por_fronteras), ". El ",
+             "reparto se mueve con el sorteo: lo que ponen las fronteras va de ",
+             sprintf("%.5f", esc_dep$r - max(r_33)), " a ",
+             sprintf("%.5f", esc_dep$r - min(r_33)), " según la corrida. Lo que ",
+             "no cambia es que ninguna de las dos partes es despreciable. Las ",
+             "fronteras no son neutras: un departamento no es un trozo de mapa ",
+             "cualquiera, y agrupa municipios que se parecen en algo más que ",
+             "en estar cerca. Decir que la correlación sube «por la escala» es ",
+             "decir solo una parte."))
   )
 
-  E$meta <- list(capitulo = 1L, semilla = SEMILLA, n_ejercicios = 4L,
+  # ===================================================================
+  # R5 · T5.2 (P-18): cuatro ejercicios más, para los módulos que no tenían
+  # práctica: el 2 (E5), el 3 (E6), el 8 y el 9 (E7) y el 10 (E8). Todos leen
+  # solo `entrega/datos/`, y todos se calculan aquí con las mismas
+  # operaciones que el estudiante ve en la solución. Los que no sortean nada
+  # (E5, E7, E8) dan en Python las mismas cifras que en R.
+  # ===================================================================
+
+  # -------------------------------------------------------------------
+  # E5 · Tres archivos de puntos, tres tipos de dato (módulo 2)
+  #
+  # El módulo 2 clasifica por «¿qué es aleatorio?» y avisa de que la clase
+  # de la geometría no lo decide. Aquí se comprueba con tres archivos que
+  # traen UN PUNTO POR FILA y son un patrón puntual, un dato geoestadístico
+  # y un dato de área. La segunda mitad es el soporte, con el otro par de
+  # columnas de Carolina del Norte (el módulo usa las de 1974).
+  # -------------------------------------------------------------------
+  message("  E5 · Tres archivos de puntos")
+  ARCHIVO_PIN <- "entrega/datos/cap1_japanesepines.csv"
+  ARCHIVO_NC <- "entrega/datos/cap1_nc.gpkg"
+  pin5 <- read.csv(ARCHIVO_PIN)
+  nc5 <- st_read(ARCHIVO_NC, quiet = TRUE)
+  # Recién leído: a `muni` el ejercicio 2 le añadió la columna `dpto`.
+  mun5 <- st_read(ARCHIVO_MUN, quiet = TRUE)
+  # Columnas que no son la posición: ni `x`, ni `y`, ni la geometría.
+  n_valor <- function(x) length(setdiff(names(st_drop_geometry_si(x)), c("x", "y")))
+  st_drop_geometry_si <- function(x) if (inherits(x, "sf")) st_drop_geometry(x) else x
+  clase_geom <- function(x) if (inherits(x, "sf")) as.character(unique(st_geometry_type(x))) else "ninguna"
+  tres <- list(
+    list(nombre = "Pinos", archivo = basename(ARCHIVO_PIN), filas = nrow(pin5), geometria = clase_geom(pin5),
+         columnas_valor = n_valor(pin5), tipo = "patrón puntual"),
+    list(nombre = "Estaciones", archivo = basename(ARCHIVO_E3), filas = nrow(est), geometria = clase_geom(est),
+         columnas_valor = n_valor(est), tipo = "geoestadístico"),
+    list(nombre = "Municipios", archivo = basename(ARCHIVO_MUN), filas = nrow(mun5), geometria = clase_geom(mun5),
+         columnas_valor = n_valor(mun5), tipo = "de área"))
+  # El argumento del ejercicio: el de pinos no trae NADA más que la posición,
+  # y los otros dos traen la misma clase de geometría.
+  if (tres[[1]]$columnas_valor != 0L || tres[[2]]$geometria != "POINT" ||
+      tres[[3]]$geometria != "POINT" || tres[[2]]$columnas_valor < 1L)
+    stop("E5: los tres archivos ya no son tres archivos de puntos como dice el enunciado")
+  tasa5 <- 1000 * nc5$SID79 / nc5$BIR79
+  tasa_media5 <- mean(tasa5)
+  tasa_estado5 <- 1000 * sum(nc5$SID79) / sum(nc5$BIR79)
+  stopifnot(abs(weighted.mean(tasa5, nc5$BIR79) - tasa_estado5) < 1e-9)
+  cor_conteo5 <- cor(nc5$SID79, nc5$BIR79)
+  cor_tasa5 <- cor(tasa5, nc5$BIR79)
+  i_min5 <- which.min(nc5$BIR79); i_max5 <- which.max(nc5$BIR79)
+  # Ronda 2 (V-04, V-05): lo que el módulo 2 dice y no calcula. El NIVEL de la
+  # tasa no sigue al tamaño, pero su PRECISIÓN sí: en la mitad de condados
+  # con menos nacimientos la tasa varía mucho más, y ahí están los ceros.
+  chicos5 <- nc5$BIR79 <= median(nc5$BIR79)
+  sd_chicos5 <- sd(tasa5[chicos5]); sd_grandes5 <- sd(tasa5[!chicos5])
+  n_cero5 <- sum(tasa5 == 0); n_cero_chicos5 <- sum(tasa5 == 0 & chicos5)
+  i_peor5 <- which.max(tasa5)
+  # Ronda 3 (R-02): LA TASA MÁS ALTA NO ES DE UN CONDADO PEQUEÑO. Scotland
+  # tiene el triple de las muertes esperadas con la tasa del estado: es un
+  # exceso firme, y la ronda 2 lo ponía de ejemplo de tasa frágil. El ejemplo
+  # de tasa frágil es la más alta del CUARTO de condados con menos
+  # nacimientos, y los dos se contraponen: casi el mismo color en un mapa de
+  # tasas, y lo contrario detrás. La probabilidad es la de Poisson de ver
+  # tantas muertes o más con las esperadas a la tasa del estado.
+  cuarto5 <- nc5$BIR79 <= quantile(nc5$BIR79, 0.25, names = FALSE)
+  i_fragil5 <- which(cuarto5)[which.max(tasa5[cuarto5])]
+  esperadas5 <- nc5$BIR79 * sum(nc5$SID79) / sum(nc5$BIR79)
+  p_cola5 <- ppois(nc5$SID79 - 1, esperadas5, lower.tail = FALSE)
+  puesto_fragil5 <- as.integer(rank(-tasa5, ties.method = "min")[i_fragil5])
+  tasa_una_menos5 <- 1000 * (nc5$SID79[i_fragil5] - 1) / nc5$BIR79[i_fragil5]
+  if (!(sd_chicos5 > 1.5 * sd_grandes5) || n_cero5 < 1L || n_cero_chicos5 != n_cero5)
+    stop("E5: la tasa ya no varía más en los condados pequeños, o los ceros ya no están todos entre ",
+         "ellos; reescribe la lectura")
+  if (cuarto5[i_peor5] || !(p_cola5[i_peor5] < 0.001) ||
+      !(nc5$SID79[i_peor5] > 2 * esperadas5[i_peor5]))
+    stop("E5: la tasa más alta ya no es un exceso firme de un condado que no es de los pequeños")
+  if (puesto_fragil5 != 2L || !(nc5$SID79[i_fragil5] <= 3) || !(p_cola5[i_fragil5] > 0.05) ||
+      nc5$SID74[i_fragil5] != 0)
+    stop("E5: el ejemplo de tasa frágil ya no es la segunda tasa más alta, con muy pocas muertes, ",
+         "compatible con el azar y con cero muertes en la otra columna")
+  # Lo que la lectura afirma: las dos tasas no coinciden, el conteo sigue al
+  # tamaño y la tasa no.
+  if (sprintf("%.5f", tasa_media5) == sprintf("%.5f", tasa_estado5) ||
+      !(cor_conteo5 > 0.7) || !(abs(cor_tasa5) < 0.2))
+    stop("E5: la media de las tasas y la tasa del estado coinciden, o las correlaciones ya no separan conteo de tasa")
+  lado5 <- if (tasa_media5 > tasa_estado5) "por encima" else "por debajo"
+
+  E$e5 <- list(
+    titulo = "Tres archivos de puntos, tres tipos de dato",
+    modulos = list(2L),
+    enunciado = paste0(
+      "Los archivos `", tres[[1]]$archivo, "`, `", tres[[2]]$archivo, "` y `",
+      tres[[3]]$archivo, "` traen los tres un punto por fila. (a) Lee cada ",
+      "uno y cuenta sus filas y las columnas que trae además de la posición. ",
+      "Decide de qué tipo es cada dato con la pregunta del módulo 2: si se ",
+      "volviera a tomar, ¿qué saldría distinto, las posiciones o los ",
+      "valores? (b) El punto de cada municipio es un punto interior de su ",
+      "polígono. ¿De qué trozo del municipio habla su columna `desercion`? ",
+      "(c) El soporte, con `", basename(ARCHIVO_NC), "` y el par de columnas ",
+      "que el módulo 2 no usó: calcula la tasa de muerte súbita por mil ",
+      "nacidos de cada condado con `SID79` y `BIR79`, la media de las ",
+      nrow(nc5), " tasas y la tasa del estado entero. ¿Por qué no coinciden, ",
+      "y cuál de las dos contesta qué riesgo corre un bebé nacido en ",
+      "Carolina del Norte? (d) Calcula la correlación de los nacimientos con ",
+      "las muertes y con la tasa, y la desviación típica de la tasa en la ",
+      "mitad de condados con menos nacimientos y en la otra mitad. ¿Cuál de ",
+      "las dos cifras de un condado se puede sumar? Mira después los dos ",
+      "condados con la tasa más alta: ¿cuántas muertes tiene cada uno, y ",
+      "cuántas se esperarían con la tasa del estado? ¿De cuál de las dos ",
+      "tasas te fías?"),
+    # Los rótulos, cortos: en el teléfono la tabla es tan ancha como el más largo.
+    pasos = c(
+      lapply(tres, function(a) list(
+        paso = sprintf("(a) %s: filas", a$nombre), valor = as.integer(a$filas))),
+      lapply(tres, function(a) list(
+        paso = sprintf("(a) %s: columnas además de la posición", a$nombre),
+        valor = as.integer(a$columnas_valor))),
+      lapply(tres, function(a) list(
+        paso = sprintf("(a) %s: tipo de dato", a$nombre), valor = a$tipo)),
+      list(
+        list(paso = "(c) Muertes en el estado (SID79)", valor = as.integer(sum(nc5$SID79))),
+        list(paso = "(c) Nacimientos en el estado (BIR79)", valor = as.integer(sum(nc5$BIR79))),
+        list(paso = "(c) Media de las tasas (por mil)", valor = r10(tasa_media5)),
+        list(paso = "(c) Tasa del estado (por mil)", valor = r10(tasa_estado5)),
+        list(paso = "(d) Correlación de nacimientos con muertes", valor = r10(cor_conteo5)),
+        list(paso = "(d) Correlación de nacimientos con la tasa", valor = r10(cor_tasa5)),
+        list(paso = "(d) sd de la tasa, mitad con menos nacimientos", valor = r10(sd_chicos5)),
+        list(paso = "(d) sd de la tasa, la otra mitad", valor = r10(sd_grandes5)),
+        list(paso = "(d) Condados con tasa cero", valor = as.integer(n_cero5)),
+        list(paso = "(d) De ellos, en la mitad con menos nacimientos",
+             valor = as.integer(n_cero_chicos5)),
+        list(paso = sprintf("(d) %s: muertes", nc5$NAME[i_peor5]), valor = as.integer(nc5$SID79[i_peor5])),
+        list(paso = sprintf("(d) %s: muertes esperadas", nc5$NAME[i_peor5]), valor = r10(esperadas5[i_peor5])),
+        list(paso = sprintf("(d) %s: muertes", nc5$NAME[i_fragil5]), valor = as.integer(nc5$SID79[i_fragil5])),
+        list(paso = sprintf("(d) %s: muertes esperadas", nc5$NAME[i_fragil5]),
+             valor = r10(esperadas5[i_fragil5])))),
+    solucion = list(
+      archivos = lapply(tres, function(a) file.path("entrega/datos", a$archivo)),
+      archivo_nc = ARCHIVO_NC,
+      tres = tres,
+      nc = list(
+        n = as.integer(nrow(nc5)),
+        muertes = as.integer(sum(nc5$SID79)), nacimientos = as.integer(sum(nc5$BIR79)),
+        tasa_media = r10(tasa_media5), tasa_estado = r10(tasa_estado5),
+        diferencia = r10(tasa_media5 - tasa_estado5),
+        media_sobre_estado = tasa_media5 > tasa_estado5,
+        cor_conteo_nacimientos = r10(cor_conteo5),
+        cor_tasa_nacimientos = r10(cor_tasa5),
+        sd_tasa_mitad_menor = r10(sd_chicos5), sd_tasa_mitad_mayor = r10(sd_grandes5),
+        n_tasa_cero = as.integer(n_cero5), n_tasa_cero_mitad_menor = as.integer(n_cero_chicos5),
+        tasa_maxima = list(nombre = nc5$NAME[i_peor5], tasa = r10(tasa5[i_peor5]),
+                           nacimientos = as.integer(nc5$BIR79[i_peor5]),
+                           muertes = as.integer(nc5$SID79[i_peor5]),
+                           esperadas = r10(esperadas5[i_peor5]),
+                           p_poisson = r10(p_cola5[i_peor5]),
+                           en_cuarto_menor = cuarto5[i_peor5]),
+        tasa_fragil = list(nombre = nc5$NAME[i_fragil5], tasa = r10(tasa5[i_fragil5]),
+                           nacimientos = as.integer(nc5$BIR79[i_fragil5]),
+                           muertes = as.integer(nc5$SID79[i_fragil5]),
+                           esperadas = r10(esperadas5[i_fragil5]),
+                           p_poisson = r10(p_cola5[i_fragil5]),
+                           puesto = puesto_fragil5,
+                           tasa_con_una_menos = r10(tasa_una_menos5),
+                           muertes_otra_columna = as.integer(nc5$SID74[i_fragil5]),
+                           en_cuarto_menor = cuarto5[i_fragil5]),
+        condado_menor = list(nombre = nc5$NAME[i_min5], nacimientos = as.integer(nc5$BIR79[i_min5])),
+        condado_mayor = list(nombre = nc5$NAME[i_max5], nacimientos = as.integer(nc5$BIR79[i_max5])))
+    ),
+    lectura = paste0(
+      "(a) Los tres archivos traen un punto por fila y son tres tipos de ",
+      "dato distintos. El de los ", tres[[1]]$filas, " pinos no trae nada ",
+      "más que la posición: la posición es el dato, y es lo que saldría ",
+      "distinto en otro bosque igual. Es un patrón puntual. El de las ",
+      tres[[2]]$filas, " estaciones trae posición y medida. La posición la ",
+      "decidió quien montó la red, y lo que saldría distinto es la ",
+      "temperatura, que existe también donde no hay estación: es un dato ",
+      "geoestadístico. El de los ", fino(tres[[3]]$filas), " municipios ",
+      "también trae un punto y unas medidas, pero ese punto no es ni el dato ",
+      "ni el sitio de la medida: es una marca dentro de un polígono que no ",
+      "se mueve. Es un dato de área. La clase de la geometría no decide el ",
+      "tipo. Lo decide qué es aleatorio.",
+      "\n\n(b) La deserción de un municipio habla del municipio entero, de ",
+      "todos sus estudiantes, y no del punto que lo representa en el ",
+      "archivo. Tratar esos puntos como un patrón puntual sería estudiar ",
+      "dónde cae el punto interior de cada polígono, que depende del trazado ",
+      "de los límites y de nada más.",
+      "\n\n(c) La media de las ", nrow(nc5), " tasas es ", f5(tasa_media5),
+      " por mil y la tasa del estado, ", f5(tasa_estado5), ": la primera ",
+      "queda ", lado5, ". No coinciden porque la media de las tasas da el ",
+      "mismo peso a cada condado, al de ", fino(nc5$BIR79[i_min5]),
+      " nacimientos (", nc5$NAME[i_min5], ") igual que al de ",
+      fino(nc5$BIR79[i_max5]), " (", nc5$NAME[i_max5], "). La tasa del ",
+      "estado reparte ", fino(sum(nc5$SID79)), " muertes entre ",
+      fino(sum(nc5$BIR79)), " nacimientos, y cada nacimiento cuenta una vez: ",
+      "es la media de las tasas ponderada por los nacimientos. El riesgo de ",
+      "un bebé nacido en el estado lo contesta esa. La media sin ponderar ",
+      "contesta otra pregunta, la de la tasa de un condado típico.",
+      "\n\n(d) Las muertes son un conteo: las del estado son la suma de las ",
+      "de sus condados, y por eso crecen con los nacimientos (correlación ",
+      f5(cor_conteo5), "). Esa es la cifra que se puede sumar. La tasa no ",
+      "se suma, y su nivel no sigue al tamaño (", menos(cor_tasa5), "). Su ",
+      "precisión sí, que es el aviso del módulo 2: en la mitad de condados ",
+      "con menos nacimientos la desviación típica de la tasa es ",
+      f5(sd_chicos5), ", y en la otra mitad, ", f5(sd_grandes5), ". Los ",
+      n_cero5, " condados con tasa cero están todos en la primera mitad: ",
+      "con pocos nacimientos, una muerte de más o de menos mueve mucho la tasa.",
+      "\n\nPero el tamaño hay que mirarlo condado a condado, y las dos tasas ",
+      "más altas lo enseñan. La mayor es la de ", nc5$NAME[i_peor5], ", ",
+      f5(tasa5[i_peor5]), " por mil, y no es frágil: son ", nc5$SID79[i_peor5],
+      " muertes sobre ", fino(nc5$BIR79[i_peor5]), " nacimientos, donde con ",
+      "la tasa del estado se esperaban ", f5(esperadas5[i_peor5]), ". Si las ",
+      "muertes fueran de Poisson con esa media, ver tantas o más tendría una ",
+      "probabilidad de ", f5(p_cola5[i_peor5]), ". La segunda es la de ",
+      nc5$NAME[i_fragil5], ", ", f5(tasa5[i_fragil5]), ": ", nc5$SID79[i_fragil5],
+      " muertes sobre ", nc5$BIR79[i_fragil5], " nacimientos, donde se ",
+      "esperaban ", f5(esperadas5[i_fragil5]), ", y la misma probabilidad es ",
+      f5(p_cola5[i_fragil5]), ". Con una muerte menos su tasa sería ",
+      f5(tasa_una_menos5), ", y en la columna SID74, la del módulo 2, tiene ",
+      nc5$SID74[i_fragil5], ". Un mapa de tasas pinta a los dos condados casi ",
+      "del mismo color. La tasa sola no distingue un exceso firme de uno que ",
+      "depende de una muerte: hay que mirar con ella el denominador.")
+  )
+
+  # -------------------------------------------------------------------
+  # E6 · Tobler con los cinco vecinos más próximos (módulo 3)
+  #
+  # El módulo 3 mide la dependencia por bandas de distancia, con su control
+  # por permutación y descontando la altitud. Aquí se repiten las tres cosas
+  # con OTRA vecindad —los cinco vecinos más próximos, pesos estandarizados
+  # por filas— y a mano, con la matriz de distancias, para que ninguna cifra
+  # se pueda copiar del módulo y para que se vea de qué está hecha la I.
+  # -------------------------------------------------------------------
+  message("  E6 · Tobler con cinco vecinos")
+  K6 <- 5L
+  xy6 <- st_coordinates(est)
+  stopifnot(!any(duplicated(xy6)))
+  D6 <- as.matrix(dist(xy6)) / 1000
+  ord6 <- t(apply(D6, 1, order))
+  # Sin empates en la frontera del quinto vecino: la vecindad es única.
+  stopifnot(all(D6[cbind(seq_len(n_est), ord6[, K6 + 1L])] <
+                D6[cbind(seq_len(n_est), ord6[, K6 + 2L])]))
+  vec6 <- ord6[, 2:(K6 + 1L)]
+  moran6 <- function(y) {
+    z <- y - mean(y)
+    sum(z * rowMeans(matrix(z[vec6], ncol = K6))) / sum(z^2)
+  }
+  alt6 <- est$altitud_m
+  I_temp <- moran6(temp); I_alt <- moran6(alt6); I_res <- moran6(res_alt)
+  # Contraste con spdep, que es quien lo calcula en el resto del curso.
+  lw6 <- nb2listw(knn2nb(knearneigh(xy6, k = K6)), style = "W")
+  stopifnot(abs(moran.test(temp, lw6)$estimate[["Moran I statistic"]] - I_temp) < 1e-9)
+  NPERM6 <- 9999L
+  SEM_PERM6 <- SEMILLA + 980L
+  set.seed(SEM_PERM6)
+  perm_temp <- replicate(NPERM6, moran6(sample(temp)))
+  perm_res <- replicate(NPERM6, moran6(sample(res_alt)))
+  n_ge_temp <- sum(perm_temp >= I_temp); n_ge_res <- sum(perm_res >= I_res)
+  caida6 <- 100 * (1 - I_res / I_temp)
+  d5 <- D6[cbind(seq_len(n_est), ord6[, K6 + 1L])]
+  # Ronda 2 (V-06): la I va dividida por la varianza de cada variable, así
+  # que su caída mide el parecido EN PROPORCIÓN a lo que varía cada una. En
+  # términos absolutos —el producto medio de cada valor centrado por el
+  # promedio de sus vecinas— lo que queda es mucho menos.
+  autocov6 <- function(y) { z <- y - mean(y); mean(z * rowMeans(matrix(z[vec6], ncol = K6))) }
+  ac_temp <- autocov6(temp); ac_res <- autocov6(res_alt)
+  if (!(100 * ac_res / ac_temp < 10))
+    stop("E6: la autocovarianza de los residuos ya no es una parte pequeña de la de la temperatura")
+  # Lo que la lectura afirma.
+  if (n_ge_temp != 0L || n_ge_res != 0L)
+    stop("E6: alguna permutación alcanza la I observada; reescribe la lectura")
+  if (!(I_alt > I_temp && I_temp > I_res && I_res > max(perm_res)))
+    stop("E6: el orden altitud > temperatura > residuos > permutaciones ya no se cumple")
+  if (!(abs(mean(perm_temp) + 1 / (n_est - 1)) < 4 * sd(perm_temp) / sqrt(NPERM6)))
+    stop("E6: la media de las permutaciones no es compatible con -1/(n-1)")
+
+  E$e6 <- list(
+    titulo = "Tobler con los cinco vecinos más próximos",
+    modulos = list(3L),
+    enunciado = paste0(
+      "Con `", basename(ARCHIVO_E3), "`, toma como vecinas de cada estación ",
+      "las ", K6, " más próximas. (a) Calcula la I de Moran de la ",
+      "temperatura (`t_media_anual`) con esa vecindad y pesos estandarizados ",
+      "por filas, a mano: centra la variable, promedia para cada estación ",
+      "los valores centrados de sus ", K6, " vecinas, y divide la suma de ",
+      "los productos de cada valor por ese promedio entre la suma de los ",
+      "cuadrados. (b) El control: permuta las temperaturas entre las ",
+      "estaciones ", fino(NPERM6), " veces (semilla ", SEM_PERM6, ") y ",
+      "recalcula la I cada vez. ¿Dónde queda la observada? (c) Repite (a) ",
+      "con la altitud (`altitud_m`) y con los residuos de la regresión ",
+      "lineal de la temperatura sobre la altitud. ¿Qué parte de la ",
+      "dependencia de la temperatura es la de la altitud, y qué queda?"),
+    pasos = list(
+      list(paso = "Estaciones", valor = as.integer(n_est)),
+      list(paso = "Distancia mediana a la quinta vecina (km)", valor = r10(median(d5))),
+      list(paso = "Distancia máxima a la quinta vecina (km)", valor = r10(max(d5))),
+      list(paso = "(a) I de Moran de la temperatura", valor = r10(I_temp)),
+      list(paso = "(b) Media de la I en las permutaciones", valor = r10(mean(perm_temp))),
+      list(paso = "(b) Mayor I de las permutaciones", valor = r10(max(perm_temp))),
+      list(paso = "(b) Permutaciones que alcanzan la observada", valor = as.integer(n_ge_temp)),
+      list(paso = "(b) Valor p (cota)", valor = r10(1 / (NPERM6 + 1))),
+      list(paso = "(c) I de Moran de la altitud", valor = r10(I_alt)),
+      list(paso = "(c) I de Moran de los residuos", valor = r10(I_res)),
+      list(paso = "(c) Caída de la I al descontar la altitud (%)", valor = r10(caida6)),
+      list(paso = "(c) Mayor I de los residuos permutados", valor = r10(max(perm_res))),
+      list(paso = "(c) Producto medio con las vecinas, temperatura", valor = r10(ac_temp)),
+      list(paso = "(c) Producto medio con las vecinas, residuos", valor = r10(ac_res)),
+      list(paso = "(c) Lo que queda de ese producto (%)", valor = r10(100 * ac_res / ac_temp))
+    ),
+    solucion = list(
+      archivo = ARCHIVO_E3, n = as.integer(n_est), k = K6,
+      d5_mediana_km = r10(median(d5)), d5_max_km = r10(max(d5)),
+      I_temperatura = r10(I_temp), I_altitud = r10(I_alt), I_residuos = r10(I_res),
+      r2_altitud = r10(r2_alt),
+      caida_pct = r10(caida6),
+      autocov_temperatura = r10(ac_temp), autocov_residuos = r10(ac_res),
+      autocov_queda_pct = r10(100 * ac_res / ac_temp),
+      permutacion = list(
+        nperm = NPERM6, semilla = SEM_PERM6,
+        esperanza = r10(-1 / (n_est - 1)),
+        media = r10(mean(perm_temp)), sd = r10(sd(perm_temp)),
+        min = r10(min(perm_temp)), max = r10(max(perm_temp)),
+        n_mayor_o_igual = as.integer(n_ge_temp),
+        ninguna_alcanza = n_ge_temp == 0L,
+        residuos_ninguna_alcanza = n_ge_res == 0L,
+        p_cota = r10(1 / (NPERM6 + 1)),
+        residuos_max = r10(max(perm_res)),
+        residuos_n_mayor_o_igual = as.integer(n_ge_res))
+    ),
+    lectura = paste0(
+      "(a) Con las ", K6, " vecinas más próximas, la I de Moran de la ",
+      "temperatura es ", f5(I_temp), ". Con pesos estandarizados por filas, ",
+      "la I es la pendiente de la recta que ajusta el promedio de las ",
+      "vecinas sobre el valor de la estación, los dos centrados: una ",
+      "estación un grado por encima de la media tiene vecinas que, en ",
+      "promedio, están ", f5(I_temp), " grados por encima. La vecindad no es de una distancia ",
+      "fija: la quinta vecina está a ", f5(median(d5)), " km en la estación ",
+      "mediana y a ", f5(max(d5)), " km en la más aislada.",
+      "\n\n(b) Permutadas, las temperaturas dan una I que va de ",
+      menos(min(perm_temp)), " a ", f5(max(perm_temp)), ", con media ",
+      menos(mean(perm_temp)), ": ninguna de las ", fino(NPERM6),
+      " permutaciones alcanza la observada, y el valor p es, como ",
+      "mucho, ", f5(1 / (NPERM6 + 1)), ". Las estaciones son las mismas y ",
+      "están en el mismo sitio. Lo que la permutación rompe es qué ",
+      "temperatura va en cada una, y con eso basta para que la I se quede ",
+      "en torno a cero.",
+      "\n\n(c) La altitud está todavía más autocorrelacionada que la ",
+      "temperatura: su I es ", f5(I_alt), ". Y la temperatura es casi toda ",
+      "altitud (el R² de la regresión es ", f5(r2_alt), "), así que parte ",
+      "de su parecido entre vecinas es heredado: las estaciones vecinas ",
+      "están a alturas parecidas. Con los residuos la I baja a ", f5(I_res),
+      ", un ", f5(caida6), "\u00a0% menos. «Qué parte» tiene dos ",
+      "respuestas, y hay que decir cuál se da. La I mide el parecido entre ",
+      "vecinas en proporción a lo que varía cada variable, y en esa medida ",
+      "la altitud se lleva un ", f5(caida6), "\u00a0%. Pero los residuos ",
+      "varían mucho menos que la temperatura. Sin dividir por la varianza, ",
+      "el producto medio de cada valor centrado por el promedio de sus ",
+      "vecinas pasa de ", f5(ac_temp), " a ", f5(ac_res), ": queda el ",
+      f5(100 * ac_res / ac_temp), "\u00a0%. Las dos cifras salen de esta ",
+      "vecindad y de una recta, y dicen cosas distintas: casi todo lo que ",
+      "las vecinas comparten en grados es altitud, y lo poco que queda sigue ",
+      "ordenado en el espacio. No es ruido: la mayor I de los residuos ",
+      "permutados es ", f5(max(perm_res)), ".")
+  )
+
+  # -------------------------------------------------------------------
+  # E7 · Lo que pesa una geometría (módulos 8 y 9)
+  #
+  # El módulo 9 mide lo que cuesta cada clase de `sf` en memoria, con un
+  # punto. Aquí se mide en disco y con polígonos de verdad: 33 filas pesan
+  # veinte veces más que 1 122, y la diferencia son los vértices. El
+  # apartado (d) es el módulo 8: qué paquete para qué pregunta.
+  # -------------------------------------------------------------------
+  message("  E7 · Lo que pesa una geometría")
+  ARCHIVO_DEP <- "entrega/datos/taller1_departamentos.gpkg"
+  dep7 <- st_read(ARCHIVO_DEP, quiet = TRUE)
+  stopifnot(all(st_geometry_type(dep7) == "MULTIPOLYGON"))
+  partes7 <- lengths(st_geometry(dep7))
+  vert7 <- vapply(st_geometry(dep7), function(g) nrow(st_coordinates(g)), numeric(1))
+  bytes_dep <- file.size(ARCHIVO_DEP); bytes_mun <- file.size(ARCHIVO_MUN)
+  # Lo que ocupa UNA coordenada escrita en doble precisión, medido.
+  BYTES_COORD <- length(writeBin(1, raw()))
+  i_partes <- which.max(partes7); i_vmax <- which.max(vert7); i_vmin <- which.min(vert7)
+  bytes_por_vertice <- bytes_dep / sum(vert7)
+  # Ronda 2 (V-08): un GeoPackage tiene un peso fijo aunque no lleve ninguna
+  # fila. Se mide escribiendo la capa vacía, y se descuenta.
+  f_vacio <- tempfile(fileext = ".gpkg")
+  st_write(muni[0, ], f_vacio, quiet = TRUE)
+  bytes_vacio <- file.size(f_vacio); unlink(f_vacio)
+  f_vacio_d <- tempfile(fileext = ".gpkg")
+  st_write(dep7[0, ], f_vacio_d, quiet = TRUE)
+  stopifnot(file.size(f_vacio_d) == bytes_vacio); unlink(f_vacio_d)
+  neto_vertice <- (bytes_dep - bytes_vacio) / sum(vert7)
+  neto_fila_mun <- (bytes_mun - bytes_vacio) / nrow(muni)
+  if (!(bytes_vacio > 0.2 * bytes_mun && bytes_vacio < 0.05 * bytes_dep) ||
+      !(neto_vertice > 2 * BYTES_COORD && neto_vertice < bytes_por_vertice))
+    stop("E7: el peso fijo del contenedor ya no pesa mucho en el archivo pequeño y poco en el grande")
+  # Lo que la lectura afirma: menos filas y mucho más peso; y el peso por
+  # vértice es el de dos coordenadas, con poco más.
+  if (!(nrow(dep7) < nrow(muni) && bytes_dep > 10 * bytes_mun))
+    stop("E7: el archivo de departamentos ya no pesa mucho más que el de municipios")
+  if (!(bytes_por_vertice > 2 * BYTES_COORD && bytes_por_vertice < 2.2 * BYTES_COORD))
+    stop("E7: los bytes por vértice ya no son los de dos coordenadas")
+  if (sum(partes7 == max(partes7)) != 1L)
+    stop("E7: hay empate en el departamento con más partes")
+
+  E$e7 <- list(
+    titulo = "Lo que pesa una geometría",
+    modulos = list(8L, 9L),
+    enunciado = paste0(
+      "Compara `", basename(ARCHIVO_DEP), "`, los ", nrow(dep7),
+      " departamentos con su polígono, y `", basename(ARCHIVO_MUN), "`, los ",
+      fino(nrow(muni)), " municipios con un punto cada uno. (a) ¿Cuánto pesa ",
+      "cada archivo en disco, y cuánto por fila? (b) En los departamentos, ",
+      "cuenta las partes de cada geometría: ¿cuántos tienen más de una, y ",
+      "cuál tiene más? (c) Cuenta los vértices de cada departamento y los de ",
+      "todos. ¿Cuántos bytes del archivo tocan por vértice, y qué te dice esa ",
+      "cifra de lo que el archivo guarda? (d) Con la tabla del módulo 8: ",
+      "¿qué paquete usarías para leer estos dos archivos, cuál para decidir ",
+      "qué departamentos son vecinos, cuál para estudiar si los pinos del ",
+      "ejercicio 5 están agrupados y cuál para interpolar la temperatura ",
+      "entre las estaciones?"),
+    pasos = list(
+      list(paso = "(a) Departamentos: filas", valor = as.integer(nrow(dep7))),
+      list(paso = "(a) Departamentos: bytes en disco", valor = as.integer(bytes_dep)),
+      list(paso = "(a) Departamentos: bytes por fila, redondeados",
+           valor = as.integer(round(bytes_dep / nrow(dep7)))),
+      list(paso = "(a) Municipios: filas", valor = as.integer(nrow(muni))),
+      list(paso = "(a) Municipios: bytes en disco", valor = as.integer(bytes_mun)),
+      list(paso = "(a) Municipios: bytes por fila, redondeados",
+           valor = as.integer(round(bytes_mun / nrow(muni)))),
+      list(paso = "(b) Departamentos con más de una parte", valor = as.integer(sum(partes7 > 1))),
+      list(paso = sprintf("(b) Más partes: %s", dep7$shapeName[i_partes]),
+           valor = as.integer(partes7[i_partes])),
+      list(paso = "(c) Vértices de los departamentos", valor = as.integer(sum(vert7))),
+      list(paso = sprintf("(c) Más vértices: %s", dep7$shapeName[i_vmax]),
+           valor = as.integer(vert7[i_vmax])),
+      list(paso = sprintf("(c) Menos vértices: %s", dep7$shapeName[i_vmin]),
+           valor = as.integer(vert7[i_vmin])),
+      list(paso = "(c) Bytes del archivo por vértice", valor = r10(bytes_por_vertice)),
+      list(paso = "(c) Bytes de dos coordenadas (doble precisión)",
+           valor = as.integer(2L * BYTES_COORD)),
+      list(paso = "(c) Bytes de un GeoPackage sin filas", valor = as.integer(bytes_vacio)),
+      list(paso = "(c) Bytes por vértice, sin ese peso fijo", valor = r10(neto_vertice))
+    ),
+    solucion = list(
+      archivo = ARCHIVO_DEP, archivo_municipios = ARCHIVO_MUN,
+      departamentos = list(
+        filas = as.integer(nrow(dep7)), bytes = as.integer(bytes_dep),
+        bytes_por_fila = as.integer(round(bytes_dep / nrow(dep7))),
+        geometria = as.character(unique(st_geometry_type(dep7))),
+        n_con_varias_partes = as.integer(sum(partes7 > 1)),
+        mas_partes = list(nombre = dep7$shapeName[i_partes], partes = as.integer(partes7[i_partes])),
+        vertices = as.integer(sum(vert7)),
+        mas_vertices = list(nombre = dep7$shapeName[i_vmax], vertices = as.integer(vert7[i_vmax])),
+        menos_vertices = list(nombre = dep7$shapeName[i_vmin], vertices = as.integer(vert7[i_vmin])),
+        bytes_por_vertice = r10(bytes_por_vertice)),
+      municipios = list(
+        filas = as.integer(nrow(muni)), bytes = as.integer(bytes_mun),
+        bytes_por_fila = as.integer(round(bytes_mun / nrow(muni))),
+        geometria = as.character(unique(st_geometry_type(muni)))),
+      razon_bytes = r10(bytes_dep / bytes_mun),
+      bytes_vacio = as.integer(bytes_vacio),
+      pct_vacio_municipios = r10(100 * bytes_vacio / bytes_mun),
+      bytes_por_vertice_neto = r10(neto_vertice),
+      bytes_por_fila_municipios_neto = as.integer(round(neto_fila_mun)),
+      bytes_coordenada = as.integer(BYTES_COORD),
+      bytes_dos_coordenadas = as.integer(2L * BYTES_COORD),
+      # (d) el paquete de cada pregunta, con los nombres de la tabla del módulo 8
+      paquetes = list(leer = "sf", vecindad = "spdep", patron = "spatstat",
+                      interpolar = "gstat")
+    ),
+    lectura = paste0(
+      "(a) El archivo de los ", nrow(dep7), " departamentos pesa ",
+      fino(bytes_dep), " bytes y el de los ", fino(nrow(muni)),
+      " municipios, ", fino(bytes_mun), ": ", f5(bytes_dep / bytes_mun),
+      " veces más peso, con ", nrow(dep7), " filas frente a ",
+      fino(nrow(muni)), ". Por fila son unos ",
+      fino(round(bytes_dep / nrow(dep7))), " bytes frente a unos ",
+      fino(round(bytes_mun / nrow(muni))), ". Los atributos no lo explican, porque ",
+      "son unas pocas columnas en los dos. Lo explica la geometría.",
+      "\n\n(b) Los ", nrow(dep7), " departamentos son multipolígonos, y ",
+      sum(partes7 > 1), " tienen más de una parte, es decir, trozos que ",
+      "no se tocan, como una isla. El que más tiene es ", dep7$shapeName[i_partes],
+      ", con ", partes7[i_partes], ". Un punto no tiene nada de esto: es un ",
+      "par de coordenadas.",
+      "\n\n(c) Entre todos suman ", fino(sum(vert7)), " vértices, de los ",
+      fino(vert7[i_vmin]), " de ", dep7$shapeName[i_vmin], " a los ",
+      fino(vert7[i_vmax]), " de ", dep7$shapeName[i_vmax], ". Al archivo le ",
+      "tocan ", f5(bytes_por_vertice), " bytes por vértice, y dos ",
+      "coordenadas en doble precisión ocupan ", 2L * BYTES_COORD, ": el ",
+      "archivo es, casi entero, la lista de vértices. La cuenta por fila de ",
+      "(a) tiene una trampa que en esta casi no cuenta: un GeoPackage ocupa ",
+      fino(bytes_vacio), " bytes aunque no lleve ninguna fila. En el archivo ",
+      "de los municipios eso es el ", f5(100 * bytes_vacio / bytes_mun),
+      "\u00a0% del peso, y descontado quedan unos ", fino(round(neto_fila_mun)),
+      " bytes por municipio; en el de los departamentos apenas se nota, y ",
+      "los bytes por vértice pasan a ", f5(neto_vertice), ". Por eso el detalle del ",
+      "trazado es lo que cuesta, y no el número de filas, y por eso el ",
+      "archivo de municipios del capítulo viaja con un punto y no con su ",
+      "polígono.",
+      "\n\n(d) Leer los dos archivos, contar partes y vértices: sf. Decidir ",
+      "qué departamentos son vecinos y construir sus pesos: spdep, que ",
+      "trabaja sobre lo que sf ha leído. Estudiar si los pinos están ",
+      "agrupados: spatstat, que tiene su propio objeto para un patrón ",
+      "puntual. Interpolar la temperatura entre estaciones: gstat. Son las ",
+      "tres ramas del módulo 2, cada una con su paquete, y sf debajo de dos ",
+      "de ellas.")
+  )
+
+  # -------------------------------------------------------------------
+  # E8 · Validar según la pregunta (módulo 10)
+  #
+  # El módulo 10 compara diez pliegues al azar con diez bloques espaciales.
+  # Aquí la comparación es entre dejar fuera UNA estación y dejar fuera su
+  # DEPARTAMENTO entero, que no sortea nada: las cifras salen iguales en R
+  # y en Python. Y se añaden dos predictores que no usan vecinas —la media
+  # de las demás y la recta de la altitud—, que son los que dicen dónde
+  # está la información cuando no hay vecinas cerca.
+  # -------------------------------------------------------------------
+  message("  E8 · Validar según la pregunta")
+  K8 <- 5L
+  dep8 <- est$departamento
+  predice_knn <- function(fuera) vapply(seq_len(n_est), function(i) {
+    cand <- which(!fuera(i))
+    mean(temp[cand[order(D6[i, cand])[seq_len(K8)]]])
+  }, numeric(1))
+  una <- function(i) seq_len(n_est) == i
+  su_dep <- function(i) dep8 == dep8[i]
+  p_una <- predice_knn(una)
+  p_dep <- predice_knn(su_dep)
+  rmse8 <- function(p) sqrt(mean((temp - p)^2))
+  # Los dos predictores sin vecinas, siempre sin el departamento de la estación.
+  p_media <- vapply(seq_len(n_est), function(i) mean(temp[!su_dep(i)]), numeric(1))
+  p_recta <- vapply(seq_len(n_est), function(i) {
+    b <- coef(lm(temp[!su_dep(i)] ~ alt6[!su_dep(i)]))
+    b[[1]] + b[[2]] * alt6[i]
+  }, numeric(1))
+  # Cuántas de las cinco vecinas de cada estación son de su departamento.
+  mismas <- vapply(seq_len(n_est), function(i) sum(dep8[vec6[i, ]] == dep8[i]), numeric(1))
+  dist_vec <- function(fuera) mean(vapply(seq_len(n_est), function(i) {
+    cand <- which(!fuera(i)); mean(sort(D6[i, cand])[seq_len(K8)]) }, numeric(1)))
+  solas <- names(which(table(dep8) == 1L))
+  if (!("Vaupés" %in% solas))
+    stop("E8: Vaupés ya no tiene una sola estación; el enunciado la usa de ejemplo")
+  r_una <- rmse8(p_una); r_dep <- rmse8(p_dep); r_media <- rmse8(p_media); r_recta <- rmse8(p_recta)
+  # Ronda 2 (V-02): EL PROMEDIO DE LA RED NO ES EL ERROR DE CADA SITIO. El
+  # 5,47 de dejar fuera el departamento no vale para Vaupés: allí las vecinas
+  # de fuera están lejos pero a su misma altura, y aciertan. Lo que manda en
+  # el error no es la distancia a las vecinas sino la diferencia de altitud
+  # con ellas, y se mide: la correlación del error absoluto con esa
+  # diferencia, y el RMSE de las dos mitades de la red.
+  vec_fuera <- t(vapply(seq_len(n_est), function(i) {
+    cand <- which(!su_dep(i)); cand[order(D6[i, cand])[seq_len(K8)]] }, numeric(K8)))
+  stopifnot(max(abs(rowMeans(matrix(temp[vec_fuera], ncol = K8)) - p_dep)) < 1e-12)
+  dif_alt <- abs(alt6 - rowMeans(matrix(alt6[vec_fuera], ncol = K8)))
+  err_dep <- p_dep - temp
+  cor_err_alt <- cor(abs(err_dep), dif_alt)
+  parecidas <- dif_alt <= median(dif_alt)
+  r_parecidas <- sqrt(mean(err_dep[parecidas]^2)); r_distintas <- sqrt(mean(err_dep[!parecidas]^2))
+  # Ronda 3 (R-05, R-06). La distancia a las vecinas NO decide el error, y se
+  # da su cifra. Y la mitad de la mediana es un corte grueso: en ella la
+  # recta todavía gana a las vecinas. Las vecinas solo ganan donde la
+  # diferencia de altitud es de decenas de metros, que es el caso de Vaupés.
+  dist_fuera <- rowMeans(matrix(D6[cbind(rep(seq_len(n_est), K8), as.vector(vec_fuera))], ncol = K8))
+  cor_err_dist <- cor(abs(err_dep), dist_fuera)
+  err_recta <- p_recta - temp
+  r_recta_parecidas <- sqrt(mean(err_recta[parecidas]^2))
+  UMBRAL_ALT8 <- 100L
+  muy <- dif_alt <= UMBRAL_ALT8
+  r_knn_muy <- sqrt(mean(err_dep[muy]^2)); r_recta_muy <- sqrt(mean(err_recta[muy]^2))
+  if (!(abs(cor_err_dist) < 0.3))
+    stop("E8: el error sin el departamento pasa a depender de la distancia a las vecinas")
+  if (!(r_recta_parecidas < r_parecidas) || !(r_knn_muy < r_recta_muy) || sum(muy) < 30L)
+    stop("E8: la recta ya no gana en la mitad de la mediana, o las vecinas ya no ganan donde la ",
+         "diferencia de altitud es de decenas de metros")
+  i_ej <- which(dep8 == "Vaupés")
+  err_ej_knn <- abs(err_dep[i_ej]); err_ej_recta <- abs(p_recta[i_ej] - temp[i_ej])
+  dist_ej <- mean(D6[i_ej, vec_fuera[i_ej, ]])
+  # Lo que la lectura afirma del ejemplo y de la red.
+  if (!(cor_err_alt > 0.8) || !(r_distintas > 3 * r_parecidas))
+    stop("E8: el error sin el departamento ya no sigue a la diferencia de altitud con las vecinas")
+  stopifnot(abs(dist_fuera[i_ej] - dist_ej) < 1e-9)
+  if (!parecidas[i_ej] || !muy[i_ej] || !(err_ej_knn < 0.5 * r_una) || !(err_ej_recta > err_ej_knn) ||
+      !(dist_ej > dist_vec(su_dep)))
+    stop("E8: Vaupés ya no es el caso que la lectura cuenta (vecinas lejos y a su altura, error ",
+         "pequeño, y la recta peor que las vecinas)")
+  # Lo que la lectura afirma.
+  if (!(r_dep > 1.3 * r_una))
+    stop("E8: dejar fuera el departamento ya no empeora claramente al kNN")
+  if (!(abs(r_dep / r_media - 1) < 0.05))
+    stop("E8: el kNN sin el departamento ya no queda al nivel de la media de las demás")
+  if (!(r_recta < 0.5 * r_una))
+    stop("E8: la recta de la altitud ya no gana con claridad al kNN")
+
+  E$e8 <- list(
+    titulo = "Validar según la pregunta",
+    modulos = list(10L),
+    enunciado = paste0(
+      "Con `", basename(ARCHIVO_E3), "`, predice la temperatura de cada ",
+      "estación con la media de las ", K8, " estaciones más próximas, que es ",
+      "el modelo del módulo 10. (a) Valídalo de dos maneras: dejando fuera ",
+      "solo la estación que se predice, y dejando fuera todas las de su ",
+      "departamento (columna `departamento`). Calcula el RMSE de cada una. ",
+      "(b) Sin el departamento, compara ese modelo con dos que no usan ",
+      "vecinas: la media de las estaciones que quedan, y la recta de la ",
+      "temperatura sobre la altitud ajustada con las que quedan. (c) ¿Cuál ",
+      "de las dos validaciones de (a) usarías para decir cuánto se equivoca ",
+      "el modelo al rellenar entre estaciones, y cuál para decir cuánto se ",
+      "equivocaría en un departamento sin estaciones? ¿Es esa la cifra que ",
+      "hay que esperar en Vaupés, que tiene una sola estación, a ",
+      alt6[i_ej], " m de altitud?"),
+    pasos = list(
+      list(paso = "Estaciones", valor = as.integer(n_est)),
+      list(paso = "Desviación típica de la temperatura (°C)", valor = r10(sd(temp))),
+      list(paso = "(a) RMSE dejando fuera la estación", valor = r10(r_una)),
+      list(paso = "(a) RMSE dejando fuera el departamento", valor = r10(r_dep)),
+      list(paso = "(a) Vecinas del mismo departamento (%)",
+           valor = r10(100 * sum(mismas) / (K8 * n_est))),
+      list(paso = "(a) Km a las vecinas, sin la estación",
+           valor = r10(dist_vec(una))),
+      list(paso = "(a) Km a las vecinas, sin el departamento",
+           valor = r10(dist_vec(su_dep))),
+      list(paso = "(b) RMSE de la media de las demás", valor = r10(r_media)),
+      list(paso = "(b) RMSE de la recta de la altitud", valor = r10(r_recta)),
+      list(paso = "(c) Departamentos con una sola estación", valor = as.integer(length(solas))),
+      list(paso = "(c) Correlación del error con la diferencia de altitud",
+           valor = r10(cor_err_alt)),
+      list(paso = "(c) RMSE, mitad con vecinas a altitud parecida", valor = r10(r_parecidas)),
+      list(paso = "(c) RMSE, la otra mitad", valor = r10(r_distintas)),
+      list(paso = "(c) Correlación del error con la distancia a las vecinas",
+           valor = r10(cor_err_dist)),
+      list(paso = sprintf("(c) Estaciones a %d m o menos de sus vecinas", UMBRAL_ALT8),
+           valor = as.integer(sum(muy))),
+      list(paso = "(c) En ellas, RMSE de las vecinas", valor = r10(r_knn_muy)),
+      list(paso = "(c) En ellas, RMSE de la recta", valor = r10(r_recta_muy)),
+      list(paso = "(c) Vaupés: error de las vecinas (°C)", valor = r10(err_ej_knn)),
+      list(paso = "(c) Vaupés: error de la recta (°C)", valor = r10(err_ej_recta))
+    ),
+    solucion = list(
+      archivo = ARCHIVO_E3, n = as.integer(n_est), k = K8,
+      sd_temperatura = r10(sd(temp)),
+      rmse_sin_estacion = r10(r_una), rmse_sin_departamento = r10(r_dep),
+      razon = r10(r_dep / r_una),
+      inflacion_pct = r10(100 * (r_dep / r_una - 1)),
+      pct_vecinas_mismo_departamento = r10(100 * sum(mismas) / (K8 * n_est)),
+      dist_vecinas_sin_estacion_km = r10(dist_vec(una)),
+      dist_vecinas_sin_departamento_km = r10(dist_vec(su_dep)),
+      rmse_media = r10(r_media), rmse_recta = r10(r_recta),
+      n_departamentos = as.integer(length(unique(dep8))),
+      n_departamentos_una_estacion = as.integer(length(solas)),
+      ejemplo = "Vaupés",
+      # Ronda 2: dónde falla el modelo sin el departamento, y el ejemplo
+      cor_error_dif_altitud = r10(cor_err_alt),
+      dif_altitud_mediana_m = r10(median(dif_alt)),
+      rmse_altitud_parecida = r10(r_parecidas), rmse_altitud_distinta = r10(r_distintas),
+      cor_error_distancia = r10(cor_err_dist),
+      rmse_recta_altitud_parecida = r10(r_recta_parecidas),
+      umbral_altitud_m = UMBRAL_ALT8, n_altitud_muy_parecida = as.integer(sum(muy)),
+      rmse_vecinas_muy_parecida = r10(r_knn_muy), rmse_recta_muy_parecida = r10(r_recta_muy),
+      ejemplo_altitud_m = as.integer(alt6[i_ej]),
+      ejemplo_dif_altitud_m = r10(dif_alt[i_ej]),
+      ejemplo_dist_vecinas_km = r10(dist_ej),
+      ejemplo_error_vecinas = r10(err_ej_knn), ejemplo_error_recta = r10(err_ej_recta)
+    ),
+    lectura = paste0(
+      "(a) Dejando fuera solo la estación, el RMSE es ", f5(r_una),
+      " °C. Dejando fuera su departamento sube a ", f5(r_dep), ", un ",
+      f5(100 * (r_dep / r_una - 1)), " % más. El modelo es el mismo en ",
+      "las dos. Cambia de dónde salen las vecinas: sin la estación, el ",
+      f5(100 * sum(mismas) / (K8 * n_est)), " % son de su mismo ",
+      "departamento y están, en promedio, a ", f5(dist_vec(una)),
+      " km; sin el departamento hay que ir a buscarlas a ",
+      f5(dist_vec(su_dep)), " km.",
+      "\n\n(b) Sin el departamento, la media de las estaciones que quedan ",
+      "da un RMSE de ", f5(r_media), ": el modelo de las vecinas, con ",
+      f5(r_dep), ", apenas lo mejora. La recta de la altitud, en cambio, da ",
+      f5(r_recta), ", menos que las vecinas incluso cuando estas pueden ser ",
+      "del mismo departamento. En el promedio de la red, lo que sirve para ",
+      "predecir lejos no son las estaciones próximas, sino una variable que ",
+      "se conoce en el sitio nuevo.",
+      "\n\n(c) Depende de la pregunta, y las dos cifras son correctas. Para ",
+      "rellenar entre estaciones, el sitio nuevo tendrá vecinas tan cerca ",
+      "como las tiene una estación cualquiera, y la primera validación ",
+      "imita esa situación. Para un departamento sin estaciones la que la ",
+      "imita es la segunda. Pero la segunda da un promedio de toda la red, y ",
+      "ese promedio no es el error de cada sitio. Lo que decide el error de ",
+      "las vecinas de fuera no es lo lejos que están, sino a qué altura. La ",
+      "correlación del error absoluto con la distancia media a esas vecinas ",
+      "es ", menos(cor_err_dist), ". Con la diferencia entre la altitud de ",
+      "la estación y la altitud media de sus vecinas es ", f5(cor_err_alt),
+      ". En la mitad de la red donde esa diferencia es menor el RMSE es ",
+      f5(r_parecidas), ", y en la otra mitad, ", f5(r_distintas), ". Esa ",
+      "mitad es un corte grueso, y en ella la recta de la altitud todavía ",
+      "gana, con ", f5(r_recta_parecidas), ". Las vecinas ganan donde la ",
+      "diferencia es de decenas de metros: en las ", sum(muy), " estaciones ",
+      "que están a ", UMBRAL_ALT8, " m o menos de la altitud media de sus ",
+      "vecinas, el RMSE de las vecinas es ", f5(r_knn_muy), " y el de la ",
+      "recta, ", f5(r_recta_muy), ".",
+      "\n\nVaupés es de ese grupo. Su estación tiene las vecinas de fuera a ",
+      sprintf("%.1f", dist_ej), " km, pero a una altitud media que difiere ",
+      "de la suya en ", sprintf("%.1f", dif_alt[i_ej]), " m, y sin su ",
+      "departamento las vecinas se equivocan en ", sprintf("%.2f", err_ej_knn),
+      " °C. La recta de la altitud, que gana en el promedio de la red, se ",
+      "equivoca ahí en ", sprintf("%.2f", err_ej_recta), ". Así que en Vaupés ",
+      "no hay que esperar ni ", f5(r_una), " ni ", f5(r_dep), ". La ",
+      "validación correcta para un sitio sin vecinas cerca es la segunda, y ",
+      "lo que hay que leer en ella no es su promedio, sino el error de las ",
+      "estaciones que se parecen al sitio. Es una sola estación, y por eso ",
+      "es un ejemplo y no una estimación: Vaupés es uno de los ",
+      length(solas), " departamentos con una sola.")
+  )
+
+  E$meta <- list(capitulo = 1L, semilla = SEMILLA, n_ejercicios = 8L,
                  generado = format(Sys.Date()), r = R.version.string)
 
   write_json(E, file.path(SALIDAS, "cap1_soluciones.json"),
@@ -799,6 +1881,18 @@ solucion_cap1 <- function() {
                   E$e3$solucion$objetivo_50_alcanzable))
   message(sprintf("  E4 · r: %.5f (%d muni) -> %.5f (%d congl.) -> %.5f (%d dptos)",
                   esc_mun$r, esc_mun$n, esc_int$r, esc_int$n, esc_dep$r, esc_dep$n))
+  message(sprintf("  E1 · nulo: factor medio %.5f (sd %.5f); %d de %d alcanzan el observado",
+                  E$e1$solucion$nulo$media_factor, E$e1$solucion$nulo$sd_factor,
+                  E$e1$solucion$nulo$n_mayor_o_igual, E$e1$solucion$nulo$n_recolocaciones))
+  message(sprintf("  E5 · tasa media %.5f frente a la del estado %.5f",
+                  E$e5$solucion$nc$tasa_media, E$e5$solucion$nc$tasa_estado))
+  message(sprintf("  E6 · I: temperatura %.5f, altitud %.5f, residuos %.5f",
+                  E$e6$solucion$I_temperatura, E$e6$solucion$I_altitud, E$e6$solucion$I_residuos))
+  message(sprintf("  E7 · %d vértices, %.5f bytes por vértice",
+                  E$e7$solucion$departamentos$vertices, E$e7$solucion$departamentos$bytes_por_vertice))
+  message(sprintf("  E8 · RMSE: sin la estación %.5f, sin el departamento %.5f, recta %.5f",
+                  E$e8$solucion$rmse_sin_estacion, E$e8$solucion$rmse_sin_departamento,
+                  E$e8$solucion$rmse_recta))
   invisible(E)
 }
 
