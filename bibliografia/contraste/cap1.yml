@@ -240,6 +240,25 @@ afirmaciones:
     sin_secciones: true
     cita: giving the vertices of Thiessen (Voronoi) polygons containing each pump. Their boundaries define the area
       that is closest to each pump
+- id: c1-m1-13
+  tipo: dato
+  afirmacion: Según la ayuda de HistData , cada unidad de las coordenadas equivale a 100 metros, con un origen arbitrario
+  hash_texto: 20fb896a0a987985
+  veredicto: respaldada
+  nota: 'La ayuda de HistData (Snow, Details) dice que las unidades de las coordenadas (x, y) son de 100 metros,
+    con un origen arbitrario: coincide en unidad y en origen. La prosa no convierte nada a metros ni usa la escala
+    aproximada 1:2000 del mapa fuente, que la ayuda también da. Tras el contraste solo cambió la concordancia («son»
+    por «equivale a») y el nombre del paquete, y se añadió la cita visible: el contenido es el contrastado.'
+  redactado_por: redactor de R5 · T5.2 (Fable 5.2), ronda 2
+  verificado_por: verificador de contexto limpio Sonnet 5.5 (R5 · T5.2)
+  fecha: 2026-11-26
+  fuentes:
+  - clave: friendly2009histdata
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-Snow-1.0.0
+    sin_secciones: true
+    cita: coordinate units are 100 meters, with an arbitrary origin
 - id: c1-m2-01
   tipo: resultado
   afirmacion: El ojo es mal juez de si un patrón es aleatorio, y por eso hace falta algún análisis objetivo
@@ -2135,3 +2154,23 @@ afirmaciones:
     clase: PDF
     pagina_pdf: 23
     cita: 204 Japanese black pine (Pinus Thunbergii) seedlings and saplings recorded in a 10 × 10
+- id: c1-m12-15
+  tipo: dato
+  afirmacion: Según la ayuda de HistData , cada unidad de las coordenadas del plano equivale a 100 metros, con un
+    origen arbitrario
+  hash_texto: 4bc9e1a0be7ec79f
+  veredicto: respaldada
+  nota: 'La ayuda de HistData (Snow, Details) dice que las unidades de las coordenadas (x, y) son de 100 metros,
+    con un origen arbitrario: coincide en unidad y en origen. La prosa no convierte nada a metros ni usa la escala
+    aproximada 1:2000 del mapa fuente, que la ayuda también da. Tras el contraste solo cambió la concordancia («son»
+    por «equivale a») y el nombre del paquete, y se añadió la cita visible: el contenido es el contrastado.'
+  redactado_por: redactor de R5 · T5.2 (Fable 5.2), ronda 2
+  verificado_por: verificador de contexto limpio Sonnet 5.5 (R5 · T5.2)
+  fecha: 2026-11-26
+  fuentes:
+  - clave: friendly2009histdata
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-Snow-1.0.0
+    sin_secciones: true
+    cita: coordinate units are 100 meters, with an arbitrary origin

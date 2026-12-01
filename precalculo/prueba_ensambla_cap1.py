@@ -207,7 +207,7 @@ def defectos() -> list[tuple[str, str, str, object]]:
     # --- Estructura del documento (superficie: el ensamblador) ----------
     txt("los doce módulos dejan de ser doce", "ensamblador",
         '<template id="module-{num}">', '<template id="modulos-{num}">')
-    txt("los ejercicios guiados dejan de ser cuatro", "ensamblador",
+    txt("los ejercicios guiados dejan de ser ocho", "ensamblador",
         '<div class="ejercicio-guiado">', '<div class="ejercicio-guiada">')
     txt("las dos autoevaluaciones se quedan en una", "ensamblador",
         'data-quiz="cap1-diagnostica"', 'data-quiz="cap1"')
@@ -1194,8 +1194,8 @@ def defectos() -> list[tuple[str, str, str, object]]:
         "los calcula <code>classInt</code> en R, y son una decisión",
         "los calcula <code>classInt</code> en R y viajan en el JSON, y son una decisión")
     txt("T3.4: vuelve «el generador» a la retroalimentación del quiz", "ensamblador",
-        "de las dos está mal: cuadrarlas es parte del método.' },",
-        "de las dos está mal: el generador lo comprueba.' },")
+        "cambia es el reparto, y con él la pregunta. Módulo 10.' }",
+        "cambia es el reparto, y el generador lo comprueba. Módulo 10.' }")
     # Ronda 2 de la verificación: un agujero, una inyección.
     txt("T3.4r2 V-04: «Auditor» con mayúscula, a principio de frase", "ensamblador",
         "<strong>Cuadrarlas es parte del método:</strong>",
@@ -1218,6 +1218,115 @@ def defectos() -> list[tuple[str, str, str, object]]:
         '    ("Anatomía de un objeto sf", "6 min"),\n', "")
     txt("T3.4: el cuestionario del módulo 12 deja de poderse medir", "ensamblador",
         "    AUTOEVALUACIONES['cap1'] = [", "    AUTOEVALUACIONES['cap1-final'] = [")
+    # --- R5 · T5.1: las dos autoevaluaciones ---------------------------------
+    # Una inyección por guarda de `guardas_del_quiz()`, con el mensaje que
+    # TIENE que salir (abajo, en ESPERA). Las de la ronda 2 llevan su V-nn: son
+    # los defectos que la verificación dejó pasar.
+    T51 = []
+
+    def t51(nombre, mensaje, *pares):
+        txt("T5.1: " + nombre, "ensamblador", *pares)
+        T51.append(("T5.1: " + nombre, mensaje))
+
+    t51("la autoevaluación se queda sin pregunta del módulo 8", "no tiene pregunta del módulo 8",
+        "tipo: 'opcion', modulo: 8,", "tipo: 'opcion', modulo: 9,")
+    t51("la entradilla vuelve a prometer los once módulos", "la entradilla del módulo 12 no dice la verdad",
+        "Diez preguntas, una por cada uno de los diez primeros módulos.",
+        "Diez preguntas sobre los once módulos anteriores.")
+    t51("la entradilla dice «una por módulo» con un módulo repetido", "la entradilla del módulo 12 no dice la verdad",
+        "Diez preguntas, una por cada uno de los diez primeros módulos.",
+        "Diez preguntas, una por cada uno de los nueve primeros módulos.",
+        '(10, "huecos entre estaciones", "se parecen a los de la muestra")',
+        '(9, "sin vecinos", "se parecen a los de la muestra")',
+        "tipo: 'opcion', modulo: 10,\n        pregunta: 'Con las estaciones del IDEAM",
+        "tipo: 'opcion', modulo: 9,\n        pregunta: 'Con las estaciones del IDEAM")
+    t51("el módulo 12 vuelve a anunciar ocho preguntas", "anuncia «8 preguntas»",
+        "<p>Diez preguntas de los cuatro tipos.", "<p>Ocho preguntas de los cuatro tipos.")
+    t51("la diagnóstica anuncia diez preguntas", "anuncia «10 preguntas»",
+        "<strong>Ocho preguntas, sin nota.</strong>", "<strong>Diez preguntas, sin nota.</strong>")
+    t51("el módulo 12 deja de decir cuántas preguntas hay", "no dice cuántas preguntas tiene",
+        "<p>Diez preguntas de los cuatro tipos.", "<p>Preguntas de los cuatro tipos.",
+        "Diez preguntas, una por cada uno de los diez primeros módulos.",
+        "Va una por cada uno de los diez primeros módulos.")
+    t51("el cuestionario del módulo 12 pierde su entradilla", "no encuentro la entradilla",
+        '<p class="text-sm" style="margin-bottom:0;">Diez preguntas, una por cada uno de los diez primeros módulos.</p>',
+        '<span class="text-sm">Diez preguntas, una por cada uno de los diez primeros módulos.</span>')
+    t51("V-15: «de los tres tipos» con cuatro en uso", "«de los 3 tipos»",
+        "<p>Diez preguntas de los cuatro tipos.", "<p>Diez preguntas de los tres tipos.")
+    t51("la correcta vuelve a ser la más larga por mucho", "delata por su longitud",
+        "{ texto: 'Saldrá mejor del que el modelo tendrá en una zona sin medir.',",
+        "{ texto: 'El desempeño estimado saldrá mejor del que el modelo tendrá en una zona donde no se ha medido.',")
+    t51("la correcta se queda mucho más corta que las demás", "delata por su longitud",
+        "{ texto: 'gstat: el pH existe en todo punto de la finca, y se predice con variograma y kriging.'", "{ texto: 'gstat: es geoestadístico.'")
+    t51("una pregunta se queda sin opción correcta", "no tiene opciones correctas e incorrectas",
+        "{ texto: 'gstat: el pH existe en todo punto de la finca, y se predice con variograma y kriging.', correcta: true,", "{ texto: 'gstat: el pH existe en todo punto de la finca, y se predice con variograma y kriging.', correcta: false,")
+    t51("V-04: la correcta es la más larga en tres de siete, cada una dentro de su ±25 %",
+        "es la opción más larga en 3 de las 7",
+        "{ texto: 'Que no se puede atribuir el final del brote a la retirada.', correcta: true,",
+        "{ texto: 'Que no se puede atribuir el final del brote a la retirada del mango, sin más.', correcta: true,",
+        "{ texto: 'El e.e. ingenuo no ve la correlación y subestima más al crecer phi.',",
+        "{ texto: 'El e.e. ingenuo no ve la correlación y subestima cada vez más al crecer phi.',")
+    t51("V-04: la correcta es la más corta en tres de siete", "es la opción más corta en 3 de las 7",
+        "{ texto: 'gstat: el pH existe en todo punto de la finca, y se predice con variograma y kriging.'", "{ texto: 'gstat: el pH existe en todo punto, y se predice con variograma y kriging.'",
+        "{ texto: 'La aleatoria: prueba en sitios con estaciones de entrenamiento cerca.', correcta: true,",
+        "{ texto: 'La aleatoria: prueba con estaciones de entrenamiento cerca.', correcta: true,")
+    t51("V-06: la baraja se queda con la primera semilla", "la correcta cae en la",
+        'SEMILLA_CONOCIDA = "cap1-r5-436"', "SEMILLA_CONOCIDA = None",
+        "        if not posiciones_cargadas(preguntas_del_quiz(candidato)[0]):", "        if True:")
+    t51("R-03: la baraja deja la misma letra correcta en todas las de varias respuestas",
+        "preguntas de varias respuestas: marcarla siempre",
+        'SEMILLA_CONOCIDA = "cap1-r5-436"', "SEMILLA_CONOCIDA = None",
+        "        if not posiciones_cargadas(preguntas_del_quiz(candidato)[0]):",
+        "        if not [x for x in posiciones_cargadas(preguntas_del_quiz(candidato)[0]) if 'varias' not in x]:")
+    t51("V-06: ninguna semilla de las que se prueban reparte las letras", "semillas de la baraja reparte",
+        'SEMILLA_CONOCIDA = "cap1-r5-436"', "SEMILLA_CONOCIDA = None",
+        "BARAJAS_QUE_SE_PRUEBAN = 500", "BARAJAS_QUE_SE_PRUEBAN = 1")
+    t51("un V/F vuelve a llevar la razón pegada", "no ofrece «Verdadero» y «Falso» a secas",
+        "{ texto: 'Falso', correcta: true,",
+        "{ texto: 'Falso: pueden estar midiendo cosas distintas', correcta: true,")
+    t51("ningún V/F verdadero lleva un absoluto", "ningún V/F verdadero lleva un absoluto",
+        "covarianza exige siempre algún supuesto adicional.", "covarianza exige algún supuesto adicional.")
+    t51("el V/F falso vuelve a llevar un absoluto", "ningún V/F falso va sin absoluto",
+        "+ 'uno de los dos tiene un error.',", "+ 'uno de los dos tiene necesariamente un error.',")
+    t51("la pregunta de los tipos vuelve a mandar al módulo 1", "«módulos por repasar» apuntaría mal",
+        "tipo: 'opcion', modulo: 2,\n        pregunta: 'Tienes las coordenadas",
+        "tipo: 'opcion', modulo: 1,\n        pregunta: 'Tienes las coordenadas")
+    t51("una pregunta remite a un módulo que no trata su tema", "que no trata «huecos entre estaciones»",
+        '(10, "huecos entre estaciones", ', '(9, "huecos entre estaciones", ',
+        "tipo: 'opcion', modulo: 10,\n        pregunta: 'Con las estaciones del IDEAM",
+        "tipo: 'opcion', modulo: 9,\n        pregunta: 'Con las estaciones del IDEAM")
+    t51("una pregunta deja de hablar del tema que tiene declarado", "hablan ya de «terra»",
+        '(8, "gstat", ', '(8, "terra", ')
+    t51("V-13: el tema solo sobrevive en una retroalimentación", "hablan ya de «sin vecinos»",
+        "{ texto: 'spdep y esda cuentan distinto las unidades sin vecinos al calcular la I de Moran.',",
+        "{ texto: 'spdep y esda cuentan distinto las unidades aisladas al calcular la I de Moran.',")
+    t51("V-13: el enunciado cambia de caso y la clave se queda", "ya no dice «pH del suelo»",
+        "pregunta: 'Se midió el pH del suelo en varios puntos de una finca y se quiere un mapa del pH en toda '\n"
+        "          + 'la finca. ¿Qué paquete del curso resuelve esa pregunta, y por qué?',",
+        "pregunta: 'Se tiene la deserción de cada municipio y se quiere saber si los municipios vecinos se '\n"
+        "          + 'parecen. ¿Qué paquete del curso resuelve esa pregunta, y por qué?',")
+    t51("una pregunta sin tema declarado", "TEMAS_QUIZ declara el tema de 9",
+        '        (9, "sin vecinos", "discrepancias declaradas"),\n'
+        '        (10, "huecos entre estaciones", "se parecen a los de la muestra")],',
+        '        (9, "sin vecinos", "discrepancias declaradas")],')
+    t51("TEMAS_QUIZ y `modulo:` dejan de coincidir", "TEMAS_QUIZ la pone en el módulo 6",
+        '(7, "departamentos", ', '(6, "departamentos", ')
+    t51("lo que se lee al fallar deja de mandar a un módulo", "manda repasar un módulo",
+        "+ 'llega a doblarse. Módulo 5.'", "+ 'llega a doblarse.'")
+    t51("V-09: una pregunta de una respuesta recupera un retroFallo", "que el motor no pinta",
+        "tipo: 'opcion', modulo: 8,", "tipo: 'opcion', modulo: 8, retroFallo: 'Módulo 8.',")
+    t51("una opción que la guarda de longitudes no sabe medir", "no sabe evaluar la opción",
+        "{ texto: 'Alrededor de ' + miles1(D1.n_efectivo.caso_quiz.n), correcta: false,",
+        "{ texto: 'Alrededor de ' + String(D1.n_efectivo.caso_quiz.n), correcta: false,")
+    obj("T5.1: el n_eff de la pregunta del módulo 5 deja de ser el de su fórmula", "datos",
+        lambda o: ne5(o)["rejilla"][5]["n_eff"].__setitem__(3, 30.0))
+    T51.append(("T5.1: el n_eff de la pregunta del módulo 5 deja de ser el de su fórmula", "las cifras ya no casan"))
+    obj("T5.1: ampliar deja de bajar la desviación típica de la media", "datos",
+        lambda o: o["una_realizacion"]["ergodicidad"].__setitem__("sd_media_ampliacion_ultima", 0.43))
+    T51.append(("T5.1: ampliar deja de bajar la desviación típica de la media",
+                "`una_realizacion.ergodicidad` ya no lo sostiene"))
+    for _nombre, _mensaje in T51:
+        ESPERA[_nombre] = _mensaje
     # --- R3 · T3.5: el extracto que viaja y el recuadro del entorno ----------
     # Una inyección por guarda de `guardas_de_t35()` y por cada paro de
     # `completa_entorno()`, con el mensaje que TIENE que salir.
@@ -1258,10 +1367,15 @@ def defectos() -> list[tuple[str, str, str, object]]:
         "import geopandas as gpd, numpy as np, libpysal\n",
         "import geopandas as gpd, numpy as np, libpysal, modulo_raro\n")
     txt("T3.5: el ejercicio 2 pierde el enlace de descarga", "ensamblador",
-        "{ejercicio(2, S['e2'], datos=E2_DATOS)}", "{ejercicio(2, S['e2'])}")
+        "{ejercicio(2, S['e2'], datos=E2_DATOS, codigo=E2_CODIGO)}",
+        "{ejercicio(2, S['e2'], codigo=E2_CODIGO)}")
+    # R5 · T5.2: la nota que se quita es la del módulo 7 y el archivo, la vecindad
+    # de reina, que solo enlaza ese módulo. Hasta aquí era la del módulo 1 y
+    # cap1_snow.csv, que desde T5.2 enlaza también el ejercicio 1: la inyección
+    # se había quedado sin sujeto.
     txt("T3.5: un archivo del recuadro no lo enlaza ningún módulo", "ensamblador",
-        """ + nota_datos(\n    f"La pestaña de Python lee las muertes y las bombas de un archivo""",
-        """ + (lambda *a, **k: "")(\n    f"La pestaña de Python lee las muertes y las bombas de un archivo""")
+        """ + nota_datos(\n    f"La pestaña de Python del primer bloque lee {enlace_datos('nc')}, el del módulo 2.""",
+        """ + (lambda *a, **k: "")(\n    f"La pestaña de Python del primer bloque lee {enlace_datos('nc')}, el del módulo 2.""")
     # Ronda 2 de T3.5: la licencia y los diez 🟡 de la verificación.
     txt("T3.5r2: el recuadro pierde la licencia del extracto", "ensamblador",
         "{LICENCIA_EXTRACTO}, con la atribución de sus", "se publican, con la atribución de sus")
@@ -1470,6 +1584,193 @@ def defectos() -> list[tuple[str, str, str, object]]:
             ("T3.3r2 J: el pie de la tabla dice Donnelly", "el pie de la tabla de Clark-Evans no dice"),
             ("T3.3r2 K: el cierre de E[s²] da la esperada como media de las réplicas", "el cierre de E[s²] no da"),
     ):
+        ESPERA[_nombre] = _mensaje
+
+    # --- R5 · T5.2: los ejercicios, su código, su dato y sus lecturas --------
+    # Una inyección por guarda de `guardas_de_t52()` y por cada paro nuevo,
+    # con el mensaje que TIENE que salir.
+    T52 = []
+
+    def t52(nombre, mensaje, superficie, *accion):
+        if superficie == "ensamblador":
+            txt(nombre, superficie, *accion)
+        else:
+            obj(nombre, superficie, accion[0])
+        T52.append((nombre, mensaje))
+
+    def _sin_filas(clave, trozo):
+        return lambda o: o[clave].__setitem__(
+            "pasos", [q for q in o[clave]["pasos"] if trozo not in q["paso"]])
+
+    def _lectura(clave, f):
+        # Regla 3 del arnés, también aquí: si la función no cambia la lectura,
+        # la inyección no prueba nada y se dice (R5 · T5.2r3: una sustitución
+        # buscaba una cifra con cinco decimales que la lectura ya da con dos).
+        def accion(o):
+            nueva = f(o[clave]["lectura"], o[clave]["solucion"])
+            if nueva == o[clave]["lectura"]:
+                raise SystemExit(f"INERTE: la inyección sobre la lectura de {clave} no cambia nada")
+            o[clave]["lectura"] = nueva
+        return accion
+
+    t52("T5.2: la solución del ejercicio 6 pierde su código", "no trae su código en R y en Python",
+        "ensamblador", "{ejercicio(6, S['e6'], datos=E6_DATOS, codigo=E6_CODIGO)}",
+        "{ejercicio(6, S['e6'], datos=E6_DATOS)}")
+    t52("T5.2: el código de las soluciones deja de anunciar su salida", "no anuncia ninguna salida",
+        "ensamblador", 'return html.escape(s.strip("\\n"), quote=False)',
+        'return html.escape(s.strip("\\n").replace("#>", "# >"), quote=False)')
+    t52("T5.2: la tabla del ejercicio 2 pierde los tramos de desacuerdo",
+        "la tabla del ejercicio 2 no trae", "soluciones", _sin_filas("e2", "Tramo de desacuerdo"))
+    t52("T5.2: el código de R del ejercicio 8 calla el RMSE sin el departamento",
+        "el código de R del ejercicio 8 no da", "ensamblador",
+        "#> sin la estacion = «r_una» | sin el departamento = «r_dep»\n# de donde salen",
+        "#> sin la estacion = «r_una»\n# de donde salen")
+    t52("T5.2: el ejercicio 6 pierde el enlace de descarga de su archivo",
+        "el código del ejercicio 6 lee entrega/datos/taller1_estaciones.gpkg y el ejercicio no enlaza",
+        "ensamblador",
+        'E6_DATOS = datos_varios(["estaciones"], "el archivo de estaciones del Taller&nbsp;1, el mismo del '
+        'ejercicio 3.")', 'E6_DATOS = ""')
+    t52("T5.2: el código del ejercicio 7 lee un archivo que no es del extracto",
+        "el código del ejercicio 7 lee entrega/datos/taller3.gpkg, que no es del extracto", "ensamblador",
+        "mun = gpd.read_file(f_mun)\n\n# (a) lo que pesa",
+        'mun = gpd.read_file(f_mun)\notra = gpd.read_file("entrega/datos/taller3.gpkg")\n\n# (a) lo que pesa')
+    t52("T5.2: los ejercicios dejan de decir de qué módulo son", "no dice de qué módulo es",
+        "ensamblador", '<span class="ejercicio-modulo text-sm">({de}.)</span>', "")
+    t52("T5.2: el módulo 3 se queda sin ejercicio", "ningún ejercicio practica los módulos [3]",
+        "soluciones", lambda o: o["e6"].__setitem__("modulos", [5]))
+    t52("T5.2: la tabla del ejercicio 1 pierde su nulo", "no publica su referencia",
+        "soluciones", _sin_filas("e1", "(c)"))
+    t52("T5.2: el ejercicio 1 deja de declarar las unidades", "no declara en qué unidades",
+        "ensamblador", "coordenadas del plano equivale a 100 metros, con un origen arbitrario</span>",
+        "coordenadas del plano va en lo suyo, con un origen arbitrario</span>")
+    # Ronda 2 de T5.2: lo que el verificador encontró.
+    t52("T5.2r2 V-01: el módulo 1 vuelve a decir que el plano no tiene escala", "no tiene escala",
+        "ensamblador", "en las unidades del plano. <span data-afirma",
+        "en las unidades del plano, que no tiene escala publicada. <span data-afirma")
+    t52("T5.2r2 V-10: la conclusión vieja del ejercicio 1 vuelve con otra forma",
+        "vuelve a «geométrico, no epidemiológico»", "soluciones",
+        _lectura("e1", lambda l, s: l + " El argumento es geométrico y no es epidemiológico."))
+    t52("T5.2r2 V-03: sobre las calles la media del nulo es otra", "la media aguanta el marco",
+        "soluciones", lambda o: o["e1"]["solucion"]["nulo_calles"].__setitem__("media_factor", 1.4))
+    t52("T5.2r2 V-03: la lectura del ejercicio 1 calla el valor p sobre las calles",
+        "no cita el valor p sobre las calles", "soluciones",
+        _lectura("e1", lambda l, s: l.replace(f"{s['nulo_calles']['p']:.5f}", "un valor mayor")))
+    t52("T5.2r2 V-03: la lectura del ejercicio 1 calla dónde vivía la gente", "mezcla la bomba con dónde vivía",
+        "soluciones", _lectura("e1", lambda l, s: l.replace("dónde vivía la gente", "la geometría")))
+    t52("T5.2r2 V-02: el RMSE de la red vuelve a darse como el error de Vaupés",
+        "vuelve a dar el RMSE de la red como el error del ejemplo", "soluciones",
+        _lectura("e8", lambda l, s: l + " Dar el primer RMSE en Vaupés sería anunciar de menos."))
+    t52("T5.2r2 V-02: en Vaupés las vecinas fallan como en el promedio de la red",
+        "el ejemplo ya no es el caso que la lectura cuenta", "soluciones",
+        lambda o: o["e8"]["solucion"].__setitem__("ejemplo_error_vecinas", 5.4))
+    t52("T5.2r2 V-02: la lectura del ejercicio 8 calla el error de la recta en Vaupés",
+        "no cita el error de la recta en el ejemplo", "soluciones",
+        _lectura("e8", lambda l, s: l.replace(f"equivoca ahí en {s['ejemplo_error_recta']:.2f}",
+                                              "equivoca ahí en más")))
+    t52("T5.2r2 V-04: la lectura del ejercicio 5 vuelve a «la tasa no depende del tamaño»",
+        "vuelve a decir que la tasa no depende del tamaño", "soluciones",
+        _lectura("e5", lambda l, s: l + " En suma, la tasa no depende del tamaño."))
+    t52("T5.2r2 V-04: la tasa deja de variar más en los condados pequeños",
+        "vuelve a decir que la tasa no depende del tamaño", "soluciones",
+        lambda o: o["e5"]["solucion"]["nc"].__setitem__("sd_tasa_mitad_menor", 0.8))
+    # Ronda 3 de T5.2: las variantes que la reverificación coló, una a una.
+    t52("T5.2r3 R-03: «no tiene una escala publicada», con el artículo", "no tiene una escala",
+        "ensamblador", "en las unidades del plano. <span data-afirma",
+        "en las unidades del plano, que no tiene una escala publicada. <span data-afirma")
+    t52("T5.2r3 R-03: «de escala desconocida»", "escala desconocida",
+        "ensamblador", "en las unidades del plano. <span data-afirma",
+        "en las unidades del plano, que son de escala desconocida. <span data-afirma")
+    t52("T5.2r3 R-03: «unidades arbitrarias»", "unidades arbitrarias",
+        "ensamblador", "en las unidades del plano. <span data-afirma",
+        "en unidades arbitrarias. <span data-afirma")
+    t52("T5.2r3 R-04: file.path con los dos trozos de la carpeta", "arma una ruta de `entrega/datos` a trozos",
+        "ensamblador", "mun <- st_read(f_mun, quiet = TRUE)\n\n# (a) lo que pesa",
+        'mun <- st_read(f_mun, quiet = TRUE)\notra <- read.csv(file.path("entrega", "datos", "cap1_meuse.csv"))'
+        '\n\n# (a) lo que pesa')
+    t52("T5.2r3 R-04: os.path.join con los dos trozos de la carpeta", "arma una ruta de `entrega/datos` a trozos",
+        "ensamblador", "mun = gpd.read_file(f_mun)\n\n# (a) lo que pesa",
+        'mun = gpd.read_file(f_mun)\notra = gpd.read_file(os.path.join("entrega", "datos", "cap1_meuse.csv"))'
+        '\n\n# (a) lo que pesa')
+    t52("T5.2r3 R-04: pathlib con los dos trozos de la carpeta", "arma una ruta de `entrega/datos` a trozos",
+        "ensamblador", "mun = gpd.read_file(f_mun)\n\n# (a) lo que pesa",
+        'mun = gpd.read_file(f_mun)\notra = gpd.read_file(Path("entrega") / "datos" / "cap1_meuse.csv")'
+        '\n\n# (a) lo que pesa')
+    t52("T5.2r3 R-01: la lectura del ejercicio 4 vuelve a «es de la escala y no de las fronteras»",
+        "vuelve a decir que el salto es de la escala", "soluciones",
+        _lectura("e4", lambda l, s: l + " En suma, el salto es de la escala y no de las fronteras."))
+    t52("T5.2r3 R-01: con 33 conglomerados la correlación alcanza la departamental",
+        "ya no queda entre la de 150 y la departamental", "soluciones",
+        lambda o: o["e4"]["solucion"].__setitem__("r_max_dep", 0.83))
+    t52("T5.2r3 R-01: la lectura del ejercicio 4 calla lo que ponen las fronteras",
+        "no cita lo que ponen las fronteras", "soluciones",
+        _lectura("e4", lambda l, s: l.replace(f"{s['salto_fronteras']:.5f}", "el resto")))
+    t52("T5.2r3 R-02: la tasa más alta del ejercicio 5 pasa a ser de un condado pequeño",
+        "la tasa más alta ya no es un exceso firme", "soluciones",
+        lambda o: o["e5"]["solucion"]["nc"]["tasa_maxima"].__setitem__("en_cuarto_menor", True))
+    t52("T5.2r3 R-02: el ejemplo de tasa frágil tiene muchas muertes",
+        "la tasa más alta ya no es un exceso firme", "soluciones",
+        lambda o: o["e5"]["solucion"]["nc"]["tasa_fragil"].__setitem__("muertes", 16))
+    t52("T5.2r3 R-02: la lectura del ejercicio 5 vuelve a mandar desconfiar de todos",
+        "vuelve a mandar desconfiar de todos", "soluciones",
+        _lectura("e5", lambda l, s: l + " Son los condados de los que menos hay que fiarse."))
+    t52("T5.2r3 R-06: en la mitad de la mediana las vecinas ganan a la recta",
+        "el ejemplo ya no es el caso que la lectura cuenta", "soluciones",
+        lambda o: o["e8"]["solucion"].__setitem__("rmse_recta_altitud_parecida", 2.5))
+    t52("T5.2r2 V-11: el código del ejercicio 7 arma la ruta a trozos", "arma una ruta de `entrega/datos` a trozos",
+        "ensamblador", "mun = gpd.read_file(f_mun)\n\n# (a) lo que pesa",
+        'mun = gpd.read_file(f_mun)\notra = gpd.read_file(os.path.join("entrega/datos", "cap1_meuse.csv"))'
+        '\n\n# (a) lo que pesa')
+    t52("T5.2: el valor p del ejercicio 1 no es el de sus recolocaciones",
+        "el valor p o el cociente sobre el nulo no salen", "soluciones",
+        lambda o: o["e1"]["solucion"]["nulo"].__setitem__("n_mayor_o_igual", 400))
+    t52("T5.2: la lectura del ejercicio 1 cita otra media del nulo", "no cita la media del nulo",
+        "soluciones", _lectura("e1", lambda l, s: l.replace(f"{s['nulo']['media_factor']:.5f}", "1.70000")))
+    t52("T5.2: otra celda alcanza el factor de Broad Street", "alguna otra celda alcanza",
+        "soluciones", lambda o: o["e1"]["solucion"]["otras_celdas"].__setitem__("n_alcanzan_broad", 1))
+    t52("T5.2: el nulo del ejercicio 1 deja casi todo el alejamiento al dato",
+        "la geometría ya no pone la mayor parte", "soluciones",
+        lambda o: o["e1"]["solucion"]["nulo"].__setitem__("media_factor", 1.2))
+    t52("T5.2: el exceso del ejercicio 1 pasa a la distancia a la bomba siguiente",
+        "el exceso ya no está en la distancia a la propia bomba", "soluciones",
+        lambda o: o["e1"]["solucion"].__setitem__("d_sin_vs_nulo_pct", -30.0))
+    t52("T5.2: la lectura del ejercicio 1 vuelve a «no epidemiológico»", "vuelve a «geométrico, no epidemiológico»",
+        "soluciones", _lectura("e1", lambda l, s: l + " El argumento es geométrico, no epidemiológico."))
+    t52("T5.2: el enunciado del ejercicio 4 calla que las medias son sin ponderar",
+        "no da la semilla de k-medias o no dice", "soluciones",
+        lambda o: o["e4"].__setitem__("enunciado", o["e4"]["enunciado"].replace("sin ponderar", "")))
+    t52("T5.2: con otra semilla el r de los conglomerados pasa del departamental",
+        "ese recorrido ya no queda entre la municipal y la departamental", "soluciones",
+        lambda o: o["e4"]["solucion"]["otras_semillas"].__setitem__("r_max", 0.9))
+    t52("T5.2: la media de las tasas del ejercicio 5 cae al otro lado", "no dice de qué lado queda",
+        "soluciones", lambda o: o["e5"]["solucion"]["nc"].__setitem__("media_sobre_estado", False))
+    t52("T5.2: el archivo de pinos del ejercicio 5 trae una columna de valor",
+        "ya no son uno sin más columnas que la posición", "soluciones",
+        lambda o: o["e5"]["solucion"]["tres"][0].__setitem__("columnas_valor", 1))
+    t52("T5.2: la altitud del ejercicio 6 queda menos autocorrelacionada que la temperatura",
+        "ya no se cumple altitud > temperatura", "soluciones",
+        lambda o: o["e6"]["solucion"].__setitem__("I_altitud", 0.5))
+    t52("T5.2: el ejercicio 7 manda los patrones puntuales a un paquete que necesita sf",
+        "nombra un paquete que no está en la tabla del módulo 8, o", "soluciones",
+        lambda o: o["e7"]["solucion"]["paquetes"].__setitem__("patron", "spdep"))
+    t52("T5.2: los bytes por vértice del ejercicio 7 dejan de ser dos coordenadas",
+        "los bytes por vértice ya no son poco más", "soluciones",
+        lambda o: o["e7"]["solucion"]["departamentos"].__setitem__("bytes_por_vertice", 40.0))
+    t52("T5.2: las vecinas del ejercicio 8 mejoran de verdad a la media",
+        "el orden recta < sin la estación", "soluciones",
+        lambda o: o["e8"]["solucion"].__setitem__("rmse_media", 9.0))
+    t52("T5.2: el ejemplo del ejercicio 8 ya no es el del enunciado",
+        "el departamento del ejemplo no está", "soluciones",
+        lambda o: o["e8"]["solucion"].__setitem__("ejemplo", "Guainía"))
+    t52("T5.2: un campo del código de una solución se queda sin rellenar",
+        "queda un campo sin rellenar", "ensamblador",
+        's_fro=n(e4s["salto_fronteras"]), bajo_dep=e4s["queda_bajo_departamental"])',
+        's_fro=n(e4s["salto_fronteras"]))')
+    t52("T5.2: el precálculo trae un ejercicio menos que pistas hay", "pistas para",
+        "soluciones", lambda o: o["meta"].__setitem__("n_ejercicios", 7))
+    t52("T5.2: el número de ejercicios no se puede escribir en letra", "no hay cómo escribirlo en letra",
+        "ensamblador", '_EN_LETRA_EJ = {4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho"}',
+        '_EN_LETRA_EJ = {4: "cuatro", 5: "cinco", 6: "seis", 7: "siete"}')
+    for _nombre, _mensaje in T52:
         ESPERA[_nombre] = _mensaje
 
     return D
@@ -1756,8 +2057,10 @@ def main() -> int:
     # bloque de código y en un aviso de consola, que el estudiante no lee.
     print("\n  T3.4: los usos legítimos de esas palabras no paran el ensamblado")
     LEGITIMOS = [
-        ("Ocho preguntas de los cuatro tipos.",
-         "Ocho preguntas de los cuatro tipos. <!-- el auditor y el JSON, en un comentario --> Ninguna depende "
+        # R5 · T5.1r2 (V-14, V-15): la cuenta en cifra, y más abajo la entradilla
+        # con otra frase y un «dos preguntas» que no habla del cuestionario.
+        ("Diez preguntas de los cuatro tipos.",
+         "10 preguntas de los 4 tipos. <!-- el auditor y el JSON, en un comentario --> Ninguna depende "
          "del generador de números aleatorios, ni del Generador de números pseudoaleatorios de R, ni de un "
          "GeoJSON, ni de <code>precalculo/versiones.json</code>."),
         ("    AUTOEVALUACIONES['cap1-diagnostica'] = [",
@@ -1766,6 +2069,20 @@ def main() -> int:
          "    AUTOEVALUACIONES['cap1-diagnostica'] = ["),
         ('cat(sprintf("%d de %d = %.5f %%\\\\n",',
          '# el JSON del auditor y su generador, en un comentario de R\ncat(sprintf("%d de %d = %.5f %%\\\\n",'),
+        ("Diez preguntas, una por cada uno de los diez primeros módulos.",
+         "Diez preguntas: una por módulo, del 1 al 10."),
+        ("Intenta cada uno <strong>antes</strong> de abrir nada.",
+         "Son cuatro problemas, con dos preguntas abiertas por problema. Intenta cada uno <strong>antes</strong> "
+         "de abrir nada."),
+        # R5 · T5.2r3 (R-03, R-04): «sin escalar» no es «sin escala», y un comentario
+        # que nombra la carpeta no arma ninguna ruta.
+        ("Aquí no se convierten: todo lo que el módulo",
+         "Aquí no se convierten, y se comparan sin escalar las coordenadas: todo lo que el módulo"),
+        ('f_dep <- "«f_dep»"',
+         '# si guardaste los archivos en otro sitio, cambia entrega/datos por esa carpeta\nf_dep <- "«f_dep»"'),
+        # V-13: una retroalimentación puede dejar de nombrar el tema; lo que cuenta es la pregunta.
+        ("es un convenio distinto sobre las unidades sin vecinos. '",
+         "es un convenio distinto sobre las unidades aisladas. '"),
         # R3 · T3.5r2 (V-F): un comentario que NOMBRA lo que no viaja no es leerlo.
         ("banda &lt;- function(lo, hi) {",
          "# Sin source() ni datos/procesado: todo sale de entrega/datos.\nbanda &lt;- function(lo, hi) {"),

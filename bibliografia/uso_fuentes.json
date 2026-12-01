@@ -1,7 +1,7 @@
 {
   "norma": 1,
   "curso": 20929,
-  "generado": "2026-11-24",
+  "generado": "2026-11-26",
   "obras": {
     "anselin1988spatial": {
       "rol": "primaria",
@@ -247,9 +247,9 @@
       "capitulos": [
         1
       ],
-      "citas": 3,
+      "citas": 5,
       "afirmaciones": {
-        "respaldada": 3
+        "respaldada": 5
       }
     },
     "geary1954contiguity": {

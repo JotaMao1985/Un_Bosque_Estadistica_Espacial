@@ -533,6 +533,11 @@ PROHIBIDAS = [
     #   · la correlación no es «el cociente entre lo que sobrevive y lo que
     #     había»: es covarianza entre desviaciones típicas, y lo que sube al
     #     promediar es |r| (C1-28).
+    # R5 · T5.1r2 (V-01): ampliar la región no arregla la prueba ingenua. El
+    # módulo 6 lo dice —«ampliar la región no lo arregla»—, y una
+    # retroalimentación del cuestionario llegó a decir lo contrario.
+    ("no dice que lo que hace falta contra los rechazos es una región grande (quiz, módulo 6)", "todo",
+     r"lo\s+que\s+hace\s+falta\s+es\s+una\s+región\s+grande"),
     ("no dice que con una realización basta suponer estacionariedad (módulo 6)", "todo",
      r"solo hay una salida:\s*suponer"),
     ("no describe la correlación como lo que sobrevive entre lo que había (módulo 7)", "todo",

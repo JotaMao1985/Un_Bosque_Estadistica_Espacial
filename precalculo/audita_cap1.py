@@ -2633,6 +2633,151 @@ def main() -> int:
     a.igual(100 * (e1["factor_suyas"] - 1), e1["exceso_pct"], "E1: el exceso publicado", 1e-6)
     a.cierto(e1["factor_suyas"] > 1.5,
              "E1: el alejamiento es sustancial", f"{e1['factor_suyas']:.5f}")
+    # R5 · T5.2 (P-06): el factor con sus dos referencias, rehechas aquí.
+    # (b) Las otras doce bombas, con las muertes reales: exacto.
+    d_mb = np.sqrt(((mu[:, None, :] - bo[None, :, :]) ** 2).sum(-1))
+    cerca_mb = d_mb.argmin(1)
+
+    def _factor_celda(d, cerca, j):
+        suyas = cerca == j
+        if not suyas.any():
+            return 0, float("nan"), float("nan")
+        return int(suyas.sum()), d[suyas, j].mean(), np.delete(d[suyas], j, axis=1).min(1).mean()
+
+    oc1 = e1["otras_celdas"]
+    a.igual(oc1["n"], len(bo) - 1, "E1 (b): las otras bombas son todas menos Broad St")
+    a.igual(len(oc1["por_bomba"]), oc1["n"], "E1 (b):   y hay una fila por cada una")
+    f_otras = []
+    for fila in oc1["por_bomba"]:
+        j = etiq.index(fila["bomba"])
+        k_j, con_j, sin_j = _factor_celda(d_mb, cerca_mb, j)
+        a.igual(k_j, fila["muertes"], f"E1 (b): muertes de la celda de {fila['bomba']}")
+        if k_j:
+            a.igual(sin_j / con_j, fila["factor"], f"E1 (b):   y su factor", 1e-9)
+            f_otras.append((sin_j / con_j, fila["bomba"], k_j))
+        else:
+            a.cierto(fila["factor"] is None, "E1 (b):   sin muertes no hay factor")
+    a.cierto("Broad St" not in [f["bomba"] for f in oc1["por_bomba"]],
+             "E1 (b): Broad St no está entre las otras")
+    a.igual(len(f_otras), oc1["n_con_muertes"], "E1 (b): celdas con alguna muerte")
+    a.cierto(min(f_otras)[1] == oc1["minimo"]["bomba"] and max(f_otras)[1] == oc1["maximo"]["bomba"],
+             "E1 (b): la celda del factor menor y la del mayor",
+             f"{min(f_otras)[1]} · {max(f_otras)[1]}")
+    a.igual(min(f_otras)[0], oc1["minimo"]["factor"], "E1 (b):   el factor menor", 1e-9)
+    a.igual(max(f_otras)[0], oc1["maximo"]["factor"], "E1 (b):   el factor mayor", 1e-9)
+    a.igual(sum(f >= e1["factor_suyas"] for f, _, _ in f_otras), oc1["n_alcanzan_broad"],
+            "E1 (b): cuántas alcanzan el factor de Broad St")
+    a.cierto(all(f > 1 for f, _, _ in f_otras) and oc1["n_alcanzan_broad"] == 0,
+             "E1 (b): todas pasan de 1 y ninguna llega a la de Broad St")
+    # (c) El nulo, con OTRO generador y otra semilla: no se lee lo que R sorteó.
+    nu1 = e1["nulo"]
+    for k_c, v_c in enumerate([mu[:, 0].min(), mu[:, 0].max(), mu[:, 1].min(), mu[:, 1].max()]):
+        a.igual(v_c, nu1["caja"][k_c], f"E1 (c): el rectángulo de las muertes, lado {k_c + 1}", 1e-9)
+    rng1 = np.random.default_rng(20929)
+    lo1, hi1 = mu.min(0), mu.max(0)
+    ref1 = []
+    for _ in range(nu1["n_recolocaciones"]):
+        pts = rng1.uniform(lo1, hi1, mu.shape)
+        d_p = np.sqrt(((pts[:, None, :] - bo[None, :, :]) ** 2).sum(-1))
+        ref1.append(_factor_celda(d_p, d_p.argmin(1), i_broad))
+    ref1 = np.array(ref1)
+    f_ref1 = ref1[:, 2] / ref1[:, 1]
+    emc_ref1 = f_ref1.std(ddof=1) / math.sqrt(len(f_ref1))
+    a.cierto(abs(nu1["media_factor"] - f_ref1.mean()) < 5 * math.hypot(nu1["emc_media"], emc_ref1),
+             "E1 (c): la media del factor nulo, rehecha con otro generador",
+             f"R {nu1['media_factor']:.5f} · aquí {f_ref1.mean():.5f}")
+    a.cierto(abs(nu1["sd_factor"] / f_ref1.std(ddof=1) - 1) < 0.10,
+             "E1 (c):   y su desviación típica",
+             f"R {nu1['sd_factor']:.5f} · aquí {f_ref1.std(ddof=1):.5f}")
+    a.igual(nu1["sd_factor"] / math.sqrt(nu1["n_recolocaciones"]), nu1["emc_media"],
+            "E1 (c):   y su error de Monte Carlo", 1e-9)
+    a.cierto(abs(nu1["media_d_con"] / ref1[:, 1].mean() - 1) < 0.01
+             and abs(nu1["media_d_sin"] / ref1[:, 2].mean() - 1) < 0.01,
+             "E1 (c): las dos distancias medias del nulo, rehechas",
+             f"con {ref1[:, 1].mean():.5f} · sin {ref1[:, 2].mean():.5f}")
+    a.cierto(abs(nu1["media_n_celda"] / ref1[:, 0].mean() - 1) < 0.02,
+             "E1 (c): las muertes recolocadas que caen en la celda",
+             f"R {nu1['media_n_celda']:.2f} · aquí {ref1[:, 0].mean():.2f}")
+    a.igual((nu1["n_mayor_o_igual"] + 1) / (nu1["n_recolocaciones"] + 1), nu1["p"],
+            "E1 (c): el valor p cuenta el dato como una recolocación más", 1e-9)
+    a.cierto((f_ref1 >= e1["factor_suyas"]).mean() < 0.005 and nu1["p"] < 0.01,
+             "E1 (c): el observado queda en la cola del nulo, aquí también",
+             f"{int((f_ref1 >= e1['factor_suyas']).sum())} de {len(f_ref1)} lo alcanzan")
+    a.igual((e1["factor_suyas"] - nu1["media_factor"]) / nu1["sd_factor"], nu1["z"],
+            "E1 (c): las desviaciones típicas a las que queda", 1e-6)
+    a.cierto(nu1["min_factor"] <= nu1["media_factor"] <= nu1["max_factor"],
+             "E1 (c): la media del nulo está entre su mínimo y su máximo")
+    a.cierto(nu1["geometria_aleja"] == (nu1["media_factor"] > nu1["umbral_geometria"])
+             and nu1["geometria_aleja"] == bool(f_ref1.mean() > nu1["umbral_geometria"]),
+             "E1 (c): la bandera «la geometría sola ya aleja» dice lo que dicen las cifras")
+    a.cierto(nu1["observado_sobre_cuantil"]
+             == bool(e1["factor_suyas"] > np.quantile(f_ref1, nu1["cuantil_pct"] / 100)),
+             "E1 (c): la bandera del cuantil, rehecha con el nulo de aquí")
+    # Ronda 2 (V-03): el mismo nulo sobre las CALLES, el marco del módulo 1,
+    # rehecho aquí con el CSV de calles del precálculo y otro generador.
+    nc1 = e1["nulo_calles"]
+    tr_a, tr_b = [], []
+    for _, g in ca.groupby("calle", sort=True):
+        xy_c = g[["x", "y"]].to_numpy()
+        tr_a.append(xy_c[:-1]); tr_b.append(xy_c[1:])
+    tr_a, tr_b = np.vstack(tr_a), np.vstack(tr_b)
+    tr_l = np.sqrt(((tr_b - tr_a) ** 2).sum(1))
+    a.igual(len(tr_l), nc1["n_tramos"], "E1 (c): tramos de calle del nulo sobre las calles")
+    a.igual(nc1["n_tramos"], al["n_tramos"], "E1 (c):   los mismos tramos del módulo 1")
+    rng1c = np.random.default_rng(20930)
+    ref1c = []
+    for _ in range(nc1["n_recolocaciones"]):
+        k_c = rng1c.choice(len(tr_l), len(mu), p=tr_l / tr_l.sum())
+        pts = tr_a[k_c] + rng1c.random(len(mu))[:, None] * (tr_b[k_c] - tr_a[k_c])
+        d_p = np.sqrt(((pts[:, None, :] - bo[None, :, :]) ** 2).sum(-1))
+        ref1c.append(_factor_celda(d_p, d_p.argmin(1), i_broad))
+    ref1c = np.array(ref1c)
+    f_ref1c = ref1c[:, 2] / ref1c[:, 1]
+    a.cierto(abs(nc1["media_factor"] - f_ref1c.mean())
+             < 5 * math.hypot(nc1["sd_factor"], f_ref1c.std(ddof=1)) / math.sqrt(len(f_ref1c)),
+             "E1 (c): la media del factor nulo sobre las calles, rehecha",
+             f"R {nc1['media_factor']:.5f} · aquí {f_ref1c.mean():.5f}")
+    a.cierto(abs(nc1["sd_factor"] / f_ref1c.std(ddof=1) - 1) < 0.10,
+             "E1 (c):   y su desviación típica",
+             f"R {nc1['sd_factor']:.5f} · aquí {f_ref1c.std(ddof=1):.5f}")
+    a.cierto(abs(nc1["media_n_celda"] / ref1c[:, 0].mean() - 1) < 0.02
+             and abs(nc1["media_d_con"] / ref1c[:, 1].mean() - 1) < 0.01
+             and abs(nc1["media_d_sin"] / ref1c[:, 2].mean() - 1) < 0.01,
+             "E1 (c):   y las muertes que caen en la celda y sus dos distancias",
+             f"{ref1c[:, 0].mean():.2f} · {ref1c[:, 1].mean():.5f} · {ref1c[:, 2].mean():.5f}")
+    a.igual((nc1["n_mayor_o_igual"] + 1) / (nc1["n_recolocaciones"] + 1), nc1["p"],
+            "E1 (c): el valor p sobre las calles sale de su recuento", 1e-9)
+    n_ge_c = int((f_ref1c >= e1["factor_suyas"]).sum())
+    a.cierto(0.3 * nc1["n_mayor_o_igual"] <= n_ge_c <= 3 * nc1["n_mayor_o_igual"] + 5,
+             "E1 (c): las recolocaciones sobre las calles que alcanzan el observado, del mismo orden",
+             f"R {nc1['n_mayor_o_igual']} · aquí {n_ge_c}")
+    a.cierto(abs(nc1["media_factor"] / nu1["media_factor"] - 1) < 0.02,
+             "E1 (c): la media del nulo aguanta el cambio del rectángulo a las calles",
+             f"{nu1['media_factor']:.5f} · {nc1['media_factor']:.5f}")
+    a.cierto(nu1["p"] < nc1["p"] < 0.05 and nc1["sd_factor"] > nu1["sd_factor"]
+             and nc1["media_n_celda"] < nu1["media_n_celda"],
+             "E1 (c): el valor p no lo aguanta: sobre las calles es mayor, con menos muertes en la celda",
+             f"{nu1['p']:.5f} · {nc1['p']:.5f}")
+    a.cierto(e1["d_con_broad_suyas"] < nc1["media_d_con"],
+             "E1 (d): también sobre las calles las muertes reales quedan más cerca de la bomba")
+    # (d) El reparto entre geometría y dato.
+    a.igual(e1["factor_suyas"] / nu1["media_factor"], e1["razon_sobre_nulo"],
+            "E1 (d): el cociente del observado sobre el nulo", 1e-8)
+    a.igual(100 * (e1["razon_sobre_nulo"] - 1), e1["exceso_sobre_nulo_pct"],
+            "E1 (d): el exceso sobre el nulo, en porcentaje", 1e-6)
+    a.igual(100 * (e1["d_con_broad_suyas"] / nu1["media_d_con"] - 1), e1["d_con_vs_nulo_pct"],
+            "E1 (d): la distancia a la propia bomba, frente al nulo", 1e-6)
+    a.igual(100 * (e1["d_sin_broad_suyas"] / nu1["media_d_sin"] - 1), e1["d_sin_vs_nulo_pct"],
+            "E1 (d): la distancia a la siguiente, frente al nulo", 1e-6)
+    a.cierto(nu1["media_factor"] - 1 > e1["factor_suyas"] - nu1["media_factor"] > 0,
+             "E1 (d): la geometría pone la mayor parte del alejamiento",
+             f"{nu1['media_factor'] - 1:.5f} frente a {e1['factor_suyas'] - nu1['media_factor']:.5f}")
+    a.cierto(e1["d_con_vs_nulo_pct"] < 0
+             and abs(e1["d_sin_vs_nulo_pct"]) < abs(e1["d_con_vs_nulo_pct"]) / 3,
+             "E1 (d): el exceso está en la distancia a la propia bomba",
+             f"{e1['d_con_vs_nulo_pct']:.2f} % frente a {e1['d_sin_vs_nulo_pct']:.2f} %")
+    a.igual(e1["n_muertes"], len(mu), "E1: las muertes del enunciado")
+    a.igual(e1["n_bombas"], len(bo), "E1: las bombas del enunciado")
 
     e2 = S["e2"]["solucion"]
     cob = mun[mun.cobertura.notna()]
@@ -2699,6 +2844,27 @@ def main() -> int:
     # un correlograma por bandas y daba verde sobre un planteamiento que no
     # medía nada. Ahora rehace el ejercicio entero desde el archivo PÚBLICO
     # —el que el enunciado manda descargar—, con su propio remuestreo.
+    # R5 · T5.2 (P-04): la respuesta al enunciado, en la tabla de pasos.
+    pasos2 = {p["paso"]: p["valor"] for p in S["e2"]["pasos"]}
+    tramo = lambda v: f"{v[0]:.5f} a {v[1]:.5f}"      # noqa: E731
+    a.cierto(pasos2.get("Tramo de desacuerdo, por debajo") == tramo(e2["zona_desacuerdo_inferior"])
+             and pasos2.get("Tramo de desacuerdo, por encima") == tramo(e2["zona_desacuerdo_superior"]),
+             "E2: la tabla trae los dos tramos de desacuerdo")
+    a.cierto(pasos2.get("IC al 95 %, municipios sueltos") == tramo(e2["ic_iid"])
+             and pasos2.get("IC al 95 %, departamentos enteros") == tramo(e2["ic_bloques"]),
+             "E2:   y los dos intervalos")
+    a.igual(e2["zona_desacuerdo_inferior"][0], e2["ic_bloques"][0],
+            "E2: el tramo de abajo empieza donde el intervalo de bloques", 1e-9)
+    a.igual(e2["zona_desacuerdo_superior"][1], e2["ic_bloques"][1],
+            "E2: el tramo de arriba acaba donde el intervalo de bloques", 1e-9)
+    a.igual(pasos2.get("Municipios independientes a los que equivalen"), e2["n_eff"],
+            "E2: la tabla trae el tamaño efectivo", 1e-9)
+    a.cierto(e2["bloques_ensancha"] == (e2["ee_bloques"] > e2["ee_iid"]),
+             "E2: la bandera «bloques ensancha» dice lo que dicen los dos e.e.")
+    a.cierto(e2["semilla_iid"] == S["meta"]["semilla"] + 900
+             and e2["semilla_bloques"] == S["meta"]["semilla"] + 901 and e2["nivel_pct"] == 95,
+             "E2: las semillas y el nivel que el enunciado publica")
+
     e3 = S["e3"]["solucion"]
     a.cierto(e3["archivo"].startswith("entrega/datos/") and (RAIZ / e3["archivo"]).is_file(),
              "E3: lee un archivo publicado, y está en el repo", e3["archivo"])
@@ -3011,11 +3177,383 @@ def main() -> int:
              "E4: y las unidades son cada vez menos")
     a.igual(100 * (e4["departamental"]["r"] / e4["municipal"]["r"] - 1),
             e4["subida_mun_dep_pct"], "E4: la subida publicada", 1e-6)
-    for k in ("e1", "e2", "e3", "e4"):
+    # R5 · T5.2 (P-07): cuánto mueve el sorteo de k-medias. El de R no se
+    # puede rehacer aquí; se rehace el hecho con el k-medias de scipy.
+    os4 = e4["otras_semillas"]
+    a.cierto(e4["municipal"]["r"] < os4["r_min"] <= os4["r_max"] < e4["departamental"]["r"],
+             "E4: con otras semillas el r de los conglomerados sigue entre los otros dos",
+             f"{os4['r_min']:.5f} a {os4['r_max']:.5f}")
+    a.cierto(os4["r_min"] < os4["r_max"] and os4["n"] >= 10,
+             "E4:   y el sorteo lo mueve de verdad", str(os4["n"]))
+    a.cierto(os4["r_min"] - 0.05 <= e4["conglomerado"]["r"] <= os4["r_max"] + 0.05,
+             "E4:   y el r publicado no queda lejos de ese recorrido")
+    a.cierto(e4["semilla_kmedias"] == S["meta"]["semilla"] + 950 and e4["ponderada"] is False,
+             "E4: la semilla que el enunciado publica, y medias sin ponderar")
+    from scipy.cluster.vq import kmeans2
+    mun4 = gpd.read_file(RAIZ / e4["archivo"])
+    d4 = mun4[mun4.s11_punt_medio.notna() & mun4.s11_pct_internet.notna()]
+    xy4 = np.column_stack([d4.geometry.x.to_numpy(), d4.geometry.y.to_numpy()])
+    r_km = []
+    for sem in range(5):
+        _, g4 = kmeans2(xy4, e4["k_intermedia"], minit="++", seed=20929 + sem)
+        m4 = d4.groupby(g4)[["s11_punt_medio", "s11_pct_internet"]].mean()
+        r_km.append(m4.s11_punt_medio.corr(m4.s11_pct_internet))
+    a.cierto(all(e4["municipal"]["r"] < r < e4["departamental"]["r"] for r in r_km),
+             "E4: con el k-medias de scipy, cinco semillas, también queda entre los dos",
+             " · ".join(f"{r:.4f}" for r in r_km))
+    a.cierto(min(r_km) > os4["r_min"] - 0.08 and max(r_km) < os4["r_max"] + 0.08,
+             "E4:   y cae cerca del recorrido que R publica")
+    # Ronda 3 (R-01): tantos conglomerados como departamentos. El k-medias de
+    # R no se rehace aquí; se comprueba la aritmética del reparto y, con el de
+    # scipy, el hecho: por cercanía, a esa escala, queda bajo la departamental.
+    c33 = e4["conglomerado_dep"]
+    a.igual(c33["n"], e4["departamental"]["n"], "E4 (d): tantos conglomerados como departamentos")
+    a.cierto(e4["r_min_dep"] <= c33["r"] <= e4["r_max_dep"]
+             and e4["r_min_dep"] <= e4["otras_semillas_dep"]["r_min"]
+             and e4["otras_semillas_dep"]["r_max"] <= e4["r_max_dep"]
+             and e4["r_min_dep"] <= e4["r_media_dep"] <= e4["r_max_dep"],
+             "E4 (d): el mínimo, el máximo y la media de las corridas son coherentes")
+    a.igual(e4["n_corridas_dep"], e4["otras_semillas_dep"]["n"] + 1, "E4 (d): las corridas son la del enunciado y las otras")
+    a.igual(e4["departamental"]["r"] - e4["municipal"]["r"], e4["salto"], "E4 (d): el salto", 1e-9)
+    a.igual(e4["r_media_dep"] - e4["municipal"]["r"], e4["salto_escala"], "E4 (d): lo que pone la escala", 1e-9)
+    a.igual(e4["departamental"]["r"] - e4["r_media_dep"], e4["salto_fronteras"],
+            "E4 (d): lo que ponen las fronteras", 1e-9)
+    a.igual(e4["departamental"]["r"] - e4["r_max_dep"], e4["salto_fronteras_min"],
+            "E4 (d):   su mínimo entre las corridas", 1e-9)
+    a.igual(e4["departamental"]["r"] - e4["r_min_dep"], e4["salto_fronteras_max"], "E4 (d):   y su máximo", 1e-9)
+    a.cierto(max(e4["conglomerado"]["r"], e4["municipal"]["r"]) < e4["r_min_dep"]
+             and e4["r_max_dep"] < e4["departamental"]["r"]
+             and e4["salto_fronteras_min"] > 0.05 and e4["r_min_dep"] - e4["municipal"]["r"] > 0.05
+             and e4["queda_bajo_departamental"] is True,
+             "E4 (d): queda entre la de 150 y la departamental, y ninguna parte del salto es despreciable",
+             f"{e4['r_min_dep']:.5f} a {e4['r_max_dep']:.5f}")
+    r_km33 = []
+    for sem in range(5):
+        mejor4, g_m = np.inf, None
+        for arr in range(10):
+            c4, g4 = kmeans2(xy4, c33["n"], iter=100, minit="++", seed=30929 + 100 * sem + arr)
+            dentro4 = ((xy4 - c4[g4]) ** 2).sum()
+            if dentro4 < mejor4:
+                mejor4, g_m = dentro4, g4
+        m4 = d4.groupby(g_m)[["s11_punt_medio", "s11_pct_internet"]].mean()
+        r_km33.append(m4.s11_punt_medio.corr(m4.s11_pct_internet))
+    a.cierto(all(e4["municipal"]["r"] < r < e4["departamental"]["r"] for r in r_km33)
+             and abs(np.mean(r_km33) - e4["r_media_dep"]) < 0.06,
+             "E4 (d): con el k-medias de scipy, cinco corridas, queda bajo la departamental y cerca de la media de R",
+             " · ".join(f"{r:.4f}" for r in r_km33))
+    pasos4 = {p["paso"]: p["valor"] for p in S["e4"]["pasos"]}
+    a.cierto(pasos4.get(f"r por conglomerado, menor de otras {os4['n']} semillas") == os4["r_min"]
+             and pasos4.get(f"r por conglomerado, mayor de otras {os4['n']} semillas") == os4["r_max"],
+             "E4: la tabla trae el recorrido con otras semillas")
+
+    # --- E5 · Tres archivos de puntos (módulo 2) ------------------------
+    e5 = S["e5"]["solucion"]
+    for ruta5, fila5 in zip(e5["archivos"], e5["tres"]):
+        a.cierto(ruta5.startswith("entrega/datos/") and (RAIZ / ruta5).is_file()
+                 and ruta5.endswith(fila5["archivo"]), f"E5: {fila5['archivo']} está publicado")
+        if ruta5.endswith(".csv"):
+            df5 = pd.read_csv(RAIZ / ruta5)
+            n_val5, geom5 = len(set(df5.columns) - {"x", "y"}), "ninguna"
+        else:
+            df5 = gpd.read_file(RAIZ / ruta5)
+            n_val5 = df5.shape[1] - 1
+            geom5 = "/".join(sorted({g.upper() for g in df5.geom_type.unique()}))
+        a.igual(len(df5), fila5["filas"], f"E5 (a): filas de {fila5['archivo']}")
+        a.igual(n_val5, fila5["columnas_valor"], f"E5 (a):   y columnas además de la posición")
+        a.cierto(geom5 == fila5["geometria"], f"E5 (a):   y clase de la geometría", geom5)
+    a.cierto([f["tipo"] for f in e5["tres"]] == ["patrón puntual", "geoestadístico", "de área"],
+             "E5 (a): los tres tipos, en el orden de los archivos")
+    a.cierto(e5["tres"][0]["columnas_valor"] == 0 and e5["tres"][1]["geometria"] == "POINT"
+             and e5["tres"][2]["geometria"] == "POINT",
+             "E5 (a): uno sin más que la posición y dos con geometría de punto")
+    nc5a = gpd.read_file(RAIZ / e5["archivo_nc"])
+    tasa5a = 1000 * nc5a.SID79 / nc5a.BIR79
+    n5 = e5["nc"]
+    a.igual(len(nc5a), n5["n"], "E5 (c): condados")
+    a.igual(int(nc5a.SID79.sum()), n5["muertes"], "E5 (c): muertes del estado")
+    a.igual(int(nc5a.BIR79.sum()), n5["nacimientos"], "E5 (c): nacimientos del estado")
+    a.igual(tasa5a.mean(), n5["tasa_media"], "E5 (c): la media de las tasas", 1e-9)
+    a.igual(1000 * nc5a.SID79.sum() / nc5a.BIR79.sum(), n5["tasa_estado"], "E5 (c): la tasa del estado", 1e-9)
+    a.igual(np.average(tasa5a, weights=nc5a.BIR79), n5["tasa_estado"],
+            "E5 (c):   que es la media ponderada por nacimientos", 1e-9)
+    a.igual(n5["tasa_media"] - n5["tasa_estado"], n5["diferencia"], "E5 (c): la diferencia", 1e-9)
+    a.cierto(n5["media_sobre_estado"] == (n5["tasa_media"] > n5["tasa_estado"])
+             and round(n5["tasa_media"], 5) != round(n5["tasa_estado"], 5),
+             "E5 (c): las dos tasas no coinciden, y la bandera dice de qué lado")
+    a.igual(np.corrcoef(nc5a.BIR79, nc5a.SID79)[0, 1], n5["cor_conteo_nacimientos"],
+            "E5 (c): la correlación de nacimientos con muertes", 1e-9)
+    a.igual(np.corrcoef(nc5a.BIR79, tasa5a)[0, 1], n5["cor_tasa_nacimientos"],
+            "E5 (c): la correlación de nacimientos con la tasa", 1e-9)
+    a.cierto(n5["cor_conteo_nacimientos"] > 0.7 and abs(n5["cor_tasa_nacimientos"]) < 0.2,
+             "E5 (c): el conteo sigue al tamaño y la tasa no")
+    ch5 = (nc5a.BIR79 <= nc5a.BIR79.median()).to_numpy()
+    t5a = tasa5a.to_numpy()
+    a.igual(t5a[ch5].std(ddof=1), n5["sd_tasa_mitad_menor"], "E5 (d): sd de la tasa, mitad con menos nacimientos", 1e-9)
+    a.igual(t5a[~ch5].std(ddof=1), n5["sd_tasa_mitad_mayor"], "E5 (d): sd de la tasa, la otra mitad", 1e-9)
+    a.igual(int((t5a == 0).sum()), n5["n_tasa_cero"], "E5 (d): condados con tasa cero")
+    a.igual(int(((t5a == 0) & ch5).sum()), n5["n_tasa_cero_mitad_menor"], "E5 (d):   y cuántos son de los pequeños")
+    i_pe = int(t5a.argmax())
+    a.cierto(nc5a.NAME[i_pe] == n5["tasa_maxima"]["nombre"]
+             and int(nc5a.BIR79[i_pe]) == n5["tasa_maxima"]["nacimientos"]
+             and abs(t5a[i_pe] - n5["tasa_maxima"]["tasa"]) < 1e-9,
+             "E5 (d): el condado de la tasa más alta", nc5a.NAME[i_pe])
+    a.cierto(n5["sd_tasa_mitad_menor"] > 1.5 * n5["sd_tasa_mitad_mayor"]
+             and n5["n_tasa_cero_mitad_menor"] == n5["n_tasa_cero"],
+             "E5 (d): la tasa varía más en los condados pequeños, y ahí están los ceros")
+    # Ronda 3 (R-02): la tasa más alta es un exceso firme; la frágil es otra.
+    from scipy.stats import poisson as _pois5
+    b5 = nc5a.BIR79.to_numpy(); d5 = nc5a.SID79.to_numpy()
+    esp5 = b5 * d5.sum() / b5.sum()
+    cuarto5 = b5 <= np.quantile(b5, 0.25)
+    i_fr = int(np.flatnonzero(cuarto5)[t5a[cuarto5].argmax()])
+    for que, i_c, f_c in (("la más alta", i_pe, n5["tasa_maxima"]), ("la frágil", i_fr, n5["tasa_fragil"])):
+        a.cierto(nc5a.NAME[i_c] == f_c["nombre"] and int(d5[i_c]) == f_c["muertes"]
+                 and int(b5[i_c]) == f_c["nacimientos"] and bool(cuarto5[i_c]) == f_c["en_cuarto_menor"],
+                 f"E5 (d): el condado de la tasa {que}, sus muertes y sus nacimientos", nc5a.NAME[i_c])
+        a.igual(t5a[i_c], f_c["tasa"], f"E5 (d):   su tasa", 1e-9)
+        a.igual(esp5[i_c], f_c["esperadas"], f"E5 (d):   sus muertes esperadas con la tasa del estado", 1e-8)
+        a.igual(_pois5.sf(d5[i_c] - 1, esp5[i_c]), f_c["p_poisson"], f"E5 (d):   y su probabilidad de Poisson", 1e-9)
+    fr5, fm5 = n5["tasa_fragil"], n5["tasa_maxima"]
+    a.igual(int((t5a > t5a[i_fr]).sum()) + 1, fr5["puesto"], "E5 (d): el puesto de la tasa frágil")
+    a.igual(1000 * (fr5["muertes"] - 1) / fr5["nacimientos"], fr5["tasa_con_una_menos"],
+            "E5 (d): la tasa frágil con una muerte menos", 1e-9)
+    a.igual(int(nc5a.SID74[i_fr]), fr5["muertes_otra_columna"], "E5 (d): sus muertes en la otra columna")
+    a.cierto(not fm5["en_cuarto_menor"] and fm5["p_poisson"] < 0.001 and fm5["muertes"] > 2 * fm5["esperadas"],
+             "E5 (d): la tasa más alta es un exceso firme de un condado que no es de los pequeños",
+             f"{fm5['muertes']} frente a {fm5['esperadas']:.2f}")
+    a.cierto(fr5["en_cuarto_menor"] and fr5["p_poisson"] > 0.05 and fr5["muertes"] <= 3 and fr5["puesto"] == 2,
+             "E5 (d): la frágil es la segunda, de un condado pequeño, con muy pocas muertes",
+             f"{fr5['muertes']} frente a {fr5['esperadas']:.2f}")
+    i_mn, i_mx = int(nc5a.BIR79.idxmin()), int(nc5a.BIR79.idxmax())
+    a.cierto(nc5a.NAME[i_mn] == n5["condado_menor"]["nombre"]
+             and int(nc5a.BIR79[i_mn]) == n5["condado_menor"]["nacimientos"]
+             and nc5a.NAME[i_mx] == n5["condado_mayor"]["nombre"]
+             and int(nc5a.BIR79[i_mx]) == n5["condado_mayor"]["nacimientos"],
+             "E5 (c): el condado con menos nacimientos y el de más",
+             f"{nc5a.NAME[i_mn]} · {nc5a.NAME[i_mx]}")
+
+    # --- E6 · Tobler con cinco vecinos (módulo 3) -----------------------
+    # La I, con libpysal y esda, que no es como la calcula R ni la solución.
+    from libpysal.weights import KNN
+    from esda.moran import Moran as _Moran
+    e6 = S["e6"]["solucion"]
+    a.cierto(e6["archivo"] == e3["archivo"] and e6["n"] == n3, "E6: las mismas estaciones del ejercicio 3")
+    w6 = KNN.from_array(xy3, k=e6["k"])
+    w6.transform = "r"
+    I6 = lambda y: _Moran(y, w6, permutations=0).I      # noqa: E731
+    a.igual(I6(t3), e6["I_temperatura"], "E6 (a): la I de la temperatura, con esda", 1e-9)
+    a.igual(I6(alt3.astype(float)), e6["I_altitud"], "E6 (c): la I de la altitud", 1e-9)
+    a.igual(I6(res3), e6["I_residuos"], "E6 (c): la I de los residuos", 1e-8)
+    a.igual(r3["r2"], e6["r2_altitud"], "E6 (c): el R² es el del ejercicio 3", 1e-12)
+    a.igual(100 * (1 - e6["I_residuos"] / e6["I_temperatura"]), e6["caida_pct"],
+            "E6 (c): la caída al descontar la altitud", 1e-6)
+    lag6 = lambda y: np.asarray(w6.sparse @ (y - y.mean())).ravel()      # noqa: E731
+    ac6 = lambda y: float(((y - y.mean()) * lag6(y)).mean())      # noqa: E731
+    a.igual(ac6(t3), e6["autocov_temperatura"], "E6 (c): el producto medio con las vecinas, temperatura", 1e-8)
+    a.igual(ac6(res3), e6["autocov_residuos"], "E6 (c):   y con los residuos", 1e-7)
+    a.igual(100 * e6["autocov_residuos"] / e6["autocov_temperatura"], e6["autocov_queda_pct"],
+            "E6 (c):   y lo que queda, en porcentaje", 1e-6)
+    a.cierto(e6["autocov_queda_pct"] < 10 < e6["caida_pct"],
+             "E6 (c): las dos medidas de «qué parte» dicen cosas distintas",
+             f"queda el {e6['autocov_queda_pct']:.2f} % · la I cae un {e6['caida_pct']:.2f} %")
+    d5a = np.sort(dist3, axis=1)[:, e6["k"]]
+    a.igual(np.median(d5a), e6["d5_mediana_km"], "E6: la distancia mediana a la quinta vecina", 1e-6)
+    a.igual(d5a.max(), e6["d5_max_km"], "E6:   y la máxima", 1e-6)
+    p6 = e6["permutacion"]
+    a.igual(-1 / (n3 - 1), p6["esperanza"], "E6 (b): la esperanza bajo permutación", 1e-9)
+    vec6a = np.argsort(dist3, axis=1, kind="stable")[:, 1:e6["k"] + 1]
+
+    def _moran6(y):
+        z = y - y.mean()
+        return (z * z[vec6a].mean(1)).sum() / (z ** 2).sum()
+
+    rng6 = np.random.default_rng(20929)
+    perm6 = np.array([_moran6(rng6.permutation(t3)) for _ in range(p6["nperm"])])
+    perm6r = np.array([_moran6(rng6.permutation(res3)) for _ in range(p6["nperm"])])
+    a.cierto(abs(p6["media"] - p6["esperanza"]) < 4 * p6["sd"] / math.sqrt(p6["nperm"]),
+             "E6 (b): la media de las permutaciones de R es compatible con su esperanza",
+             f"{p6['media']:.5f} frente a {p6['esperanza']:.5f}")
+    a.cierto(abs(p6["sd"] / perm6.std(ddof=1) - 1) < 0.08,
+             "E6 (b): su desviación típica, rehecha con otro generador",
+             f"R {p6['sd']:.5f} · aquí {perm6.std(ddof=1):.5f}")
+    a.cierto(perm6.max() < e6["I_temperatura"] and p6["max"] < e6["I_temperatura"]
+             and p6["n_mayor_o_igual"] == 0 and p6["ninguna_alcanza"] is True,
+             "E6 (b): ninguna permutación alcanza la observada, ni allí ni aquí",
+             f"máximo R {p6['max']:.5f} · aquí {perm6.max():.5f}")
+    a.cierto(abs(p6["max"] - perm6.max()) < 0.06 and p6["min"] < p6["media"] < p6["max"],
+             "E6 (b):   y los máximos son del mismo orden")
+    a.igual(1 / (p6["nperm"] + 1), p6["p_cota"], "E6 (b): la cota del valor p", 1e-12)
+    a.cierto(perm6r.max() < e6["I_residuos"] and p6["residuos_max"] < e6["I_residuos"]
+             and p6["residuos_n_mayor_o_igual"] == 0 and p6["residuos_ninguna_alcanza"] is True,
+             "E6 (c): tampoco con los residuos",
+             f"máximo R {p6['residuos_max']:.5f} · aquí {perm6r.max():.5f}")
+    a.cierto(e6["I_altitud"] > e6["I_temperatura"] > e6["I_residuos"] > p6["residuos_max"],
+             "E6 (c): altitud > temperatura > residuos > permutaciones")
+
+    # --- E7 · Lo que pesa una geometría (módulos 8 y 9) -----------------
+    import shapely as _shp
+    e7 = S["e7"]["solucion"]
+    d7, m7 = e7["departamentos"], e7["municipios"]
+    f_dep7, f_mun7 = RAIZ / e7["archivo"], RAIZ / e7["archivo_municipios"]
+    a.cierto(e7["archivo"].startswith("entrega/datos/") and f_dep7.is_file()
+             and e7["archivo_municipios"] == e4["archivo"], "E7: los dos archivos están publicados")
+    dep7 = gpd.read_file(f_dep7)
+    a.igual(len(dep7), d7["filas"], "E7 (a): filas de los departamentos")
+    a.igual(f_dep7.stat().st_size, d7["bytes"], "E7 (a): bytes de los departamentos")
+    a.igual(round(f_dep7.stat().st_size / len(dep7)), d7["bytes_por_fila"], "E7 (a):   y por fila")
+    a.igual(len(mun4), m7["filas"], "E7 (a): filas de los municipios")
+    a.igual(f_mun7.stat().st_size, m7["bytes"], "E7 (a): bytes de los municipios")
+    a.igual(round(f_mun7.stat().st_size / len(mun4)), m7["bytes_por_fila"], "E7 (a):   y por fila")
+    a.igual(d7["bytes"] / m7["bytes"], e7["razon_bytes"], "E7 (a): cuántas veces más pesa", 1e-8)
+    a.cierto(d7["geometria"] == "MULTIPOLYGON" and m7["geometria"] == "POINT",
+             "E7: multipolígonos frente a puntos")
+    partes7a = np.array([len(g.geoms) if g.geom_type == "MultiPolygon" else 1 for g in dep7.geometry])
+    a.igual(int((partes7a > 1).sum()), d7["n_con_varias_partes"], "E7 (b): departamentos con más de una parte")
+    a.cierto(dep7.shapeName[int(partes7a.argmax())] == d7["mas_partes"]["nombre"]
+             and int(partes7a.max()) == d7["mas_partes"]["partes"]
+             and int((partes7a == partes7a.max()).sum()) == 1,
+             "E7 (b): el que más partes tiene, sin empate",
+             f"{dep7.shapeName[int(partes7a.argmax())]}, {int(partes7a.max())}")
+    # Los vértices, contados anillo a anillo y no con la función de la solución.
+    vert7a = np.array([sum(len(pol.exterior.coords) + sum(len(r.coords) for r in pol.interiors)
+                           for pol in (g.geoms if g.geom_type == "MultiPolygon" else [g]))
+                       for g in dep7.geometry])
+    a.igual(int(vert7a.sum()), d7["vertices"], "E7 (c): vértices de los departamentos")
+    a.igual(int(_shp.get_num_coordinates(dep7.geometry.values).sum()), d7["vertices"],
+            "E7 (c):   y con shapely, los mismos")
+    a.cierto(dep7.shapeName[int(vert7a.argmax())] == d7["mas_vertices"]["nombre"]
+             and int(vert7a.max()) == d7["mas_vertices"]["vertices"]
+             and dep7.shapeName[int(vert7a.argmin())] == d7["menos_vertices"]["nombre"]
+             and int(vert7a.min()) == d7["menos_vertices"]["vertices"],
+             "E7 (c): el de más vértices y el de menos",
+             f"{dep7.shapeName[int(vert7a.argmax())]} · {dep7.shapeName[int(vert7a.argmin())]}")
+    a.igual(d7["bytes"] / d7["vertices"], d7["bytes_por_vertice"], "E7 (c): bytes por vértice", 1e-8)
+    a.igual(2 * np.dtype("float64").itemsize, e7["bytes_dos_coordenadas"],
+            "E7 (c): dos coordenadas en doble precisión")
+    a.igual(2 * e7["bytes_coordenada"], e7["bytes_dos_coordenadas"], "E7 (c):   que son dos veces una")
+    a.cierto(e7["bytes_dos_coordenadas"] < d7["bytes_por_vertice"] < 1.1 * e7["bytes_dos_coordenadas"],
+             "E7 (c): el archivo es casi todo vértices", f"{d7['bytes_por_vertice']:.5f}")
+    import tempfile as _tmp7
+    f_vacio7 = pathlib.Path(_tmp7.mkdtemp()) / "vacio.gpkg"
+    mun4.iloc[:0].to_file(f_vacio7)
+    a.igual(f_vacio7.stat().st_size, e7["bytes_vacio"], "E7 (c): lo que pesa un GeoPackage sin filas")
+    a.igual(100 * e7["bytes_vacio"] / m7["bytes"], e7["pct_vacio_municipios"],
+            "E7 (c):   y la parte que es del archivo de municipios", 1e-6)
+    a.igual((d7["bytes"] - e7["bytes_vacio"]) / d7["vertices"], e7["bytes_por_vertice_neto"],
+            "E7 (c): bytes por vértice sin el peso fijo", 1e-8)
+    a.igual(round((m7["bytes"] - e7["bytes_vacio"]) / m7["filas"]), e7["bytes_por_fila_municipios_neto"],
+            "E7 (c): bytes por municipio sin el peso fijo")
+    a.cierto(e7["bytes_dos_coordenadas"] < e7["bytes_por_vertice_neto"] < d7["bytes_por_vertice"],
+             "E7 (c): sin el peso fijo sigue siendo poco más que dos coordenadas")
+    nombres_eco = {p["nombre"] for p in eco["paquetes"]}
+    a.cierto(set(e7["paquetes"].values()) <= nombres_eco,
+             "E7 (d): los cuatro paquetes están en la tabla del módulo 8",
+             ", ".join(e7["paquetes"].values()))
+    a.cierto(e7["paquetes"]["vecindad"] in eco["necesitan_sf"]
+             and e7["paquetes"]["interpolar"] in eco["necesitan_sf"]
+             and e7["paquetes"]["patron"] in eco["sin_sf"],
+             "E7 (d): sf está debajo de dos de ellos y no del de patrones")
+
+    # --- E8 · Validar según la pregunta (módulo 10) ---------------------
+    # Las vecinas, con un árbol k-d (la solución ordena la matriz de distancias).
+    from scipy.spatial import cKDTree
+    e8 = S["e8"]["solucion"]
+    a.cierto(e8["archivo"] == e3["archivo"] and e8["n"] == n3 and e8["k"] == cv["k_vecinos"],
+             "E8: las estaciones del ejercicio 3 y los vecinos del módulo 10")
+    arbol8 = cKDTree(xy3)
+    dd8, ii8 = arbol8.query(xy3, k=e8["k"] + 1)
+    rmse8 = lambda p: float(np.sqrt(((t3 - p) ** 2).mean()))      # noqa: E731
+    a.igual(rmse8(t3[ii8[:, 1:]].mean(1)), e8["rmse_sin_estacion"], "E8 (a): RMSE dejando fuera la estación", 1e-8)
+    a.igual(dd8[:, 1:].mean() / 1000, e8["dist_vecinas_sin_estacion_km"],
+            "E8 (a): distancia media a sus vecinas", 1e-6)
+    a.igual(100 * (dep3[ii8[:, 1:]] == dep3[:, None]).mean(), e8["pct_vecinas_mismo_departamento"],
+            "E8 (a): vecinas del mismo departamento", 1e-8)
+    p_dep8, d_dep8, p_med8, p_rec8 = (np.empty(n3) for _ in range(4))
+    for d_ in np.unique(dep3):
+        dentro = dep3 == d_
+        arbol_f = cKDTree(xy3[~dentro])
+        dd_f, ii_f = arbol_f.query(xy3[dentro], k=e8["k"])
+        p_dep8[dentro] = t3[~dentro][ii_f].mean(1)
+        d_dep8[dentro] = dd_f.mean(1) / 1000
+        p_med8[dentro] = t3[~dentro].mean()
+        X8 = np.column_stack([np.ones((~dentro).sum()), alt3[~dentro]])
+        b8 = np.linalg.lstsq(X8, t3[~dentro], rcond=None)[0]
+        p_rec8[dentro] = b8[0] + b8[1] * alt3[dentro]
+    a.igual(rmse8(p_dep8), e8["rmse_sin_departamento"], "E8 (a): RMSE dejando fuera el departamento", 1e-8)
+    a.igual(d_dep8.mean(), e8["dist_vecinas_sin_departamento_km"],
+            "E8 (a): distancia media a las vecinas de fuera", 1e-6)
+    a.igual(rmse8(p_med8), e8["rmse_media"], "E8 (b): RMSE de la media de las demás", 1e-8)
+    a.igual(rmse8(p_rec8), e8["rmse_recta"], "E8 (b): RMSE de la recta de la altitud", 1e-7)
+    a.igual(e8["rmse_sin_departamento"] / e8["rmse_sin_estacion"], e8["razon"], "E8: la razón", 1e-8)
+    a.igual(100 * (e8["razon"] - 1), e8["inflacion_pct"], "E8: la inflación", 1e-6)
+    a.igual(t3.std(ddof=1), e8["sd_temperatura"], "E8: la desviación típica de la temperatura", 1e-8)
+    # Ronda 2 (V-02): el error sin el departamento sigue a la diferencia de
+    # altitud con las vecinas de fuera, y el ejemplo no es el promedio.
+    err8, dalt8, dkm8 = (np.empty(n3) for _ in range(3))
+    for d_ in np.unique(dep3):
+        dentro = dep3 == d_
+        dd_f, ii_f = cKDTree(xy3[~dentro]).query(xy3[dentro], k=e8["k"])
+        err8[dentro] = t3[~dentro][ii_f].mean(1) - t3[dentro]
+        dalt8[dentro] = np.abs(alt3[dentro] - alt3[~dentro][ii_f].mean(1))
+        dkm8[dentro] = dd_f.mean(1) / 1000
+    a.igual(np.corrcoef(np.abs(err8), dalt8)[0, 1], e8["cor_error_dif_altitud"],
+            "E8 (c): la correlación del error con la diferencia de altitud", 1e-8)
+    a.igual(np.median(dalt8), e8["dif_altitud_mediana_m"], "E8 (c): la diferencia de altitud mediana", 1e-6)
+    par8 = dalt8 <= np.median(dalt8)
+    a.igual(np.sqrt((err8[par8] ** 2).mean()), e8["rmse_altitud_parecida"],
+            "E8 (c): RMSE de la mitad con vecinas a altitud parecida", 1e-8)
+    a.igual(np.sqrt((err8[~par8] ** 2).mean()), e8["rmse_altitud_distinta"], "E8 (c):   y de la otra mitad", 1e-8)
+    i_ej8 = int(np.flatnonzero(dep3 == e8["ejemplo"])[0])
+    a.igual(int(alt3[i_ej8]), e8["ejemplo_altitud_m"], "E8 (c): la altitud de la estación del ejemplo")
+    a.igual(dalt8[i_ej8], e8["ejemplo_dif_altitud_m"], "E8 (c):   su diferencia de altitud con las vecinas", 1e-6)
+    a.igual(dkm8[i_ej8], e8["ejemplo_dist_vecinas_km"], "E8 (c):   la distancia a esas vecinas", 1e-6)
+    a.igual(abs(err8[i_ej8]), e8["ejemplo_error_vecinas"], "E8 (c):   el error de las vecinas en el ejemplo", 1e-8)
+    a.igual(abs(p_rec8[i_ej8] - t3[i_ej8]), e8["ejemplo_error_recta"], "E8 (c):   y el de la recta", 1e-7)
+    a.igual(np.corrcoef(np.abs(err8), dkm8)[0, 1], e8["cor_error_distancia"],
+            "E8 (c): la correlación del error con la distancia a las vecinas", 1e-8)
+    a.igual(np.sqrt(((p_rec8 - t3)[par8] ** 2).mean()), e8["rmse_recta_altitud_parecida"],
+            "E8 (c): RMSE de la recta en la mitad con vecinas a altitud parecida", 1e-7)
+    muy8 = dalt8 <= e8["umbral_altitud_m"]
+    a.igual(int(muy8.sum()), e8["n_altitud_muy_parecida"], "E8 (c): estaciones a la altitud de sus vecinas")
+    a.igual(np.sqrt((err8[muy8] ** 2).mean()), e8["rmse_vecinas_muy_parecida"],
+            "E8 (c):   RMSE de las vecinas en ellas", 1e-8)
+    a.igual(np.sqrt(((p_rec8 - t3)[muy8] ** 2).mean()), e8["rmse_recta_muy_parecida"],
+            "E8 (c):   y de la recta", 1e-7)
+    a.cierto(abs(e8["cor_error_distancia"]) < 0.3
+             and e8["rmse_recta_altitud_parecida"] < e8["rmse_altitud_parecida"]
+             and e8["rmse_vecinas_muy_parecida"] < e8["rmse_recta_muy_parecida"] and bool(muy8[i_ej8]),
+             "E8 (c): la distancia no decide; la recta gana en la mitad y las vecinas donde la altitud casi coincide")
+    a.cierto(e8["cor_error_dif_altitud"] > 0.8
+             and e8["rmse_altitud_distinta"] > 3 * e8["rmse_altitud_parecida"],
+             "E8 (c): el error sigue a la diferencia de altitud, no a la distancia")
+    a.cierto(bool(par8[i_ej8]) and e8["ejemplo_error_vecinas"] < 0.5 * e8["rmse_sin_estacion"]
+             and e8["ejemplo_error_recta"] > e8["ejemplo_error_vecinas"]
+             and e8["ejemplo_dist_vecinas_km"] > e8["dist_vecinas_sin_departamento_km"],
+             "E8 (c): el ejemplo tiene las vecinas lejos y a su altura, falla poco, y la recta falla más",
+             f"{e8['ejemplo_error_vecinas']:.5f} · {e8['ejemplo_error_recta']:.5f}")
+    nombres8, cuenta8 = np.unique(dep3, return_counts=True)
+    a.igual(len(nombres8), e8["n_departamentos"], "E8: departamentos con estaciones")
+    a.igual(int((cuenta8 == 1).sum()), e8["n_departamentos_una_estacion"], "E8 (c): los de una sola estación")
+    a.cierto(e8["ejemplo"] in nombres8[cuenta8 == 1], "E8 (c): el del ejemplo es uno de ellos", e8["ejemplo"])
+    a.cierto(e8["rmse_recta"] < e8["rmse_sin_estacion"] < e8["rmse_sin_departamento"] < e8["rmse_media"]
+             and e8["rmse_sin_departamento"] > 0.95 * e8["rmse_media"],
+             "E8: recta < sin la estación < sin el departamento, que apenas mejora a la media",
+             " < ".join(f"{e8[c]:.5f}" for c in ("rmse_recta", "rmse_sin_estacion",
+                                                 "rmse_sin_departamento", "rmse_media")))
+
+    # Cada ejercicio, con su módulo, su enunciado, su lectura y sus pasos.
+    cubre = set()
+    for k in ("e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"):
+        cubre |= set(S[k]["modulos"])
+        a.cierto(all(isinstance(m_, int) and 1 <= m_ <= 10 for m_ in S[k]["modulos"]) and S[k]["modulos"],
+                 f"{k}: dice de qué módulo es", str(S[k]["modulos"]))
         a.cierto(len(S[k]["enunciado"]) > 100, f"{k}: el enunciado es un enunciado")
         a.cierto(len(S[k]["lectura"]) > 100, f"{k}: trae su lectura")
         a.cierto(len(S[k]["pasos"]) >= 4, f"{k}: trae los pasos intermedios",
                  str(len(S[k]["pasos"])))
+    a.cierto({2, 3, 8, 9, 10} <= cubre,
+             "los ejercicios llegan a los módulos que no tenían práctica (2, 3, 8, 9 y 10)",
+             str(sorted(cubre)))
 
     # =================================================================
     a.titulo("11 · Los .geomapa")
@@ -3669,7 +4207,9 @@ def main() -> int:
              "el generador verificó sus anclas contra la literatura",
              str(D["meta"]["anclas_verificadas"]))
     a.igual(S["meta"]["capitulo"], 1, "las soluciones son del capítulo 1")
-    a.igual(S["meta"]["n_ejercicios"], 4, "y son cuatro ejercicios")
+    a.igual(S["meta"]["n_ejercicios"], 8, "y son ocho ejercicios")
+    a.igual(sum(1 for k in S if re.fullmatch(r"e\d+", k)), S["meta"]["n_ejercicios"],
+            "  tantos como declara el metadato")
     a.igual(S["meta"]["semilla"], D["meta"]["semilla"],
             "los dos guiones comparten semilla")
 

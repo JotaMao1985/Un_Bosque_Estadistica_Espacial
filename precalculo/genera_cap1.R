@@ -108,11 +108,16 @@ stopifnot(length(i_broad) == 1L)
 # Matriz de distancias muerte x bomba, en unidades del mapa.
 #
 # LAS UNIDADES. Las coordenadas son las de la digitalización de Rusty
-# Dodson (NCGIA, 1992) sobre el mapa de Snow: un sistema LOCAL, sin datum
-# y sin escala publicada. Así que aquí no se convierte a metros —eso
-# sería inventarse un factor— y todo lo que el capítulo argumenta son
-# PROPORCIONES y RAZONES, que son invariantes a la escala. El sistema sin
-# datum es además el primer gancho hacia el capítulo 2.
+# Dodson (NCGIA, 1992) sobre el mapa de Snow: un sistema LOCAL, sin datum.
+# La ayuda de HistData (Snow, Details; instantánea ayuda-Snow-1.0.0 del
+# corpus) SÍ da la unidad: «The (x, y) coordinate units are 100 meters,
+# with an arbitrary origin», sobre un mapa fuente de escala aprox. 1:2000.
+# Hasta R5 · T5.2 (ronda 2, V-01) este comentario decía «sin escala
+# publicada», y el módulo 1 lo repetía: era falso. Aquí se sigue sin
+# convertir a metros, pero ya no porque falte el factor: todo lo que el
+# capítulo argumenta son PROPORCIONES y RAZONES, que no dependen de la
+# unidad. El sistema sin datum es además el primer gancho hacia el
+# capítulo 2.
 dmat <- as.matrix(dist(rbind(muertes, bombas)))[seq_len(nrow(muertes)),
                                                 nrow(muertes) + seq_len(nrow(bombas))]
 mas_cerca  <- max.col(-dmat, ties.method = "first")
