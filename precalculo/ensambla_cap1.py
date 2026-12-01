@@ -4908,10 +4908,13 @@ MOD12 = cabecera(
           independientes entre sí, y esa es una de las razones para leer su valor p como una cota.</p>
       </div>
 
-      <p>Diez preguntas de los cuatro tipos. Al primer fallo sale una pista y se puede volver a intentar. Al
-        segundo se marca la respuesta y sale la explicación de la opción elegida; en las de varias respuestas, la
-        de cada opción mal juzgada, y en la numérica, el valor exacto y la cuenta. Al acertar sale la explicación
-        de la respuesta.</p>
+      <p>Diez preguntas de los cuatro tipos. Al primer fallo sale una pista y se puede volver a intentar, salvo
+        en los verdadero o falso de la diagnóstica, que se cierran al primer fallo y no puntúan. Al segundo se
+        marca la respuesta y se explica por qué no valía ninguna de las dos opciones elegidas; en las
+        de varias respuestas, cada opción mal juzgada, con crédito parcial: cada correcta marcada suma su parte,
+        cada incorrecta marcada resta la suya y la nota no baja de cero, así que marcarlo todo no puntúa. En la
+        numérica sale el valor exacto y la cuenta. Al acertar sale la explicación de la respuesta y, en las de
+        una respuesta, si hubo un primer fallo, la de la opción que se descartó.</p>
 
       <div class="quiz" data-quiz="cap1">
         <h4><i class="fas fa-circle-question" aria-hidden="true"></i> Autoevaluación del capítulo 1</h4>
@@ -8263,11 +8266,11 @@ SIMULADORES_JS = r"""
 #   · `modulo:` es el módulo al que manda lo que se lee al fallar, y el tema
 #     de `TEMAS_QUIZ` está en el enunciado o en las opciones y en la prosa de
 #     ese módulo;
-#   · una pregunta `opcion` o `grafico` NO lleva `retroAcierto` ni
-#     `retroFallo`: el motor no los pinta en esos dos tipos (medido en el
-#     navegador), y un campo que nadie lee es texto que se cuida para nada.
-#     Lo que la pregunta tiene que decir va en el `retro` de cada opción; en
-#     un V/F, en el de la correcta, que es el único que llega a la pantalla.
+#   · (hasta la plantilla del 2026-11-30, una pregunta `opcion` o `grafico`
+#     no podía llevar `retroAcierto` ni `retroFallo` porque el motor no los
+#     pintaba; ahora sí los pinta, detrás del `retro` de la opción, y la
+#     guarda se retiró. Las preguntas de este capítulo siguen diciendo lo que
+#     tienen que decir en el `retro` de cada opción.)
 # Los decimales van con punto, como en todo el capítulo (la guarda del núcleo
 # para el documento si vuelve una coma decimal), y con `n5(x, k)` cuando los
 # cinco de la regla general no dicen nada en una opción (P-14).
@@ -8304,7 +8307,6 @@ QUIZ_JS = r"""
         pregunta: '¿Verdadero o falso? Con datos espaciales positivamente correlacionados —lo cercano se '
           + 'parece—, el error estándar clásico $s/\\sqrt{n}$ sale demasiado PEQUEÑO, y por eso los intervalos de '
           + 'confianza salen más estrechos de lo que deberían.',
-        pista: 'Piensa en si dos observaciones vecinas aportan información nueva o información repetida.',
         opciones: [
           { texto: 'Verdadero', correcta: true,
             retro: 'Observaciones que se parecen aportan menos información de la que su número sugiere, y la '
@@ -8312,9 +8314,9 @@ QUIZ_JS = r"""
               + 'dependencia dentro de cada departamento es ' + n5(D1.inferencia_real.factor) + ' veces el ingenuo. '
               + 'El signo importa: con correlación negativa pasaría lo contrario. Módulo 4.' },
           { texto: 'Falso', correcta: false,
-            retro: 'Observaciones que se parecen aportan menos información de la que su número sugiere, así que '
-              + 'la fórmula clásica infla la confianza. Sería falso con correlación negativa, y por eso la '
-              + 'pregunta dice «positivamente». Módulo 4.' }
+            retro: 'Para que fuera falso, cada observación tendría que contar como una nueva. Con correlación '
+              + 'positiva, una vecina repite en parte lo que ya dijo la otra, y $s/\\sqrt{n}$ cuenta las $n$ '
+              + 'como si no repitieran nada. Módulo 4.' }
         ]
       },
       {
@@ -8373,7 +8375,6 @@ QUIZ_JS = r"""
         tipo: 'opcion', modulo: 6,
         pregunta: '¿Verdadero o falso? Con una sola realización de un proceso espacial, estimar su media y su '
           + 'covarianza exige siempre algún supuesto adicional.',
-        pista: '¿De dónde saldría la «repetición» que toda estimación necesita?',
         opciones: [
           { texto: 'Verdadero', correcta: true,
             retro: 'El primero es la estacionariedad: suponer que distintas partes del mapa son repeticiones del '
@@ -8383,9 +8384,9 @@ QUIZ_JS = r"""
               + 'con la distancia. La otra es del mapa: para aprovechar la ergodicidad con una sola realización, '
               + 'la región tiene que ser grande frente al alcance de la covarianza. Módulo 6.' },
           { texto: 'Falso', correcta: false,
-            retro: 'Con un solo mapa no hay réplicas de las que promediar. La repetición hay que suponerla: que '
-              + 'distintas partes del mapa repiten el mismo mecanismo. Eso es la estacionariedad, y aun ella no '
-              + 'basta. Módulo 6.' }
+            retro: 'Para que fuera falso, el mapa tendría que traer sus propias réplicas, y no las trae: hay un '
+              + 'solo valor en cada sitio. Promediar sitios distintos solo estima algo si se supone que esos '
+              + 'sitios comparten algo, y eso es ya un supuesto. Módulo 6.' }
         ]
       },
       {
@@ -8413,7 +8414,6 @@ QUIZ_JS = r"""
         tipo: 'opcion', modulo: 9,
         pregunta: '¿Verdadero o falso? Si R y Python dan cifras distintas sobre el mismo dato espacial, es que '
           + 'uno de los dos tiene un error.',
-        pista: 'Piensa en si los dos están respondiendo exactamente a la misma pregunta.',
         opciones: [
           { texto: 'Falso', correcta: true,
             retro: 'Pueden estar midiendo cosas distintas. El módulo 9 declara dos discrepancias entre R y '
@@ -8423,8 +8423,9 @@ QUIZ_JS = r"""
               + 'midiendo lo mismo?», no «¿cuál está mal?»: con su causa dicha, la diferencia enseña cómo '
               + 'trabaja cada programa; sin explicar, es un error hasta que se explique.' },
           { texto: 'Verdadero', correcta: false,
-            retro: 'El mismo cálculo da el mismo número, pero solo si de verdad es el mismo cálculo. La primera '
-              + 'pregunta ante una diferencia es «¿estamos midiendo lo mismo?», no «¿cuál está mal?». Módulo 9.' }
+            retro: 'Sería cierto si los dos programas hicieran el mismo cálculo, y a menudo no lo hacen: cada uno '
+              + 'trae sus convenios, y dos convenios distintos dan cifras distintas sin que ninguno falle. '
+              + 'Módulo 9.' }
         ]
       },
       {
@@ -9233,16 +9234,12 @@ def guardas_de_t34(doc: str) -> list[str]:
 #     mandaba al 2. Se exige que `modulo:` sea el módulo al que más manda lo
 #     que SE LEE AL FALLAR, y que el tema declarado en `TEMAS_QUIZ` esté en la
 #     pregunta y en la prosa de ese módulo. Lo que se lee al fallar depende
-#     del tipo, y se midió en el navegador: en `opcion` y `grafico` el motor
-#     pinta solo el `retro` de la opción elegida —el `retroAcierto` y el
-#     `retroFallo` de esas preguntas no llegan a la pantalla—; en `multiple`,
-#     el `retroFallo` y el `retro` de cada opción mal juzgada; en `numerica`,
-#     el `retroFallo`. Y al primer fallo solo sale la pista, así que en un
-#     V/F —dos opciones— el `retro` de la opción equivocada tampoco se pinta
-#     nunca: quien falla ve la pista y, al marcar la que queda, el `retro` de
-#     la correcta. Por eso lo que una pregunta de una sola respuesta tiene que
-#     decir va en el `retro` de sus opciones, y en un V/F, en el de la
-#     correcta.
+#     del tipo (ver el comentario del motor en la plantilla): en `opcion` y
+#     `grafico`, el `retro` de las opciones incorrectas —al segundo fallo, el
+#     de las dos elegidas— y el `retroFallo`; en un V/F, que se cierra al
+#     primer fallo y vale 0, el `retro` de la falsa, el de la correcta y el
+#     `retroFallo`; en `multiple`, el `retroFallo`
+#     y el `retro` de cada opción mal juzgada; en `numerica`, el `retroFallo`.
 #
 # `TEMAS_QUIZ` va en el orden de las preguntas. Mover una pregunta sin mover
 # su fila no pasa: el tema deja de estar en la pregunta que ocupa su sitio.
@@ -9388,10 +9385,8 @@ def preguntas_del_quiz(doc: str) -> tuple[dict[str, list[dict]], list[str]]:
                  "modulo": int((re.search(r"\bmodulo:\s*(\d+)", bloque) or [0, 0])[1]),
                  "literales": _plano(" ".join(re.sub(r"\\(.)", r"\1", s[1:-1])
                                               for s in _LITERAL_JS.findall(bloque))).lower(),
-                 "opciones": [], "retros": [],
-                 "muertos": [f"`{c}`" for c in ("retroAcierto", "retroFallo")
-                             if re.search(rf"\b{c}\s*:", bloque)]}
-            for campo in ("pregunta", "retroFallo"):
+                 "opciones": [], "retros": []}
+            for campo in ("pregunta", "retroFallo", "retroAcierto"):
                 expr = _expresion_js(bloque, campo)
                 try:
                     p[campo] = _pinta_js(expr) if expr else ""
@@ -9528,18 +9523,29 @@ def guardas_del_quiz(doc: str) -> list[str]:
         larga = corta = 0             # en cuántas la correcta es la más larga, o la más corta
         for p, (modulo, tema, ancla) in zip(pregs, temas):
             ref = p["ref"]
-            # --- los campos que el motor no pinta (V-09) -------------------
-            if p["tipo"] in ("opcion", "grafico") and p["muertos"]:
-                problemas.append(f"T5.1: {ref} es `{p['tipo']}` y lleva {' y '.join(p['muertos'])}, que el "
-                                 f"motor no pinta en ese tipo: lo que tenga que decir va en el `retro` de "
-                                 f"sus opciones")
             # --- el módulo -------------------------------------------------
             if p["modulo"] != modulo:
                 problemas.append(f"T5.1: {ref} declara `modulo: {p['modulo']}` y TEMAS_QUIZ la pone en el "
                                  f"módulo {modulo}")
+            # --- un V/F: la retro de la falsa no repite la de la correcta ----
+            # Con el motor de la plantilla del 2026-11-30, quien falla un V/F
+            # lee las dos seguidas; escritas para el motor viejo, que solo
+            # pintaba la de la correcta, repetían frases enteras (H2).
+            if p["tipo"] in ("opcion", "grafico") and len(p["retros"]) == 2:
+                def _gramas(t: str) -> set:
+                    w = re.findall(r"\w+", _plano(t).lower())
+                    return {tuple(w[k:k + 8]) for k in range(len(w) - 7)}
+                comun = _gramas(p["retros"][0][1]) & _gramas(p["retros"][1][1])
+                if comun:
+                    problemas.append(f"T5.1: {ref} es un V/F y sus dos retro comparten «"
+                                     f"{' '.join(sorted(comun)[0])}»: al fallar se leen seguidas, y la de la "
+                                     f"falsa tiene que decir solo por qué no se sostiene")
             # Lo que se lee al fallar, según el tipo (ver la cabecera).
             if p["tipo"] in ("opcion", "grafico"):
-                al_fallar = [r for ok, r in p["retros"] if ok == (len(p["retros"]) == 2)]
+                # Un V/F se cierra al primer fallo con el `retro` de las dos
+                # opciones y el `retroFallo` (motor del 2026-11-30).
+                es_vf = len(p["retros"]) == 2
+                al_fallar = [r for ok, r in p["retros"] if not ok or es_vf] + [p["retroFallo"]]
             elif p["tipo"] == "multiple":
                 al_fallar = [p["retroFallo"]] + [r for _, r in p["retros"]]
             else:

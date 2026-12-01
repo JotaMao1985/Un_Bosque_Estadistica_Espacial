@@ -2405,7 +2405,7 @@ QUIZ_JS = r"""
             retro: 'Mismo problema: partiría de una etiqueta falsa. Primero se corrige la etiqueta. Módulo 5.' }
         ],
         retroAcierto: 'La regla: st_set_crs arregla metadatos, st_transform mueve coordenadas.',
-        retroFallo: 'Vuelve al módulo 5: reetiquetar y reproyectar hacen cosas opuestas.'
+        retroFallo: 'Reetiquetar y reproyectar hacen cosas opuestas.'
       },
       {
         tipo: 'numerica', modulo: 4,
@@ -2437,7 +2437,7 @@ QUIZ_JS = r"""
               + ' km². Que el dato sea correcto no hace que las superficies coincidan. Módulo 6.' }
         ],
         retroAcierto: 'Tres caminos, tres superficies, tres números. Hay que declarar cuál se usó.',
-        retroFallo: 'Módulo 6: el interruptor sf_use_s2() cambia la superficie sobre la que se mide.'
+        retroFallo: 'El interruptor sf_use_s2() cambia la superficie sobre la que se mide.'
       },
       {
         tipo: 'opcion', modulo: 3,
@@ -2459,8 +2459,8 @@ QUIZ_JS = r"""
             retro: 'Mercator es conforme, y por eso mismo su escala de área llega a '
               + n5(DATOS_CAP2.proyecciones.tabla.s_max[0], 3) + ' en la rejilla. Módulo 3.' }
         ],
-        retroAcierto: 'Y es un teorema, no una limitación tecnológica.',
-        retroFallo: 'Módulo 3: conforme y equivalente son incompatibles.'
+        retroAcierto: 'No es una limitación tecnológica: ninguna proyección, tampoco una por inventar, puede tener las dos.',
+        retroFallo: 'Conforme y equivalente son incompatibles.'
       }
     ];
 
@@ -2484,8 +2484,7 @@ QUIZ_JS = r"""
           { texto: 'Un mensaje de error al cargar la capa.', correcta: false,
             retro: 'Ninguna de las dos capas es inválida: las dos son coordenadas legítimas. Módulo 1.' }
         ],
-        retroAcierto: 'Y no hay aviso: por eso hay que mirar el datum antes de superponer nada.',
-        retroFallo: 'Módulo 1.'
+        retroAcierto: 'Y no hay aviso: por eso hay que mirar el datum antes de superponer nada.'
       },
       {
         tipo: 'opcion', modulo: 2,
@@ -2508,7 +2507,7 @@ QUIZ_JS = r"""
               + 'es sensible a él. Módulo 2.' }
         ],
         retroAcierto: 'Ordenar y umbralizar son preguntas distintas, y solo una sobrevive.',
-        retroFallo: 'Módulo 2, y el ejercicio 4.'
+        retroFallo: 'El ejercicio 4 del módulo 12 mide cuándo falla: el vecino más próximo aguanta; el umbral de vecindad, no.'
       },
       {
         tipo: 'grafico', modulo: 3,
@@ -2518,7 +2517,7 @@ QUIZ_JS = r"""
         pista: 'Fíjate en si alguna barra está pegada a cero en las dos cosas.',
         opciones: [
           { texto: 'Que existe una proyección con ω = 0 y s = 1 a la vez.', correcta: true,
-            retro: 'Correcto: no existe, y el gráfico lo enseña. Es el teorema de Tissot.' },
+            retro: 'No existe, y el gráfico lo enseña. Es el teorema de Tissot.' },
           { texto: 'Que Mercator conserva los ángulos.', correcta: false,
             retro: 'Eso sí se lee: su ω máxima es '
               + n5(DATOS_CAP2.proyecciones.tabla.omega_max_grados[0], 5) + '°.' },
@@ -2527,7 +2526,7 @@ QUIZ_JS = r"""
           { texto: 'Que Robinson no conserva ninguna de las dos.', correcta: false,
             retro: 'Se lee igualmente: es la fila de compromiso.' }
         ],
-        retroAcierto: 'Y es un teorema, no una casualidad de estas seis.',
+        retroAcierto: 'No es una casualidad de estas seis: ninguna proyección puede tener las dos.',
         retroFallo: 'Módulo 3.'
       },
       {
@@ -2560,8 +2559,7 @@ QUIZ_JS = r"""
             retro: 'Se midió con ' + DATOS_CAP2.posicional.sesgo.n_replicas + ' réplicas y el error de '
               + 'Monte Carlo es de ' + n5(DATOS_CAP2.posicional.sesgo.emc_global_pct) + ' puntos. Módulo 9.' }
         ],
-        retroAcierto: 'Unidades pequeñas y de borde largo pagan más: en casi toda ciudad, las centrales.',
-        retroFallo: 'Módulo 9.'
+        retroAcierto: 'Unidades pequeñas y de borde largo pagan más: en casi toda ciudad, las centrales.'
       },
       {
         tipo: 'multiple', modulo: 7,
@@ -2580,8 +2578,7 @@ QUIZ_JS = r"""
             retro: 'Eso no: el shapefile guarda los vértices tal cual. Lo que pierde son metadatos '
               + 'y tipos. Módulo 7.' }
         ],
-        retroAcierto: 'Por eso este curso guarda todo en GeoPackage.',
-        retroFallo: 'Módulo 7.'
+        retroAcierto: 'Por eso este curso guarda todo en GeoPackage.'
       },
       {
         tipo: 'opcion', modulo: 11,
@@ -2603,8 +2600,7 @@ QUIZ_JS = r"""
             retro: 'El geohash se define sobre lon/lat, así que eso no es lo que falla. Módulo 11.' }
         ],
         retroAcierto: 'Y afinar la rejilla lo empeora: con 7 caracteres sube al '
-          + n5(DATOS_CAP2.ingenieria.geohash.frontera[3].pct_distinto) + ' %.',
-        retroFallo: 'Módulo 11.'
+          + n5(DATOS_CAP2.ingenieria.geohash.frontera[3].pct_distinto) + ' %.'
       },
       {
         tipo: 'opcion', modulo: 10,
@@ -2623,8 +2619,7 @@ QUIZ_JS = r"""
           { texto: 'La versión de GEOS.', correcta: false,
             retro: 'Muy raramente es eso. Primero lo barato y frecuente: validar. Módulo 10.' }
         ],
-        retroAcierto: 'Validar es lo primero que se hace con una capa de fuera, no lo último.',
-        retroFallo: 'Módulo 10.'
+        retroAcierto: 'Validar es lo primero que se hace con una capa de fuera, no lo último.'
       }
     ];
 """
