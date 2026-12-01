@@ -4908,8 +4908,9 @@ MOD12 = cabecera(
           independientes entre sí, y esa es una de las razones para leer su valor p como una cota.</p>
       </div>
 
-      <p>Diez preguntas de los cuatro tipos. Al primer fallo sale una pista y se puede volver a intentar. Al
-        segundo se marca la respuesta y se explica por qué no valía ninguna de las dos opciones elegidas; en las
+      <p>Diez preguntas de los cuatro tipos. Al primer fallo sale una pista y se puede volver a intentar, salvo
+        en los verdadero o falso de la diagnóstica, que se cierran al primer fallo y no puntúan. Al segundo se
+        marca la respuesta y se explica por qué no valía ninguna de las dos opciones elegidas; en las
         de varias respuestas, cada opción mal juzgada, con crédito parcial: cada correcta marcada suma su parte,
         cada incorrecta marcada resta la suya y la nota no baja de cero, así que marcarlo todo no puntúa. En la
         numérica sale el valor exacto y la cuenta. Al acertar sale la explicación de la respuesta y, en las de
@@ -8306,7 +8307,6 @@ QUIZ_JS = r"""
         pregunta: '¿Verdadero o falso? Con datos espaciales positivamente correlacionados —lo cercano se '
           + 'parece—, el error estándar clásico $s/\\sqrt{n}$ sale demasiado PEQUEÑO, y por eso los intervalos de '
           + 'confianza salen más estrechos de lo que deberían.',
-        pista: 'Piensa en si dos observaciones vecinas aportan información nueva o información repetida.',
         opciones: [
           { texto: 'Verdadero', correcta: true,
             retro: 'Observaciones que se parecen aportan menos información de la que su número sugiere, y la '
@@ -8375,7 +8375,6 @@ QUIZ_JS = r"""
         tipo: 'opcion', modulo: 6,
         pregunta: '¿Verdadero o falso? Con una sola realización de un proceso espacial, estimar su media y su '
           + 'covarianza exige siempre algún supuesto adicional.',
-        pista: '¿De dónde saldría la «repetición» que toda estimación necesita?',
         opciones: [
           { texto: 'Verdadero', correcta: true,
             retro: 'El primero es la estacionariedad: suponer que distintas partes del mapa son repeticiones del '
@@ -8415,7 +8414,6 @@ QUIZ_JS = r"""
         tipo: 'opcion', modulo: 9,
         pregunta: '¿Verdadero o falso? Si R y Python dan cifras distintas sobre el mismo dato espacial, es que '
           + 'uno de los dos tiene un error.',
-        pista: 'Piensa en si los dos están respondiendo exactamente a la misma pregunta.',
         opciones: [
           { texto: 'Falso', correcta: true,
             retro: 'Pueden estar midiendo cosas distintas. El módulo 9 declara dos discrepancias entre R y '
@@ -9238,9 +9236,9 @@ def guardas_de_t34(doc: str) -> list[str]:
 #     pregunta y en la prosa de ese módulo. Lo que se lee al fallar depende
 #     del tipo (ver el comentario del motor en la plantilla): en `opcion` y
 #     `grafico`, el `retro` de las opciones incorrectas —al segundo fallo, el
-#     de las dos elegidas— y el `retroFallo`; en un V/F, que no se puede
-#     fallar dos veces, el `retro` de la falsa y el de la correcta, que salen
-#     juntos al acertar en el segundo intento; en `multiple`, el `retroFallo`
+#     de las dos elegidas— y el `retroFallo`; en un V/F, que se cierra al
+#     primer fallo y vale 0, el `retro` de la falsa, el de la correcta y el
+#     `retroFallo`; en `multiple`, el `retroFallo`
 #     y el `retro` de cada opción mal juzgada; en `numerica`, el `retroFallo`.
 #
 # `TEMAS_QUIZ` va en el orden de las preguntas. Mover una pregunta sin mover
@@ -9544,11 +9542,10 @@ def guardas_del_quiz(doc: str) -> list[str]:
                                      f"falsa tiene que decir solo por qué no se sostiene")
             # Lo que se lee al fallar, según el tipo (ver la cabecera).
             if p["tipo"] in ("opcion", "grafico"):
-                # Un V/F se cierra siempre acertando, así que quien lo falla lee
-                # también el `retroAcierto` (H5 de la verificación del motor).
+                # Un V/F se cierra al primer fallo con el `retro` de las dos
+                # opciones y el `retroFallo` (motor del 2026-11-30).
                 es_vf = len(p["retros"]) == 2
-                al_fallar = ([r for ok, r in p["retros"] if not ok or es_vf] + [p["retroFallo"]]
-                             + ([p["retroAcierto"]] if es_vf else []))
+                al_fallar = [r for ok, r in p["retros"] if not ok or es_vf] + [p["retroFallo"]]
             elif p["tipo"] == "multiple":
                 al_fallar = [p["retroFallo"]] + [r for _, r in p["retros"]]
             else:

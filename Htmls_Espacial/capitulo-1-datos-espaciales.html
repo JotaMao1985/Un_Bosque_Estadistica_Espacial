@@ -8053,8 +8053,9 @@ print(f"simple = {t.mean():.5f} | ponderada = {(t * a).sum() / a.sum():.5f} | "
           independientes entre sí, y esa es una de las razones para leer su valor p como una cota.</p>
       </div>
 
-      <p>Diez preguntas de los cuatro tipos. Al primer fallo sale una pista y se puede volver a intentar. Al
-        segundo se marca la respuesta y se explica por qué no valía ninguna de las dos opciones elegidas; en las
+      <p>Diez preguntas de los cuatro tipos. Al primer fallo sale una pista y se puede volver a intentar, salvo
+        en los verdadero o falso de la diagnóstica, que se cierran al primer fallo y no puntúan. Al segundo se
+        marca la respuesta y se explica por qué no valía ninguna de las dos opciones elegidas; en las
         de varias respuestas, cada opción mal juzgada, con crédito parcial: cada correcta marcada suma su parte,
         cada incorrecta marcada resta la suya y la nota no baja de cero, así que marcarlo todo no puntúa. En la
         numérica sale el valor exacto y la cuenta. Al acertar sale la explicación de la respuesta y, en las de
@@ -10895,8 +10896,13 @@ print(f"Vaupés: vecinas a {D[v, fuera[v]].mean():.5f} km y {dif_alt[v]:.5f} m d
     //     hubo un primer fallo, se explica también esa opción (`antesFallida`):
     //     sin esto, el `retro` de la primera opción errada —y en los V/F, el de
     //     la falsa— no salía nunca. Aquí `retroAcierto` y `retroFallo` CIERRAN
-    //     la explicación de la opción: no la sustituyen. Y en un V/F el `retro`
-    //     de la falsa se lee junto al de la correcta: no lo repite.
+    //     la explicación de la opción: no la sustituyen.
+    //   Un V/F (dos opciones) no tiene segundo intento: con una sola opción en
+    //     pantalla, acertar «al segundo» era gratis y valía un punto entero.
+    //     Se cierra al primer fallo y vale 0 (decisión de Javier, 2026-11-30).
+    //     Al cerrarse se leen el `retro` de la falsa y el de la correcta, que
+    //     tiene que leerse como explicación, no como felicitación, y no repetir
+    //     al de la falsa. Su `pista` no se usa.
     //   'multiple'. Al acertar, `retroAcierto` o, si no lo hay, el `retro` de
     //     las correctas (aquí `retroAcierto` sí lo sustituye). Al segundo
     //     fallo, `retroFallo` DELANTE del desglose de cada opción mal juzgada
@@ -11349,15 +11355,20 @@ print(f"Vaupés: vecinas a {D[v, fuera[v]].mean():.5f} km y {dif_alt[v]:.5f} m d
             b.addEventListener('click', () => {
               if (estado[i].resuelta) return;
               estado[i].intentos++;
-              const cierre = (extra, nombrarCorrecta) => [op.retro, extra].filter(Boolean).join(' ') +
-                (nombrarCorrecta
-                  ? `<ul><li><strong>La correcta:</strong> ${conPunto(p.opciones.find(o => o.correcta).texto)}</li></ul>`
-                  : '') +
-                antesFallida(p, estado[i].primera);
+              const vf = p.opciones.length === 2;
+              const cierre = (extra, nombrarCorrecta) => {
+                const correcta = p.opciones.find(o => o.correcta);
+                return [op.retro, extra].filter(Boolean).join(' ') +
+                  (nombrarCorrecta
+                    ? `<ul><li><strong>La correcta:</strong> ${conPunto(correcta.texto)}` +
+                      `${vf && correcta.retro ? ` ${correcta.retro}` : ''}</li></ul>`
+                    : '') +
+                  antesFallida(p, estado[i].primera);
+              };
               if (op.correcta) {
                 botones.forEach((x, k) => { x.disabled = true; if (p.opciones[k].correcta) x.classList.add('correcta'); });
                 cerrar(i, bloque, true, cierre(p.retroAcierto));
-              } else if (estado[i].intentos === 1) {
+              } else if (estado[i].intentos === 1 && !vf) {
                 // Primer fallo: se descarta esa opción, se da la pista y se
                 // reintenta. Su `retro` se guarda para el cierre.
                 estado[i].primera = j;
@@ -16164,7 +16175,6 @@ print(f"Vaupés: vecinas a {D[v, fuera[v]].mean():.5f} km y {dif_alt[v]:.5f} m d
         pregunta: '¿Verdadero o falso? Con datos espaciales positivamente correlacionados —lo cercano se '
           + 'parece—, el error estándar clásico $s/\\sqrt{n}$ sale demasiado PEQUEÑO, y por eso los intervalos de '
           + 'confianza salen más estrechos de lo que deberían.',
-        pista: 'Piensa en si dos observaciones vecinas aportan información nueva o información repetida.',
         opciones: [
           { texto: 'Falso', correcta: false,
             retro: 'Para que fuera falso, cada observación tendría que contar como una nueva. Con correlación '
@@ -16233,7 +16243,6 @@ print(f"Vaupés: vecinas a {D[v, fuera[v]].mean():.5f} km y {dif_alt[v]:.5f} m d
         tipo: 'opcion', modulo: 6,
         pregunta: '¿Verdadero o falso? Con una sola realización de un proceso espacial, estimar su media y su '
           + 'covarianza exige siempre algún supuesto adicional.',
-        pista: '¿De dónde saldría la «repetición» que toda estimación necesita?',
         opciones: [
           { texto: 'Falso', correcta: false,
             retro: 'Para que fuera falso, el mapa tendría que traer sus propias réplicas, y no las trae: hay un '
@@ -16273,7 +16282,6 @@ print(f"Vaupés: vecinas a {D[v, fuera[v]].mean():.5f} km y {dif_alt[v]:.5f} m d
         tipo: 'opcion', modulo: 9,
         pregunta: '¿Verdadero o falso? Si R y Python dan cifras distintas sobre el mismo dato espacial, es que '
           + 'uno de los dos tiene un error.',
-        pista: 'Piensa en si los dos están respondiendo exactamente a la misma pregunta.',
         opciones: [
           { texto: 'Falso', correcta: true,
             retro: 'Pueden estar midiendo cosas distintas. El módulo 9 declara dos discrepancias entre R y '

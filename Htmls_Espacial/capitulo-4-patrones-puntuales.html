@@ -8466,8 +8466,13 @@ print([int(fuera.sum()), round(100 * float(fuera.mean()), 1)])
     //     hubo un primer fallo, se explica también esa opción (`antesFallida`):
     //     sin esto, el `retro` de la primera opción errada —y en los V/F, el de
     //     la falsa— no salía nunca. Aquí `retroAcierto` y `retroFallo` CIERRAN
-    //     la explicación de la opción: no la sustituyen. Y en un V/F el `retro`
-    //     de la falsa se lee junto al de la correcta: no lo repite.
+    //     la explicación de la opción: no la sustituyen.
+    //   Un V/F (dos opciones) no tiene segundo intento: con una sola opción en
+    //     pantalla, acertar «al segundo» era gratis y valía un punto entero.
+    //     Se cierra al primer fallo y vale 0 (decisión de Javier, 2026-11-30).
+    //     Al cerrarse se leen el `retro` de la falsa y el de la correcta, que
+    //     tiene que leerse como explicación, no como felicitación, y no repetir
+    //     al de la falsa. Su `pista` no se usa.
     //   'multiple'. Al acertar, `retroAcierto` o, si no lo hay, el `retro` de
     //     las correctas (aquí `retroAcierto` sí lo sustituye). Al segundo
     //     fallo, `retroFallo` DELANTE del desglose de cada opción mal juzgada
@@ -8920,15 +8925,20 @@ print([int(fuera.sum()), round(100 * float(fuera.mean()), 1)])
             b.addEventListener('click', () => {
               if (estado[i].resuelta) return;
               estado[i].intentos++;
-              const cierre = (extra, nombrarCorrecta) => [op.retro, extra].filter(Boolean).join(' ') +
-                (nombrarCorrecta
-                  ? `<ul><li><strong>La correcta:</strong> ${conPunto(p.opciones.find(o => o.correcta).texto)}</li></ul>`
-                  : '') +
-                antesFallida(p, estado[i].primera);
+              const vf = p.opciones.length === 2;
+              const cierre = (extra, nombrarCorrecta) => {
+                const correcta = p.opciones.find(o => o.correcta);
+                return [op.retro, extra].filter(Boolean).join(' ') +
+                  (nombrarCorrecta
+                    ? `<ul><li><strong>La correcta:</strong> ${conPunto(correcta.texto)}` +
+                      `${vf && correcta.retro ? ` ${correcta.retro}` : ''}</li></ul>`
+                    : '') +
+                  antesFallida(p, estado[i].primera);
+              };
               if (op.correcta) {
                 botones.forEach((x, k) => { x.disabled = true; if (p.opciones[k].correcta) x.classList.add('correcta'); });
                 cerrar(i, bloque, true, cierre(p.retroAcierto));
-              } else if (estado[i].intentos === 1) {
+              } else if (estado[i].intentos === 1 && !vf) {
                 // Primer fallo: se descarta esa opción, se da la pista y se
                 // reintenta. Su `retro` se guarda para el cierre.
                 estado[i].primera = j;
