@@ -1281,6 +1281,17 @@ def defectos() -> list[tuple[str, str, str, object]]:
     t51("V-06: ninguna semilla de las que se prueban reparte las letras", "semillas de la baraja reparte",
         'SEMILLA_CONOCIDA = "cap1-r5-436"', "SEMILLA_CONOCIDA = None",
         "BARAJAS_QUE_SE_PRUEBAN = 500", "BARAJAS_QUE_SE_PRUEBAN = 1")
+    t51("H2: la retro de la falsa de un V/F repite la de la correcta", "sus dos retro comparten",
+        "trae sus convenios, y dos convenios distintos dan cifras distintas sin que ninguno falle. '",
+        "trae sus convenios. Ante una diferencia, la primera pregunta es «¿estamos midiendo lo mismo?», no «¿cuál está mal?». '")
+    # La falsa y un `retroAcierto` de la pregunta mandan al 3; la correcta, al 9.
+    # Antes de H5 la guarda veía 3:1 y 9:1 (empate, limpio); leyendo el
+    # `retroAcierto`, que en un V/F se lee siempre, ve 3:2.
+    t51("H5: en un V/F el retroAcierto manda a otro módulo", "manda sobre todo al módulo 3",
+        "sin que ninguno falle. '\n              + 'Módulo 9.' }",
+        "sin que ninguno falle. '\n              + 'Módulo 3.' }",
+        "pista: 'Piensa en si los dos están respondiendo exactamente a la misma pregunta.',",
+        "pista: 'Piensa en si los dos están respondiendo exactamente a la misma pregunta.', retroAcierto: 'Módulo 3.',")
     t51("un V/F vuelve a llevar la razón pegada", "no ofrece «Verdadero» y «Falso» a secas",
         "{ texto: 'Falso', correcta: true,",
         "{ texto: 'Falso: pueden estar midiendo cosas distintas', correcta: true,")
@@ -1313,8 +1324,6 @@ def defectos() -> list[tuple[str, str, str, object]]:
         '(7, "departamentos", ', '(6, "departamentos", ')
     t51("lo que se lee al fallar deja de mandar a un módulo", "manda repasar un módulo",
         "+ 'llega a doblarse. Módulo 5.'", "+ 'llega a doblarse.'")
-    t51("V-09: una pregunta de una respuesta recupera un retroFallo", "que el motor no pinta",
-        "tipo: 'opcion', modulo: 8,", "tipo: 'opcion', modulo: 8, retroFallo: 'Módulo 8.',")
     t51("una opción que la guarda de longitudes no sabe medir", "no sabe evaluar la opción",
         "{ texto: 'Alrededor de ' + miles1(D1.n_efectivo.caso_quiz.n), correcta: false,",
         "{ texto: 'Alrededor de ' + String(D1.n_efectivo.caso_quiz.n), correcta: false,")

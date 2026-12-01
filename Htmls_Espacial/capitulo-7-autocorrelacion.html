@@ -8213,11 +8213,26 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
     // respuesta. `modulo` alimenta el resumen final de "qué repasar".
     //
     // TODA opción lleva su propio `retro`, también las incorrectas: explicar
-    // dónde falla el razonamiento vale más que decir "incorrecto". En 'opcion' y
-    // 'grafico' se muestra el `retro` de la opción elegida; en 'multiple', el
-    // desglose de cada opción que el estudiante juzgó mal (ver
-    // `desgloseMultiple`). `retroAcierto`/`retroFallo` son el comentario general
-    // que lo encabeza, no un sustituto del `retro` por opción.
+    // dónde falla el razonamiento vale más que decir "incorrecto".
+    //
+    // Qué se ve en cada tipo (comprobado en el navegador; el comentario
+    // anterior prometía `retroAcierto`/`retroFallo` en 'opcion' y el código no
+    // los pintaba, V-16 de la R5 del cap. 1):
+    //   'opcion' y 'grafico'. Al acertar, el `retro` de la opción y detrás
+    //     `retroAcierto`. Al segundo fallo, el `retro` de la opción elegida,
+    //     detrás `retroFallo` y el nombre de la correcta. En los dos casos, si
+    //     hubo un primer fallo, se explica también esa opción (`antesFallida`):
+    //     sin esto, el `retro` de la primera opción errada —y en los V/F, el de
+    //     la falsa— no salía nunca. Aquí `retroAcierto` y `retroFallo` CIERRAN
+    //     la explicación de la opción: no la sustituyen. Y en un V/F el `retro`
+    //     de la falsa se lee junto al de la correcta: no lo repite.
+    //   'multiple'. Al acertar, `retroAcierto` o, si no lo hay, el `retro` de
+    //     las correctas (aquí `retroAcierto` sí lo sustituye). Al segundo
+    //     fallo, `retroFallo` DELANTE del desglose de cada opción mal juzgada
+    //     (`desgloseMultiple`), y en la cabecera el crédito parcial
+    //     (`creditoMultiple`) cuando no es cero.
+    //   'numerica'. `retroAcierto` al acertar; la respuesta y `retroFallo` al
+    //     segundo fallo.
     // ================================================================
     const AUTOEVALUACIONES = {};
     const LETRAS = ['a', 'b', 'c', 'd', 'e'];
@@ -8290,18 +8305,27 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
           `fuera de .quiz-resumen, así que el contador no se verá.`);
       }
 
-      const estado = preguntas.map(() => ({ resuelta: false, intentos: 0, acierto: false }));
+      // `parcial`: el crédito de una `multiple` fallada (0 si no lo hay).
+      // `primera`: el índice de la opción del primer fallo en 'opcion'/'grafico'.
+      const estado = preguntas.map(() => ({ resuelta: false, intentos: 0, acierto: false, parcial: 0 }));
+
+      // Los créditos parciales no son enteros: dos decimales como mucho, con
+      // punto, como el resto del material.
+      const puntos = x => String(Math.round(x * 100) / 100);
 
       function actualizarMarcador() {
         const resueltas = estado.filter(e => e.resuelta).length;
         const alPrimero = estado.filter(e => e.acierto && e.intentos === 1).length;
         const alSegundo = estado.filter(e => e.acierto && e.intentos > 1).length;
+        const aMedias = estado.filter(e => e.parcial > 0).length;
+        const credito = estado.reduce((s, e) => s + e.parcial, 0);
         // Guardado como `barra` y `resumen`: el contador es opcional, y su
         // ausencia ya la ha denunciado el console.error de la captura.
         if (marcador) {
           marcador.textContent =
             `Respondidas ${resueltas} de ${preguntas.length} · ` +
-            `${alPrimero} al primer intento, ${alSegundo} al segundo`;
+            `${alPrimero} al primer intento, ${alSegundo} al segundo` +
+            (aMedias ? `, ${aMedias} con crédito parcial` : '');
         }
         if (barra) barra.style.width = `${(resueltas / preguntas.length) * 100}%`;
 
@@ -8332,10 +8356,15 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
           // declarara `modulo`; con `repaso` opcional, una pregunta sin ninguno
           // de los dos habría dado «Resultado: 5 de 11» seguido de «acertaste
           // todo», que es la clase de contradicción que nadie prueba.
+          //
+          // Y la etiqueta «impecable» sale con la misma condición que la frase
+          // «Acertaste todo al primer intento»: antes miraba solo los fallos, y
+          // quien acertaba todo, alguna al segundo intento, leía «10 de 10 ·
+          // impecable» y debajo «Te costaron preguntas de aquí» (V-17).
           const impecable = fallidas.length === 0 && alSegundo === 0;
           resumen.innerHTML =
-            `<h5>Resultado: ${alPrimero + alSegundo} de ${preguntas.length}` +
-            `${fallidas.length ? '' : ' · impecable'}</h5>` +
+            `<h5>Resultado: ${puntos(alPrimero + alSegundo + credito)} de ${preguntas.length}` +
+            `${impecable ? ' · impecable' : ''}</h5>` +
             (repasar.length
               ? `<p style="margin:0;">Te costaron preguntas de aquí, así que vale la pena volver:</p>
                  <ul>${repasar.map(r => `<li>${r.href
@@ -8355,14 +8384,52 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
         retro.className = `quiz-retro ${acierto ? 'bien' : 'mal'}`;
         const encabezado = acierto
           ? (estado[i].intentos === 1 ? '<strong>Correcto.</strong> ' : '<strong>Correcto, en el segundo intento.</strong> ')
-          : '<strong>No es esa.</strong> ';
+          : (estado[i].parcial > 0
+            ? `<strong>Incompleta: vale ${puntos(estado[i].parcial)} de 1</strong> (cada correcta ` +
+              `marcada suma su parte y cada incorrecta marcada resta la suya). `
+            : '<strong>No es esa.</strong> ');
         // Defensivo: las preguntas de seleccion multiple no declaran
         // `retroAcierto`, y sin esta guarda el estudiante veia la palabra
         // "undefined" detras de "Correcto". (Bug encontrado auditando el cap. 6.)
-        retro.innerHTML = encabezado + (textoRetro || '');
+        // Primero visible y luego rellena: un lector de pantalla no anuncia
+        // una región viva que aparece con el contenido ya puesto.
         retro.hidden = false;
+        retro.innerHTML = encabezado + (textoRetro || '');
         katexEn(retro);
         actualizarMarcador();
+      }
+
+      // El texto de una opción puede no traer punto final («Falso», y casi
+      // todas las de los caps. 3–7), y sin él se pega a su `retro`. «»» y «)»
+      // cierran un inciso, no una frase: no cuentan como punto.
+      function conPunto(texto) {
+        return /[.!?…:]\s*$/.test(texto.replace(/<[^>]*>/g, '')) ? texto : `${texto}.`;
+      }
+
+      // La opción del primer fallo en 'opcion'/'grafico', explicada al cerrar
+      // la pregunta. Al primer fallo solo sale la pista, para que el segundo
+      // intento siga siendo un intento; pero cuando la pregunta se cierra, el
+      // estudiante tiene que saber también por qué no valía la primera. El
+      // texto de la opción puede no traer punto final («Falso», en un V/F), y
+      // se le pone para que no se pegue a su `retro`.
+      function antesFallida(p, k) {
+        if (k === undefined) return '';
+        const op = p.opciones[k];
+        return `<ul><li><strong>La que elegiste primero:</strong> ${conPunto(op.texto)}` +
+          `${op.retro ? ` ${op.retro}` : ''}</li></ul>`;
+      }
+
+      // Crédito parcial de una `multiple` fallada (V-18): cada correcta
+      // marcada suma su parte (1 entre el número de correctas) y cada
+      // incorrecta marcada resta la suya (1 entre el número de incorrectas),
+      // sin bajar de cero. Así marcarlo todo vale 0, y no marcar nada también:
+      // con «(bien − mal) / correctas», marcarlo todo puntuaba en cuanto había
+      // más correctas que incorrectas (H1 de su verificación).
+      function creditoMultiple(marcadas, correctas, total) {
+        const bien = [...marcadas].filter(j => correctas.has(j)).length;
+        const mal = marcadas.size - bien;
+        const incorrectas = total - correctas.size;
+        return Math.max(0, bien / correctas.size - (incorrectas ? mal / incorrectas : 0));
       }
 
       // Desglose por opción de una pregunta de selección múltiple: explica CADA
@@ -8380,9 +8447,9 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
           const esCorrecta = correctas.has(j);
           if (marcada === esCorrecta) return null;   // esa opción la juzgó bien
           const etiqueta = marcada ? 'La marcaste y no va' : 'Te faltó marcarla';
-          // El texto de la opción ya trae su punto final, así que la retro se
-          // concatena con un espacio: con dos puntos saldría «... JSON.: El ...».
-          return `<li><strong>${etiqueta}:</strong> ${op.texto}` +
+          // La retro se concatena con un espacio detrás del texto con su punto
+          // (`conPunto`): con dos puntos saldría «... JSON.: El ...».
+          return `<li><strong>${etiqueta}:</strong> ${conPunto(op.texto)}` +
             `${op.retro ? ` ${op.retro}` : ''}</li>`;
         }).filter(Boolean);
         return filas.length ? `<ul>${filas.join('')}</ul>` : '';
@@ -8425,8 +8492,8 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
       function mostrarPista(i, bloque) {
         const pista = bloque.querySelector('.quiz-pista');
         if (pista && preguntas[i].pista) {
-          pista.innerHTML = `<strong>Casi. Una pista:</strong> ${preguntas[i].pista}`;
           pista.hidden = false;
+          pista.innerHTML = `<strong>Casi. Una pista:</strong> ${preguntas[i].pista}`;
           katexEn(pista);
         }
       }
@@ -8458,6 +8525,7 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
 
         const pista = document.createElement('div');
         pista.className = 'quiz-pista';
+        pista.setAttribute('role', 'status');
         pista.hidden = true;
 
         const retro = document.createElement('div');
@@ -8489,8 +8557,8 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
             // con espacio de miles, y parseFloat leía 22 (cap. 7, P12).
             const dada = parseFloat(String(input.value).replace(/[\s   ]/g, '').replace(',', '.'));
             if (!isFinite(dada)) {
-              pista.innerHTML = '<strong>Escribe un número</strong> antes de comprobar.';
               pista.hidden = false;
+              pista.innerHTML = '<strong>Escribe un número</strong> antes de comprobar.';
               return;
             }
             estado[i].intentos++;
@@ -8547,8 +8615,8 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
           boton.addEventListener('click', () => {
             if (estado[i].resuelta) return;
             if (marcadas.size === 0) {
-              pista.innerHTML = '<strong>Marca al menos una opción</strong> antes de comprobar.';
               pista.hidden = false;
+              pista.innerHTML = '<strong>Marca al menos una opción</strong> antes de comprobar.';
               return;
             }
             estado[i].intentos++;
@@ -8573,10 +8641,10 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
               // TODAS las opciones, así que no queda nada que explicar.
             } else if (estado[i].intentos === 1) {
               const bien = [...marcadas].filter(j => correctas.has(j)).length;
+              pista.hidden = false;
               pista.innerHTML = `<strong>Casi.</strong> ` +
                 `${recuentoMultiple(marcadas.size, bien, correctas.size - bien)} ` +
                 (p.pista || '');
-              pista.hidden = false;
               katexEn(pista);
             } else {
               botones.forEach((b, j) => {
@@ -8586,6 +8654,7 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
                 else if (marcadas.has(j)) b.classList.add('incorrecta');
               });
               boton.disabled = true;
+              estado[i].parcial = creditoMultiple(marcadas, correctas, p.opciones.length);
               cerrar(i, bloque, false,
                 (p.retroFallo || '') + desgloseMultiple(p, marcadas, correctas));
             }
@@ -8609,18 +8678,25 @@ print(round(g_sin.Zs[120 - 1], 4), round(g_est.Zs[120 - 1], 4))
             b.addEventListener('click', () => {
               if (estado[i].resuelta) return;
               estado[i].intentos++;
+              const cierre = (extra, nombrarCorrecta) => [op.retro, extra].filter(Boolean).join(' ') +
+                (nombrarCorrecta
+                  ? `<ul><li><strong>La correcta:</strong> ${conPunto(p.opciones.find(o => o.correcta).texto)}</li></ul>`
+                  : '') +
+                antesFallida(p, estado[i].primera);
               if (op.correcta) {
                 botones.forEach((x, k) => { x.disabled = true; if (p.opciones[k].correcta) x.classList.add('correcta'); });
-                cerrar(i, bloque, true, op.retro);
+                cerrar(i, bloque, true, cierre(p.retroAcierto));
               } else if (estado[i].intentos === 1) {
-                // Primer fallo: se descarta esa opción, se da la pista y se reintenta
+                // Primer fallo: se descarta esa opción, se da la pista y se
+                // reintenta. Su `retro` se guarda para el cierre.
+                estado[i].primera = j;
                 b.disabled = true;
                 b.classList.add('incorrecta');
                 mostrarPista(i, bloque);
               } else {
                 botones.forEach((x, k) => { x.disabled = true; if (p.opciones[k].correcta) x.classList.add('correcta'); });
                 b.classList.add('incorrecta');
-                cerrar(i, bloque, false, op.retro);
+                cerrar(i, bloque, false, cierre(p.retroFallo, true));
               }
             });
             lista.appendChild(b);
