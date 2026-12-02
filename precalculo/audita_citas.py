@@ -4,7 +4,7 @@ audita_citas.py — ninguna cita de memoria
 
 Material de Estadística Espacial 2026-II (20929). Portado de Series de Tiempo
 (20948), implementación de referencia de la norma común
-(`Bosque 2026/Vault/Estandar/Capa de fuentes.md`, v1.1). Lo propio de 20929:
+(`Bosque 2026/Vault/Estandar/Capa de fuentes.md`, v1.2). Lo propio de 20929:
 
   · el corpus vive fuera del repo (`fuentes_config.CORPUS`), salvo cuando el
     arnés pasa su propio `--bib`, que trae su `_local/`;
@@ -329,7 +329,7 @@ def f04_esquema(registro: dict, nombre: str, capitulo: int) -> list[Hallazgo]:
             # README, una página de CRAN— es ella misma el sitio de la cita: el vocabulario
             # cerrado de la norma no tiene forma para ella. Esa fuente declara
             # `sin_secciones: true` y `loc: ""`, y F05 comprueba que de verdad no las tiene.
-            # Pendiente de llevarlo a la norma común (Vault/Estandar/Capa de fuentes.md).
+            # En la norma común desde la v1.2 (2026-12-01), con los tramos y los varios localizadores.
             sin_secciones = f.get("sin_secciones") is True and f.get("clase") in ("WEB", "DOC")
             for campo in ("clave", "loc", "clase", "cita"):
                 if campo == "loc" and sin_secciones:
