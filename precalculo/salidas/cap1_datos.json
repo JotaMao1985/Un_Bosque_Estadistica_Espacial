@@ -65,7 +65,7 @@
           "z_binomial": 24.3374724033
         },
         {
-          "marco": "ese rectángulo y 1 más por cada lado",
+          "marco": "ese rectángulo y 1 unidad más por cada lado (100 m)",
           "margen": 1,
           "pct_longitud": 57.0535470395,
           "pct_calle_broad": 15.0779540145,
@@ -73,7 +73,7 @@
           "z_binomial": 31.5997079746
         },
         {
-          "marco": "ese rectángulo y 2 más por cada lado",
+          "marco": "ese rectángulo y 2 unidades más por cada lado (200 m)",
           "margen": 2,
           "pct_longitud": 77.9332832026,
           "pct_calle_broad": 11.0382974164,
@@ -2726,7 +2726,7 @@
     "capitulo": 1,
     "titulo": "Datos espaciales y la primera ley de la geografía",
     "semana": 1,
-    "generado": "2026-11-24",
+    "generado": "2026-12-01",
     "semilla": 2026,
     "r": "R version 4.4.1 (2024-06-14)",
     "anclas_verificadas": 29

@@ -369,6 +369,11 @@ recorta_tramos <- function(tr, x0, x1, y0, y1) {
 }
 caja_m <- c(range(muertes[, 1]), range(muertes[, 2]))        # x0, x1, y0, y1
 MARGENES <- c(0, 1, 2)
+# Cada unidad del plano son 100 m según la ayuda de HistData 1.0.0 (Snow.Rd,
+# Details: «The (x, y) coordinate units are 100 meters»; instantánea
+# friendly2009histdata/ayuda-Snow-1.0.0, afirmación c1-m1-13 del registro).
+# Solo da nombre al ensanche del marco; todo lo demás son cocientes.
+UNIDAD_M <- 100
 un_marco <- function(tr, margen, que) {
   p <- parte_de_calle(i_broad, tr)
   list(marco = que, margen = margen,
@@ -381,7 +386,9 @@ un_marco <- function(tr, margen, que) {
 marcos <- c(
   lapply(MARGENES, function(m) un_marco(
     recorta_tramos(tramos, caja_m[1] - m, caja_m[2] + m, caja_m[3] - m, caja_m[4] + m), m,
-    if (m == 0) "el rectángulo de las muertes" else sprintf("ese rectángulo y %d más por cada lado", m))),
+    if (m == 0) "el rectángulo de las muertes"
+    else sprintf("ese rectángulo y %d %s más por cada lado (%d m)", m,
+                 if (m == 1) "unidad" else "unidades", m * UNIDAD_M))),
   list(un_marco(tramos, NA, "el plano entero")))
 if (abs(marcos[[length(marcos)]]$pct_calle_broad - 100 * p_calle) > 1e-8)
   stop("A.2b: con el plano entero el marco no devuelve la parte de calle publicada")
