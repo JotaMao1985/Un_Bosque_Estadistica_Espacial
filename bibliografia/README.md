@@ -6,7 +6,7 @@ Toda afirmación que el capítulo atribuye a una obra apunta a un pasaje que alg
 ejemplar local, y un guion lo comprueba.
 
 Sigue la norma común de los cursos de El Bosque, `Bosque 2026/Vault/Estandar/Capa de fuentes.md`
-(v1.1). La implementación se portó de Series de Tiempo (20948); lo que cambia aquí está marcado
+(v1.2). La implementación se portó de Series de Tiempo (20948); lo que cambia aquí está marcado
 con **(20929)**.
 
 ## Dónde vive cada dato
