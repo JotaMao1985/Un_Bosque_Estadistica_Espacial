@@ -1443,6 +1443,34 @@ afirmaciones:
     instantanea: readme
     sin_secciones: true
     cita: 'Debian/Ubuntu: apt-get install libssl-dev libabsl-dev'
+- id: c1-m8-11
+  tipo: atribucion
+  afirmacion: En Windows, según la documentación de venv, puede hacer falta habilitar antes el guion Activate.ps1
+    de PowerShell fijando la política de ejecución del usuario,
+  hash_texto: 033944eb1e1db98f
+  veredicto: respaldada
+  nota: 'Recuadro «Note» de «Creating virtual environments»: en Microsoft Windows «it may be required to enable the
+    Activate.ps1 script by setting the execution policy for the user», con la orden literal. «De PowerShell» lo respalda
+    la misma página («the following PowerShell command» y la fila PowerShell de la tabla de activación); «antes» es
+    el orden que implica habilitar el guion fijando la política. La primera redacción («En PowerShell… advierte») salió
+    con-matiz: la página lo dice de Windows y como nota, no como advertencia; se reescribió con la propuesta del verificador.
+    No menciona la alternativa que da la página (llamar al intérprete del entorno por su ruta, sin activar).'
+  redactado_por: sesión maestra (Opus 5.5), 2026-12-02
+  verificado_por: verificador de contexto limpio Sonnet 5.5, dos rondas (la segunda sobre la frase reescrita)
+  fecha: 2026-12-02
+  fuentes:
+  - clave: python-doc-venv
+    loc: ''
+    clase: WEB
+    instantanea: venv
+    sin_secciones: true
+    cita: it may be required to enable the Activate.ps1 script by setting the execution policy for the user
+  - clave: python-doc-venv
+    loc: ''
+    clase: WEB
+    instantanea: venv
+    sin_secciones: true
+    cita: Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 - id: c1-m9-01
   tipo: definicion
   afirmacion: 'Un objeto sf es un data.frame -o un tibble- con al menos una columna rara: una columna-lista que

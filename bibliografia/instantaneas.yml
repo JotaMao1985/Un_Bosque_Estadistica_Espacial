@@ -172,3 +172,9 @@ pebesma2023spatial:
     palabras: 1317
     sha256: e449d52f1257faede3812321a50e7225eb209cca2dad93aef8cdb3ebe87136e7
     url: https://r-spatial.org/book/index.html
+python-doc-venv:
+  venv:
+    consulta: '2026-12-02'
+    palabras: 3359
+    sha256: 6d4ff2f061738c80b37c1f1d67252a5dbb86fd0aec62186ba35a7a8364369d2f
+    url: https://docs.python.org/3/library/venv.html

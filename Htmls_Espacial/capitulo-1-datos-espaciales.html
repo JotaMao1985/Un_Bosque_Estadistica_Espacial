@@ -7420,8 +7420,10 @@ pip install scipy
 pip install geopandas
 pip install shapely
 pip install libpysal</code></pre>
-        <p>En PowerShell, la documentación de <code>venv</code> advierte que puede hacer falta permitir antes el
-          guion de activación, con <code><span style="white-space:nowrap">Set-ExecutionPolicy</span> <span style="white-space:nowrap">-ExecutionPolicy</span> <span style="white-space:nowrap">RemoteSigned</span> <span style="white-space:nowrap">-Scope</span> <span style="white-space:nowrap">CurrentUser</span></code>. El lado de Windows no se ha probado.</p>
+        <p><span data-afirma="c1-m8-11">En Windows, según la documentación de <code>venv</code>, puede hacer falta
+          habilitar antes el guion <code>Activate.ps1</code> de PowerShell fijando la política de ejecución del
+          usuario, con <code><span style="white-space:nowrap">Set-ExecutionPolicy</span> <span style="white-space:nowrap">-ExecutionPolicy</span> <span style="white-space:nowrap">RemoteSigned</span> <span style="white-space:nowrap">-Scope</span> <span style="white-space:nowrap">CurrentUser</span></code> <cite class="cita" data-ref="python-doc-venv"><a href="#ref-m8-python-doc-venv" title="Python Software Foundation. (s. f.). venv — Creation of virtual environments. Python Documentation. Recuperado 2 de diciembre de 2026, de https://docs.python.org/3/library/venv.html">(Python Software Foundation, s. f.)</a></cite></span>. El lado
+          de Windows no se ha probado.</p>
         <p><strong>Los datos.</strong> Cada módulo enlaza los archivos que leen sus bloques, junto al primero de
           ellos. Son estos, y el código los busca en <code>entrega/datos/</code>:</p>
         <ul>
@@ -7477,6 +7479,7 @@ print(f"{len(mun)} municipios, EPSG:{mun.crs.to_epsg()}, "
           <li id="ref-m8-dunnington2016s2">Dunnington, D., Pebesma, E., y Rubak, E. (2016). <em>s2: Spherical Geometry Operators Using the S2 Geometry Library</em> (Versión 1.1.9) [Software]. The R Foundation. <a target="_blank" rel="noopener" href="https://doi.org/10.32614/cran.package.s2">https://doi.org/10.32614/cran.package.s2</a></li>
           <li id="ref-m8-pebesma2016sf">Pebesma, E. (2016). <em>sf: Simple Features for R</em> (Versión 1.0.22) [Software]. The R Foundation. <a target="_blank" rel="noopener" href="https://doi.org/10.32614/cran.package.sf">https://doi.org/10.32614/cran.package.sf</a></li>
           <li id="ref-m8-pebesma2023spatial">Pebesma, E., y Bivand, R. (2023). <em>Spatial Data Science: With Applications in R</em>. Chapman and Hall/CRC. <a target="_blank" rel="noopener" href="https://doi.org/10.1201/9780429459016">https://doi.org/10.1201/9780429459016</a></li>
+          <li id="ref-m8-python-doc-venv">Python Software Foundation. (s. f.). <em>venv — Creation of virtual environments</em>. Python Documentation. Recuperado 2 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://docs.python.org/3/library/venv.html">https://docs.python.org/3/library/venv.html</a></li>
         </ul>
         <!--FUENTES-MODULO:fin-->
       </aside>
@@ -9407,6 +9410,7 @@ print(f"Vaupés: vecinas a {D[v, fuera[v]].mean():.5f} km y {dif_alt[v]:.5f} m d
           <li id="ref-pebesma2016sf">Pebesma, E. (2016). <em>sf: Simple Features for R</em> (Versión 1.0.22) [Software]. The R Foundation. <a target="_blank" rel="noopener" href="https://doi.org/10.32614/cran.package.sf">https://doi.org/10.32614/cran.package.sf</a></li>
           <li id="ref-pebesma2005sp">Pebesma, E., y Bivand, R. (2005). <em>sp: Classes and Methods for Spatial Data</em> (Versión 2.2.0) [Software]. The R Foundation. <a target="_blank" rel="noopener" href="https://doi.org/10.32614/cran.package.sp">https://doi.org/10.32614/cran.package.sp</a></li>
           <li id="ref-pebesma2023spatial">Pebesma, E., y Bivand, R. (2023). <em>Spatial Data Science: With Applications in R</em>. Chapman and Hall/CRC. <a target="_blank" rel="noopener" href="https://doi.org/10.1201/9780429459016">https://doi.org/10.1201/9780429459016</a></li>
+          <li id="ref-python-doc-venv">Python Software Foundation. (s. f.). <em>venv — Creation of virtual environments</em>. Python Documentation. Recuperado 2 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://docs.python.org/3/library/venv.html">https://docs.python.org/3/library/venv.html</a></li>
           <li id="ref-ripley1977modelling">Ripley, B. D. (1977). Modelling Spatial Patterns. <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em>, <em>39</em>(2), 172-192. <a target="_blank" rel="noopener" href="https://doi.org/10.1111/j.2517-6161.1977.tb01615.x">https://doi.org/10.1111/j.2517-6161.1977.tb01615.x</a></li>
           <li id="ref-snow1855mode">Snow, J. (1855). <em>On the mode of communication of cholera</em> (2.ª ed.). John Churchill. <a target="_blank" rel="noopener" href="https://archive.org/details/b28985266">https://archive.org/details/b28985266</a></li>
           <li id="ref-strauss1975model">Strauss, D. J. (1975). A model for clustering. <em>Biometrika</em>, <em>62</em>(2), 467-475. <a target="_blank" rel="noopener" href="https://doi.org/10.1093/biomet/62.2.467">https://doi.org/10.1093/biomet/62.2.467</a></li>

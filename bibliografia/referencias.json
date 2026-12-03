@@ -1784,6 +1784,30 @@
     "type": "book"
   },
   {
+    "URL": "https://docs.python.org/3/library/venv.html",
+    "accessed": {
+      "date-parts": [
+        [
+          2026,
+          12,
+          2
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "Python Software Foundation"
+      }
+    ],
+    "citation-key": "python-doc-venv",
+    "container-title": "Python documentation",
+    "id": "python-doc-venv",
+    "language": "en",
+    "note": "Versión consultada: 3.15.2",
+    "title": "venv — Creation of virtual environments",
+    "type": "webpage"
+  },
+  {
     "DOI": "10.1201/9780429292507",
     "ISBN": "978-0-429-29250-7",
     "URL": "https://www.taylorfrancis.com/books/9780429292507",
