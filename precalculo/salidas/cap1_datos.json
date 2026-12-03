@@ -171,6 +171,14 @@
     "tasa_global": 2.0214448937,
     "diferencia_media_global": 0.0241511362,
     "diferencia_media_global_pct": 1.1947462059,
+    "brecha": {
+      "global_menos_media": -0.0241511362,
+      "cov_nacimientos_tasa": -79.6895719314,
+      "media_nacimientos": 3299.62,
+      "cv_nacimientos": 1.1603990633,
+      "sd_tasa_n": 1.5654535277,
+      "cor_nacimientos_tasa": -0.0132950513
+    },
     "soporte": {
       "cor_conteo_nacimientos": 0.8572054753,
       "cor_conteo_area": 0.406713365,
@@ -1968,31 +1976,41 @@
         "bloque": 1,
         "n_unidades": 4096,
         "celdas_por_unidad": 1,
-        "corr": 0.3507466226
+        "corr": 0.3507466226,
+        "v_compartido": 1,
+        "corr_formula": 0.36
       },
       {
         "bloque": 2,
         "n_unidades": 1024,
         "celdas_por_unidad": 4,
-        "corr": 0.6620976985
+        "corr": 0.6620976985,
+        "v_compartido": 0.8981639882,
+        "corr_formula": 0.6689694228
       },
       {
         "bloque": 4,
         "n_unidades": 256,
         "celdas_por_unidad": 16,
-        "corr": 0.8681915507
+        "corr": 0.8681915507,
+        "v_compartido": 0.7761559235,
+        "corr_formula": 0.8747715098
       },
       {
         "bloque": 8,
         "n_unidades": 64,
         "celdas_por_unidad": 64,
-        "corr": 0.9591152361
+        "corr": 0.9591152361,
+        "v_compartido": 0.5990647768,
+        "corr_formula": 0.9556861965
       },
       {
         "bloque": 16,
         "n_unidades": 16,
         "celdas_por_unidad": 256,
-        "corr": 0.9895435632
+        "corr": 0.9895435632,
+        "v_compartido": 0.3896575702,
+        "corr_formula": 0.9824901433
       }
     ],
     "corr_base": 0.3507466226,
@@ -2726,7 +2744,7 @@
     "capitulo": 1,
     "titulo": "Datos espaciales y la primera ley de la geografía",
     "semana": 1,
-    "generado": "2026-12-01",
+    "generado": "2026-12-03",
     "semilla": 2026,
     "r": "R version 4.4.1 (2024-06-14)",
     "anclas_verificadas": 29
