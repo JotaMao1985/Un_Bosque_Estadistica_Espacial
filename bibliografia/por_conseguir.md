@@ -20,6 +20,7 @@ localizador, o como cita de segunda mano (`data-via`). El auditor lo hace cumpli
 | `gehlke1934certain`, `clark1954distance` | Facsímiles de Internet Archive (JASA 1934; Ecology 1954), de la carpeta de la consultoría, 2026-12-02 | Desfase −168 y −444. Clark y Evans comparte la p. 445 con el final de otro artículo |
 | `tobler1970computer` | Versión recompuesta por el autor (8 pp.), de la misma carpeta | **Sin la paginación de la revista**: no respalda una cita por página de Economic Geography |
 | `roberts2017crossvalidation` | Manuscrito aceptado (DIGITAL.CSIC, 56 pp.), de la misma carpeta | Se cita por sección o recuadro, nunca por página de Ecography |
+| `snyder1987map` | PDF abierto del USGS (Professional Paper 1395), 397 pp., 2026-12-03 | Desfase 12. OCR: fórmulas ilegibles, se cita la prosa |
 
 ## Sin ejemplar por decisión
 

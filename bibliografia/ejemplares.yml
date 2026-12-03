@@ -144,6 +144,22 @@ snow1855mode:
   - - 91
     - 214
     - 16
+snyder1987map:
+  archivo: snyder1987map.pdf
+  desfase: 12
+  edicion_comprobada: 'Portada (p. 3 del PDF): «Map Projections—A Working Manual», John P. Snyder, U.S.
+    Geological Survey Professional Paper 1395, United States Government Printing Office, Washington: 1987.
+    El prefacio (p. 5 del PDF) la presenta como revisión mayor del Bulletin 1532.'
+  nota: 'Desfase constante de 12 en las 344 páginas con encabezado legible (p. 32 del PDF = p. 20 impresa,
+    donde empieza «Scale variation and angular distortion» con la indicatriz de Tissot). Escaneo con OCR:
+    las fórmulas salen mal y hay erratas sueltas, así que una cita literal se elige en prosa limpia.'
+  paginas: 397
+  paginas_sin_texto: 10
+  procedencia: PDF abierto del USGS (https://pubs.usgs.gov/pp/1395/report.pdf, ficha https://pubs.usgs.gov/publication/pp1395),
+    descargado el 2026-12-03 con autorización de Javier (D4 del plan del cap. 2). El ejemplar escaneado
+    lleva el sello de una biblioteca del U.S. Bureau of Mines.
+  sha256: 8c4a1f30dd9202816f2717ea97e5fb6d412263f0ee6c40ed6ce8a55918cff078
+  tramos: null
 tobler1970computer:
   archivo: tobler1970computer.pdf
   desfase: null

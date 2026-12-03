@@ -1,7 +1,7 @@
 {
   "norma": 1,
   "curso": 20929,
-  "generado": "2026-12-02",
+  "generado": "2026-12-03",
   "obras": {
     "anselin1988spatial": {
       "rol": "primaria",
@@ -528,8 +528,8 @@
     },
     "snyder1987map": {
       "rol": "primaria",
-      "ejemplar": false,
-      "edicion_comprobada": null,
+      "ejemplar": true,
+      "edicion_comprobada": "Portada (p. 3 del PDF): «Map Projections—A Working Manual», John P. Snyder, U.S. Geological Survey Professional Paper 1395, United States Government Printing Office, Washington: 1987. El prefacio (p. 5 del PDF) la presenta como revisión mayor del Bulletin 1532.",
       "capitulos": [],
       "citas": 0,
       "afirmaciones": {}
