@@ -440,6 +440,27 @@ def i_pagina_inexistente_en_lista(b):
     regenera(b)
 
 
+def _articulo_de_revista(b, impresa_citada: int):
+    # (20929) Un artículo: su p. 445 impresa es la hoja 5 de un PDF de 9 (desfase 5 − 445 = −440).
+    hoja = b / BIB / "_local" / "texto" / "perez2020series" / "p0005.txt"
+    hoja.write_text(hoja.read_text("utf-8").replace("        3   Suavizado", "        445   Suavizado"), "utf-8")
+    edita_yaml(b / BIB / "ejemplares.yml", lambda d: d["perez2020series"].update(desfase=-440))
+    for ident in ("c1-m1-01", "c1-m1-05"):     # las dos citas de esa hoja, la directa y la de segunda mano
+        edita_registro(b, 1, ident, lambda e: e["fuentes"][0].update(loc=f"p. {impresa_citada}"))
+        cambia(b / CAP1, 'data-loc="p. 3"', f'data-loc="p. {impresa_citada}"')
+    regenera(b)
+
+
+def i_articulo_pagina_alta(b):
+    # Legítimo: la página impresa pasa del total de hojas, pero el desfase la lleva a la hoja 5.
+    _articulo_de_revista(b, 445)
+
+
+def i_articulo_pagina_fuera(b):
+    # La p. 460 sería la hoja 20 de un PDF de 9: no existe.
+    _articulo_de_revista(b, 460)
+
+
 def i_autoverificacion(b):
     edita_registro(b, 1, "c1-m1-01", lambda e: e.update(verificado_por="Sesión  maestra"))
 
@@ -569,6 +590,8 @@ INYECCIONES = [
     ("la página impresa no cuadra con la del PDF", i_desfase_que_no_cuadra, {"F07"}),
     ("tramo de desfase que no cuadra con la página", i_tramo_que_no_cuadra, {"F07"}),
     ("página inexistente junto a una que sí existe", i_pagina_inexistente_en_lista, {"F07"}),
+    ("artículo: p. 445 de un PDF de 9 hojas, con su desfase (legítimo)", i_articulo_pagina_alta, set()),
+    ("artículo: página impresa que no cae en ninguna hoja", i_articulo_pagina_fuera, {"F07"}),
     ("sección inexistente junto a una que sí existe", i_seccion_inexistente_en_lista, {"F05"}),
     ("quien verifica es quien redactó", i_autoverificacion, {"F08"}),
     ("la prosa cambió después del contraste", i_prosa_cambiada, {"F09"}),

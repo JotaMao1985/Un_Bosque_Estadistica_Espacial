@@ -1153,7 +1153,7 @@ MOD3 = cabecera(
 
       <p><span data-afirma="c1-m3-01">La cita es de 1970: <em>«todo está
         relacionado con todo lo demás, pero las cosas cercanas están más relacionadas que las lejanas»</em>
-        <cite class="cita" data-ref="tobler1970computer" data-via="pebesma2023spatial" data-loc="§15.1"></cite></span>. Dicha así no es una ley: es una impresión.
+        <cite class="cita" data-ref="tobler1970computer" data-loc="p. 236"></cite></span>. Dicha así no es una ley: es una impresión.
         Lo que la convierte en algo utilizable es que se puede <strong>medir</strong>, y aquí se mide con un
         <em>correlograma</em>: la I de Moran calculada por bandas de distancia. <span data-afirma="c1-m3-03">El
         mismo nombre designa otra cosa en geoestadística, y es la cantidad que usan los analistas de series de
@@ -1444,10 +1444,10 @@ print(f"0-25 km: I = {banda(0, 25):.5f}   |   "
         <p style="text-align:center;">$$E[\\bar{{d}}_{{\\min}}] = \\frac{{1}}{{2\\sqrt{{\\lambda}}}},
           \\qquad\\qquad R = \\frac{{\\bar{{d}}_{{\\min}}}}{{E[\\bar{{d}}_{{\\min}}]}}$$</p>
         <p style="margin-bottom:0;"><span data-afirma="c1-m3-02">Ese cociente \\(R\\) es el <strong>índice de
-          Clark-Evans</strong> <cite class="cita" data-ref="clark1954distance" data-via="baddeley2015spatial"
-          data-loc="p. 258"></cite>, y es
+          Clark-Evans</strong> <cite class="cita" data-ref="clark1954distance" data-loc="p. 447"></cite>, y es
           una división entre dos distancias: cuánto se separan los puntos de verdad, dividido entre cuánto se
-          separarían por puro azar. De ahí le vienen sus dos propiedades: no tiene unidades, y su referencia es el
+          separarían por puro azar. De ahí le vienen sus dos propiedades: no tiene unidades
+          <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 258"></cite>, y su referencia es el
           <strong>1</strong>. Por debajo de 1 los puntos están <em>más cerca</em> de lo que daría el azar
           —agregación—; por encima, más lejos —regularidad—.</span> Con los {pc['japanesepines']['n']} pinos sobre su
           ventana de área {pc['japanesepines']['area']} sale \\(\\hat{{\\lambda}} = {pc['japanesepines']['lambda']}\\), y con ella
@@ -1550,10 +1550,17 @@ print(f"0-25 km: I = {banda(0, 25):.5f}   |   "
                 divide además entre \\(\\sqrt{{n}}\\), y eso trata las \\(n\\) distancias como independientes. No
                 lo son del todo —dos puntos pueden ser cada uno el vecino más próximo del otro, y entonces su
                 distancia cuenta dos veces—, pero es la aproximación que usa <code>clarkevans.test</code>: su
-                estadístico \\(z\\) se compara con una normal estándar. <span data-afirma="c1-m3-09">La
-                prueba lleva el nombre del índice, no la firma de sus autores: Clark y Evans lo pensaron como
-                una medida de cuánto se aparta un patrón del azar, no para contrastarlo con una aproximación
-                normal <cite class="cita" data-ref="clark1954distance" data-via="cressie1993statistics" data-loc="p. 605"></cite></span>.</p>
+                estadístico \\(z\\) se compara con una normal estándar. <span data-afirma="c1-m3-09">Es la
+                prueba que proponen los propios Clark y Evans: contrastan la diferencia entre la distancia media
+                observada y la esperada con la normal, con ese mismo error típico, y advierten que con pocos
+                puntos puede dar algo más de precisión una distribución de Pearson de tipo III, y que con
+                muchos la diferencia es despreciable
+                <cite class="cita" data-ref="clark1954distance" data-loc="pp. 447–448"></cite></span>.
+                <span data-afirma="c1-m3-18">Un manual de referencia sostiene que no pensaron su cociente para
+                contrastar con una aproximación normal, sino como un índice
+                <cite class="cita" data-ref="cressie1993statistics" data-loc="p. 605"></cite></span>. El
+                artículo de 1954 lo presenta ante todo como una medida, pero propone también esta prueba con
+                todas sus letras. Por eso se lee la fuente original cuando se puede.</p>
               $$\\operatorname{{ee}}(\\bar{{d}}_{{\\min}}) = \\frac{{c}}{{\\sqrt{{n\\lambda}}}}, \\qquad
                 z = \\frac{{\\bar{{d}}_{{\\min}} - 1/(2\\sqrt{{\\lambda}})}}{{\\operatorname{{ee}}(\\bar{{d}}_{{\\min}})}}$$
             </li>
@@ -5036,10 +5043,19 @@ MOD12 = cabecera(
             este curso.</li>
           <li><cite class="cita" data-ref="bivand2013applied" data-modo="narrativa"></cite>, el ecosistema de paquetes
             de R espacial.</li>
-          <li><cite class="cita" data-ref="gehlke1934certain" data-modo="narrativa"></cite>, un artículo temprano
-            sobre lo que agrupar unidades le hace al tamaño de un coeficiente de correlación, el asunto del
-            módulo 7. Va como lectura: no se ha podido consultar para este capítulo.</li>
+          <li><cite class="cita" data-ref="gehlke1934certain" data-modo="narrativa"></cite>, un resumen de dos
+            páginas, en las actas de la American Statistical Association, sobre lo que agrupar unidades le hace
+            a un coeficiente de correlación, el asunto del módulo 7. <span data-afirma="c1-m12-16">Agrupan los
+            distritos censales de Cleveland y sus cuatro mayores suburbios, tiradas de monedas y condados
+            rurales, y observan que el coeficiente parece cambiar con el tamaño de la unidad y con la forma de
+            agrupar, y que su valor absoluto suele ser menor con la unidad más pequeña. De ahí su pregunta: si una
+            correlación entre áreas mide algo de los individuos y las familias que las habitan
+            <cite class="cita" data-ref="gehlke1934certain" data-loc="pp. 169–170"></cite></span>.</li>
           <li><cite class="cita" data-ref="tobler1970computer" data-modo="narrativa"></cite>, el artículo de la primera ley.
+            <span data-afirma="c1-m12-17">Es una simulación del crecimiento de la población en la región de
+            Detroit. Para no hacer depender la población de cada lugar de la de todos los demás, Tobler invoca
+            la «primera ley» y se queda con un modelo local, que ignora la mayor parte del mundo
+            <cite class="cita" data-ref="tobler1970computer" data-loc="pp. 236–237"></cite></span>.
             <span data-afirma="c1-m12-03">Que llamarla «ley» es prematuro lo recogen
             <cite class="cita" data-ref="pebesma2023spatial" data-loc="§15.1" data-modo="narrativa"></cite>.</span></li>
           <li data-afirma="c1-m12-04"><cite class="cita" data-ref="moraga2019geospatial" data-loc="§1.1" data-modo="narrativa"></cite>,

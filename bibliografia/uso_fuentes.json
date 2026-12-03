@@ -58,7 +58,7 @@
       "capitulos": [
         1
       ],
-      "citas": 20,
+      "citas": 21,
       "afirmaciones": {
         "con-matiz": 4,
         "respaldada": 18
@@ -134,7 +134,9 @@
         1
       ],
       "citas": 2,
-      "afirmaciones": {}
+      "afirmaciones": {
+        "respaldada": 2
+      }
     },
     "cox1981reflexive": {
       "rol": "primaria",
@@ -151,7 +153,7 @@
       "capitulos": [
         1
       ],
-      "citas": 25,
+      "citas": 26,
       "afirmaciones": {
         "respaldada": 26
       }
@@ -267,8 +269,10 @@
       "capitulos": [
         1
       ],
-      "citas": 1,
-      "afirmaciones": {}
+      "citas": 2,
+      "afirmaciones": {
+        "respaldada": 1
+      }
     },
     "getis1992analysis": {
       "rol": "primaria",
@@ -396,7 +400,7 @@
       "citas": 44,
       "afirmaciones": {
         "con-matiz": 2,
-        "respaldada": 42
+        "respaldada": 41
       }
     },
     "peng2008statistical": {
@@ -547,8 +551,10 @@
       "capitulos": [
         1
       ],
-      "citas": 2,
-      "afirmaciones": {}
+      "citas": 3,
+      "afirmaciones": {
+        "respaldada": 2
+      }
     },
     "vanlieshout1996nonparametric": {
       "rol": "primaria",

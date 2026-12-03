@@ -17,7 +17,7 @@ localizador, o como cita de segunda mano (`data-via`). El auditor lo hace cumpli
 | `friendly2009histdata`, `baddeley2017spatstatdata`, `pebesma2005sp` | Ayuda local de R (HistData 1.0.0, spatstat.data 3.1.9, sp 2.2.0), 2026-11-23 | Instantáneas sin secciones: `sin_secciones` en el registro. Alta en Zotero por DOI de CRAN |
 | `pebesma2016sf`, `dunnington2016s2` | Página de CRAN y README, 2026-11-23 | Ídem. La instantánea de CRAN es la versión de ese día (sf 1.1-3, s2 1.1.13), no la instalada |
 | `python-doc-venv` | Instantánea de docs.python.org/3/library/venv.html, 2026-12-02 | Sin secciones. Ya estaba en Zotero con otro curso; añadida a «4 Datos y software» el 2026-12-02 |
-| `gehlke1934certain`, `clark1954distance` | Facsímiles de Internet Archive (JASA 1934; Ecology 1954), de la carpeta de la consultoría, 2026-12-02 | Desfase 168 y 444. Clark y Evans comparte la p. 445 con el final de otro artículo |
+| `gehlke1934certain`, `clark1954distance` | Facsímiles de Internet Archive (JASA 1934; Ecology 1954), de la carpeta de la consultoría, 2026-12-02 | Desfase −168 y −444. Clark y Evans comparte la p. 445 con el final de otro artículo |
 | `tobler1970computer` | Versión recompuesta por el autor (8 pp.), de la misma carpeta | **Sin la paginación de la revista**: no respalda una cita por página de Economic Geography |
 | `roberts2017crossvalidation` | Manuscrito aceptado (DIGITAL.CSIC, 56 pp.), de la misma carpeta | Se cita por sección o recuadro, nunca por página de Ecography |
 

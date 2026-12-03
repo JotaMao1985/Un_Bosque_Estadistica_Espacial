@@ -19,14 +19,14 @@ baddeley2015spatial:
   sha256: 128f4afda81de571ed0ae96e0b09af17078ac50ce18030bde680edada89cf432
 clark1954distance:
   archivo: clark1954distance.pdf
-  desfase: 444
+  desfase: -444
   edicion_comprobada: 'Facsímil. P. 1 del PDF, encabezado «October, 1954 … 445»: el artículo «Distance
     to nearest neighbor as a measure of spatial relationships in populations», Philip J. Clark y Francis
     C. Evans, empieza a media página, debajo del final del artículo anterior. Los encabezados siguen 446–453
     (Ecology, Vol. 35, No. 4).'
-  nota: 'Desfase de 444 en las nueve páginas, leído en los encabezados impresos. La p. 1 del PDF trae
-    arriba el final de otro artículo, y la p. 9 el comienzo de otro (Megachile): una cita literal de esas
-    páginas hay que mirarla en su columna.'
+  nota: 'Desfase −444 (p. 1 del PDF = p. 445 impresa) en las nueve páginas, leído en los encabezados impresos.
+    La p. 1 del PDF trae arriba el final de otro artículo, y la p. 9 el comienzo de otro (Megachile):
+    una cita literal de esas páginas hay que mirarla en su columna.'
   paginas: 9
   paginas_sin_texto: 0
   procedencia: Carpeta Referencias_Estadistica_Espacial de la consultoría de Javier (Usta 2026II/Colsultoria),
@@ -77,12 +77,12 @@ cressie1993statistics:
     - 8
 gehlke1934certain:
   archivo: gehlke1934certain.pdf
-  desfase: 168
+  desfase: -168
   edicion_comprobada: 'Facsímil. P. 1 del PDF, encabezado «Proceedings 169»: «Certain effects of grouping
     upon the size of the correlation coefficient in census tract material», C. E. Gehlke y Katherine Biehl;
     p. 2, encabezado «170 American Statistical Association». Es la nota de JASA, vol. 29 suplemento, de
     1934 (pp. 169–170).'
-  nota: Desfase de 168 en las dos páginas, leído en los encabezados impresos.
+  nota: Desfase −168 (p. 1 del PDF = p. 169 impresa) en las dos páginas, leído en los encabezados impresos.
   paginas: 2
   paginas_sin_texto: 0
   procedencia: Carpeta Referencias_Estadistica_Espacial de la consultoría de Javier (Usta 2026II/Colsultoria),
@@ -151,11 +151,11 @@ tobler1970computer:
     Waldo R. Tobler, University of Michigan. Nota de la p. 8 del PDF: «Economic Geography, 46, 2 (1970),
     pp. 234-240», y que la primera ley está al pie de la p. 236 del original. Es una versión recompuesta
     por el autor, no un facsímil de la revista.'
-  nota: 'NO trae la paginación de la revista: el PDF numera sus propias páginas (1–8) y solo la nota final
-    ubica la primera ley en la p. 236 del original. Una cita por página de la revista no se puede comprobar
-    contra este ejemplar (el auditor la rechaza por F07); el texto es del autor y sirve para contrastar
-    lo que dice. Algunas páginas salen con el espaciado del texto roto en la extracción (p. 2, 5, 7 y
-    8).'
+  nota: 'NO trae la paginación de la revista: el PDF numera sus propias páginas (1–8). La única correspondencia
+    que da es la de su nota final (p. 8 del PDF): la primera ley está al pie de la p. 236 del original.
+    Esa frase está en la p. 3 del PDF, y de ahí el único tramo, [3, 3, −233]: vale para citar esa frase
+    como p. 236 y para nada más. Cualquier otra página de la revista no se puede comprobar contra este
+    ejemplar. Algunas páginas salen con el espaciado del texto roto en la extracción (p. 2, 5, 7 y 8).'
   paginas: 8
   paginas_sin_texto: 0
   procedencia: Carpeta Referencias_Estadistica_Espacial de la consultoría de Javier (Usta 2026II/Colsultoria),
@@ -163,4 +163,7 @@ tobler1970computer:
     original sigue allí). Según su README, descargado del sitio de publicaciones de Tobler en la UCSB
     (geog.ucsb.edu/~tobler/publications/pdf_docs/A-Computer-Movie.pdf); no se comprobó la descarga.
   sha256: bff8ed6104294a7c4119d6e7e8c794ebbf780121ebec5ab99cbd15e90c2dc3d9
-  tramos: null
+  tramos:
+  - - 3
+    - 3
+    - -233
