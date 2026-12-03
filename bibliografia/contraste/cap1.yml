@@ -589,38 +589,36 @@ afirmaciones:
     que las lejanas"'
   hash_texto: 9672377e832fde46
   veredicto: respaldada
-  nota: 'Segunda mano (Tobler no tiene ejemplar local). Pebesma §15.1 cita a Tobler (1970, 236 [la paginación es
-    la de un artículo de congreso]) con esa frase, y su lista de referencias da Tobler 1970, Economic Geography
-    46: 234–40. Pebesma añade que esa «primera ley» nunca se cumple de forma absoluta; la prosa no afirma lo contrario.'
-  redactado_por: redactor de R4 (Fable 5.2), tramo A
-  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A2
-  fecha: 2026-11-24
+  nota: 'Primera mano (antes, vía Pebesma §15.1). Tobler, hoja 3 de la versión recompuesta por el autor: «I invoke the first law of geography: everything is related to everything else, but near things are more related than distant things». La «p. 236» sale de la nota del autor (hoja 8), que sitúa la ley al pie de esa página del original, no de ver el facsímil.'
+  redactado_por: sesión maestra (Opus 5.5), 2026-12-02
+  verificado_por: verificadores de contexto limpio Sonnet 5.5 y Opus 5.5 (2026-12-02); segunda ronda de Opus 5.5 sobre la redacción final
+  fecha: 2026-12-02
   fuentes:
-  - clave: pebesma2023spatial
-    loc: §15.1
-    clase: WEB
-    instantanea: 15-Measures
-    cita: everything is related to everything else, but near
-    segunda_mano_de: tobler1970computer
+  - clave: tobler1970computer
+    loc: p. 236
+    clase: PDF
+    pagina_pdf: 3
+    cita: everything is related to everything else, but near things are more related than distant things
 - id: c1-m3-02
   tipo: definicion
   afirmacion: 'índice de Clark-Evans: R = d̄min/E[d̄min], sin unidades, referencia 1'
-  hash_texto: 7e91b429bdcec5d6
+  hash_texto: c9e33b44aa97f75b
   veredicto: respaldada
-  nota: La p. 258 define R como la media de las distancias al vecino más cercano dividida entre E[D] = 1/(2√λ) bajo
-    un proceso de Poisson, la atribuye a Clark y Evans [155], dice que es adimensional y que R = 1 corresponde al
-    azar, R > 1 a regularidad y R < 1 a agrupamiento. La fuente usa «suggests» (sugiere), y el curso lo enuncia
-    como lectura del cociente, lo que es consistente con la definición.
-  redactado_por: sesión maestra (Opus 5.5) y, antes, el capítulo original
-  verificado_por: verificadores de contexto limpio Sonnet 5.5 y Opus 5.5 (mismo veredicto)
-  fecha: 2026-11-12
+  nota: 'Clark y Evans, p. 447: R es el cociente entre la distancia media observada al vecino más próximo y la esperada, y «In a random distribution, R=1». Baddeley, p. 258, da las dos propiedades: «The index R is dimensionless; the value R = 1 is consistent with a completely random pattern». Antes se citaba a Clark y Evans de segunda mano a través de Baddeley.'
+  redactado_por: sesión maestra (Opus 5.5), 2026-12-02
+  verificado_por: verificadores de contexto limpio Sonnet 5.5 y Opus 5.5 (2026-12-02); segunda ronda de Opus 5.5 sobre la redacción final
+  fecha: 2026-12-02
   fuentes:
+  - clave: clark1954distance
+    loc: p. 447
+    clase: PDF
+    pagina_pdf: 3
+    cita: R=1. Under conditions of maximum
   - clave: baddeley2015spatial
     loc: p. 258
     clase: PDF
     pagina_pdf: 277
     cita: the value R = 1 is consistent with a completely random pattern; R > 1
-    segunda_mano_de: clark1954distance
 - id: c1-m3-03
   tipo: definicion
   afirmacion: 'El mismo nombre designa otra cosa en geoestadística, y es la cantidad que usan los analistas de series
@@ -732,24 +730,51 @@ afirmaciones:
     cita: for a Poisson point process, the reduced Palm distribution is identical to the usual distribution
 - id: c1-m3-09
   tipo: atribucion
-  afirmacion: 'La prueba lleva el nombre del índice, no la firma de sus autores: Clark y Evans lo pensaron como
-    una medida de cuánto se aparta un patrón del azar, no para cont'
-  hash_texto: 576acb7a6dea2e12
+  afirmacion: 'Es la prueba que proponen los propios Clark y Evans: contrastan la diferencia entre la distancia media
+    observada y la esperada con la normal, con ese mismo erro'
+  hash_texto: 2cea4bd1294d26ea
   veredicto: respaldada
-  nota: 'Segunda mano (Clark y Evans 1954 no tiene ejemplar local): Cressie (p. 605) dice que ni Clark y Evans (1954)
-    ni Pielou (1959) pretendían que sus estadísticos (A y C) se usaran para probar CSR con una aproximación normal,
-    sino como índices de la desviación respecto de CSR. Añade que Clark y Evans sugieren una prueba basada en el
-    estadístico B de Skellam (χ²); la prosa no lo contradice.'
-  redactado_por: redactor de R4 (Fable 5.2), tramo A
-  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A2
-  fecha: 2026-11-24
+  nota: 'CORRIGE UN ERROR ENSEÑADO. Antes el capítulo decía, vía Cressie p. 605, que Clark y Evans no pensaron el índice para contrastarlo con una normal. El artículo (pp. 447–448) propone esa prueba: la desviación «can be tested by the normal curve», con error típico 0.26136/√(Nρ), el mismo c/√(nλ) del párrafo. La nota al pie de la p. 448 da Pearson tipo III para N pequeño y «When N is large, say over 100, the difference in results is negligible».'
+  redactado_por: sesión maestra (Opus 5.5), 2026-12-02
+  verificado_por: verificadores de contexto limpio Sonnet 5.5 y Opus 5.5 (2026-12-02); segunda ronda de Opus 5.5 sobre la redacción final
+  fecha: 2026-12-02
+  fuentes:
+  - clave: clark1954distance
+    loc: pp. 447–448
+    clase: PDF
+    pagina_pdf: 3
+    cita: If the value of R indicates that a given population
+  - clave: clark1954distance
+    loc: pp. 447–448
+    clase: PDF
+    pagina_pdf: 4
+    cita: where c is the standard variate of the normal
+  - clave: clark1954distance
+    loc: pp. 447–448
+    clase: PDF
+    pagina_pdf: 4
+    cita: type III distribution than by use of the normal curve
+  - clave: clark1954distance
+    loc: pp. 447–448
+    clase: PDF
+    pagina_pdf: 4
+    cita: large, say over 100, the difference in results is negligible
+- id: c1-m3-18
+  tipo: atribucion
+  afirmacion: Un manual de referencia sostiene que no pensaron su cociente para contrastar con una aproximación normal,
+    sino como un índice
+  hash_texto: 6da1271499e4cc9c
+  veredicto: respaldada
+  nota: 'Cressie, p. 605: «Neither Clark and Evans (1954) nor Pielou (1959) intended that their statistics … be used to test for csr using a normal approximation», y que eran índices. Su A (tabla 8.6, p. 604) es el mismo R, de modo que no hay lectura que lo salve. También les atribuye una prueba con el estadístico de Skellam que el artículo no trae; el capítulo no lo recoge.'
+  redactado_por: sesión maestra (Opus 5.5), 2026-12-02
+  verificado_por: verificadores de contexto limpio Sonnet 5.5 y Opus 5.5 (2026-12-02); segunda ronda de Opus 5.5 sobre la redacción final
+  fecha: 2026-12-02
   fuentes:
   - clave: cressie1993statistics
     loc: p. 605
     clase: PDF
     pagina_pdf: 615
     cita: to test for csr using a normal approximation. They were intended as indices for measuring
-    segunda_mano_de: clark1954distance
 - id: c1-m3-10
   tipo: resultado
   afirmacion: En una finita, un punto pegado al borde puede tener su vecino de verdad fuera del cuadrado, donde
@@ -2202,3 +2227,51 @@ afirmaciones:
     instantanea: ayuda-Snow-1.0.0
     sin_secciones: true
     cita: coordinate units are 100 meters, with an arbitrary origin
+- id: c1-m12-16
+  tipo: atribucion
+  afirmacion: Agrupan los distritos censales de Cleveland y sus cuatro mayores suburbios, tiradas de monedas y condados
+    rurales, y observan que el coeficiente parece cambiar
+  hash_texto: 8dc3d952fc25c437
+  veredicto: respaldada
+  nota: 'Resumen de dos páginas en las actas de la ASA («Abstract prepared by C. E. Gehlke»). P. 169: los distritos de «Cleveland and its four largest suburbs», monedas y condados rurales. P. 170: «seem conditioned», que traduce «parece cambiar», y «a smaller value of r associated with the smallest unit rather than with the largest». «Menor» es en valor absoluto porque las r de Cleveland son negativas; «suele», porque en la serie de tasas el mínimo cae en 150 áreas.'
+  redactado_por: sesión maestra (Opus 5.5), 2026-12-02
+  verificado_por: verificadores de contexto limpio Sonnet 5.5 y Opus 5.5 (2026-12-02); segunda ronda de Opus 5.5 sobre la redacción final
+  fecha: 2026-12-02
+  fuentes:
+  - clave: gehlke1934certain
+    loc: pp. 169–170
+    clase: PDF
+    pagina_pdf: 1
+    cita: tendency for the correlation coefficient to increase in size as the units
+  - clave: gehlke1934certain
+    loc: pp. 169–170
+    clase: PDF
+    pagina_pdf: 2
+    cita: These results raise the question whether a correlation coefficient in census tract data has any value for causal
+      analysis
+  - clave: gehlke1934certain
+    loc: pp. 169–170
+    clase: PDF
+    pagina_pdf: 2
+    cita: a smaller value of r associated with the smallest unit rather than with the largest
+- id: c1-m12-17
+  tipo: atribucion
+  afirmacion: Es una simulación del crecimiento de la población en la región de Detroit. Para no hacer depender la población
+    de cada lugar de la de todos los demás, Tobler in
+  hash_texto: 898d598244b1e9f2
+  veredicto: respaldada
+  nota: 'Hoja 3: «Instead of using this approach I invoke the first law of geography … The specific model used is thus very parochial, and ignores most of the world». Lo que se descarta es el enfoque de los sustitutos, pero tanto este como la regresión gigante hacen depender cada lugar de todos los demás, así que la paráfrasis es fiel. Que la frase del modelo local caiga ya en la p. 237 es una inferencia razonable desde la nota del autor (la ley, al pie de la 236), y por eso el rango pp. 236–237.'
+  redactado_por: sesión maestra (Opus 5.5), 2026-12-02
+  verificado_por: verificadores de contexto limpio Sonnet 5.5 y Opus 5.5 (2026-12-02); segunda ronda de Opus 5.5 sobre la redacción final
+  fecha: 2026-12-02
+  fuentes:
+  - clave: tobler1970computer
+    loc: pp. 236–237
+    clase: PDF
+    pagina_pdf: 3
+    cita: Instead of using this approach I invoke the first law of geography
+  - clave: tobler1970computer
+    loc: pp. 236–237
+    clase: PDF
+    pagina_pdf: 3
+    cita: The specific model used is thus very parochial, and ignores most of the world

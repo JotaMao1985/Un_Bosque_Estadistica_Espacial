@@ -468,7 +468,21 @@ def f06_f07_ejemplar(bib: Biblioteca, f: dict, donde: str) -> list[Hallazgo]:
         impresas += list(range(int(a), int(b or a) + 1)) if int(b or a) - int(a) <= 40 else [int(a)]
     pagina = f.get("pagina_pdf")
     total = ficha.get("paginas")
-    if isinstance(total, int) and any(n < 1 or n > total for n in impresas):
+
+    # (20929) Una página impresa existe si cae en alguna hoja del PDF. En un libro casi da igual
+    # compararla con el total, pero en un artículo de revista no: «p. 445» de un PDF de 9 hojas con
+    # desfase −444 es la hoja 1. Se lleva a hojas con el desfase o con el de algún tramo (los tramos
+    # dejan huecos donde el OCR no leyó el encabezado: no se exige caer dentro de uno); sin ninguno,
+    # la impresa se toma como hoja.
+    def en_el_pdf(n: int) -> bool:
+        desfase_ = ficha.get("desfase")
+        tramos_ = ficha.get("tramos") or []
+        if isinstance(desfase_, int):
+            return 1 <= n + desfase_ <= total
+        if tramos_:
+            return any(1 <= n + t[2] <= total for t in tramos_)
+        return 1 <= n <= total
+    if isinstance(total, int) and not all(en_el_pdf(n) for n in impresas):
         h.append(Hallazgo("F07", donde, f"el localizador «{f.get('loc')}» nombra una página que el ejemplar de "
                                         f"«{clave}» no tiene ({total} páginas)"))
     if impresas and isinstance(pagina, int):

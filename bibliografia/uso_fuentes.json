@@ -58,7 +58,7 @@
       "capitulos": [
         1
       ],
-      "citas": 20,
+      "citas": 21,
       "afirmaciones": {
         "con-matiz": 4,
         "respaldada": 18
@@ -128,13 +128,15 @@
     },
     "clark1954distance": {
       "rol": "primaria",
-      "ejemplar": false,
-      "edicion_comprobada": null,
+      "ejemplar": true,
+      "edicion_comprobada": "Facsímil. P. 1 del PDF, encabezado «October, 1954 … 445»: el artículo «Distance to nearest neighbor as a measure of spatial relationships in populations», Philip J. Clark y Francis C. Evans, empieza a media página, debajo del final del artículo anterior. Los encabezados siguen 446–453 (Ecology, Vol. 35, No. 4).",
       "capitulos": [
         1
       ],
       "citas": 2,
-      "afirmaciones": {}
+      "afirmaciones": {
+        "respaldada": 2
+      }
     },
     "cox1981reflexive": {
       "rol": "primaria",
@@ -151,7 +153,7 @@
       "capitulos": [
         1
       ],
-      "citas": 25,
+      "citas": 26,
       "afirmaciones": {
         "respaldada": 26
       }
@@ -262,13 +264,15 @@
     },
     "gehlke1934certain": {
       "rol": "primaria",
-      "ejemplar": false,
-      "edicion_comprobada": null,
+      "ejemplar": true,
+      "edicion_comprobada": "Facsímil. P. 1 del PDF, encabezado «Proceedings 169»: «Certain effects of grouping upon the size of the correlation coefficient in census tract material», C. E. Gehlke y Katherine Biehl; p. 2, encabezado «170 American Statistical Association». Es la nota de JASA, vol. 29 suplemento, de 1934 (pp. 169–170).",
       "capitulos": [
         1
       ],
-      "citas": 1,
-      "afirmaciones": {}
+      "citas": 2,
+      "afirmaciones": {
+        "respaldada": 1
+      }
     },
     "getis1992analysis": {
       "rol": "primaria",
@@ -396,7 +400,7 @@
       "citas": 44,
       "afirmaciones": {
         "con-matiz": 2,
-        "respaldada": 42
+        "respaldada": 41
       }
     },
     "peng2008statistical": {
@@ -439,8 +443,8 @@
     },
     "roberts2017crossvalidation": {
       "rol": "complementaria",
-      "ejemplar": false,
-      "edicion_comprobada": null,
+      "ejemplar": true,
+      "edicion_comprobada": "Manuscrito aceptado, no la maquetación de Ecography: p. 1 del PDF, «Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure», David R. Roberts y otros trece autores (los catorce de la ficha), con números de línea y los apéndices S1–S5. El ejemplar no trae fecha ni datos de la revista; la obra citada es Ecography 40(8), 2017, pp. 913–929.",
       "capitulos": [],
       "citas": 0,
       "afirmaciones": {}
@@ -542,13 +546,15 @@
     },
     "tobler1970computer": {
       "rol": "primaria",
-      "ejemplar": false,
-      "edicion_comprobada": null,
+      "ejemplar": true,
+      "edicion_comprobada": "Página 1 del PDF: «A Computer Movie Simulating Urban Growth in the Detroit Region», Waldo R. Tobler, University of Michigan. Nota de la p. 8 del PDF: «Economic Geography, 46, 2 (1970), pp. 234-240», y que la primera ley está al pie de la p. 236 del original. Es una versión recompuesta por el autor, no un facsímil de la revista.",
       "capitulos": [
         1
       ],
-      "citas": 2,
-      "afirmaciones": {}
+      "citas": 3,
+      "afirmaciones": {
+        "respaldada": 2
+      }
     },
     "vanlieshout1996nonparametric": {
       "rol": "primaria",

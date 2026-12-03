@@ -17,29 +17,80 @@ baddeley2015spatial:
   procedencia: Biblioteca personal de Javier (confirmado por él el 2026-11-12). El nombre del archivo
     original no es el de la biblioteca, y el texto no lleva marcas de ningún sitio de descarga.
   sha256: 128f4afda81de571ed0ae96e0b09af17078ac50ce18030bde680edada89cf432
+clark1954distance:
+  archivo: clark1954distance.pdf
+  desfase: -444
+  edicion_comprobada: 'Facsímil. P. 1 del PDF, encabezado «October, 1954 … 445»: el artículo «Distance
+    to nearest neighbor as a measure of spatial relationships in populations», Philip J. Clark y Francis
+    C. Evans, empieza a media página, debajo del final del artículo anterior. Los encabezados siguen 446–453
+    (Ecology, Vol. 35, No. 4).'
+  nota: 'Desfase −444 (p. 1 del PDF = p. 445 impresa) en las nueve páginas, leído en los encabezados impresos.
+    La p. 1 del PDF trae arriba el final de otro artículo, y la p. 9 el comienzo de otro (Megachile):
+    una cita literal de esas páginas hay que mirarla en su columna.'
+  paginas: 9
+  paginas_sin_texto: 0
+  procedencia: Carpeta Referencias_Estadistica_Espacial de la consultoría de Javier (Usta 2026II/Colsultoria),
+    preparada el 2026-12-02 y señalada por él ese día; copiado al corpus con el nombre de su clave (el
+    original sigue allí). Según su README, extraído de las pp. 15–23 del número escaneado de Ecology 1954-10,
+    vol. 35, n.º 4, en Internet Archive (ecology_1954-10_35_4).
+  sha256: c609aa0ab267e1ca126ab39f24680ace2b0d2fe95d7595d2ed553bff4e6b70c4
+  tramos: null
 cressie1993statistics:
   archivo: cressie1993statistics.pdf
   desfase: null
-  edicion_comprobada: 'Portada interior (p. 2 del PDF): «Statistics for Spatial Data, Revised Edition», Noel A.
-    C. Cressie, Wiley-Interscience. Página de derechos (p. 3 del PDF): «Copyright © 1993 by John Wiley & Sons,
-    Inc.». Es la edición revisada de 1993 que pide el programa (ISBN impreso 9780471002550, obras.tsv).'
-  nota: 'El desfase no es constante: baja de 17 a 8 a lo largo del libro (17 en las pp. 19–43 del PDF, 16 en
-    las 52–225, 15 en las 227–290, 14 en las 292–393, 12 en las 402–585, 10 en las 596–733, 9 en las 739–894).
-    Se cita por el número impreso en el encabezado de la página, como en Snow.'
+  edicion_comprobada: 'Portada interior (p. 2 del PDF): «Statistics for Spatial Data, Revised Edition»,
+    Noel A. C. Cressie, Wiley-Interscience. Página de derechos (p. 3 del PDF): «Copyright © 1993 by John
+    Wiley & Sons, Inc.». Es la edición revisada de 1993 que pide el programa (ISBN impreso 9780471002550,
+    obras.tsv).'
+  nota: 'El desfase no es constante: baja de 17 a 8 a lo largo del libro (17 en las pp. 19–43 del PDF,
+    16 en las 52–225, 15 en las 227–290, 14 en las 292–393, 12 en las 402–585, 10 en las 596–733, 9 en
+    las 739–894). Se cita por el número impreso en el encabezado de la página, como en Snow.'
   paginas: 908
   paginas_sin_texto: 0
-  procedencia: PDF entregado por Javier el 2026-11-23 (archivo cressie1993.pdf en la carpeta del curso), copiado
-    al corpus con el nombre de su clave.
+  procedencia: PDF entregado por Javier el 2026-11-23 (archivo cressie1993.pdf en la carpeta del curso),
+    copiado al corpus con el nombre de su clave.
   sha256: 77c10aa84765979b61ee2569ddc7ad096466efcafef305a7afd2f80cb99cdb6d
   tramos:
-  - [19, 43, 17]
-  - [52, 225, 16]
-  - [227, 290, 15]
-  - [292, 393, 14]
-  - [402, 585, 12]
-  - [596, 733, 10]
-  - [739, 894, 9]
-  - [896, 908, 8]
+  - - 19
+    - 43
+    - 17
+  - - 52
+    - 225
+    - 16
+  - - 227
+    - 290
+    - 15
+  - - 292
+    - 393
+    - 14
+  - - 402
+    - 585
+    - 12
+  - - 596
+    - 733
+    - 10
+  - - 739
+    - 894
+    - 9
+  - - 896
+    - 908
+    - 8
+gehlke1934certain:
+  archivo: gehlke1934certain.pdf
+  desfase: -168
+  edicion_comprobada: 'Facsímil. P. 1 del PDF, encabezado «Proceedings 169»: «Certain effects of grouping
+    upon the size of the correlation coefficient in census tract material», C. E. Gehlke y Katherine Biehl;
+    p. 2, encabezado «170 American Statistical Association». Es la nota de JASA, vol. 29 suplemento, de
+    1934 (pp. 169–170).'
+  nota: Desfase −168 (p. 1 del PDF = p. 169 impresa) en las dos páginas, leído en los encabezados impresos.
+  paginas: 2
+  paginas_sin_texto: 0
+  procedencia: Carpeta Referencias_Estadistica_Espacial de la consultoría de Javier (Usta 2026II/Colsultoria),
+    preparada el 2026-12-02 y señalada por él ese día; copiado al corpus con el nombre de su clave (el
+    original sigue allí). Según su README, extraído de las pp. 177–178 del volumen escaneado de JASA 1934-03,
+    vol. 29 Supplement, en Internet Archive (sim_journal-of-the-american-statistical-association_1934-03_29_supplement).
+  sha256: bf7614216b3700df8775c60b83c29ff160f40feab72498794c711f2ba2a17f5e
+  tramos: null
 mas2018analisis:
   archivo: mas2018analisis.pdf
   desfase: 10
@@ -52,6 +103,23 @@ mas2018analisis:
   procedencia: PDF de acceso abierto en la web de la editorial (https://eujournal.org/files/journals/1/books/JeanFrancoisMas.pdf),
     descargado el 2026-11-12 con autorización de Javier.
   sha256: 9b3e8463a02d123bf339e79c6bc2030f8cdf2c30011095c25d1def3e8e1ee099
+roberts2017crossvalidation:
+  archivo: roberts2017crossvalidation.pdf
+  desfase: null
+  edicion_comprobada: 'Manuscrito aceptado, no la maquetación de Ecography: p. 1 del PDF, «Cross-validation
+    strategies for data with temporal, spatial, hierarchical, or phylogenetic structure», David R. Roberts
+    y otros trece autores (los catorce de la ficha), con números de línea y los apéndices S1–S5. El ejemplar
+    no trae fecha ni datos de la revista; la obra citada es Ecography 40(8), 2017, pp. 913–929.'
+  nota: 'Las páginas del PDF son las del manuscrito (56), no las de la revista: se cita por sección numerada
+    (§1–§6) o por recuadro (Box 1–4), nunca por página de Ecography.'
+  paginas: 56
+  paginas_sin_texto: 0
+  procedencia: Carpeta Referencias_Estadistica_Espacial de la consultoría de Javier (Usta 2026II/Colsultoria),
+    preparada el 2026-12-02 y señalada por él ese día; copiado al corpus con el nombre de su clave (el
+    original sigue allí). Según su README, versión aceptada depositada por los autores en DIGITAL.CSIC
+    (digital.csic.es/handle/10261/378729), recuperada de la copia de la Wayback Machine.
+  sha256: 14c31173f60c662d727bbf20f269ca565265a1fbe9cd8818a1ce8ab8fa5fcd27
+  tramos: null
 snow1855mode:
   archivo: snow1855mode.pdf
   desfase: null
@@ -67,6 +135,35 @@ snow1855mode:
     marca de dominio público; descargado el 2026-11-12 con autorización de Javier.
   sha256: d72c12480a292aee9968629a8f6be999db8a0f5592b52118b455756eeb0f01c1
   tramos:
-  - [14, 59, 12]
-  - [60, 90, 14]
-  - [91, 214, 16]
+  - - 14
+    - 59
+    - 12
+  - - 60
+    - 90
+    - 14
+  - - 91
+    - 214
+    - 16
+tobler1970computer:
+  archivo: tobler1970computer.pdf
+  desfase: null
+  edicion_comprobada: 'Página 1 del PDF: «A Computer Movie Simulating Urban Growth in the Detroit Region»,
+    Waldo R. Tobler, University of Michigan. Nota de la p. 8 del PDF: «Economic Geography, 46, 2 (1970),
+    pp. 234-240», y que la primera ley está al pie de la p. 236 del original. Es una versión recompuesta
+    por el autor, no un facsímil de la revista.'
+  nota: 'NO trae la paginación de la revista: el PDF numera sus propias páginas (1–8). La única correspondencia
+    que da es la de su nota final (p. 8 del PDF): la primera ley está al pie de la p. 236 del original.
+    Esa frase está en la p. 3 del PDF, y de ahí el único tramo, [3, 3, −233]: vale para citar esa frase
+    como p. 236 y para nada más. Cualquier otra página de la revista no se puede comprobar contra este
+    ejemplar. Algunas páginas salen con el espaciado del texto roto en la extracción (p. 2, 5, 7 y 8).'
+  paginas: 8
+  paginas_sin_texto: 0
+  procedencia: Carpeta Referencias_Estadistica_Espacial de la consultoría de Javier (Usta 2026II/Colsultoria),
+    preparada el 2026-12-02 y señalada por él ese día; copiado al corpus con el nombre de su clave (el
+    original sigue allí). Según su README, descargado del sitio de publicaciones de Tobler en la UCSB
+    (geog.ucsb.edu/~tobler/publications/pdf_docs/A-Computer-Movie.pdf); no se comprobó la descarga.
+  sha256: bff8ed6104294a7c4119d6e7e8c794ebbf780121ebec5ab99cbd15e90c2dc3d9
+  tramos:
+  - - 3
+    - 3
+    - -233
