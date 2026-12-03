@@ -3,7 +3,7 @@ tipo: plan
 curso: "[[20929 Estadística Espacial]]"
 capitulo: "[[20929-02 CRS y georreferenciación]]"
 fecha: 2026-12-03
-estado: propuesto, pendiente de las decisiones de Javier (§3)
+estado: aprobado por Javier el 2026-12-03 (D1–D11 como se recomiendan; D3 según medida: polígonos simplificados si pesan < ~5 MB y no mueven las cifras, si no departamentos)
 ---
 
 # Plan — Mejora del capítulo 2 · CRS y georreferenciación (Fase 1)
