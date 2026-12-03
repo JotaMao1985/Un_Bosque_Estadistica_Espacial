@@ -33,3 +33,10 @@ baddeley2015spatial:
     evidencia: https://www.routledge.com/Spatial-Point-Patterns-Methodology-and-Applications-with-R/Baddeley-Rubak-Turner/p/book/9781482210200
     consulta: 2026-11-12
     nota: "Decisión de Javier (2026-11-12): se cita el año de copyright, 2016. La ficha de Routledge dice «Copyright 2016» y la página de derechos del ejemplar (p. 7 del PDF), «© 2016 by Taylor & Francis Group». Crossref y Taylor & Francis dan la publicación electrónica el 2015-11-11. La clave baddeley2015spatial NO cambia: la norma común no cambia una clave asignada aunque se corrija el año."
+python-doc-venv:
+  accessed:
+    valor:
+      date-parts: [[2026, 12, 2]]
+    evidencia: https://docs.python.org/3/library/venv.html
+    consulta: 2026-12-02
+    nota: "La ficha de Zotero es compartida con otro curso y trae la consulta de ese curso (2026-11-11). El capítulo 1 se contrastó con la instantánea del 2026-12-02 (instantaneas.yml, python-doc-venv/venv): la fecha de «Recuperado» es la de lo que se leyó. No se cambia en Zotero para no alterar la referencia del otro curso."

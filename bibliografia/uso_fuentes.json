@@ -1,7 +1,7 @@
 {
   "norma": 1,
   "curso": 20929,
-  "generado": "2026-11-26",
+  "generado": "2026-12-02",
   "obras": {
     "anselin1988spatial": {
       "rol": "primaria",
@@ -406,6 +406,18 @@
       "capitulos": [],
       "citas": 0,
       "afirmaciones": {}
+    },
+    "python-doc-venv": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        1
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
+      }
     },
     "rey2023geographic": {
       "rol": "complementaria",

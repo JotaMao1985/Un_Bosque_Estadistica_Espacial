@@ -3176,8 +3176,10 @@ geo\\Scripts\\activate.bat
 geo\\Scripts\\Activate.ps1
 
 @@ORDEN_PIP@@</code></pre>
-        <p>En PowerShell, la documentación de <code>venv</code> advierte que puede hacer falta permitir antes el
-          guion de activación, con <code>{ORDEN_PS}</code>. El lado de Windows no se ha probado.</p>
+        <p><span data-afirma="c1-m8-11">En Windows, según la documentación de <code>venv</code>, puede hacer falta
+          habilitar antes el guion <code>Activate.ps1</code> de PowerShell fijando la política de ejecución del
+          usuario, con <code>{ORDEN_PS}</code> <cite class="cita" data-ref="python-doc-venv"></cite></span>. El lado
+          de Windows no se ha probado.</p>
         <p><strong>Los datos.</strong> Cada módulo enlaza los archivos que leen sus bloques, junto al primero de
           ellos. Son estos, y el código los busca en <code>{CARPETA_DATOS}/</code>:</p>
         <ul>
