@@ -21,11 +21,11 @@ localizador, o como cita de segunda mano (`data-via`). El auditor lo hace cumpli
 | `tobler1970computer` | Versión recompuesta por el autor (8 pp.), de la misma carpeta | **Sin la paginación de la revista**: no respalda una cita por página de Economic Geography |
 | `roberts2017crossvalidation` | Manuscrito aceptado (DIGITAL.CSIC, 56 pp.), de la misma carpeta | Se cita por sección o recuadro, nunca por página de Ecography |
 
-## Prioridad para el capítulo 1
+## Sin ejemplar por decisión
 
-| Obra | Por qué | Vía sugerida |
+| Obra | Dónde aparece | Decisión |
 |---|---|---|
-| Bivand, Pebesma y Gómez-Rubio (2013), `bivand2013applied` | Lecturas del cap. 1 | SpringerLink por la biblioteca. En la carpeta de la consultoría (2026-12-02) solo están los guiones y datos de asdar-book.org, que no son el libro |
+| Bivand, Pebesma y Gómez-Rubio (2013), `bivand2013applied` | Pie «Referencias Bibliográficas» de todos los documentos (texto básico) y lecturas del m12 del cap. 1 | **Se trabaja sin ejemplar** (Javier, 2026-12-02): se queda en el pie y en el m12 como lectura recomendada, sin localizador, que es lo que la norma permite a una obra sin ejemplar. No se busca el PDF. Si algún día se quiere citarlo con página, hace falta un ejemplar (SpringerLink por la biblioteca); en la carpeta de la consultoría solo están los guiones y datos de asdar-book.org |
 
 ## Citadas de segunda mano o nombradas sin cita (R4, cap. 1)
 
