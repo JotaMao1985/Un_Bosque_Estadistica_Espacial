@@ -1099,8 +1099,11 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
          "ninguna de las seis es conforme y", "todas las seis son conformes y", True),
         ("desaparece la advertencia de que el CRS mal puesto no da error",
          "no da error", "se comporta raro", True),
-        ("desaparece que el shapefile desfigura y no trunca",
-         "No los trunca", "Los acorta", True),
+        # La frase cambió en la ronda 1 del capítulo (2026-12-03): quien no trunca y
+        # desfigura es `sf`, no «el shapefile». Con el ancla vieja («No los trunca»)
+        # la inyección no encontraba nada que cambiar.
+        ("desaparece que sf desfigura los nombres y no los trunca",
+         "no los trunca: los desfigura", "los acorta, y nada más", True),
         # --- 7. Accesibilidad y marcado ------------------------------
         # El ancla es la descripción del lienzo (M9, 2026-10-27): con la etiqueta
         # vieja, que era el título, la inyección no encontraba nada que cambiar.

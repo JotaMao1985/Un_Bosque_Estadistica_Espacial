@@ -93,6 +93,71 @@ dist_esf  <- function(a, b) con_s2(TRUE,  as.numeric(st_distance(a, b, by_elemen
 pto <- function(lon, lat, crs = 4326) st_sfc(st_point(c(lon, lat)), crs = crs)
 
 # ---------------------------------------------------------------------
+# captura() — los avisos y los errores, como DATO (D6 del plan del cap. 2)
+#
+# El capítulo afirmaba de memoria qué avisa y qué no: «reetiquetar no da
+# ningún aviso», «la coma decimal desaparece sin ruido», «GDAL les quita
+# las vocales». Las tres eran falsas en sf, y el estudiante que ejecutaba
+# el bloque veía lo contrario de lo que leía. Desde la ronda 1 de la mejora
+# (2026-12-03) todo lo que el capítulo diga de un aviso, de un error o de
+# un comportamiento de sf, s2, GEOS o GDAL se EJECUTA aquí: el texto del
+# aviso viaja al JSON y `exige()` para el guion el día que una versión
+# nueva lo vuelva falso.
+# ---------------------------------------------------------------------
+captura <- function(expr) {
+  avisos <- character(0); error <- NA_character_
+  valor <- withCallingHandlers(
+    tryCatch(expr, error = function(e) { error <<- conditionMessage(e); NULL }),
+    warning = function(w) { avisos <<- c(avisos, conditionMessage(w)); invokeRestart("muffleWarning") })
+  list(valor = valor, avisos = unique(avisos), error = error)
+}
+# Los mensajes de R base se traducen al idioma de la sesión: aquí sale «NAs
+# introducidos por coerción» y un estudiante con R en inglés lee «NAs
+# introduced by coercion». Lo que el capítulo cite de R base se captura en los
+# DOS idiomas (segunda pasada de la ronda 1, 2026-12-03). Los mensajes de sf,
+# s2 y GDAL no se traducen: se comprueba, no se supone.
+en_ingles <- function(expr) {
+  antes <- Sys.getenv("LANGUAGE", unset = NA)
+  Sys.setLanguage("en")
+  on.exit(if (is.na(antes)) Sys.unsetenv("LANGUAGE") else Sys.setenv(LANGUAGE = antes))
+  force(expr)
+}
+N_CONTROLES <- 0L
+exige <- function(cond, que) {
+  N_CONTROLES <<- N_CONTROLES + 1L
+  if (!isTRUE(cond)) stop("COMPORTAMIENTO QUE YA NO ES EL QUE EL CAPÍTULO CUENTA · ", que)
+  invisible(TRUE)
+}
+
+# ---------------------------------------------------------------------
+# registro() — lo que PROJ sabe de un CRS, leído de su WKT
+#
+# El nombre, el elipsoide con sus dos parámetros, el área de uso con su
+# caja y el ORDEN DE LOS EJES. Nada de esto se escribe a mano: el quiz
+# decía que 4326 y 9377 «comparten el elipsoide GRS80», y no lo comparten.
+# ---------------------------------------------------------------------
+registro <- function(codigo) {
+  w <- st_crs(codigo)$wkt
+  uno <- function(patron) {
+    m <- regmatches(w, regexec(patron, w))[[1]]
+    if (length(m) < 2) stop("el WKT de ", codigo, " no trae ", patron)
+    m[-1]
+  }
+  eli <- uno('ELLIPSOID\\["([^"]+)",([0-9.]+),([0-9.]+)')
+  caja <- as.numeric(strsplit(uno('BBOX\\[([-0-9.,]+)\\]'), ",")[[1]])
+  ejes <- regmatches(w, gregexpr('AXIS\\["[^"]+",[a-z]+', w))[[1]]
+  a <- as.numeric(eli[2]); invf <- as.numeric(eli[3])
+  list(codigo = as.character(codigo),
+       nombre = uno('^[A-Z]+CRS\\["([^"]+)"'),
+       elipsoide = eli[1], a = a, aplanamiento_inv = invf,
+       b = r10(a * (1 - 1 / invf)),
+       area_uso = uno('AREA\\["([^"]+)"\\]'),
+       lat_min = caja[1], lon_min = caja[2], lat_max = caja[3], lon_max = caja[4],
+       ejes = sub('.*",', "", ejes),
+       ejes_nombre = sub('AXIS\\["([^"]+)".*', "\\1", ejes))
+}
+
+# ---------------------------------------------------------------------
 # Los nombres, con sus tildes (2026-11-02)
 #
 # La capa de localidades trae los nombres sin tildes («Los Martires»,
@@ -176,11 +241,82 @@ p_como_wgs <- st_sfc(lapply(seq_len(nrow(xy_bta)),
                             function(i) st_point(xy_bta[i, ])), crs = 4326)
 desp_datum <- dist_elip(p_wgs, p_como_wgs)
 
+# LAS TRANSFORMACIONES ENTRE LOS DOS DATUMS, LEÍDAS DE PROJ. El capítulo
+# decía que el desplazamiento «está publicado como (307, 304, −318) m», con
+# esa terna escrita a mano aquí, y la tabla NO sale de ella: el registro
+# EPSG trae varias transformaciones de Bogotá 1975 a WGS 84, la de tres
+# parámetros es una —con 10 m de exactitud declarada— y `st_transform` no
+# la usa donde hay una regional mejor. Se publica la lista, la terna leída
+# de la definición de PROJ, lo que daría esa terna en cada ciudad y la
+# operación que PROJ pone primero para la zona de cada una.
+nombre_op <- function(d) gsub("^Inverse of ", "", gsub(" ?\\+? ?axis order change \\(2D\\) ?\\+? ?", "", d))
+ops_bta <- as.data.frame(sf_proj_pipelines("EPSG:4218", "EPSG:4326"))
+ops_bta <- ops_bta[!is.na(ops_bta$accuracy), ]      # fuera el «ballpark», que no transforma nada
+ops_bta$nombre <- nombre_op(ops_bta$description)
+es_3p <- grepl("\\+proj=helmert", ops_bta$definition) & !grepl("\\+rx=", ops_bta$definition)
+op_3p <- ops_bta[es_3p & ops_bta$accuracy == max(ops_bta$accuracy[es_3p]), ]
+if (nrow(op_3p) != 1) stop("la transformación de tres parámetros de Bogotá 1975 ya no es una sola")
+# NO ES «LA» DE TRES PARÁMETROS: hay otra, y es la más exacta de todas (la
+# cazó el verificador de la ronda 1). La prosa nombra cada una por su nombre.
+otras_3p <- ops_bta[es_3p & ops_bta$nombre != op_3p$nombre, ]
+exige(all(grepl("\\+rx=", ops_bta$definition[!es_3p]) & grepl("\\+s=", ops_bta$definition[!es_3p])),
+      "las transformaciones que no son de tres parámetros ya no llevan todas rotaciones y factor de escala")
+exige(sum(es_3p) == 2 && nrow(otras_3p) == 1 && otras_3p$accuracy < min(ops_bta$accuracy[!es_3p]) &&
+        all(ops_bta$accuracy[ops_bta$nombre != op_3p$nombre] < op_3p$accuracy),
+      "las transformaciones de tres parámetros ya no son dos (la general, la menos exacta, y otra, la más exacta)")
+terna <- vapply(c("x", "y", "z"), function(eje) as.numeric(sub(
+  paste0(".*\\+proj=helmert[^s]*\\+", eje, "=([-0-9.]+).*"), "\\1", op_3p$definition)), numeric(1))
+p_bta_3p <- st_transform(p_wgs, st_crs(sprintf("+proj=longlat +ellps=intl +towgs84=%s +no_defs",
+                                               paste(terna, collapse = ","))))
+desp_3p <- dist_elip(p_wgs, st_set_crs(st_set_crs(p_bta_3p, NA), 4326))
+op_ciudad <- lapply(seq_len(nrow(CIUDADES)), function(i) {
+  caja <- c(CIUDADES$lon[i] - 0.01, CIUDADES$lat[i] - 0.01, CIUDADES$lon[i] + 0.01, CIUDADES$lat[i] + 0.01)
+  o <- as.data.frame(sf_proj_pipelines("EPSG:4326", "EPSG:4218", AOI = caja))[1, ]
+  list(nombre = nombre_op(o$description), exactitud_m = o$accuracy)
+})
+exige(max(abs(desp_datum - desp_3p)) > 0.01 && max(abs(desp_datum - desp_3p)) < 10,
+      "la tabla del datum ya coincide con la transformación de tres parámetros, o se aparta de ella más de su exactitud")
+exige(all(vapply(op_ciudad, function(o) o$exactitud_m, 0) < op_3p$accuracy),
+      "PROJ ya no pone por delante una transformación regional más exacta que la de tres parámetros")
+
+# EL REGISTRO, leído de PROJ: nombre, elipsoide, área de uso y ejes de cada
+# sistema que el capítulo nombra. «OGC:CRS84» es el WGS 84 con la longitud
+# primero, y se lee igual.
+REG <- lapply(list(4326L, "OGC:CRS84", 3857L, 3116L, 9377L, 4686L, 4218L), registro)
+names(REG) <- c("e4326", "crs84", "e3857", "e3116", "e9377", "e4686", "e4218")
+ancla(REG$e4326$aplanamiento_inv, 298.257223563, "EPSG:4326 · 1/f del elipsoide WGS 84", tol = 1e-9)
+ancla(REG$e9377$aplanamiento_inv, 298.257222101, "EPSG:9377 · 1/f del elipsoide GRS 1980", tol = 1e-9)
+exige(REG$e4326$elipsoide == "WGS 84" && REG$e9377$elipsoide == "GRS 1980" &&
+        REG$e3116$elipsoide == "GRS 1980" && REG$e4686$elipsoide == "GRS 1980",
+      "los elipsoides de 4326, 9377, 3116 y 4686 ya no son WGS 84 y GRS 1980")
+exige(REG$e4326$a == REG$e9377$a && REG$e4326$aplanamiento_inv != REG$e9377$aplanamiento_inv,
+      "WGS 84 y GRS 1980 ya no comparten el semieje mayor y difieren en el aplanamiento")
+# CÓMO SE PUBLICA, Y POR QUÉ NO TAL CUAL. El auditor de prosa da por buena
+# cualquier razón entre dos cifras que vivan sueltas en el mismo objeto del
+# JSON (`audita_texto_base._recorre_comparables`), así que cada cifra suelta
+# de más ensancha su punto ciego. Medido al cerrar la ronda: con todo plano,
+# una errata de un dígito en una cifra de cinco decimales se colaba el 8.5 %
+# de las veces, contra el 5.7 % de antes de la ronda. Por eso lo nuevo viaja
+# AGRUPADO —la caja del área de uso es una lista, los radios van en su
+# subobjeto— y el semieje menor de cada elipsoide, que solo servía para una
+# resta, no viaja: el de GRS 1980 y el de WGS 84 se distinguen en la cuarta
+# decimal, justo lo que una errata cambiaría.
+publica_reg <- function(r) list(
+  codigo = r$codigo, nombre = r$nombre, elipsoide = r$elipsoide,
+  a = r$a, aplanamiento_inv = r$aplanamiento_inv, area_uso = r$area_uso,
+  caja = c(r$lon_min, r$lat_min, r$lon_max, r$lat_max),      # oeste, sur, este, norte
+  ejes = r$ejes, ejes_nombre = r$ejes_nombre)
+D$registro <- c(lapply(REG, publica_reg), list(
+  # lo que separa a los dos elipsoides: el semieje menor, en milímetros
+  dif_b_wgs84_grs80_mm = r10(1000 * (REG$e4326$b - REG$e9377$b))))
+
 D$elipsoide <- list(
   a = r10(ea), b = r10(eb), a_menos_b = r10(ea - eb),
   aplanamiento_inv = r10(apl_inv), e2 = r10(e2),
   radios = list(lat = LATS, M = r10(M_lat), N = r10(N_lat),
-                razon_N_M = r10(N_lat / M_lat)),
+                razon_N_M = r10(N_lat / M_lat),
+                # cuánto le saca N a M, en km (la prosa decía «más de treinta» a ojo)
+                n_menos_m_km = r10((N_lat - M_lat) / 1000)),
   esfera_vs_elipsoide = list(
     origen = "Bogotá", destino = "Oslo",
     d_esfera_m = r10(d_esf), d_elipsoide_m = r10(d_eli),
@@ -188,7 +324,18 @@ D$elipsoide <- list(
   datum = list(
     origen_epsg = 4326L, destino_epsg = 4218L,
     destino_nombre = "Bogota 1975",
-    towgs84 = c(307, 304, -318),
+    # lo que PROJ sabe de la transformación entre los dos datums
+    n_transformaciones = nrow(ops_bta),
+    # cuántas son de tres parámetros, y la otra (la más exacta de todas)
+    de_tres_parametros = list(n = sum(es_3p), otra = otras_3p$nombre, otra_exactitud_m = otras_3p$accuracy),
+    transformaciones = list(nombre = ops_bta$nombre, exactitud_m = ops_bta$accuracy),
+    tres_parametros = list(nombre = op_3p$nombre, exactitud_m = op_3p$accuracy,
+                           terna = list(dx_m = terna[["x"]], dy_m = terna[["y"]], dz_m = terna[["z"]]),
+                           desplazamiento_m = r10(desp_3p),
+                           rango_m = r10(range(desp_3p)),
+                           dif_max_con_la_tabla_m = r10(max(abs(desp_datum - desp_3p)))),
+    operacion = vapply(op_ciudad, function(o) o$nombre, ""),
+    operacion_exactitud_m = vapply(op_ciudad, function(o) o$exactitud_m, 0),
     ciudad = CIUDADES$ciudad,
     desplazamiento_m = r10(desp_datum),
     desp_medio_m = r10(mean(desp_datum)),
@@ -445,7 +592,39 @@ tierra_firme <- list(
   peor_dpto = mun$departamento[!insular][which.max(err9377[!insular])])
 archipielago <- list(
   n = sum(insular), municipios = mun$municipio[insular],
-  max_3116_pct = r10(max(err3116[insular])), max_9377_pct = r10(max(err9377[insular])))
+  max_3116_pct = r10(max(err3116[insular])), max_9377_pct = r10(max(err9377[insular])),
+  # municipio a municipio: cualquiera de los dos, él solo, invierte la respuesta
+  err_3116_pct = r10(err3116[insular]), err_9377_pct = r10(err9377[insular]),
+  lon_centroide = r10(cen[insular, 1]))
+
+# EPSG:3116 ES UNA ZONA DE CINCO, Y SE COMPARABA COMO SI FUERA NACIONAL.
+# El registro la llama «Colombia Bogota zone» y le da un área de uso de
+# tres grados de ancho. Las otras cuatro (3114, 3115, 3117 y 3118) tienen
+# cada una su franja; 9377, el «Origen-Nacional», es el único de los seis
+# cuya área de uso es Colombia entera, islas incluidas. Se lee todo del
+# registro y se mide qué pasa DENTRO de la zona y FUERA: usar 3116 sobre el
+# país entero es usarla fuera de su franja en una parte de los municipios,
+# y San Andrés es el caso extremo de eso, no un capricho del dato.
+ZONAS <- lapply(3114:3118, registro)
+z3116 <- REG$e3116
+en_zona <- cen[, 1] >= z3116$lon_min & cen[, 1] <= z3116$lon_max
+exige(z3116$lon_max - z3116$lon_min < 3.5 && !any(en_zona[insular]) &&
+        REG$e9377$lon_min < min(cen[, 1]) && REG$e9377$lon_max > max(cen[, 1]),
+      "el área de uso de 3116 ya no es una franja de unos 3° que deja fuera al archipiélago, o la de 9377 ya no cubre el país")
+# A qué distancia del continente queda cada isla: el tramo más corto se
+# busca en el plano de 9377 y se mide sobre el elipsoide.
+mun_9377 <- st_transform(mun, 9377)
+cont_9377 <- st_union(st_geometry(mun_9377)[!insular])
+dist_isla_km <- vapply(which(insular), function(i) {
+  tramo <- st_coordinates(st_transform(st_cast(
+    st_nearest_points(st_geometry(mun_9377)[i], cont_9377), "POINT"), 4326))
+  dist_elip(pto(tramo[1, 1], tramo[1, 2]), pto(tramo[2, 1], tramo[2, 2])) / 1000
+}, numeric(1))
+# El área TOTAL del país, que es la cifra que un informe nacional publica.
+area_total <- function(crs) sum(as.numeric(st_area(st_transform(mun_ll, crs))))
+err_total <- function(crs) 100 * (area_total(crs) / sum(area_verdad) - 1)
+rz_3857 <- as.numeric(st_area(st_transform(mun_ll, 3857))) / area_verdad
+err3857 <- 100 * abs(rz_3857 - 1)
 
 gana_9377_banda <- por_banda$err_9377_pct < por_banda$err_3116_pct
 cruce <- which(gana_9377_banda)[1]
@@ -457,7 +636,13 @@ if (is.na(cruce) || !all(gana_9377_banda[cruce:length(gana_9377_banda)]) ||
 D$epsg <- list(
   n_municipios = nrow(mun),
   continente = tierra_firme,
-  archipielago = archipielago,
+  archipielago = c(archipielago, list(
+    dist_continente_km = r10(dist_isla_km),
+    dist_continente_min_km = r10(min(dist_isla_km)),
+    # ¿basta UNO de los dos para que el peor caso nacional lo gane 3116?
+    cada_uno_invierte = as.logical(all(
+      pmax(tierra_firme$max_3116_pct, err3116[insular]) <
+        pmax(tierra_firme$max_9377_pct, err9377[insular]))))),
   # Las dos lecturas, RECALCULADAS desde las cifras. Escribir «gana 9377»
   # a mano habría dejado en el capítulo una afirmación que su propia
   # tabla desmiente.
@@ -467,7 +652,31 @@ D$epsg <- list(
     as.logical(tierra_firme$med_3116_pct < tierra_firme$med_9377_pct),
   gana_3116_pais_entero =
     as.logical(max(err3116) < max(err9377)),
-  referencia = "área geodésica sobre el elipsoide GRS80 (lwgeom), no sobre la esfera de s2",
+  # La referencia se mide sobre `mun_ll`, que está en EPSG:4326: su elipsoide
+  # es el WGS 84, no el GRS 1980 (decía «GRS80» hasta el 2026-12-03).
+  referencia = paste0("área geodésica sobre el elipsoide ", REG$e4326$elipsoide,
+                      " (lwgeom), no sobre la esfera de s2"),
+  zona_3116 = list(
+    nombre = z3116$nombre, area_uso = z3116$area_uso,
+    franja = list(lon = c(z3116$lon_min, z3116$lon_max),
+                  ancho_grados = r10(z3116$lon_max - z3116$lon_min)),
+    municipios = list(n_dentro = sum(en_zona), n_fuera = sum(!en_zona),
+                      n_fuera_continente = sum(!en_zona & !insular)),
+    dentro = list(max_3116_pct = r10(max(err3116[en_zona])), med_3116_pct = r10(median(err3116[en_zona])),
+                  max_9377_pct = r10(max(err9377[en_zona])), med_9377_pct = r10(median(err9377[en_zona]))),
+    fuera_continente = list(
+      max_3116_pct = r10(max(err3116[!en_zona & !insular])), med_3116_pct = r10(median(err3116[!en_zona & !insular])),
+      max_9377_pct = r10(max(err9377[!en_zona & !insular])), med_9377_pct = r10(median(err9377[!en_zona & !insular]))),
+    archipielago_dentro = as.logical(any(en_zona[insular]))),
+  zonas_magna = list(codigo = vapply(ZONAS, function(z) as.integer(z$codigo), 1L),
+                     nombre = vapply(ZONAS, function(z) z$nombre, ""),
+                     lon_min = vapply(ZONAS, function(z) z$lon_min, 0),
+                     lon_max = vapply(ZONAS, function(z) z$lon_max, 0)),
+  nacional_9377 = list(nombre = REG$e9377$nombre, area_uso = REG$e9377$area_uso,
+                       lon = c(REG$e9377$lon_min, REG$e9377$lon_max)),
+  pais_total = list(err_3116_pct = r10(err_total(3116)), err_9377_pct = r10(err_total(9377)),
+                    err_3857_pct = r10(err_total(3857))),
+  max_3857_continente_pct = r10(max(err3857[!insular])),
   filas = unname(lapply(filas, identity)),
   # el gemelo de 4326: tratar grados como si fueran metros
   bandas = list(banda = por_banda$banda, n = por_banda$n,
@@ -524,7 +733,31 @@ message("E · reproyectar no es reetiquetar")
 loc <- st_read("datos/procesado/bogota_localidades.gpkg", quiet = TRUE)
 ancla(nrow(loc), 20, "localidades de Bogotá", tol = 0)
 loc_bien <- st_transform(loc, 4326)                       # BIEN
-loc_mal  <- suppressWarnings(st_set_crs(loc, 4326))       # MAL: reetiquetar
+# MAL: reetiquetar. Y AVISA: hasta el 2026-12-03 esta línea iba envuelta en
+# `suppressWarnings()` y el capítulo decía que reetiquetar «no da ningún
+# aviso». El aviso se captura y se publica; lo que NO avisa es ponerle un
+# CRS a un objeto que no tiene ninguno, que es el uso correcto.
+c_set <- captura(st_set_crs(loc, 4326))
+loc_mal <- c_set$valor
+exige(length(c_set$avisos) >= 1 && any(grepl("does not reproject", c_set$avisos)),
+      "st_set_crs() sobre una capa que ya tiene CRS ya no avisa de que no reproyecta")
+c_sin <- captura(st_set_crs(st_set_crs(loc, NA), 9377))
+exige(length(c_sin$avisos) == 0 && is.na(c_sin$error),
+      "st_set_crs() sobre una capa SIN CRS ya avisa: era el uso correcto y silencioso")
+# Qué pasa al medir lo reetiquetado, con el interruptor en sus dos posiciones.
+c_area_s2 <- con_s2(TRUE, captura(st_area(loc_mal)))
+c_area_geos <- con_s2(FALSE, captura(sum(as.numeric(st_area(loc_mal)))))
+exige(!is.na(c_area_s2$error), "st_area() con s2 sobre la capa reetiquetada ya no se detiene con un error")
+# Y EL AVISO QUE SÍ LO DELATA: en los dos caminos, antes del error o del NaN,
+# sf avisa de que la caja no tiene valores de longitud y latitud. La primera
+# versión de la ronda lo capturaba y la prosa decía que nada lo delataba.
+aviso_caja <- "invalid value range for longlat"
+exige(any(grepl(aviso_caja, c_area_s2$avisos)) && any(grepl(aviso_caja, c_area_geos$avisos)),
+      "st_area() sobre la capa reetiquetada ya no avisa de que la caja no es de longitud y latitud (con s2 o sin él)")
+exige(identical(en_ingles(captura(st_set_crs(loc, 4326))$avisos), c_set$avisos),
+      "el aviso de st_set_crs() ya depende del idioma de R")
+exige(is.na(c_area_geos$error) && is.nan(c_area_geos$valor),
+      "st_area() sin s2 sobre la capa reetiquetada ya no devuelve NaN")
 
 xy_bien <- st_coordinates(loc_bien)[, 1:2]
 xy_mal  <- st_coordinates(loc_mal)[, 1:2]
@@ -544,16 +777,37 @@ D$etiquetar <- list(
   # el delator: una «longitud» de casi cinco millones de grados
   lon_absurda = r10(max(abs(as.numeric(st_bbox(loc_mal))[c(1, 3)]))),
   area_bien_km2 = r10(sum(area_elip(loc_bien)) / 1e6),
-  area_original_km2 = r10(sum(as.numeric(st_area(loc))) / 1e6))
+  area_original_km2 = r10(sum(as.numeric(st_area(loc))) / 1e6),
+  # LO QUE sf DICE, capturado: el aviso de reetiquetar, el error de medir lo
+  # reetiquetado con s2 y el NaN de medirlo sin él.
+  avisos = list(
+    set_crs_avisa = length(c_set$avisos) >= 1,
+    set_crs_aviso = c_set$avisos[grepl("does not reproject", c_set$avisos)][1],
+    set_crs_sin_crs_avisa = length(c_sin$avisos) >= 1,
+    area_s2_error = c_area_s2$error,
+    area_sin_s2 = as.character(c_area_geos$valor),
+    # el aviso que sale en los dos caminos al medir lo reetiquetado
+    area_aviso_caja = c_area_geos$avisos[grepl(aviso_caja, c_area_geos$avisos)][1],
+    area_avisa_con_s2 = any(grepl(aviso_caja, c_area_s2$avisos)),
+    area_avisa_sin_s2 = any(grepl(aviso_caja, c_area_geos$avisos))))
 
-# El caso que SÍ es silencioso, y hay que decir cuál es: reetiquetar
-# 4686 como 4326 no rompe nada, porque MAGNA-SIRGAS y WGS84 coinciden
-# a nivel de centímetros. El que rompe es el datum viejo. Que no toda
-# etiqueta equivocada haga daño es un resultado, no una excusa.
+# El caso que no mueve nada, y hay que decir por qué: reetiquetar 4686 como
+# 4326 desplaza 0 m porque la transformación que PROJ tiene entre los dos
+# es NULA («+proj=noop»): el registro los da por coincidentes. El
+# registro le declara una exactitud de 1 m: «a nivel de centímetros», que es
+# lo que el capítulo decía, no sale de ninguna parte. El que rompe es el
+# datum viejo. Se lee la operación de PROJ y se publica.
 p_4686 <- pto(BOG[1], BOG[2], 4686)
 p_4686_como4326 <- suppressWarnings(st_set_crs(p_4686, 4326))
+op_magna <- as.data.frame(sf_proj_pipelines("EPSG:4686", "EPSG:4326"))
+op_magna <- op_magna[!is.na(op_magna$accuracy), ]
+exige(nrow(op_magna) == 1 && grepl("proj=noop", op_magna$definition),
+      "la transformación de MAGNA-SIRGAS (4686) a WGS 84 ya no es la operación nula de PROJ")
 D$etiquetar$silencioso <- list(
   desde = 4686L, hasta = 4326L,
+  operacion = nombre_op(op_magna$description),
+  operacion_nula = grepl("proj=noop", op_magna$definition),
+  exactitud_m = op_magna$accuracy,
   desplazamiento_m = r10(dist_elip(st_transform(p_4686, 4326), p_4686_como4326)),
   contraste_desde = 4218L,
   contraste_desplazamiento_m = r10(desp_datum[1]))
@@ -568,9 +822,56 @@ a_esf <- area_esf(col_union); a_eli <- area_elip(col_union)
 a_9377 <- as.numeric(st_area(st_transform(col_union, 9377)))
 rz_area <- area_esf(mun_ll) / area_elip(mun_ll)
 
-# distancias: 300 pares de estaciones, esfera contra elipsoide
+# distancias: los mismos pares de estaciones del módulo 2, esfera contra elipsoide
 d_e_esf <- dist_esf(st_geometry(est)[pares[, 1]], st_geometry(est)[pares[, 2]])
 dif_d <- d_real - d_e_esf
+
+# QUÉ LE HACE LA ESFERA A UNA DISTANCIA, SEGÚN EL RUMBO Y LA LATITUD.
+# El capítulo decía que «una distancia larga promedia el achatamiento y un
+# área lo acumula», y que por eso en las distancias «el efecto es mucho
+# menor». El propio JSON lo desmentía: la mediana del error sobre los pares
+# de estaciones es del mismo orden que el del área. Lo que pasa es otra
+# cosa, y se mide: en cada punto la esfera de s2 se equivoca distinto de
+# norte a sur que de este a oeste, y el error de un área pequeña es el
+# producto de los dos. Cerca del ecuador alarga lo primero y acorta lo
+# segundo; a latitudes altas acorta las dos. Bogotá–Oslo sale tan bien
+# porque cruza de un régimen al otro, no porque sea larga.
+tramo_ns <- function(la, f) f(pto(BOG[1], la - 0.5), pto(BOG[1], la + 0.5))
+tramo_eo <- function(la, f) f(pto(BOG[1] - 0.5, la), pto(BOG[1] + 0.5, la))
+LATS_ESF <- c(0, BOG[2], 20, 40, OSL[2])
+esf_ns <- vapply(LATS_ESF, function(la) tramo_ns(la, dist_esf) / tramo_ns(la, dist_elip), numeric(1))
+esf_eo <- vapply(LATS_ESF, function(la) tramo_eo(la, dist_esf) / tramo_eo(la, dist_elip), numeric(1))
+i_bog <- which(LATS_ESF == BOG[2]); i_osl <- which(LATS_ESF == OSL[2])
+# El radio de la esfera de s2, despejado de lo que mide un grado sobre ella.
+radio_s2_m <- G$lat_esf[1] * 180 / pi
+exige(esf_ns[i_bog] > 1 && esf_eo[i_bog] < 1 && esf_ns[i_osl] < 1 && esf_eo[i_osl] < 1,
+      "la esfera de s2 ya no alarga norte-sur y acorta este-oeste en Bogotá, o ya no acorta las dos en Oslo")
+exige(abs(esf_ns[i_bog] * esf_eo[i_bog] - median(rz_area)) < 5e-4,
+      "el error de área de la esfera sobre los municipios ya no es el producto de sus dos errores lineales en Bogotá")
+exige(abs(median(100 * dif_d / d_real)) > 0.5 * abs(100 * (a_esf - a_eli) / a_eli),
+      "el error de la esfera en las distancias dentro del país ya no es del orden del de las áreas")
+# Los dos extremos del error sobre los pares, y hacia dónde apunta cada par: la
+# prosa dice que el mínimo es de un par casi este-oeste y el máximo de uno casi
+# norte-sur. Se comprueba con el rumbo aproximado de cada par.
+exceso_par <- 100 * (d_e_esf / d_real - 1)
+d_lat_par <- abs(xy_est[pares[, 1], 2] - xy_est[pares[, 2], 2])
+d_lon_par <- abs(xy_est[pares[, 1], 1] - xy_est[pares[, 2], 1]) *
+  cos((xy_est[pares[, 1], 2] + xy_est[pares[, 2], 2]) / 2 * pi / 180)
+i_min_par <- which.min(exceso_par); i_max_par <- which.max(exceso_par)
+exige(d_lon_par[i_min_par] > 3 * d_lat_par[i_min_par] && d_lat_par[i_max_par] > 3 * d_lon_par[i_max_par],
+      "el par con menos exceso de la esfera ya no va casi de este a oeste, o el de más ya no va casi de norte a sur")
+
+# Cuántos municipios CABEN en la diferencia: los más pequeños, sumados, hasta
+# que la suma la alcanza. `sum(area <= dif)` contaba otra cosa —cuántos son,
+# cada uno por separado, menores que ella—, y la prosa decía «la suma de los
+# 1 078 más pequeños», que es medio país. Se publican las dos cuentas, cada
+# una con su nombre.
+a_mun_orden <- sort(area_elip(mun_ll))
+n_caben <- sum(cumsum(a_mun_orden) <= (a_esf - a_eli))
+n_menores <- sum(a_mun_orden <= (a_esf - a_eli))
+exige(n_caben < n_menores && sum(a_mun_orden[seq_len(n_caben)]) <= (a_esf - a_eli) &&
+        sum(a_mun_orden[seq_len(n_caben + 1L)]) > (a_esf - a_eli),
+      "la cuenta de los municipios que caben en la diferencia esfera–elipsoide")
 
 D$medir <- list(
   colombia = list(
@@ -584,13 +885,31 @@ D$medir <- list(
     n = nrow(mun),
     razon_med = r10(median(rz_area)), razon_min = r10(min(rz_area)),
     razon_max = r10(max(rz_area)),
-    # cuántos municipios «caben» dentro del error de la esfera
-    equivalente_a_municipios = sum(sort(area_elip(mun_ll)) <= (a_esf - a_eli)) ),
+    # cuántos de los municipios más pequeños CABEN, sumados, en el error de la esfera
+    equivalente_a_municipios = n_caben,
+    suma_de_esos_km2 = r10(sum(a_mun_orden[seq_len(n_caben)]) / 1e6),
+    # y cuántos son, cada uno por separado, más pequeños que ese error
+    n_menores_que_la_diferencia = n_menores),
   distancias = list(
     n_pares = nrow(pares),
     dif_med_m = r10(median(dif_d)), dif_max_m = r10(max(abs(dif_d))),
     dif_pct_med = r10(median(100 * dif_d / d_real)),
-    bogota_oslo_dif_m = r10(d_eli - d_esf)))
+    bogota_oslo_dif_m = r10(d_eli - d_esf),
+    # cuánto se pasa la esfera, en % de la distancia: en qué fracción de los
+    # pares sale más larga que el elipsoide, la mediana y los dos extremos
+    esfera_exceso = list(pct_pares_mas_larga = r10(100 * mean(dif_d < 0)),
+                         pct_med = r10(median(exceso_par)),
+                         pct_rango = r10(range(exceso_par)))),
+  # el error LOCAL de la esfera, por rumbo: tramos de un grado centrados en cada latitud
+  esfera_local = list(
+    radio_s2_m = r10(radio_s2_m),
+    lat = LATS_ESF,
+    ns_pct = r10(100 * (esf_ns - 1)), eo_pct = r10(100 * (esf_eo - 1)),
+    area_pct = r10(100 * (esf_ns * esf_eo - 1)),
+    bogota = list(ns_pct = r10(100 * (esf_ns[i_bog] - 1)), eo_pct = r10(100 * (esf_eo[i_bog] - 1)),
+                  area_pct = r10(100 * (esf_ns[i_bog] * esf_eo[i_bog] - 1))),
+    oslo = list(ns_pct = r10(100 * (esf_ns[i_osl] - 1)), eo_pct = r10(100 * (esf_eo[i_osl] - 1)),
+                area_pct = r10(100 * (esf_ns[i_osl] * esf_eo[i_osl] - 1)))))
 
 # LA DISCREPANCIA DECLARADA. El auditor lee esta lista: una discrepancia
 # declarada es material didáctico, una sin declarar es un fallo.
@@ -600,7 +919,7 @@ D$discrepancias <- list(
                       "Sobre Colombia la esfera infla el área un",
                       sprintf("%.5f %%", 100 * (a_esf - a_eli) / a_eli),
                       "—", sprintf("%.0f km2", (a_esf - a_eli) / 1e6),
-                      "—, más que la suma de los municipios más pequeños."),
+                      sprintf("—, más que la suma de los %d municipios más pequeños.", n_caben)),
        r = r10(a_eli / 1e6), python = r10(a_esf / 1e6),
        donde = "capítulo 2, módulo 6",
        como_recuperar = "sf_use_s2(FALSE) mide sobre el elipsoide; GeoPandas .to_crs(9377).area proyecta"),
@@ -622,8 +941,8 @@ message("G · el shapefile y sus limitaciones, medidas de verdad")
 
 tmp <- file.path(tempdir(), "fmt"); dir.create(tmp, showWarnings = FALSE)
 unlink(list.files(tmp, full.names = TRUE))
-# Una muestra con acentos DE VERDAD: el .dbf no declara su codificación
-# si no se le fuerza un .cpg, y los acentos son el canario.
+# Una muestra con acentos DE VERDAD: los acentos son el canario de la
+# codificación. (Lo que no hay es .cpg; el byte 29 del .dbf se publica en `ldid`.)
 con_tilde <- grep("[áéíóúñ]", mun$municipio)
 sel <- sort(unique(c(head(con_tilde, 40), setdiff(seq_len(nrow(mun)), con_tilde)[1:20])))
 mu_s <- mun[sel, c("divipola", "municipio", "departamento", "tipo", "desercion")]
@@ -633,14 +952,82 @@ mu_s$es_area_no_municipalizada <- mu_s$tipo != "Municipio"
 mu_s$fecha_de_corte <- as.Date("2024-06-30")
 nombres_antes <- setdiff(names(mu_s), attr(mu_s, "sf_column"))
 
-suppressWarnings(st_write(mu_s, file.path(tmp, "prueba.shp"), quiet = TRUE, delete_dsn = TRUE))
+# QUIÉN LES CAMBIA EL NOMBRE A LOS CAMPOS, MEDIDO (2026-12-03). El capítulo
+# decía que «GDAL les quita las vocales», y esta línea iba envuelta en
+# `suppressWarnings()`. Las dos cosas escondían lo que pasa:
+#   · quien abrevia es `sf::st_write`, antes de llamar a GDAL, con
+#     `abbreviate(nombres, minlength = 7)`, y AVISA. Abrevia TODOS los
+#     campos en cuanto uno pasa de 10 caracteres, también los cortos;
+#   · GDAL, cuando escribe él (`ogr2ogr`, o GeoPandas desde Python), no
+#     quita vocales: TRUNCA a diez, y también lo dice.
+# Se escriben los dos shapefiles y se capturan los avisos de los dos. El
+# `delete_dsn` sobre un archivo que aún no existe añade un aviso de GDAL
+# que no es del formato: por eso aquí se borra a mano y no se pide.
+unlink(list.files(tmp, pattern = "^prueba\\.", full.names = TRUE))
+c_shp <- captura(st_write(mu_s, file.path(tmp, "prueba.shp"), quiet = TRUE))
+exige(is.na(c_shp$error) && any(grepl("abbreviated", c_shp$avisos)),
+      "sf::st_write() ya no avisa de que abrevia los nombres de campo del shapefile")
 st_write(mu_s, file.path(tmp, "prueba.gpkg"), quiet = TRUE, delete_dsn = TRUE)
+# El camino de GDAL sin sf por medio: del GeoPackage al shapefile con ogr2ogr.
+dir.create(file.path(tmp, "gdal"), showWarnings = FALSE)
+unlink(list.files(file.path(tmp, "gdal"), full.names = TRUE))
+c_gdal <- captura(gdal_utils("vectortranslate", file.path(tmp, "prueba.gpkg"),
+                             file.path(tmp, "gdal", "prueba.shp"),
+                             options = c("-f", "ESRI Shapefile"), quiet = TRUE))
+re_gdal <- st_read(file.path(tmp, "gdal", "prueba.shp"), quiet = TRUE)
+arch_gdal <- list.files(file.path(tmp, "gdal"), pattern = "^prueba\\.")
+# Y el .cpg: ninguno de los dos caminos lo escribe solo. Aparece si se pide
+# la codificación, que es lo que GeoPandas hace por su cuenta.
+dir.create(file.path(tmp, "cpg"), showWarnings = FALSE)
+unlink(list.files(file.path(tmp, "cpg"), full.names = TRUE))
+suppressWarnings(st_write(mu_s, file.path(tmp, "cpg", "prueba.shp"), quiet = TRUE,
+                          layer_options = "ENCODING=UTF-8"))
+arch_cpg <- list.files(file.path(tmp, "cpg"), pattern = "^prueba\\.")
 st_write(mu_s, file.path(tmp, "prueba.geojson"), quiet = TRUE, delete_dsn = TRUE)
 re_shp <- st_read(file.path(tmp, "prueba.shp"), quiet = TRUE)
 re_gpkg <- st_read(file.path(tmp, "prueba.gpkg"), quiet = TRUE)
 
 nombres_despues <- setdiff(names(re_shp), attr(re_shp, "sf_column"))
+nombres_gdal <- setdiff(names(re_gdal), attr(re_gdal, "sf_column"))
 largos <- nombres_antes[nchar(nombres_antes) > 10]
+if (length(nombres_despues) != length(nombres_antes) || length(nombres_gdal) != length(nombres_antes))
+  stop("el shapefile ya no devuelve los mismos campos, en número, que se escribieron")
+exige(identical(nombres_despues, unname(abbreviate(nombres_antes, minlength = 7))),
+      "los nombres que escribe sf ya no son abbreviate(nombres, minlength = 7)")
+exige(identical(nombres_gdal, substr(nombres_antes, 1, 10)) &&
+        any(grepl("laundered", c_gdal$avisos)),
+      "GDAL (ogr2ogr) ya no trunca los nombres a 10 caracteres avisando")
+exige(!"prueba.cpg" %in% list.files(tmp, pattern = "^prueba\\.") && !"prueba.cpg" %in% arch_gdal &&
+        "prueba.cpg" %in% arch_cpg,
+      "el .cpg: ya no falta en los dos caminos por defecto, o ya no aparece al pedir ENCODING")
+# El byte 29 del .dbf (el «LDID»): la página de códigos que el archivo declara.
+ldid <- function(ruta) as.integer(readBin(ruta, "raw", 32)[30])
+# POR QUÉ LLEGAN LAS TILDES (verificador de la ronda 1). El .dbf lleva en su
+# cabecera un byte de página de códigos y sf escribe el texto en Latin-1, un
+# byte por letra acentuada; al releer, GDAL usa ese byte. Se mide: los bytes
+# del archivo, y lo que se lee si se le dice a GDAL que no lo use.
+bytes_dbf <- readBin(file.path(tmp, "prueba.dbf"), "raw", file.size(file.path(tmp, "prueba.dbf")))
+nom_tilde <- mu_s$municipio[grepl("[áéíóúñ]", mu_s$municipio)][1]
+esta_en_dbf <- function(txt) length(grepRaw(charToRaw(txt), bytes_dbf, fixed = TRUE)) > 0
+re_sin_ldid <- st_read(file.path(tmp, "prueba.shp"), quiet = TRUE, options = "ENCODING=")
+col_mun <- nombres_despues[match("municipio", nombres_antes)]
+ok_sin_ldid <- validUTF8(re_sin_ldid[[col_mun]]) & re_sin_ldid[[col_mun]] == mu_s$municipio
+ok_sin_ldid[is.na(ok_sin_ldid)] <- FALSE
+exige(esta_en_dbf(iconv(nom_tilde, "UTF-8", "latin1")) && !esta_en_dbf(enc2utf8(nom_tilde)),
+      "sf ya no escribe los textos del .dbf en Latin-1")
+exige(sum(!ok_sin_ldid) == length(intersect(sel, con_tilde)) && sum(ok_sin_ldid) + sum(!ok_sin_ldid) == nrow(mu_s),
+      "al leer el shapefile sin usar su página de códigos ya no se rompen justo los nombres con tilde")
+# EL BLOQUE DE CÓDIGO DEL MÓDULO, EJECUTADO AQUÍ con sus mismas columnas. Su
+# salida anunciada reciclaba el primer ejemplo de la tabla de arriba
+# («dprtmnt», de un campo que el bloque no crea) y el bloque imprime
+# «d__2024»: era el único rojo de `verifica_bloques`.
+blq <- mun[1:60, c("divipola", "municipio")]
+blq$desercion_escolar_2024 <- 0
+ruta_blq <- file.path(tmp, "bloque", "prueba.shp")
+dir.create(dirname(ruta_blq), showWarnings = FALSE)
+unlink(list.files(dirname(ruta_blq), full.names = TRUE))
+c_blq <- captura(st_write(blq, ruta_blq, quiet = TRUE))
+nombres_blq <- names(st_read(ruta_blq, quiet = TRUE))
 arch_shp <- list.files(tmp, pattern = "^prueba\\.(shp|shx|dbf|prj|cpg)$")
 tam_shp <- sum(file.size(file.path(tmp, arch_shp)))
 
@@ -659,8 +1046,32 @@ D$formatos <- list(
     n_campos_largos = length(largos),
     ejemplos_antes = head(largos, 5),
     ejemplos_despues = head(nombres_despues[match(head(largos, 5), nombres_antes)], 5),
-    # el nombre no se TRUNCA: GDAL le quita vocales para desambiguar, que
-    # es peor, porque el resultado ya no se reconoce a ojo
+    # TODOS los campos, con lo que hace cada escritor: sf abrevia (también
+    # los cortos), GDAL trunca a diez
+    nombres_antes = nombres_antes,
+    nombres_sf = nombres_despues,
+    nombres_gdal = nombres_gdal,
+    n_cambiados_sf = sum(nombres_despues != nombres_antes),
+    n_cortos_cambiados_sf = sum(nombres_despues != nombres_antes & nchar(nombres_antes) <= 10),
+    n_cambiados_gdal = sum(nombres_gdal != nombres_antes),
+    aviso_sf = c_shp$avisos[grepl("abbreviated", c_shp$avisos)][1],
+    avisos_gdal = sub("^GDAL Message [0-9]+: ", "", c_gdal$avisos[grepl("laundered", c_gdal$avisos)]),
+    gdal_trunca = as.logical(identical(nombres_gdal, substr(nombres_antes, 1, 10))),
+    archivos_gdal = arch_gdal, tiene_cpg_gdal = "prueba.cpg" %in% arch_gdal,
+    archivos_con_encoding = arch_cpg, tiene_cpg_con_encoding = "prueba.cpg" %in% arch_cpg,
+    cpg_dice = readLines(file.path(tmp, "cpg", "prueba.cpg"), warn = FALSE)[1],
+    # la codificación: el byte de la cabecera del .dbf en los dos caminos, en qué
+    # codificación van los bytes del texto, y cuántos nombres llegan rotos si
+    # al leer se ignora ese byte
+    codificacion = list(ldid = c(ldid(file.path(tmp, "prueba.dbf")), ldid(file.path(tmp, "gdal", "prueba.dbf"))),
+                        texto_en = "Latin-1", ejemplo = nom_tilde,
+                        n_rotos_sin_ldid = sum(!ok_sin_ldid)),
+    # lo que imprime el bloque de código del módulo, con sus propias columnas
+    bloque = list(nombres = setdiff(nombres_blq, "geometry"), tercero = nombres_blq[3],
+                  aviso = c_blq$avisos[grepl("abbreviated", c_blq$avisos)][1],
+                  n_archivos = length(list.files(dirname(ruta_blq), pattern = "^prueba[.]")),
+                  tercero_gdal = nombres_gdal[match("desercion_escolar_2024", nombres_antes)]),
+    # el nombre que escribe sf no es el TRUNCADO a diez
     truncado_simple = as.logical(all(head(nombres_despues[match(head(largos, 5), nombres_antes)], 5) ==
                                      substr(head(largos, 5), 1, 10))),
     tipo_fecha_antes = "Date",
@@ -701,8 +1112,12 @@ if (D$formatos$shapefile$n_campos_largos == 0)
 message("H · lon/lat invertidos: dónde aterrizan las 361 estaciones")
 
 ancla(n_est, 361, "estaciones del IDEAM", tol = 0)
-inv <- st_as_sf(data.frame(lon = xy_est[, 2], lat = xy_est[, 1]),
-                coords = c("lon", "lat"), crs = 4326)
+# El aviso se MIDE: `hubo_aviso` era un FALSE escrito a mano.
+c_inv <- captura(st_as_sf(data.frame(lon = xy_est[, 2], lat = xy_est[, 1]),
+                          coords = c("lon", "lat"), crs = 4326))
+inv <- c_inv$valor
+exige(is.na(c_inv$error) && length(c_inv$avisos) == 0,
+      "st_as_sf() con las columnas invertidas ya da un aviso o un error")
 d_inv <- dist_elip(st_geometry(est), st_geometry(inv))
 
 s2_antes <- suppressMessages(sf_use_s2(FALSE))
@@ -727,7 +1142,31 @@ D$csv_sf <- list(
   # La cifra que hace el argumento: NINGUNA cae en Colombia, y aun así
   # `st_as_sf` no dio ni un aviso.
   n_en_colombia = sum(donde$name_long == "Colombia", na.rm = TRUE),
-  hubo_aviso = FALSE)
+  hubo_aviso = length(c_inv$avisos) > 0 || !is.na(c_inv$error))
+
+# EL ORDEN DE LOS EJES, QUE EL MÓDULO NO CONTABA. No son dos costumbres: el
+# registro EPSG define 4326 con la LATITUD primero. `sf` no le hace caso
+# —de fábrica trata toda coordenada geográfica como (longitud, latitud),
+# `st_axis_order()` es FALSE— y por eso `coords = c("lon", "lat")` funciona.
+# PROJ y pyproj sí obedecen al registro salvo que se les pida lo contrario
+# (`always_xy = True`), y «OGC:CRS84» es el mismo sistema con la longitud
+# primero. Los ejes se leen del WKT; lo de pyproj lo comprueba el auditor.
+exige(identical(REG$e4326$ejes, c("north", "east")) && identical(REG$crs84$ejes, c("east", "north")),
+      "los ejes de EPSG:4326 ya no son (latitud, longitud), o los de OGC:CRS84 ya no son (longitud, latitud)")
+exige(isTRUE(st_crs(4326)$yx) && !isTRUE(st_crs("OGC:CRS84")$yx) && !isTRUE(st_axis_order()),
+      "st_crs(4326)$yx, st_crs('OGC:CRS84')$yx o st_axis_order() ya no valen TRUE, FALSE y FALSE")
+geojson_crs <- sub('.*"name": *"([^"]+)".*', "\\1",
+                   paste(readLines("datos/crudo/COL_ADM2.geojson", n = 4, warn = FALSE), collapse = " "))
+exige(grepl("CRS84$", geojson_crs), "el GeoJSON crudo de límites municipales ya no declara OGC:CRS84")
+D$csv_sf$ejes <- list(
+  e4326 = REG$e4326$ejes, e4326_nombre = REG$e4326$ejes_nombre,
+  crs84 = REG$crs84$ejes, e9377 = REG$e9377$ejes,
+  yx_4326 = isTRUE(st_crs(4326)$yx), yx_crs84 = isTRUE(st_crs("OGC:CRS84")$yx),
+  sf_obedece_al_registro = isTRUE(st_axis_order()),
+  # el CRS que declara el GeoJSON crudo de límites municipales, leído de su cabecera
+  geojson_declara = geojson_crs,
+  # Bogotá en 9377, para el bloque de Python: (este, norte)
+  bogota_9377 = r10(as.numeric(st_coordinates(st_transform(pto(BOG[1], BOG[2]), 9377)))))
 
 # La otra trampa del CSV, y esta es de aquí: el separador decimal. Un
 # CSV exportado en configuración regional española trae la coma, y
@@ -735,11 +1174,79 @@ D$csv_sf <- list(
 csv_coma <- data.frame(estacion = seq_len(5),
                        lon = sub("\\.", ",", sprintf("%.5f", xy_est[1:5, 1])),
                        lat = sub("\\.", ",", sprintf("%.5f", xy_est[1:5, 2])))
+# LA COMA DECIMAL NO PASA «SIN RUIDO» (2026-12-03): `as.numeric()` avisa y
+# `st_as_sf()` se detiene ante un NA. El peligro es lo que se hace DESPUÉS
+# del aviso: quitar las filas con NA «para que funcione». Se ejecuta la
+# cadena entera, escribiendo y leyendo un CSV de verdad, y se publica lo
+# que dice cada paso, además de la lectura correcta (`dec = ","`).
+ruta_coma <- file.path(tempdir(), "coma.csv")
+write.table(csv_coma, ruta_coma, sep = ";", row.names = FALSE, quote = FALSE)
+leido <- read.csv(ruta_coma, sep = ";")
+c_num <- captura(as.numeric(leido$lon))
+malo <- data.frame(lon = suppressWarnings(as.numeric(leido$lon)),
+                   lat = suppressWarnings(as.numeric(leido$lat)))
+c_sf_na <- captura(st_as_sf(malo, coords = c("lon", "lat"), crs = 4326))
+bien_leido <- read.csv(ruta_coma, sep = ";", dec = ",")
+c_num_en <- en_ingles(captura(as.numeric(leido$lon)))
+exige(identical(en_ingles(captura(st_as_sf(malo, coords = c("lon", "lat"), crs = 4326))$error), c_sf_na$error),
+      "el error de st_as_sf() ante un NA ya depende del idioma de R")
+# LO QUE PASA DESPUÉS DE QUITAR LAS FILAS CON NA, MEDIDO (verificador de la
+# ronda 1). La prosa decía «aquí quedan 0 de 5, y el mapa sale, con menos
+# puntos y sin ningún mensaje»: con cero filas st_as_sf AVISA (dos veces, y
+# de algo que no nombra la coma) y dibujarlo da un error. El silencio es del
+# otro caso, el del archivo donde solo una parte de las filas trae coma —dos
+# exportaciones pegadas—: ahí sobreviven las demás y nadie dice nada. Se
+# ejecutan los dos.
+c_vacio <- captura(st_as_sf(na.omit(malo), coords = c("lon", "lat"), crs = 4326))
+c_vacio_en <- en_ingles(captura(st_as_sf(na.omit(malo), coords = c("lon", "lat"), crs = 4326)))
+pdf(NULL)
+c_plot <- captura(plot(st_geometry(c_vacio$valor)))
+c_plot_en <- en_ingles(captura(plot(st_geometry(c_vacio$valor))))
+invisible(dev.off())
+con_coma <- c(1L, 3L, 5L)                          # estas filas traen coma; las otras, punto
+csv_mezcla <- data.frame(estacion = seq_len(5),
+                         lon = sprintf("%.5f", xy_est[1:5, 1]), lat = sprintf("%.5f", xy_est[1:5, 2]))
+csv_mezcla$lon[con_coma] <- csv_coma$lon[con_coma]; csv_mezcla$lat[con_coma] <- csv_coma$lat[con_coma]
+ruta_mezcla <- file.path(tempdir(), "mezcla.csv")
+write.table(csv_mezcla, ruta_mezcla, sep = ";", row.names = FALSE, quote = FALSE)
+leido_m <- read.csv(ruta_mezcla, sep = ";")
+malo_m <- data.frame(lon = suppressWarnings(as.numeric(leido_m$lon)),
+                     lat = suppressWarnings(as.numeric(leido_m$lat)))
+c_mezcla <- captura(st_as_sf(na.omit(malo_m), coords = c("lon", "lat"), crs = 4326))
+exige(nrow(na.omit(malo)) == 0 && is.na(c_vacio$error) && length(c_vacio$avisos) >= 1 && !is.na(c_plot$error),
+      "con cero filas tras na.omit, st_as_sf() ya no avisa o plot() ya no se detiene")
+exige(is.character(leido_m$lon) && sum(is.na(malo_m$lon)) == length(con_coma) &&
+        is.na(c_mezcla$error) && length(c_mezcla$avisos) == 0 &&
+        nrow(c_mezcla$valor) == 5L - length(con_coma),
+      "con parte de las filas con coma, quitar los NA y construir la capa ya no es silencioso")
+exige(is.character(leido$lon) && length(c_num$avisos) >= 1 && all(is.na(c_num$valor)),
+      "read.csv ya no lee la coma decimal como texto, o as.numeric() ya no avisa al convertirla en NA")
+exige(!is.na(c_sf_na$error), "st_as_sf() ya no se detiene ante una coordenada NA")
+exige(is.numeric(bien_leido$lon) && max(abs(bien_leido$lon - xy_est[1:5, 1])) < 1e-5,
+      "read.csv(dec = ',') ya no lee bien las coordenadas con coma")
 D$csv_sf$coma_decimal <- list(
   ejemplo_lon = csv_coma$lon[1],
-  clase_leida = class(csv_coma$lon),
-  as_numeric_da = as.character(suppressWarnings(as.numeric(csv_coma$lon[1]))),
-  n_na = sum(is.na(suppressWarnings(as.numeric(csv_coma$lon)))))
+  clase_leida = class(leido$lon),
+  as_numeric_da = as.character(c_num$valor[1]),
+  as_numeric_avisa = length(c_num$avisos) >= 1,
+  # el aviso, en el idioma de esta máquina y en inglés: R base lo traduce
+  as_numeric_aviso = c_num$avisos[1],
+  as_numeric_aviso_en = c_num_en$avisos[1],
+  st_as_sf_error = c_sf_na$error,
+  n_filas = nrow(leido),
+  n_na = sum(is.na(c_num$valor)),
+  # lo que queda si, tras el aviso, se quitan las filas con NA «para que funcione»
+  n_filas_tras_na_omit = nrow(na.omit(malo)),
+  clase_con_dec = class(bien_leido$lon),
+  n_bien_con_dec = sum(abs(bien_leido$lon - xy_est[1:5, 1]) < 1e-5),
+  # tras na.omit no queda ninguna fila: lo que dice st_as_sf y lo que dice plot
+  vacio = list(st_as_sf_avisa = length(c_vacio$avisos) >= 1,
+               st_as_sf_avisos = c_vacio$avisos, st_as_sf_avisos_en = c_vacio_en$avisos,
+               plot_error = c_plot$error, plot_error_en = c_plot_en$error),
+  # el archivo donde solo unas filas traen coma: las demás pasan, y en silencio
+  mezcla = list(recuento = c(nrow(leido_m), length(con_coma), nrow(c_mezcla$valor)),   # filas, con coma, las que quedan
+                clase_leida = class(leido_m$lon),
+                st_as_sf_avisa = length(c_mezcla$avisos) >= 1 || !is.na(c_mezcla$error)))
 
 # Mapa: el mundo de fondo y los dos enjambres.
 #
@@ -963,13 +1470,53 @@ MAPAS$sesgo_localidades <- geo_poligonos(
 message("J · topología: lo que st_is_valid caza y lo que st_area calla")
 
 # El lazo. Es el ejemplo canónico y aquí importa por una razón concreta:
-# `st_area` sobre él devuelve CERO sin quejarse. Es el modo de fallo
+# `st_area` sobre él devuelve un número sin quejarse. Es el modo de fallo
 # dominante de este proyecto —la operación que devuelve un valor
 # plausible en vez de fallar— en tres líneas de código.
 lazo <- st_sfc(st_polygon(list(rbind(c(0, 0), c(2, 2), c(2, 0), c(0, 2), c(0, 0)))))
 lazo_ok <- st_make_valid(lazo)
 ancla(as.numeric(st_area(lazo)), 0, "el área del lazo inválido es 0", tol = 1e-12)
 ancla(sum(as.numeric(st_area(lazo_ok))), 2, "el área tras st_make_valid es 2", tol = 1e-9)
+
+# EL CERO ES DEL LAZO SIMÉTRICO, NO DE LAS GEOMETRÍAS INVÁLIDAS (2026-12-03).
+# El capítulo enseñaba «el área de una geometría inválida es cero» como
+# regla, y era la respuesta correcta de una pregunta del quiz. Solo vale
+# para este lazo: sus dos triángulos se recorren en sentidos opuestos y se
+# cancelan. Con un lazo ASIMÉTRICO sale un número distinto de cero, menor
+# que el área reparada y con todo el aspecto de un área; con un hueco fuera
+# del anillo exterior, el área del exterior MENOS la del hueco. Y un vértice
+# repetido, que el texto daba por inválido, es válido. Se miden los cuatro.
+poli <- function(...) st_sfc(st_polygon(list(...)))
+lazo_asim <- poli(rbind(c(0, 0), c(3, 3), c(3, 0), c(0, 1), c(0, 0)))
+hueco_fuera <- poli(rbind(c(0, 0), c(4, 0), c(4, 4), c(0, 4), c(0, 0)),
+                    rbind(c(5, 5), c(6, 5), c(6, 6), c(5, 6), c(5, 5)))
+repetido <- poli(rbind(c(0, 0), c(4, 0), c(4, 0), c(4, 4), c(0, 4), c(0, 0)))
+caso_invalido <- function(g) {
+  c_area <- captura(as.numeric(st_area(g)))
+  list(valido = as.logical(st_is_valid(g)), razon = as.character(st_is_valid(g, reason = TRUE)),
+       area = r10(c_area$valor), area_avisa = length(c_area$avisos) > 0 || !is.na(c_area$error),
+       area_reparada = r10(sum(as.numeric(st_area(st_make_valid(g))))))
+}
+CI_asim <- caso_invalido(lazo_asim); CI_hueco <- caso_invalido(hueco_fuera)
+CI_rep <- caso_invalido(repetido); CI_lazo <- caso_invalido(lazo)
+exige(!CI_asim$valido && CI_asim$area > 0 && CI_asim$area < CI_asim$area_reparada && !CI_asim$area_avisa,
+      "el lazo asimétrico ya no devuelve, sin avisar, un área positiva y menor que la reparada")
+exige(!CI_hueco$valido && CI_hueco$area > 0 && CI_hueco$area != CI_hueco$area_reparada && !CI_hueco$area_avisa,
+      "el polígono con el hueco fuera ya no devuelve, sin avisar, un área distinta de la reparada")
+exige(CI_rep$valido && CI_rep$area == CI_rep$area_reparada,
+      "un polígono con un vértice consecutivo repetido ya no es válido")
+exige(!CI_lazo$valido && CI_lazo$area == 0 && !CI_lazo$area_avisa,
+      "el lazo simétrico ya no devuelve área 0 sin avisar")
+# Y EN LONGITUD Y LATITUD, CON s2, EL MISMO LAZO SÍ DA UN ERROR: el «sin
+# avisar» es de GEOS y de lwgeom (sin s2 vuelve). Se publica: es lo que ve quien mide
+# una capa en EPSG:4326 con sf tal como viene.
+c_lazo_ll <- con_s2(TRUE, captura(st_area(st_set_crs(lazo, 4326))))
+exige(!is.na(c_lazo_ll$error), "st_area() con s2 sobre el lazo en lon/lat ya no se detiene con un error")
+# Y con s2 APAGADO el mismo lazo en lon/lat vuelve a dar 0 sin avisar: el
+# silencio no es «del plano», es de GEOS y de lwgeom. Quien avisa es s2.
+c_lazo_ll_sin <- con_s2(FALSE, captura(as.numeric(st_area(st_set_crs(lazo, 4326)))))
+exige(is.na(c_lazo_ll_sin$error) && length(c_lazo_ll_sin$avisos) == 0 && c_lazo_ll_sin$valor == 0,
+      "st_area() sin s2 sobre el lazo en lon/lat ya no devuelve 0 sin avisar")
 
 valid_mun <- st_is_valid(mun)
 crudo_dep <- st_read("datos/crudo/COL_ADM1.geojson", quiet = TRUE)
@@ -998,28 +1545,94 @@ for (nm in names(ESPERADO)) {
 
 # El buffer que cambia de tamaño según el CRS: mismo radio nominal,
 # distinta superficie real.
-b_ll <- st_buffer(st_transform(pto(BOG[1], BOG[2]), 4326), 0.01)   # 0,01 grados
-b_9377 <- st_buffer(st_transform(pto(BOG[1], BOG[2]), 9377), 1000) # 1 000 m
-b_3857 <- st_buffer(st_transform(pto(BOG[1], BOG[2]), 3857), 1000)
+#
+# TRES COSAS QUE ESTABAN MAL ROTULADAS (2026-12-03):
+#   · `st_buffer(x_4326, 0.01)` se anotaba «0,01 grados» y, con s2
+#     encendido —lo de fábrica—, sf toma `dist` en METROS: era un buffer de
+#     un centímetro, y de ahí los 8·10⁻¹⁰ km² que el gráfico llamaba
+#     «grados sobre 4326». En grados solo va con s2 apagado, y avisando;
+#   · el área del buffer en 9377 se publicaba como «área real» y es el área
+#     PLANA de un polígono de 120 lados, 60·sen(3°) = 3,14016, que no es π
+#     ni es lo que el buffer ocupa en el terreno;
+#   · el «radio real» de 9377 era un «1000.00 m» escrito en el JavaScript.
+# Ahora todo se mide igual: el área, sobre el elipsoide; el radio, como la
+# distancia geodésica del centro a cada vértice del buffer.
+p_bog <- pto(BOG[1], BOG[2])
+c_b_s2 <- con_s2(TRUE, captura(st_buffer(p_bog, 0.01)))        # con s2: 0,01 METROS
+c_b_geos <- con_s2(FALSE, captura(st_buffer(p_bog, 0.01)))     # sin s2: 0,01 GRADOS
+b_s2_1000 <- con_s2(TRUE, st_buffer(p_bog, 1000))              # con s2: 1 000 m sobre la esfera
+b_ll <- c_b_geos$valor
+b_9377 <- st_buffer(st_transform(p_bog, 9377), 1000)           # 1 000 m
+b_3857 <- st_buffer(st_transform(p_bog, 3857), 1000)
+radios_reales <- function(b) {
+  v <- st_coordinates(st_transform(b, 4326))[, 1:2]
+  v <- v[-nrow(v), , drop = FALSE]                             # el último repite el primero
+  d <- dist_elip(rep(p_bog, nrow(v)),
+                 st_sfc(lapply(seq_len(nrow(v)), function(i) st_point(v[i, ])), crs = 4326))
+  # norte-sur y este-oeste: los vértices más alineados con cada eje
+  list(min = min(d), max = max(d), media = mean(d),
+       ns = d[which.max(abs(v[, 2] - BOG[2]))], eo = d[which.max(abs(v[, 1] - BOG[1]))])
+}
+R9 <- radios_reales(b_9377); R8 <- radios_reales(b_3857); RG <- radios_reales(b_ll)
+n_lados <- nrow(st_coordinates(b_9377)) - 1L
+exige(area_elip(c_b_s2$valor) / (pi * 0.01^2) > 1.5 && abs(area_elip(b_s2_1000) / (pi * 1000^2) - 1) < 0.02,
+      "el buffer de s2 ya no ocupa bastante más que el círculo a 1 cm y casi lo mismo a 1 000 m")
+exige(length(c_b_s2$avisos) == 0 && area_elip(c_b_s2$valor) < 1,
+      "st_buffer(x, 0.01) en lon/lat con s2 ya no es, sin avisar, un buffer de menos de 1 m²")
+exige(length(c_b_geos$avisos) >= 1 && area_elip(b_ll) > 1e6,
+      "st_buffer(x, 0.01) en lon/lat sin s2 ya no toma grados avisando")
+exige(abs(as.numeric(st_area(b_9377)) / 1e6 - n_lados / 2 * sin(2 * pi / n_lados)) < 1e-9,
+      "el área plana del buffer en 9377 ya no es la del polígono regular de sus lados")
+exige(R8$max < 1000 && R9$min > 1000 && R9$max - R9$min < 0.01 && R8$max - R8$min > 1,
+      "los radios reales: 9377 ya no pasa de 1 000 m en círculo, o 3857 ya no se queda corto en elipse")
 
 D$topologia <- list(
-  lazo = list(area_antes = 0, area_despues = r10(sum(as.numeric(st_area(lazo_ok)))),
-              valido_antes = FALSE,
+  lazo = list(area_antes = CI_lazo$area, area_despues = r10(sum(as.numeric(st_area(lazo_ok)))),
+              valido_antes = CI_lazo$valido,
+              area_avisa = CI_lazo$area_avisa,
+              # en lon/lat y con s2, medir el mismo lazo SÍ se detiene
+              area_lonlat_s2_error = c_lazo_ll$error,
+              # …y con s2 apagado, en lon/lat, calla otra vez
+              lonlat_sin_s2 = list(area = r10(c_lazo_ll_sin$valor),
+                                   avisa = length(c_lazo_ll_sin$avisos) > 0 || !is.na(c_lazo_ll_sin$error)),
               razon = as.character(st_is_valid(lazo, reason = TRUE)),
               tipo_despues = as.character(st_geometry_type(lazo_ok))[1],
               n_partes_despues = length(st_geometry(st_cast(lazo_ok, "POLYGON")))),
+  lazo_asimetrico = CI_asim,
+  hueco_fuera = CI_hueco,
+  vertice_repetido = CI_rep,
   municipios = list(n = nrow(mun), n_invalidos = sum(!valid_mun, na.rm = TRUE)),
   crudo = list(n = nrow(crudo_dep), n_invalidos = sum(!valid_crudo, na.rm = TRUE)),
   de9im = list(caso = names(de9im), matriz = unname(de9im),
                predicado = c("st_disjoint", "st_touches", "st_overlaps",
                              "st_contains", "st_equals")),
   buffer = list(
-    grados_area_km2 = r10(area_elip(b_ll) / 1e6),
+    # Las cuatro de siempre, sueltas: el área PLANA en 9377 y en 3857 (la del
+    # polígono de n lados), y el área y el radio medio reales del de 3857.
     m9377_area_km2 = r10(as.numeric(st_area(b_9377)) / 1e6),
     m3857_area_km2 = r10(as.numeric(st_area(b_3857)) / 1e6),
     m3857_area_real_km2 = r10(area_elip(st_transform(b_3857, 4326)) / 1e6),
-    # el buffer de 1 000 m en 3857 NO mide 1 000 m sobre el terreno
-    m3857_radio_real_m = r10(sqrt(area_elip(st_transform(b_3857, 4326)) / pi))))
+    m3857_radio_real_m = r10(R8$media),
+    pedido = list(radio_nominal_m = 1000, n_lados = n_lados),
+    # EPSG:9377: el área real y el radio real (del centro a los vértices)
+    e9377 = list(area_real_km2 = r10(area_elip(st_transform(b_9377, 4326)) / 1e6),
+                 radio_real_m = r10(R9$media), radio_rango_m = r10(c(R9$min, R9$max))),
+    # EPSG:3857: el buffer de 1 000 m NO mide 1 000 m sobre el terreno, y no es un círculo
+    e3857 = list(radio_ns_m = r10(R8$ns), radio_eo_m = r10(R8$eo),
+                 radio_rango_m = r10(c(R8$min, R8$max))),
+    # EPSG:4326: con s2 (lo de fábrica) `dist` va en METROS, y no hay aviso;
+    # con s2 apagado va en GRADOS, y sf avisa
+    lonlat = list(dist = 0.01,
+                  con_s2 = list(area_m2 = r10(area_elip(c_b_s2$valor)),
+                                avisa = length(c_b_s2$avisos) > 0,
+                                area_real_1000_km2 = r10(area_elip(b_s2_1000) / 1e6),
+                                # s2 arma el buffer con celdas: cuántas veces ocupa lo que el
+                                # círculo de ese radio, con 0.01 m y con 1 000 m
+                                veces_el_circulo = r10(c(area_elip(c_b_s2$valor) / (pi * 0.01^2),
+                                                         area_elip(b_s2_1000) / (pi * 1000^2)))),
+                  sin_s2 = list(area_real_km2 = r10(area_elip(b_ll) / 1e6),
+                                radio_m = list(ns = r10(RG$ns), eo = r10(RG$eo)),
+                                avisos = c_b_geos$avisos))))
 
 # =====================================================================
 # K. MÓDULO 11 — Ingeniería de datos geoespaciales
@@ -1332,7 +1945,11 @@ D$meta <- list(
   gdal = as.character(sf_extSoftVersion()[["GDAL"]]),
   geos = as.character(sf_extSoftVersion()[["GEOS"]]),
   proj = as.character(sf_extSoftVersion()[["PROJ"]]),
-  anclas_verificadas = N_ANCLAS)
+  anclas_verificadas = N_ANCLAS,
+  # los comportamientos de sf, s2, GEOS, GDAL y PROJ que el capítulo afirma
+  # y que este guion ejecutó y comprobó (D6 del plan del capítulo 2)
+  controles_de_comportamiento = N_CONTROLES,
+  sf = as.character(packageVersion("sf")), s2 = as.character(packageVersion("s2")))
 
 # Los CSV que las pestañas de Python necesitan para partir del MISMO
 # dato. Sin ellos el bloque de Python del capítulo no podría reproducir

@@ -198,6 +198,9 @@ REUSA <- list(
   r("epsg_9377_max",       "cap2",  4, "epsg.continente.max_9377_pct",     "Error de área máximo con EPSG:9377 en el continente, en %"),
   r("epsg_3116_med",       "cap2",  4, "epsg.continente.med_3116_pct",     "Error de área mediano con EPSG:3116"),
   r("epsg_9377_med",       "cap2",  4, "epsg.continente.med_9377_pct",     "Error de área mediano con EPSG:9377"),
+  r("epsg_zona_ancho",     "cap2",  4, "epsg.zona_3116.franja.ancho_grados", "Ancho, en grados de longitud, del área de uso de EPSG:3116, que es la zona Bogotá y no un sistema nacional"),
+  r("epsg_isla_dist",      "cap2",  4, "epsg.archipielago.dist_continente_min_km", "Distancia del archipiélago de San Andrés al continente: queda fuera del área de uso de EPSG:3116, que es la zona Bogotá"),
+  r("epsg_n_municipios",   "cap2",  4, "epsg.n_municipios",                "Municipios de la capa nacional"),
 
   r("etiq_transform",      "cap2",  5, "etiquetar.transform_max_delta",    "Cambio máximo del NÚMERO de la coordenada al reproyectar de verdad: de metros a grados, así que no es una distancia ni va en metros"),
   r("etiq_set_crs",        "cap2",  5, "etiquetar.set_crs_max_delta",      "Desplazamiento de los vértices al reetiquetar con st_set_crs"),
@@ -208,9 +211,12 @@ REUSA <- list(
   r("medir_dif_esfera",    "cap2",  6, "medir.colombia.dif_esfera_km2",    "km2 de diferencia al medir Colombia sobre esfera o elipsoide"),
   r("medir_dif_esfera_pct","cap2",  6, "medir.colombia.dif_esfera_pct",    "Diferencia relativa al medir el área de Colombia sobre la esfera en vez del elipsoide"),
   r("medir_dist_max",      "cap2",  6, "medir.distancias.dif_max_m",       "Diferencia máxima entre distancia esférica y geodésica, en metros"),
-  r("medir_equiv_mun",     "cap2",  6, "medir.municipios.equivalente_a_municipios", "A cuántos municipios equivale el error acumulado"),
+  r("medir_equiv_mun",     "cap2",  6, "medir.municipios.equivalente_a_municipios", "Cuántos de los municipios más pequeños caben, sumados, en la diferencia entre medir Colombia sobre la esfera y sobre el elipsoide"),
 
-  r("form_campos_largos",  "cap2",  7, "formatos.shapefile.n_campos_largos", "Campos cuyo nombre desfigura el shapefile quitándoles vocales: NO los trunca a 10"),
+  r("form_cambiados_sf",   "cap2",  7, "formatos.shapefile.n_cambiados_sf", "Nombres de campo que sf::st_write cambia al escribir el shapefile: los abrevia quitándoles vocales, y avisa (GDAL, desde GeoPandas, los trunca a 10)"),
+  r("form_nombres_antes",  "cap2",  7, "formatos.shapefile.nombres_antes", "Nombres de campo de la capa de municipios del capítulo 2, antes de escribirla como shapefile", vector = TRUE),
+  r("form_nombres_sf",     "cap2",  7, "formatos.shapefile.nombres_sf",    "Nombres de campo de la capa de municipios al releer el shapefile escrito con sf::st_write: abreviados, sin vocales", vector = TRUE),
+  r("form_nombres_gdal",   "cap2",  7, "formatos.shapefile.nombres_gdal",  "Nombres de campo de la capa de municipios al releer el shapefile escrito por GDAL (ogr2ogr): truncados a 10 caracteres", vector = TRUE),
   r("form_n_rasgos",       "cap2",  7, "formatos.n_rasgos",                "Rasgos guardados en los tres formatos: NO son las localidades de m5"),
   r("form_n_campos",       "cap2",  7, "formatos.shapefile.n_campos",      "Columnas del conjunto que se guarda en los tres formatos"),
   r("form_gpkg_razon",     "cap2",  7, "formatos.gpkg.razon_sobre_shp",    "Tamaño del GeoPackage respecto del shapefile"),
@@ -229,9 +235,13 @@ REUSA <- list(
 
   r("topo_area_antes",     "cap2", 10, "topologia.lazo.area_antes",        "Área del polígono con autointersección antes de repararlo"),
   r("topo_area_despues",   "cap2", 10, "topologia.lazo.area_despues",      "Área tras st_make_valid"),
-  r("topo_buffer_grados",  "cap2", 10, "topologia.buffer.grados_area_km2", "Área de un buffer de radio 1 000 construido sobre grados, leída como km²"),
-  r("topo_buffer_3857",    "cap2", 10, "topologia.buffer.m3857_area_real_km2", "Área real de ese buffer hecho en Web Mercator: parece bien y no lo está"),
-  r("topo_buffer_9377",    "cap2", 10, "topologia.buffer.m9377_area_km2",  "Área del mismo buffer pedido sobre EPSG:9377, que es el que sale bien"),
+  r("topo_asim_area",      "cap2", 10, "topologia.lazo_asimetrico.area",   "Área que st_area devuelve, sin avisar, para un lazo ASIMÉTRICO: no es cero"),
+  r("topo_asim_reparada",  "cap2", 10, "topologia.lazo_asimetrico.area_reparada", "Área del lazo asimétrico tras st_make_valid"),
+  r("topo_buffer_radio",   "cap2", 10, "topologia.buffer.pedido.radio_nominal_m", "Radio nominal, en metros, del buffer que el módulo 10 pide en EPSG:9377 y en Web Mercator"),
+  r("topo_buffer_ll_s2",   "cap2", 10, "topologia.buffer.lonlat.con_s2.area_m2",   "Área de st_buffer(x, 0.01) sobre un punto en EPSG:4326 con s2 encendido: sf toma ese 0.01 como metros, no como grados"),
+  r("topo_buffer_ll_geos", "cap2", 10, "topologia.buffer.lonlat.sin_s2.area_real_km2", "Área real de st_buffer(x, 0.01) sobre un punto en EPSG:4326 con s2 apagado, cuando sf sí toma el 0.01 como grados"),
+  r("topo_buffer_3857",    "cap2", 10, "topologia.buffer.m3857_area_real_km2", "Área real del buffer pedido en Web Mercator con el radio nominal: parece bien y no lo está"),
+  r("topo_buffer_9377",    "cap2", 10, "topologia.buffer.e9377.area_real_km2", "Área real, sobre el elipsoide, del buffer pedido sobre EPSG:9377 con el radio nominal, que es el que sale bien"),
 
   r("ing_reduccion",       "cap2", 11, "ingenieria.join.reduccion",        "Veces que el índice espacial reduce los pares a comparar"),
   r("ing_pares_bruta",     "cap2", 11, "ingenieria.join.pares_fuerza_bruta", "Pares por fuerza bruta"),
@@ -743,7 +753,7 @@ nueva <- function(ruta, que) list(ruta = ruta, que = que)
 ERRORES <- list(
   err("set_crs", "Reetiquetar creyendo que se reproyecta", "cap2", 5,
       c("etiq_set_crs", "etiq_transform", "etiq_lon_absurda"),
-      "st_set_crs no mueve ni un vértice y no da error; st_transform mueve todos"),
+      "st_set_crs no mueve ni un vértice y no da error, solo un aviso; st_transform cambia las cifras de todos"),
   err("lonlat", "Invertir el orden lon/lat", "cap2", 8,
       c("csv_desplaz_med", "csv_en_colombia", "csv_hubo_aviso"),
       "el punto aterriza a miles de kilómetros y sf no avisa"),
@@ -774,9 +784,9 @@ ERRORES <- list(
   err("intervalo", "Clasificar por cuantiles sin mirar el lado cerrado", "cap3", 3,
       c("c3m3_empatados", "c3m3_convenio_r", "c3m3_convenio_py"),
       "R y Python dan particiones distintas del mismo dato con el mismo nombre"),
-  err("buffer_grados", "Hacer un buffer o medir un área en grados", "cap2", 10,
-      c("topo_buffer_grados", "topo_buffer_3857", "topo_buffer_9377"),
-      "el resultado sale en grados cuadrados, que no son ninguna superficie")
+  err("buffer_grados", "Hacer un buffer en longitud y latitud, o en Web Mercator", "cap2", 10,
+      c("topo_buffer_ll_s2", "topo_buffer_ll_geos", "topo_buffer_3857", "topo_buffer_9377"),
+      "sobre longitud y latitud el mismo número son metros con s2 y grados sin él, y en Web Mercator los metros no son los del terreno")
 )
 
 for (e in ERRORES) {

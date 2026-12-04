@@ -1,4 +1,84 @@
 {
+  "registro": {
+    "e4326": {
+      "codigo": "4326",
+      "nombre": "WGS 84",
+      "elipsoide": "WGS 84",
+      "a": 6378137,
+      "aplanamiento_inv": 298.257223563,
+      "area_uso": "World.",
+      "caja": [-180, -90, 180, 90],
+      "ejes": ["north", "east"],
+      "ejes_nombre": ["geodetic latitude (Lat)", "geodetic longitude (Lon)"]
+    },
+    "crs84": {
+      "codigo": "OGC:CRS84",
+      "nombre": "WGS 84 (CRS84)",
+      "elipsoide": "WGS 84",
+      "a": 6378137,
+      "aplanamiento_inv": 298.257223563,
+      "area_uso": "World",
+      "caja": [-180, -90, 180, 90],
+      "ejes": ["east", "north"],
+      "ejes_nombre": ["geodetic longitude (Lon)", "geodetic latitude (Lat)"]
+    },
+    "e3857": {
+      "codigo": "3857",
+      "nombre": "WGS 84 / Pseudo-Mercator",
+      "elipsoide": "WGS 84",
+      "a": 6378137,
+      "aplanamiento_inv": 298.257223563,
+      "area_uso": "World between 85.06°S and 85.06°N.",
+      "caja": [-180, -85.06, 180, 85.06],
+      "ejes": ["east", "north"],
+      "ejes_nombre": ["easting (X)", "northing (Y)"]
+    },
+    "e3116": {
+      "codigo": "3116",
+      "nombre": "MAGNA-SIRGAS / Colombia Bogota zone",
+      "elipsoide": "GRS 1980",
+      "a": 6378137,
+      "aplanamiento_inv": 298.257222101,
+      "area_uso": "Colombia - onshore between 1°30'W and 1°30'E of Bogota (approximately 75°35'W and 72°35'W of Greenwich).",
+      "caja": [-75.59, -2.51, -72.58, 11.82],
+      "ejes": ["north", "east"],
+      "ejes_nombre": ["northing (N)", "easting (E)"]
+    },
+    "e9377": {
+      "codigo": "9377",
+      "nombre": "MAGNA-SIRGAS 2018 / Origen-Nacional",
+      "elipsoide": "GRS 1980",
+      "a": 6378137,
+      "aplanamiento_inv": 298.257222101,
+      "area_uso": "Colombia - onshore and offshore. Includes San Andres y Providencia, Malpelo Islands, Roncador Bank, Serrana Bank and Serranilla Bank.",
+      "caja": [-84.77, -4.23, -66.87, 15.51],
+      "ejes": ["north", "east"],
+      "ejes_nombre": ["northing (N)", "easting (E)"]
+    },
+    "e4686": {
+      "codigo": "4686",
+      "nombre": "MAGNA-SIRGAS",
+      "elipsoide": "GRS 1980",
+      "a": 6378137,
+      "aplanamiento_inv": 298.257222101,
+      "area_uso": "Colombia - onshore and offshore. Includes San Andres y Providencia, Malpelo Islands, Roncador Bank, Serrana Bank and Serranilla Bank.",
+      "caja": [-84.77, -4.23, -66.87, 15.51],
+      "ejes": ["north", "east"],
+      "ejes_nombre": ["geodetic latitude (Lat)", "geodetic longitude (Lon)"]
+    },
+    "e4218": {
+      "codigo": "4218",
+      "nombre": "Bogota 1975",
+      "elipsoide": "International 1924",
+      "a": 6378388,
+      "aplanamiento_inv": 297,
+      "area_uso": "Colombia - mainland and offshore Caribbean.",
+      "caja": [-79.1, -4.23, -66.87, 13.68],
+      "ejes": ["north", "east"],
+      "ejes_nombre": ["geodetic latitude (Lat)", "geodetic longitude (Lon)"]
+    },
+    "dif_b_wgs84_grs80_mm": 0.1048231497
+  },
   "elipsoide": {
     "a": 6378137,
     "b": 6356752.3142451793,
@@ -9,7 +89,8 @@
       "lat": [0, 4.711, 40, 59.9139, 80],
       "M": [6335439.3272928195, 6335868.4731312543, 6361815.8264336325, 6383369.9449136397, 6397643.3264172487],
       "N": [6378137, 6378281.0094369147, 6386976.1657063318, 6394181.1558260815, 6398943.4599268073],
-      "razon_N_M": [1.0067394967, 1.0066940367, 1.003954899, 1.0016936526, 1.0002032207]
+      "razon_N_M": [1.0067394967, 1.0066940367, 1.003954899, 1.0016936526, 1.0002032207],
+      "n_menos_m_km": [42.6976727072, 42.4125363057, 25.1603392727, 10.8112109124, 1.3001335096]
     },
     "esfera_vs_elipsoide": {
       "origen": "Bogotá",
@@ -23,7 +104,30 @@
       "origen_epsg": 4326,
       "destino_epsg": 4218,
       "destino_nombre": "Bogota 1975",
-      "towgs84": [307, 304, -318],
+      "n_transformaciones": 10,
+      "de_tres_parametros": {
+        "n": 2,
+        "otra": "Bogota 1975 to WGS 84 (2)",
+        "otra_exactitud_m": 0.2
+      },
+      "transformaciones": {
+        "nombre": ["Bogota 1975 to WGS 84 (1)", "Bogota 1975 to WGS 84 (10)", "Bogota 1975 to WGS 84 (9)", "Bogota 1975 to WGS 84 (7)", "Bogota 1975 to WGS 84 (6)", "Bogota 1975 to WGS 84 (4)", "Bogota 1975 to WGS 84 (8)", "Bogota 1975 to WGS 84 (3)", "Bogota 1975 to WGS 84 (5)", "Bogota 1975 to WGS 84 (2)"],
+        "exactitud_m": [10, 1, 1, 1, 1, 1, 1, 1, 1, 0.2]
+      },
+      "tres_parametros": {
+        "nombre": "Bogota 1975 to WGS 84 (1)",
+        "exactitud_m": 10,
+        "terna": {
+          "dx_m": 307,
+          "dy_m": 304,
+          "dz_m": -318
+        },
+        "desplazamiento_m": [492.3612276323, 486.4087355904, 495.2915853338, 504.6564169628, 483.1566675235],
+        "rango_m": [483.1566675235, 504.6564169628],
+        "dif_max_con_la_tabla_m": 3.6093705838
+      },
+      "operacion": ["Bogota 1975 to WGS 84 (10)", "Bogota 1975 to WGS 84 (7)", "Bogota 1975 to WGS 84 (6)", "Bogota 1975 to WGS 84 (10)", "Bogota 1975 to WGS 84 (7)"],
+      "operacion_exactitud_m": [1, 1, 1, 1, 1],
       "ciudad": ["Bogotá", "Medellín", "Cúcuta", "Leticia", "Quibdó"],
       "desplazamiento_m": [492.0715426704, 483.3096133934, 497.2900874175, 501.168341827, 479.5472969396],
       "desp_medio_m": 490.6773764496,
@@ -96,12 +200,61 @@
       "n": 2,
       "municipios": ["San Andrés", "Providencia"],
       "max_3116_pct": 1.7242388367,
-      "max_9377_pct": 2.0889537731
+      "max_9377_pct": 2.0889537731,
+      "err_3116_pct": [1.7242388367, 1.5606542752],
+      "err_9377_pct": [2.0889537731, 1.8989968458],
+      "lon_centroide": [-81.7176247398, -81.3739569558],
+      "dist_continente_km": [635.1806140695, 674.7433214001],
+      "dist_continente_min_km": 635.1806140695,
+      "cada_uno_invierte": true
     },
     "gana_9377_peor_caso_continental": true,
     "gana_3116_mediana_continental": true,
     "gana_3116_pais_entero": true,
-    "referencia": "área geodésica sobre el elipsoide GRS80 (lwgeom), no sobre la esfera de s2",
+    "referencia": "área geodésica sobre el elipsoide WGS 84 (lwgeom), no sobre la esfera de s2",
+    "zona_3116": {
+      "nombre": "MAGNA-SIRGAS / Colombia Bogota zone",
+      "area_uso": "Colombia - onshore between 1°30'W and 1°30'E of Bogota (approximately 75°35'W and 72°35'W of Greenwich).",
+      "franja": {
+        "lon": [-75.59, -72.58],
+        "ancho_grados": 3.01
+      },
+      "municipios": {
+        "n_dentro": 701,
+        "n_fuera": 421,
+        "n_fuera_continente": 419
+      },
+      "dentro": {
+        "max_3116_pct": 0.0705321523,
+        "med_3116_pct": 0.0187717148,
+        "max_9377_pct": 0.1599145256,
+        "med_9377_pct": 0.1228668438
+      },
+      "fuera_continente": {
+        "max_3116_pct": 1.5501213573,
+        "med_3116_pct": 0.1502297844,
+        "max_9377_pct": 0.9490068395,
+        "med_9377_pct": 0.1518634277
+      },
+      "archipielago_dentro": false
+    },
+    "zonas_magna": {
+      "codigo": [3114, 3115, 3116, 3117, 3118],
+      "nombre": ["MAGNA-SIRGAS / Colombia Far West zone", "MAGNA-SIRGAS / Colombia West zone", "MAGNA-SIRGAS / Colombia Bogota zone", "MAGNA-SIRGAS / Colombia East Central zone", "MAGNA-SIRGAS / Colombia East zone"],
+      "lon_min": [-79.1, -78.59, -75.59, -72.59, -69.59],
+      "lon_max": [-78.58, -75.58, -72.58, -69.58, -66.87]
+    },
+    "nacional_9377": {
+      "nombre": "MAGNA-SIRGAS 2018 / Origen-Nacional",
+      "area_uso": "Colombia - onshore and offshore. Includes San Andres y Providencia, Malpelo Islands, Roncador Bank, Serrana Bank and Serranilla Bank.",
+      "lon": [-84.77, -66.87]
+    },
+    "pais_total": {
+      "err_3116_pct": 0.2371373346,
+      "err_9377_pct": 0.0462717464,
+      "err_3857_pct": 1.4706195665
+    },
+    "max_3857_continente_pct": 5.162864054,
     "filas": [
       {
         "codigo": 3857,
@@ -167,9 +320,22 @@
     "lon_absurda": 4890617.5888089575,
     "area_bien_km2": 1635.0562944955,
     "area_original_km2": 1633.1403988717,
+    "avisos": {
+      "set_crs_avisa": true,
+      "set_crs_aviso": "st_crs<- : replacing crs does not reproject data; use st_transform for that",
+      "set_crs_sin_crs_avisa": false,
+      "area_s2_error": "Loop 0 is not valid: Edge 0 crosses edge 3",
+      "area_sin_s2": "NaN",
+      "area_aviso_caja": "bounding box has potentially an invalid value range for longlat data",
+      "area_avisa_con_s2": true,
+      "area_avisa_sin_s2": true
+    },
     "silencioso": {
       "desde": 4686,
       "hasta": 4326,
+      "operacion": "MAGNA-SIRGAS to WGS 84 (1)",
+      "operacion_nula": true,
+      "exactitud_m": 1,
       "desplazamiento_m": 0,
       "contraste_desde": 4218,
       "contraste_desplazamiento_m": 492.0715426704
@@ -189,20 +355,44 @@
       "razon_med": 1.0043656732,
       "razon_min": 1.0037736385,
       "razon_max": 1.0044907641,
-      "equivalente_a_municipios": 1078
+      "equivalente_a_municipios": 99,
+      "suma_de_esos_km2": 4964.8159348403,
+      "n_menores_que_la_diferencia": 1078
     },
     "distancias": {
       "n_pares": 1991,
       "dif_med_m": -1190.6357928889,
       "dif_max_m": 8882.565603382,
       "dif_pct_med": -0.3772092171,
-      "bogota_oslo_dif_m": 491.8538089525
+      "bogota_oslo_dif_m": 491.8538089525,
+      "esfera_exceso": {
+        "pct_pares_mas_larga": 84.2290306379,
+        "pct_med": 0.3772092171,
+        "pct_rango": [-0.1179684065, 0.5604696016]
+      }
+    },
+    "esfera_local": {
+      "radio_s2_m": 6371009.9999999991,
+      "lat": [0, 4.711, 20, 40, 59.9139],
+      "ns_pct": [0.5614298694, 0.5546189054, 0.4433353506, 0.1445165623, -0.1936147134],
+      "eo_pct": [-0.1117410931, -0.1139963797, -0.150859686, -0.249980042, -0.3623787825],
+      "area_pct": [0.4490614285, 0.4399902803, 0.2918068503, -0.1058247423, -0.5552918773],
+      "bogota": {
+        "ns_pct": 0.5546189054,
+        "eo_pct": -0.1139963797,
+        "area_pct": 0.4399902803
+      },
+      "oslo": {
+        "ns_pct": -0.1936147134,
+        "eo_pct": -0.3623787825,
+        "area_pct": -0.5552918773
+      }
     }
   },
   "discrepancias": [
     {
       "que": "st_area con s2 y sin s2 no dan el mismo número",
-      "motivo": "s2 integra sobre una ESFERA y lwgeom sobre el ELIPSOIDE. Sobre Colombia la esfera infla el área un 0.43850 % — 4991 km2 —, más que la suma de los municipios más pequeños.",
+      "motivo": "s2 integra sobre una ESFERA y lwgeom sobre el ELIPSOIDE. Sobre Colombia la esfera infla el área un 0.43850 % — 4991 km2 —, más que la suma de los 99 municipios más pequeños.",
       "r": 1138265.6414667417,
       "python": 1143256.9870237217,
       "donde": "capítulo 2, módulo 6",
@@ -228,6 +418,33 @@
       "n_campos_largos": 5,
       "ejemplos_antes": ["departamento", "desercion_escolar_2024", "nombre_del_municipio_largo", "es_area_no_municipalizada", "fecha_de_corte"],
       "ejemplos_despues": ["dprtmnt", "d__2024", "nmbr___", "es_r_n_", "fch_d_c"],
+      "nombres_antes": ["divipola", "municipio", "departamento", "tipo", "desercion", "desercion_escolar_2024", "nombre_del_municipio_largo", "es_area_no_municipalizada", "fecha_de_corte"],
+      "nombres_sf": ["divipol", "municip", "dprtmnt", "tipo", "desercn", "d__2024", "nmbr___", "es_r_n_", "fch_d_c"],
+      "nombres_gdal": ["divipola", "municipio", "departamen", "tipo", "desercion", "desercion_", "nombre_del", "es_area_no", "fecha_de_c"],
+      "n_cambiados_sf": 8,
+      "n_cortos_cambiados_sf": 3,
+      "n_cambiados_gdal": 5,
+      "aviso_sf": "Field names abbreviated for ESRI Shapefile driver",
+      "avisos_gdal": ["Normalized/laundered field name: 'departamento' to 'departamen'", "Normalized/laundered field name: 'desercion_escolar_2024' to 'desercion_'", "Normalized/laundered field name: 'nombre_del_municipio_largo' to 'nombre_del'", "Normalized/laundered field name: 'es_area_no_municipalizada' to 'es_area_no'", "Normalized/laundered field name: 'fecha_de_corte' to 'fecha_de_c'"],
+      "gdal_trunca": true,
+      "archivos_gdal": ["prueba.dbf", "prueba.prj", "prueba.shp", "prueba.shx"],
+      "tiene_cpg_gdal": false,
+      "archivos_con_encoding": ["prueba.cpg", "prueba.dbf", "prueba.prj", "prueba.shp", "prueba.shx"],
+      "tiene_cpg_con_encoding": true,
+      "cpg_dice": "UTF-8",
+      "codificacion": {
+        "ldid": [87, 87],
+        "texto_en": "Latin-1",
+        "ejemplo": "Santa Bárbara",
+        "n_rotos_sin_ldid": 40
+      },
+      "bloque": {
+        "nombres": ["divipol", "municip", "d__2024"],
+        "tercero": "d__2024",
+        "aviso": "Field names abbreviated for ESRI Shapefile driver",
+        "n_archivos": 4,
+        "tercero_gdal": "desercion_"
+      },
       "truncado_simple": false,
       "tipo_fecha_antes": "Date",
       "tipo_fecha_despues": "Date",
@@ -271,11 +488,42 @@
     "n_en_mar": 6,
     "n_en_colombia": 0,
     "hubo_aviso": false,
+    "ejes": {
+      "e4326": ["north", "east"],
+      "e4326_nombre": ["geodetic latitude (Lat)", "geodetic longitude (Lon)"],
+      "crs84": ["east", "north"],
+      "e9377": ["north", "east"],
+      "yx_4326": true,
+      "yx_crs84": false,
+      "sf_obedece_al_registro": false,
+      "geojson_declara": "urn:ogc:def:crs:OGC:1.3:CRS84",
+      "bogota_9377": [4881143.148691914, 2078651.3121883278]
+    },
     "coma_decimal": {
       "ejemplo_lon": "-69,94000",
       "clase_leida": "character",
       "as_numeric_da": null,
-      "n_na": 5
+      "as_numeric_avisa": true,
+      "as_numeric_aviso": "NAs introducidos por coerción",
+      "as_numeric_aviso_en": "NAs introduced by coercion",
+      "st_as_sf_error": "missing values in coordinates not allowed",
+      "n_filas": 5,
+      "n_na": 5,
+      "n_filas_tras_na_omit": 0,
+      "clase_con_dec": "numeric",
+      "n_bien_con_dec": 5,
+      "vacio": {
+        "st_as_sf_avisa": true,
+        "st_as_sf_avisos": ["ningún argumento finito para min; retornando Inf", "ningun argumento finito para max; retornando -Inf"],
+        "st_as_sf_avisos_en": ["no non-missing arguments to min; returning Inf", "no non-missing arguments to max; returning -Inf"],
+        "plot_error": "se necesitan valores finitos de 'xlim'",
+        "plot_error_en": "need finite 'xlim' values"
+      },
+      "mezcla": {
+        "recuento": [5, 3, 2],
+        "clase_leida": "character",
+        "st_as_sf_avisa": false
+      }
     }
   },
   "posicional": {
@@ -377,9 +625,36 @@
       "area_antes": 0,
       "area_despues": 2,
       "valido_antes": false,
+      "area_avisa": false,
+      "area_lonlat_s2_error": "Loop 0 is not valid: Edge 0 crosses edge 2",
+      "lonlat_sin_s2": {
+        "area": 0,
+        "avisa": false
+      },
       "razon": "Self-intersection[1 1]",
       "tipo_despues": "MULTIPOLYGON",
       "n_partes_despues": 2
+    },
+    "lazo_asimetrico": {
+      "valido": false,
+      "razon": "Self-intersection[0.75 0.75]",
+      "area": 3,
+      "area_avisa": false,
+      "area_reparada": 3.75
+    },
+    "hueco_fuera": {
+      "valido": false,
+      "razon": "Hole lies outside shell[5 5]",
+      "area": 15,
+      "area_avisa": false,
+      "area_reparada": 17
+    },
+    "vertice_repetido": {
+      "valido": true,
+      "razon": "Valid Geometry",
+      "area": 16,
+      "area_avisa": false,
+      "area_reparada": 16
     },
     "municipios": {
       "n": 1122,
@@ -395,11 +670,41 @@
       "predicado": ["st_disjoint", "st_touches", "st_overlaps", "st_contains", "st_equals"]
     },
     "buffer": {
-      "grados_area_km2": 8e-10,
       "m9377_area_km2": 3.1401573746,
       "m3857_area_km2": 3.1401573746,
       "m3857_area_real_km2": 3.0983762166,
-      "m3857_radio_real_m": 993.0980721333
+      "m3857_radio_real_m": 993.3332963161,
+      "pedido": {
+        "radio_nominal_m": 1000,
+        "n_lados": 120
+      },
+      "e9377": {
+        "area_real_km2": 3.1440866628,
+        "radio_real_m": 1000.6254569237,
+        "radio_rango_m": [1000.6239811689, 1000.6269285147]
+      },
+      "e3857": {
+        "radio_ns_m": 990.0231730512,
+        "radio_eo_m": 996.6441397076,
+        "radio_rango_m": [990.0106791328, 996.6441397076]
+      },
+      "lonlat": {
+        "dist": 0.01,
+        "con_s2": {
+          "area_m2": 0.0007537425,
+          "avisa": false,
+          "area_real_1000_km2": 3.1619643829,
+          "veces_el_circulo": [2.3992368854, 1.0064845229]
+        },
+        "sin_s2": {
+          "area_real_km2": 3.8525320618,
+          "radio_m": {
+            "ns": 1105.8174997652,
+            "eo": 1109.4591813388
+          },
+          "avisos": "st_buffer does not correctly buffer longitude/latitude data"
+        }
+      }
     }
   },
   "ingenieria": {
@@ -603,12 +908,15 @@
     "capitulo": 2,
     "titulo": "SIG, sistemas de referencia y georreferenciación con sf",
     "semana": "2-3",
-    "generado": "2026-11-13",
+    "generado": "2026-12-03",
     "semilla": 2026,
     "r": "R version 4.4.1 (2024-06-14)",
     "gdal": "3.8.5",
     "geos": "3.13.0",
     "proj": "9.5.1",
-    "anclas_verificadas": 31
+    "anclas_verificadas": 33,
+    "controles_de_comportamiento": 46,
+    "sf": "1.0.22",
+    "s2": "1.1.9"
   }
 }

@@ -1959,7 +1959,44 @@ solucion_cap2 <- function() {
   e3 <- err(A$a3116, A$ver); e9 <- err(A$a9377, A$ver); e8 <- err(A$a3857, A$ver)
   # y los mismos cuatro, añadiendo la isla
   e3i <- c(e3, err(Ai$a3116, Ai$ver)); e9i <- c(e9, err(Ai$a9377, Ai$ver))
+  e8i <- c(e8, err(Ai$a3857, Ai$ver))
   elige <- function(x3, x9) if (max(abs(x3)) < max(abs(x9))) "EPSG:3116" else "EPSG:9377"
+
+  # LO QUE LA LECTURA AFIRMA, MEDIDO (ronda 1 del capítulo 2, 2026-12-03).
+  # La lectura escribía a mano «700 km mar adentro», decía que 3857 «pierde
+  # con cualquiera de los tres criterios» —y con el peor caso de estos tres
+  # municipios queda por delante de 3116— y atribuía al IGAC el motivo del
+  # k = 0.9992, que ninguna fuente leída da. Ahora: la distancia se mide, la
+  # frase sobre 3857 se limita a lo que es cierto (pierde frente a 9377 con
+  # los tres) y el guion para si deja de serlo; y 3116 se presenta como lo
+  # que el registro dice que es, la zona Bogotá, con su área de uso.
+  wkt_de <- function(codigo, patron) {
+    w <- st_crs(codigo)$wkt
+    regmatches(w, regexec(patron, w))[[1]][2]
+  }
+  caja_3116 <- as.numeric(strsplit(wkt_de(3116, 'BBOX\\[([-0-9.,]+)\\]'), ",")[[1]])   # lat, lon, lat, lon
+  nombre_3116 <- wkt_de(3116, '^[A-Z]+CRS\\["([^"]+)"')
+  if (!grepl("Bogota zone", nombre_3116) || caja_3116[4] - caja_3116[2] > 3.5)
+    stop("E1: EPSG:3116 ya no es la zona Bogotá de unos 3° de ancho que la lectura describe")
+  isla_en_zona <- cen[i_isla, 1] >= caja_3116[2] && cen[i_isla, 1] <= caja_3116[4]
+  if (isla_en_zona) stop("E1: San Andrés cae dentro del área de uso de 3116 y la lectura dice que no")
+  if (cen[i_lejos, 1] >= caja_3116[2] && cen[i_lejos, 1] <= caja_3116[4])
+    stop("E1: el municipio continental más lejano cae dentro del área de uso de 3116 y la lectura dice que no")
+  muni_9377 <- st_transform(muni, 9377)
+  cont_9377 <- st_union(st_geometry(muni_9377)[!insular])
+  tramo <- st_coordinates(st_transform(st_cast(
+    st_nearest_points(st_geometry(muni_9377)[i_isla], cont_9377), "POINT"), 4326))
+  pt <- function(lo, la) st_sfc(st_point(c(lo, la)), crs = 4326)
+  dist_isla_km <- dist_elip(pt(tramo[1, 1], tramo[1, 2]), pt(tramo[2, 1], tramo[2, 2])) / 1000
+  pierde_3857 <- c(peor = max(abs(e8)) > max(abs(e9)),
+                   mediano = stats::median(abs(e8)) > stats::median(abs(e9)),
+                   con_isla = max(abs(e8i)) > max(abs(e9i)))
+  if (!all(pierde_3857))
+    stop("E1: 3857 ya no pierde frente a 9377 con los tres criterios, y la lectura lo afirma")
+  if (!(stats::median(abs(e3)) < stats::median(abs(e9))))
+    stop("E1: con el error mediano de los tres ya no gana 3116, y la lectura lo afirma")
+  if (!(abs(cen[i_isla, 1] - (-74.0775079166667)) < abs(cen[i_isla, 1] - (-73))))
+    stop("E1: San Andrés ya no queda más cerca del meridiano de 3116 que del de 9377")
 
   E$e1 <- list(
     titulo = "Tres municipios, cuatro sistemas y una decisión que cambia",
@@ -1990,8 +2027,15 @@ solucion_cap2 <- function() {
       list(paso = "Error de EPSG:3857 en los tres (%)", valor = r10(e8)),
       list(paso = "Peor error de cada uno, sin la isla (%)",
            valor = r10(c(max(abs(e3)), max(abs(e9)), max(abs(e8))))),
+      list(paso = "Error mediano de cada uno, sin la isla (%)",
+           valor = r10(c(stats::median(abs(e3)), stats::median(abs(e9)), stats::median(abs(e8))))),
+      list(paso = "Error de 3116, 9377 y 3857 en San Andrés (%)",
+           valor = r10(c(err(Ai$a3116, Ai$ver), err(Ai$a9377, Ai$ver), err(Ai$a3857, Ai$ver)))),
       list(paso = "Peor error de 3116 y 9377 añadiendo San Andrés (%)",
-           valor = r10(c(max(abs(e3i)), max(abs(e9i)))))
+           valor = r10(c(max(abs(e3i)), max(abs(e9i))))),
+      list(paso = "¿Cambia la elección por el peor error al añadir San Andrés?",
+           valor = sprintf("%s: de %s a %s", if (elige(e3, e9) != elige(e3i, e9i)) "sí" else "no",
+                           elige(e3, e9), elige(e3i, e9i)))
     ),
     solucion = list(
       municipios = muni$municipio[sel], departamentos = muni$departamento[sel],
@@ -2004,6 +2048,19 @@ solucion_cap2 <- function() {
       peor_3857_pct = r10(max(abs(e8))),
       mediano_3116_pct = r10(stats::median(abs(e3))),
       mediano_9377_pct = r10(stats::median(abs(e9))),
+      # LO NUEVO DE LA RONDA 1 VA AGRUPADO, y no suelto al lado de lo demás: el
+      # auditor de prosa da por buena cualquier razón entre dos cifras sueltas
+      # del mismo objeto, así que cada cifra suelta de más le ensancha el punto
+      # ciego (medido en genera_cap2.R, donde se publica `registro`).
+      web_mercator = list(mediano_pct = r10(stats::median(abs(e8))),
+                          err_isla_pct = r10(err(Ai$a3857, Ai$ver)),
+                          pierde_frente_a_9377 = as.logical(all(pierde_3857)),
+                          # con el peor caso de estos tres, ¿3857 queda por delante de 3116?
+                          gana_a_3116_en_el_peor = as.logical(max(abs(e8)) < max(abs(e3)))),
+      # 3116 es una ZONA: su nombre y su área de uso, leídos del registro
+      zona_3116 = list(nombre = nombre_3116, lon = c(caja_3116[2], caja_3116[4]),
+                       isla_dentro = as.logical(isla_en_zona),
+                       isla_dist_continente_km = r10(dist_isla_km)),
       elegido_continente = elige(e3, e9),
       isla = muni$municipio[i_isla],
       isla_grados_al_meridiano = r10(d_mc[i_isla]),
@@ -2019,19 +2076,27 @@ solucion_cap2 <- function() {
     lectura = paste(
       "EPSG:3116 es exacto donde se definió —sobre su meridiano central el",
       "error de área es cero por construcción, porque k = 1— y se degrada",
-      "al alejarse. EPSG:9377 renuncia a ese cero, con k = 0.9992, a",
-      "cambio de que el peor caso del país sea más pequeño: por eso el",
-      "IGAC lo adoptó como origen único nacional, y por eso gana cuando el",
-      "criterio es el peor error continental. Pero pierde cuando el",
-      "criterio es el error MEDIANO, porque paga el factor de escala en",
-      "todas partes; y pierde también, del revés, en cuanto entra San",
-      "Andrés: el archipiélago está 700 km mar adentro y le queda más",
-      "cerca el meridiano de 3116 que el de 9377. Un solo municipio de",
-      "1 122 puede dar la vuelta a la recomendación. Ese es el resultado",
-      "que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir",
-      "PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. Y fíjate en que",
-      "3857 pierde con cualquiera de los tres criterios: es un sistema",
-      "para teselas de mapa web, no para medir.")
+      "al alejarse. No es un sistema nacional: el registro EPSG lo llama",
+      sprintf("«%s», una de las cinco zonas de MAGNA-SIRGAS, y su área de uso", nombre_3116),
+      sprintf("va de la longitud %.2f a la %.2f. El municipio más lejano del", caja_3116[2], caja_3116[4]),
+      "ejercicio está fuera de ella, así que lo que se mide ahí es qué pasa",
+      "al usar una zona lejos de su franja. EPSG:9377 renuncia al cero del",
+      "meridiano, con k = 0.9992: encoge un poco el centro y a cambio el",
+      "exceso de los lados tarda más en aparecer. Por eso gana cuando el",
+      "criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO de",
+      "estos tres municipios, porque paga el factor de escala en todas",
+      "partes; y pierde también, del revés, en cuanto entra San Andrés: la",
+      sprintf("isla está a %s km del continente, fuera del área de uso de 3116,",
+              format(round(dist_isla_km), big.mark = " ")),
+      "y aun así le queda más cerca el meridiano de 3116 que el de 9377.",
+      "Basta ese municipio para dar la vuelta a la recomendación, y con",
+      "Providencia, el otro del archipiélago, pasa lo mismo (módulo 4). Ese",
+      "es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene",
+      "respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO.",
+      "El curso trabaja en EPSG:9377 por la extensión: de los dos, es el",
+      "único cuya área de uso es el país entero. Y fíjate en 3857: queda",
+      "por detrás de 9377 con los tres criterios. Es un sistema para",
+      "teselas de mapa web, no para medir.")
   )
 
   # -------------------------------------------------------------------
@@ -2051,20 +2116,69 @@ solucion_cap2 <- function() {
   cole2_m <- st_transform(cole2, 9377)
   lat2 <- st_coordinates(cole2_ll)[, 2]
   RADIOS <- c(200, 500, 1000)
+  # EL EJERCICIO NO SE PODÍA HACER COMO ESTABA ESCRITO (ronda 1 del capítulo
+  # 2, 2026-12-03). El enunciado pedía `st_buffer(x, (r/1000)/111.32)` sobre
+  # EPSG:4326 sin decir nada de s2, y la solución se calculaba con s2
+  # APAGADO. Con s2 encendido —que es como viene sf— `dist` sobre lon/lat se
+  # toma en METROS (lo dice la ayuda de `st_buffer`): el «buffer de 500 m»
+  # mide milímetros y casi todas las cuentas salen cambiadas. Ahora el
+  # enunciado lo pide apagado y pregunta además qué pasa si no se apaga, y
+  # aquí se calculan las dos cosas.
   buf <- lapply(RADIOS, function(m) {
     nb <- lengths(st_intersects(st_buffer(st_geometry(cole2_m), m),
                                 st_geometry(cole2_m))) - 1L
     bm <- con_s2(FALSE, suppressWarnings(
       st_buffer(st_geometry(cole2_ll), (m / 1000) / 111.32)))
     nm <- con_s2(FALSE, lengths(st_intersects(bm, st_geometry(cole2_ll)))) - 1L
+    # lo mismo SIN apagar s2: la distancia va en metros
+    bs <- con_s2(TRUE, st_buffer(st_geometry(cole2_ll), (m / 1000) / 111.32))
+    ns <- con_s2(TRUE, lengths(st_intersects(bs, st_geometry(cole2_ll)))) - 1L
     list(radio_m = m, total_bien = as.integer(sum(nb)), total_grados = as.integer(sum(nm)),
          n_cambian = as.integer(sum(nb != nm)), pct_cambian = r10(100 * mean(nb != nm)),
-         sesgo_total = as.integer(sum(nm) - sum(nb)))
+         sesgo_total = as.integer(sum(nm) - sum(nb)),
+         # el sentido: [sedes con vecinos de menos, sedes con vecinos de más]
+         sentido = as.integer(c(sum(nm < nb), sum(nm > nb))),
+         # sin apagar s2: [sedes con la cuenta cambiada, total de vecinos contados]
+         con_s2 = as.integer(c(sum(nb != ns), sum(ns))))
   })
-  # Cuánto mide DE VERDAD un buffer de d grados, según la latitud
-  radio_ns_km <- function(d) 111.132 * d
-  radio_eo_km <- function(d, la) 111.320 * cos(la * pi / 180) * d
+  # CUÁNTO MIDE DE VERDAD un buffer de d grados, MEDIDO sobre el elipsoide.
+  # Antes salía de dos constantes (111.132 y 111.320·cos φ, la segunda de la
+  # esfera) y daba un radio norte-sur de 499.16 m, mayor que el este-oeste:
+  # al revés de lo que es. A la latitud de Bogotá el grado de latitud es MÁS
+  # CORTO que el de longitud sobre el elipsoide, y los dos son más cortos que
+  # los 111.32 km de la conversión, que es el grado de longitud EN EL
+  # ECUADOR. Cada dirección tiene su causa (verificador de la ronda 1; la
+  # primera redacción negaba el coseno en las dos): de norte a sur falla la
+  # constante, porque el grado de latitud es más corto que ella; de este a
+  # oeste, el coseno de la latitud, que en Bogotá resta muy poco. Se
+  # comprueban las dos cosas antes de escribirlas.
+  pt <- function(lo, la) st_sfc(st_point(c(lo, la)), crs = 4326)
   d500 <- 0.5 / 111.32
+  lon2 <- mean(st_coordinates(cole2_ll)[, 1])
+  radio_ns_m <- function(la) dist_elip(pt(lon2, la), pt(lon2, la + d500))
+  radio_eo_m <- function(la) dist_elip(pt(lon2, la), pt(lon2 + d500, la))
+  km_grado_lat <- function(la) dist_elip(pt(lon2, la - 0.5), pt(lon2, la + 0.5)) / 1000
+  km_grado_lon <- function(la) dist_elip(pt(lon2 - 0.5, la), pt(lon2 + 0.5, la)) / 1000
+  LAT_OSLO <- 59.9139
+  if (!(km_grado_lat(mean(lat2)) < km_grado_lon(mean(lat2)) && km_grado_lon(mean(lat2)) < 111.32))
+    stop("E2: en Bogotá el grado de latitud ya no es más corto que el de longitud, o alguno pasa de 111.32 km")
+  if (!(radio_ns_m(mean(lat2)) < radio_eo_m(mean(lat2)) && radio_eo_m(mean(lat2)) < 500))
+    stop("E2: el buffer en grados ya no queda corto en las dos direcciones, y más de norte a sur, en Bogotá")
+  if (!(abs(km_grado_lon(0) - 111.32) < 0.005 &&
+        abs(111.32 * cos(mean(lat2) * pi / 180) - km_grado_lon(mean(lat2))) < 0.005))
+    stop("E2: 111.32 km ya no es el grado de longitud en el ecuador, o el de Bogotá ya no es ese por el coseno")
+  if (!((111.32 - km_grado_lon(mean(lat2))) < 0.6 * (111.32 - km_grado_lat(mean(lat2))) &&
+        (111.32 - km_grado_lon(mean(lat2))) / 111.32 < 0.005))
+    stop("E2: en Bogotá el coseno ya no resta poco (menos de medio punto, y menos que lo que le falta al grado de latitud)")
+  if (!(radio_eo_m(LAT_OSLO) < 0.55 * radio_ns_m(LAT_OSLO)))
+    stop("E2: en Oslo el buffer en grados ya no mide de este a oeste cerca de la mitad que de norte a sur")
+  if (!all(vapply(buf, function(b) b$sentido[2] == 0L && b$sentido[1] > 0L, logical(1))))
+    stop("E2: el buffer en grados ya no cuenta SIEMPRE de menos, y la lectura lo afirma")
+  if (!all(vapply(buf, function(b) b$con_s2[1] > 3 * b$n_cambian, logical(1))))
+    stop("E2: sin apagar s2 ya no se cambian muchas más cuentas que apagándolo")
+  # el área de uno de esos buffers «de 500 m» con s2 encendido, en m²
+  area_s2_m2 <- con_s2(FALSE, as.numeric(st_area(
+    con_s2(TRUE, st_buffer(st_geometry(cole2_ll)[1], d500)))))
 
   E$e2 <- list(
     titulo = "Un buffer de 500 metros que no mide 500 metros",
@@ -2072,13 +2186,15 @@ solucion_cap2 <- function() {
       "Con las 2 209 sedes educativas de Bogotá, cuenta para cada una",
       "cuántas otras caen dentro de un radio de 200, 500 y 1 000 m.",
       "Hazlo dos veces: (a) proyectando a EPSG:9377 y usando",
-      "`st_buffer(x, r)` en metros, y (b) dejando el objeto en EPSG:4326",
-      "y usando `st_buffer(x, (r/1000)/111.32)`, que es la conversión de",
-      "kilómetros a grados en el ecuador. ¿A cuántas sedes les cambia la",
-      "cuenta con cada radio? ¿La cuenta equivocada sale de más o de",
-      "menos, y por qué? Y para terminar: calcula cuánto mediría ese",
-      "mismo buffer en grados, en la dirección este-oeste, a la latitud",
-      "de Bogotá y a la de Oslo (59.9139°)."),
+      "`st_buffer(x, r)` en metros, y (b) dejando el objeto en EPSG:4326,",
+      "apagando s2 con `sf_use_s2(FALSE)` y usando",
+      "`st_buffer(x, (r/1000)/111.32)`, que es la conversión de kilómetros",
+      "a grados en el ecuador. ¿A cuántas sedes les cambia la cuenta con",
+      "cada radio? ¿La cuenta equivocada sale de más o de menos, y por",
+      "qué? Después mide cuánto alcanza de verdad ese buffer en grados, de",
+      "norte a sur y de este a oeste, a la latitud de Bogotá y a la de",
+      "Oslo (59.9139°). Y para terminar: repite el apartado (b) SIN apagar",
+      "s2. ¿Qué cambia, y por qué?"),
     pasos = list(
       list(paso = "Sedes", valor = nrow(cole2)),
       list(paso = "Radio 200 m · sedes con la cuenta cambiada",
@@ -2087,38 +2203,69 @@ solucion_cap2 <- function() {
            valor = as.integer(buf[[2]]$n_cambian)),
       list(paso = "Radio 1 000 m · sedes con la cuenta cambiada",
            valor = as.integer(buf[[3]]$n_cambian)),
-      list(paso = "Radio real este-oeste a la latitud de Bogotá (m), con 500 m nominales",
-           valor = r10(1000 * radio_eo_km(d500, mean(lat2)))),
-      list(paso = "El mismo, a la latitud de Oslo (m)",
-           valor = r10(1000 * radio_eo_km(d500, 59.9139)))
+      list(paso = "Un grado de latitud y uno de longitud a la latitud de Bogotá (km)",
+           valor = r10(c(km_grado_lat(mean(lat2)), km_grado_lon(mean(lat2))))),
+      list(paso = "Alcance real en Bogotá con 500 m nominales: norte-sur y este-oeste (m)",
+           valor = r10(c(radio_ns_m(mean(lat2)), radio_eo_m(mean(lat2))))),
+      list(paso = "Los mismos, a la latitud de Oslo (m)",
+           valor = r10(c(radio_ns_m(LAT_OSLO), radio_eo_m(LAT_OSLO)))),
+      list(paso = "Sin apagar s2 · sedes con la cuenta cambiada a 200, 500 y 1 000 m",
+           valor = vapply(buf, function(b) b$con_s2[1], integer(1))),
+      list(paso = "Sin apagar s2 · área de un buffer «de 500 m» (m²)",
+           valor = r10(area_s2_m2))
     ),
     solucion = list(
       n_sedes = nrow(cole2),
       radios = buf,
       lat_media_bogota = r10(mean(lat2)),
-      radio_ns_m = r10(1000 * radio_ns_km(d500)),
-      radio_eo_bogota_m = r10(1000 * radio_eo_km(d500, mean(lat2))),
-      radio_eo_oslo_m = r10(1000 * radio_eo_km(d500, 59.9139)),
-      achatamiento_bogota = r10(radio_eo_km(d500, mean(lat2)) / radio_ns_km(d500)),
-      achatamiento_oslo = r10(radio_eo_km(d500, 59.9139) / radio_ns_km(d500)),
+      # lo que mide un grado en Bogotá, y la constante con la que se convirtió
+      km_por_grado = list(conversion = 111.32, longitud_ecuador = r10(km_grado_lon(0)),
+                          latitud_bogota = r10(km_grado_lat(mean(lat2))),
+                          longitud_bogota = r10(km_grado_lon(mean(lat2)))),
+      # hasta dónde llega de verdad el buffer de 500 m «en grados»
+      alcance_m = list(ns_bogota = r10(radio_ns_m(mean(lat2))), eo_bogota = r10(radio_eo_m(mean(lat2))),
+                       ns_oslo = r10(radio_ns_m(LAT_OSLO)), eo_oslo = r10(radio_eo_m(LAT_OSLO))),
+      # este-oeste entre norte-sur: por encima de 1, más ancho que alto
+      forma_bogota = r10(radio_eo_m(mean(lat2)) / radio_ns_m(mean(lat2))),
+      forma_oslo = r10(radio_eo_m(LAT_OSLO) / radio_ns_m(LAT_OSLO)),
+      # sin apagar s2, `dist` va en metros: lo que mide el buffer «de 500 m»
+      sin_apagar_s2 = list(dist_500 = r10(d500), dist_500_mm = r10(1000 * d500),
+                           area_buffer_500_m2 = r10(area_s2_m2)),
       # el sesgo tiene SIGNO, y se recalcula en vez de afirmarse
       cuenta_de_menos = as.logical(all(vapply(buf, function(b) b$sesgo_total < 0, logical(1))))
     ),
     lectura = paste(
-      "Un buffer en grados no es un círculo sobre el terreno: es una",
-      "elipse, más achatada cuanto más lejos del ecuador, porque un grado",
-      "de longitud encoge con el coseno de la latitud y uno de latitud",
-      "casi no (módulo 2). En Bogotá el achatamiento es de menos de medio",
-      "punto porcentual, y aun así basta para mover la cuenta de cientos",
-      "de sedes: el buffer queda un poco corto por los dos lados y se",
-      "deja fuera a los vecinos que estaban justo en el borde. Fíjate en",
-      "que el efecto CRECE con el radio, porque cuantos más vecinos hay",
-      "cerca del borde, más se cae alguno. Y en que el error es",
-      "sistemático, no aleatorio: siempre cuenta de menos. La versión",
-      "peligrosa de este error no es la de Bogotá sino la de Oslo, donde",
-      "el mismo código produce un buffer que en la dirección este-oeste",
-      "mide la mitad de lo que dice — y ese código se escribe una vez",
-      "cerca del ecuador y se reutiliza en otra parte.")
+      "Con s2 apagado, el buffer en grados no mide 500 m en ninguna",
+      sprintf("dirección: a la latitud de Bogotá alcanza %.2f m de norte a sur y",
+              radio_ns_m(mean(lat2))),
+      sprintf("%.2f m de este a oeste. Queda corto por los dos lados, y cada",
+              radio_eo_m(mean(lat2))),
+      "lado tiene su causa. 111.32 km es lo que mide un grado de LONGITUD",
+      "en el ECUADOR. De norte a sur el buffer se queda corto por esa",
+      sprintf("constante: aquí el grado de latitud mide %.2f km, no 111.32. De",
+              km_grado_lat(mean(lat2))),
+      "este a oeste se queda corto por el coseno de la latitud, que en",
+      sprintf("Bogotá resta poco, la mitad que lo otro: el grado de longitud mide %.2f km (módulo 2).",
+              km_grado_lon(mean(lat2))),
+      "Las dos cosas empujan en el mismo sentido, y por eso el error es sistemático y no",
+      "aleatorio: la cuenta en grados nunca sale de más, siempre de menos,",
+      "porque se quedan fuera los vecinos que estaban justo en el borde; y",
+      "CRECE con el radio, porque cuanto mayor es el círculo más vecinos",
+      sprintf("hay cerca de su borde (%d, %d y %d sedes con la cuenta cambiada).",
+              buf[[1]]$n_cambian, buf[[2]]$n_cambian, buf[[3]]$n_cambian),
+      "El coseno solo manda lejos del ecuador: a la latitud de Oslo el mismo buffer",
+      sprintf("alcanza %.2f m de norte a sur y solo %.2f m de este a oeste, la",
+              radio_ns_m(LAT_OSLO), radio_eo_m(LAT_OSLO)),
+      "mitad de lo que dice — y ese código se escribe una vez cerca del",
+      "ecuador y se reutiliza en otra parte. Y lo del último apartado: sin",
+      "apagar s2, `st_buffer` sobre longitud y latitud toma el número como",
+      sprintf("METROS, así que %.5f ya no son grados sino metros —%.1f milímetros—,", d500, 1000 * d500),
+      sprintf("el buffer ocupa %.5f m² (s2 lo arma con celdas, así que no es el área de un círculo de ese radio) y la cuenta sale cambiada en %s, %s y %s sedes.",
+              area_s2_m2, format(buf[[1]]$con_s2[1], big.mark = " "),
+              format(buf[[2]]$con_s2[1], big.mark = " "),
+              format(buf[[3]]$con_s2[1], big.mark = " ")),
+      "El mismo código hace dos cosas distintas según un interruptor que",
+      "no aparece en la línea: es el módulo 6, dentro de un buffer.")
   )
 
   # -------------------------------------------------------------------
@@ -2205,11 +2352,21 @@ solucion_cap2 <- function() {
   #
   # También hubo que rehacerlo: preguntado solo por el vecino más
   # próximo, el resultado sobre Colombia era CERO —cerca del ecuador un
-  # grado de longitud mide el 99,67 % de uno de latitud y el orden no se
-  # altera—. El cero no se esconde: se convierte en la mitad del
+  # grado de longitud mide casi lo mismo que uno de latitud y el orden no
+  # se altera—. El cero no se esconde: se convierte en la mitad del
   # ejercicio, porque el contraste con el umbral, que sí falla, es la
-  # lección. Y el umbral no es un ejemplo de laboratorio: es exactamente
-  # `dnearneigh()`, con el que el capítulo 6 construye W.
+  # lección. Y el umbral no es un ejemplo de laboratorio: es lo que hace
+  # `dnearneigh()` sobre una matriz de coordenadas con `longlat = FALSE`.
+  #
+  # LA LECTURA EXPLICABA MAL SU PROPIO RESULTADO (ronda 1 del capítulo 2,
+  # 2026-12-03). Decía que el umbral falla porque los pares «que caen cerca
+  # del corte» cambian de lado con que la distancia se mueva «un 0.3 %», y
+  # que un grado de longitud mide «el 99.67 %» de uno de latitud: las dos
+  # cifras escritas a mano, y la segunda de la ESFERA (sobre el elipsoide,
+  # a esta latitud, el de longitud es el más largo). Lo que falla es la
+  # constante: 111.32 km por grado queda por encima de lo que mide un grado
+  # en cualquier par, así que el umbral en grados se queda corto SIEMPRE.
+  # Todo eso se mide ahora aquí, y el guion para si deja de ser verdad.
   # -------------------------------------------------------------------
   message("  E4 · el vecino aguanta, el umbral no")
   D_grad <- as.matrix(dist(xy))                       # euclídea SOBRE GRADOS
@@ -2223,26 +2380,60 @@ solucion_cap2 <- function() {
 
   UMBRALES <- c(25, 50, 100, 200)
   arriba <- upper.tri(D_real)
+  KM_GRADO <- 111.32
+  # km por grado de cada par: lo que de verdad «mide un grado» entre dos estaciones
+  km_grado_par <- (D_real[arriba] / 1000) / D_grad[arriba]
+  km_grado_med <- stats::median(km_grado_par)
+  # La geodésica que sale SIN apagar s2 (la esfera): otra cuenta de discrepancias.
+  D_esf <- matrix(as.numeric(con_s2(TRUE, st_distance(est))), nrow = n)
   umb <- lapply(UMBRALES, function(km) {
-    ug <- D_grad[arriba] <= km / 111.32
+    ug <- D_grad[arriba] <= km / KM_GRADO
     ur <- D_real[arriba] <= km * 1000
+    ug_med <- D_grad[arriba] <= km / km_grado_med
     list(umbral_km = km,
          pares_grados = as.integer(sum(ug)), pares_geodesica = as.integer(sum(ur)),
          discrepan = as.integer(sum(ug != ur)),
          pct_discrepan = r10(100 * mean(ug != ur)),
-         pct_sobre_los_vecinos = r10(100 * sum(ug != ur) / sum(ur)))
+         pct_sobre_los_vecinos = r10(100 * sum(ug != ur) / sum(ur)),
+         # el sentido: [vecinos por la geodésica que el umbral en grados deja fuera, los que mete de más]
+         sentido = as.integer(c(sum(!ug & ur), sum(ug & !ur))),
+         # otras dos cuentas de discrepancias: [convirtiendo con la razón mediana de los
+         # propios pares, contra la esfera —lo que da st_distance si no se apaga s2—]
+         variantes = as.integer(c(sum(ug_med != ur), sum(ug != (D_esf[arriba] <= km * 1000)))))
   })
+  # La anisotropía, sobre el elipsoide y a la latitud media del dato: lo que
+  # mide un grado de longitud entre lo que mide uno de latitud.
+  pt4 <- function(lo, la) st_sfc(st_point(c(lo, la)), crs = 4326)
+  la4 <- mean(xy[, 2]); lo4 <- mean(xy[, 1])
+  grado_lon_km <- dist_elip(pt4(lo4 - 0.5, la4), pt4(lo4 + 0.5, la4)) / 1000
+  grado_lat_km <- dist_elip(pt4(lo4, la4 - 0.5), pt4(lo4, la4 + 0.5)) / 1000
+  if (!(max(km_grado_par) < KM_GRADO))
+    stop("E4: algún par mide más de 111.32 km por grado, y la lectura dice que ninguno")
+  if (!all(vapply(umb, function(u) u$sentido[2] == 0L, logical(1))))
+    stop("E4: el umbral en grados ya no se queda corto siempre (hay pares de más), y la lectura lo afirma")
+  if (!(umb[[4]]$variantes[1] < umb[[4]]$discrepan / 2))
+    stop("E4: convertir con la razón mediana ya no quita más de la mitad de las discrepancias a 200 km")
+  if (!(abs(grado_lon_km / grado_lat_km - 1) < 0.01))
+    stop("E4: a la latitud media el grado de longitud ya no mide casi lo mismo que el de latitud")
+  # Y que el umbral en grados ES lo que hace dnearneigh() con una matriz de
+  # coordenadas y longlat = FALSE: se construye el grafo y se cuentan sus pares.
+  nb_g <- suppressWarnings(spdep::dnearneigh(xy, 0, UMBRALES[4] / KM_GRADO, longlat = FALSE))
+  if (sum(spdep::card(nb_g)) / 2 != umb[[4]]$pares_grados)
+    stop("E4: dnearneigh(coords, longlat = FALSE) ya no da los mismos pares que el umbral en grados")
 
   E$e4 <- list(
     titulo = "El vecino más próximo aguanta; el umbral de vecindad, no",
     enunciado = paste(
       "Para las 361 estaciones del IDEAM calcula dos matrices de",
       "distancias: la euclídea sobre las columnas de longitud y latitud,",
-      "y la geodésica con `st_distance`. Primero: ¿a cuántas estaciones",
-      "les cambia el vecino MÁS PRÓXIMO? Segundo: define vecindad por",
-      "umbral —como hace `spdep::dnearneigh`— a 25, 50, 100 y 200 km,",
-      "usando `km/111.32` grados en un caso y metros en el otro, y cuenta",
-      "en cuántos PARES discrepan las dos definiciones. Explica por qué",
+      "y la geodésica sobre el elipsoide, con `sf_use_s2(FALSE)` y",
+      "`st_distance`. Primero: ¿a cuántas estaciones les cambia el vecino",
+      "MÁS PRÓXIMO? Segundo: define vecindad por umbral a 25, 50, 100 y",
+      "200 km: en un caso con la distancia en grados y el umbral pasado a",
+      "grados como `km/111.32` —esa distancia en unidades de coordenada es",
+      "la que usa `spdep::dnearneigh` sobre una matriz de coordenadas con",
+      "`longlat = FALSE`— y en el otro en metros, y cuenta en cuántos PARES",
+      "discrepan las dos definiciones y en qué sentido. Explica por qué",
       "los dos resultados son tan distintos."),
     pasos = list(
       list(paso = "Estaciones y pares",
@@ -2256,7 +2447,15 @@ solucion_cap2 <- function() {
       list(paso = "Pares que discrepan con umbral de 200 km",
            valor = as.integer(umb[[4]]$discrepan)),
       list(paso = "Y eso, sobre los pares que SÍ son vecinos a 200 km (%)",
-           valor = r10(umb[[4]]$pct_sobre_los_vecinos))
+           valor = r10(umb[[4]]$pct_sobre_los_vecinos)),
+      list(paso = "A 200 km: vecinos que el umbral en grados deja fuera, y que mete de más",
+           valor = umb[[4]]$sentido),
+      list(paso = "Kilómetros por grado entre los pares: mínimo, mediana y máximo",
+           valor = r10(c(min(km_grado_par), km_grado_med, max(km_grado_par)))),
+      list(paso = "Pares que discrepan a 200 km si se convierte con esa mediana",
+           valor = umb[[4]]$variantes[1]),
+      list(paso = "Un grado de longitud entre uno de latitud, a la latitud media",
+           valor = r10(grado_lon_km / grado_lat_km))
     ),
     solucion = list(
       n = as.integer(n), n_pares = as.integer(sum(arriba)),
@@ -2265,27 +2464,46 @@ solucion_cap2 <- function() {
       corr_grados_metros = r10(cor(D_grad[arriba], D_real[arriba])),
       umbrales = umb,
       # el porqué, medido y no afirmado: el grado de longitud a la
-      # latitud media del dato, en fracción del de latitud
-      anisotropia = r10(cos(mean(xy[, 2]) * pi / 180)),
+      # latitud media del dato, en fracción del de latitud, SOBRE EL
+      # ELIPSOIDE (hasta el 2026-12-03 era cos φ, que es la esfera)
+      anisotropia = r10(grado_lon_km / grado_lat_km),
       lat_media = r10(mean(xy[, 2])),
+      grado_km = list(longitud = r10(grado_lon_km), latitud = r10(grado_lat_km)),
+      # km por grado entre los pares, y la constante de la conversión
+      km_por_grado = list(conversion = KM_GRADO, rango = r10(range(km_grado_par)),
+                          mediana = r10(km_grado_med),
+                          # cuánto se pasa la conversión con 111.32, en mediana (%)
+                          exceso_pct_med = r10(100 * (KM_GRADO / km_grado_med - 1))),
+      umbral_siempre_corto = as.logical(all(vapply(umb, function(u) u$sentido[2] == 0L, logical(1)))),
       # y la lectura, recalculada
       vecino_intacto = as.logical(sum(cambian) == 0),
       umbral_falla = as.logical(any(vapply(umb, function(u) u$discrepan > 0, logical(1))))
     ),
     lectura = paste(
       "El vecino más próximo no cambia para ninguna estación, y el umbral",
-      "discrepa en cientos de pares. Las dos cosas salen del mismo dato y",
-      "no se contradicen. El vecino más próximo es una pregunta de ORDEN:",
-      "sobrevive a cualquier deformación que no altere el ranking, y en",
-      "Colombia un grado de longitud mide el 99.67 % de uno de latitud, así",
-      "que la deformación es demasiado leve para invertir un orden. El",
-      "umbral es una pregunta de MAGNITUD: hay un corte, y todo par que",
-      "caiga cerca de él cambia de lado con que la distancia se mueva un",
-      "0.3 %. Por eso el número de discrepancias crece con el umbral —hay",
-      "más pares cerca del corte— y por eso una definición de vecindad por",
-      "distancia es más frágil que una por k vecinos. Es la decisión que",
-      "abre el capítulo 6: `dnearneigh` contra `knearneigh` no es cuestión",
-      "de gusto.")
+      sprintf("discrepa en %d pares a 200 km. Las dos cosas salen del mismo dato",
+              umb[[4]]$discrepan),
+      "y no se contradicen. El vecino más próximo es una pregunta de ORDEN:",
+      "sobrevive a cualquier deformación que no altere el ranking, y a la",
+      sprintf("latitud media de las estaciones (%.2f°) un grado de longitud mide", la4),
+      sprintf("%.4f veces uno de latitud sobre el elipsoide: el plano de los grados",
+              grado_lon_km / grado_lat_km),
+      "casi no está deformado, y el orden aguanta. El umbral es una pregunta",
+      "de MAGNITUD, y ahí lo que falla es la constante de la conversión.",
+      sprintf("Entre los %s pares, un grado mide de %.2f a %.2f km, con mediana",
+              format(sum(arriba), big.mark = " "), min(km_grado_par), max(km_grado_par)),
+      sprintf("%.2f: los 111.32 km del ecuador quedan por encima de todos. El", km_grado_med),
+      "umbral en grados se queda entonces corto siempre: en los cuatro",
+      "cortes, todos los pares que discrepan son vecinos por la geodésica",
+      "que el umbral en grados deja fuera, y ninguno al revés. Es un sesgo",
+      "de escala, no ruido alrededor del corte, y crece con el umbral porque",
+      "cuanto más lejos está el corte más pares hay cerca de él. Convirtiendo",
+      sprintf("con la mediana de los propios datos, las discrepancias a 200 km bajan a %d.",
+              umb[[4]]$variantes[1]),
+      "Por eso una definición de vecindad por distancia es más frágil que",
+      "una por k vecinos, y por eso la distancia tiene que ir en metros.",
+      "Es la decisión que abre el capítulo 6: dnearneigh contra knearneigh",
+      "no es cuestión de gusto.")
   )
 
   # -------------------------------------------------------------------
@@ -2407,11 +2625,10 @@ solucion_cap2 <- function() {
       sprintf(paste(
         "El requisito «1 %% mal asignado» se traduce en una tolerancia de",
         "unas pocas decenas de metros, unos %d, que es MÁS EXIGENTE de lo que",
-        "suena y más de lo que muchos geocodificadores por dirección",
-        "garantizan. La bisección se detiene en %.5f m, pero de esas cifras",
+        "suena. La bisección se detiene en %.5f m, pero de esas cifras",
         "solo las dos primeras son del dato. Con 40 réplicas cada tasa del",
-        "barrido lleva un error de Monte Carlo de %.3f puntos —el mismo del",
-        "módulo 9—, y cerca del 1 %% la tasa sube %.4f puntos por metro, así",
+        "barrido lleva un error de Monte Carlo de %.3f puntos",
+        "y cerca del 1 %% la tasa sube %.4f puntos por metro, así",
         "que el sigma despejado se mueve del orden de %.1f m de una semilla a",
         "otra. La bisección afina hasta %.3f m, por debajo de lo que el ruido",
         "deja ver. Por lo mismo, la tasa medida en ese sigma con 400",
