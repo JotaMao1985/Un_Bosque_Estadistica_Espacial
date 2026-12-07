@@ -36,7 +36,7 @@ tiene sujeto y debería estar corriendo sobre ellas. Queda anotado en el
 plan; arreglarlo es tocar el capítulo 3, que está cerrado y verificado, y
 eso no cabe en T3.3.
 
-EL TOPE DE PESO ES 820 KB, y no el de la casa (700), con la cuenta delante. En main fue
+EL TOPE DE PESO ES 960 KB, y no el de la casa (700), con la cuenta delante. En main fue
 760 desde el 2026-10-02 sin que cambiara el contenido: al reensamblar para recoger la regla
 del botón puesto con colores forzados y en papel (2.9 KB, PR #13) entraron también los
 6.8 KB del simulacro del Quiz 2 que el capítulo no había recogido (de 693.5 a 703.2 KB).
@@ -79,6 +79,10 @@ El documento no cambió una palabra y se pasaba del tope de 850:
   · 960 deja **97 KB de margen**, y es a propósito más que otras veces. El criterio lo
     fijó Javier: el peso nunca recorta explicación, y el tope se sube de una vez hasta donde el
     arnés sigue mordiendo, no de 20 en 20. Quedan rondas de mejora sobre esta misma plantilla.
+
+El 2026-12-07 entró el formato de los números de los gráficos (el bloque `numeroGrafico()` de
+la plantilla, PR #47): de 903.0 a **905.6 KB**; la cota con el arnés, 905.6 < 960 < 1217.6, y
+quedan 54 KB de margen. El tope no se mueve.
 
 Uso:  python3 precalculo/audita_texto_cap4.py
 Devuelve 1 si algo falla.
