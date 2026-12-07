@@ -249,6 +249,23 @@ def mapa_html(ident, titulo, controles=False):
 # no una unidad de trabajo. El encabezado del módulo es un contrato (§9.1),
 # así que su objetivo se amplía en la misma edición.
 _dt = el["datum"]
+_t3 = _dt["tres_parametros"]
+_OPS_DATUM = list(dict.fromkeys(_dt["operacion"]))       # las distintas, en su orden
+if _t3["nombre"] in _OPS_DATUM or not all(x < _t3["exactitud_m"] for x in _dt["transformaciones"]["exactitud_m"]
+                                          if x != _t3["exactitud_m"]):
+    sys.exit("PARADO: la de tres parámetros ya es la que PROJ pone primero en alguna ciudad, o ya no es la menos exacta")
+# Lo que la prosa del datum afirma de las transformaciones, contra el dato (R1 del capítulo 2).
+if len(set(_dt["operacion_exactitud_m"])) != 1 or _dt["operacion_exactitud_m"][0] >= _t3["exactitud_m"]:
+    sys.exit("PARADO: las transformaciones regionales del datum ya no comparten una exactitud mejor que la de tres parámetros")
+if not (400 < _dt["desp_min_m"] and _dt["desp_max_m"] < 600 and 400 < _t3["rango_m"][0] and _t3["rango_m"][1] < 600):
+    sys.exit("PARADO: «del orden de medio kilómetro» ya no describe el desplazamiento del datum")
+# Son DOS de tres parámetros, y la prosa nombra cada una (segunda pasada de la ronda 1, V-03).
+_d3 = _dt["de_tres_parametros"]
+_ex_datum = _dt["transformaciones"]["exactitud_m"]
+if not (_d3["n"] == 2 and _d3["otra"] not in _OPS_DATUM and _d3["otra"] != _t3["nombre"]
+        and _d3["otra_exactitud_m"] == min(_ex_datum) and _t3["exactitud_m"] == max(_ex_datum)
+        and _ex_datum.count(min(_ex_datum)) == 1 and _ex_datum.count(max(_ex_datum)) == 1):
+    sys.exit("PARADO: módulo 1 · ya no hay dos transformaciones de tres parámetros, la menos exacta y la más exacta")
 # Lo que oye quien no ve los gráficos (M9): qué dibujan, con qué ejes y qué da
 # la lectura. Las cifras salen del JSON, como las de la prosa, y tampoco aquí
 # se calcula ninguna: `sin_aritmetica.py` lee también estos formateadores.
@@ -335,9 +352,13 @@ MOD1 = cabecera(
       lenguaje corriente se llaman «el sistema de coordenadas».</p>
 
       <p>La idea que sostiene el capítulo entero es esta: <strong>un sistema de referencia mal
-      puesto no da error, da un resultado equivocado con buena cara</strong>. No hay excepción
-      ni mensaje de aviso. Por eso los once módulos que siguen no discuten cuál es el sistema
-      correcto en abstracto: <em>miden</em> lo que cuesta cada equivocación concreta.</p>
+      puesto no da error, da un resultado equivocado con buena cara</strong>. Ponerlo mal no
+      detiene nada: como mucho hay un aviso —el módulo 5 enseña cuál, y lo fácil que es no
+      verlo—. Lo que se detiene después, cuando se detiene, lo hace con un mensaje que no
+      nombra el sistema de referencia; y mientras tanto el número que sale tiene todo el
+      aspecto de un número correcto. Por eso los
+      once módulos que siguen no discuten cuál es el sistema correcto en abstracto:
+      <em>miden</em> lo que cuesta cada equivocación concreta.</p>
 
       <div class="definition">
         <h3>El elipsoide WGS84, en números</h3>
@@ -354,8 +375,8 @@ MOD1 = cabecera(
       curvatura del elipsoide se describe con dos radios que no coinciden —el del meridiano,
       \\(M\\), y el del primer vertical, \\(N\\)— y su cociente mide cuánto se aparta la
       superficie de una esfera en cada latitud. El simulador siguiente los recorre: fíjate en
-      que en el ecuador \\(N\\) supera a \\(M\\) en más de treinta kilómetros y que la
-      diferencia se cierra según se sube hacia el polo.</p>
+      que en el ecuador \\(N\\) supera a \\(M\\) en {n(_r['n_menos_m_km'][0], 2)}&nbsp;km y
+      que la diferencia se cierra según se sube hacia el polo.</p>
 
       <p>\\( M(\\varphi) = \\dfrac{{a\\,(1-e^2)}}{{(1-e^2\\sin^2\\varphi)^{{3/2}}}}
       \\qquad N(\\varphi) = \\dfrac{{a}}{{(1-e^2\\sin^2\\varphi)^{{1/2}}}} \\)</p>
@@ -373,17 +394,28 @@ MOD1 = cabecera(
         {firma(ent(el['esfera_vs_elipsoide']['d_elipsoide_m']), ' m')} y la de la esfera que
         usa <code>s2</code>, {firma(ent(el['esfera_vs_elipsoide']['d_esfera_m']), ' m')}. La
         diferencia es de {firma(n(el['esfera_vs_elipsoide']['dif_m'], 3), ' m')}, un
-        {firma(n(el['esfera_vs_elipsoide']['dif_pct']) + ' %')} del total. Sobre nueve mil
-        kilómetros es poco; en el módulo 6 verás que sobre un área no lo es.</p>
+        {firma(n(el['esfera_vs_elipsoide']['dif_pct']) + ' %')} del total. Es poco, y conviene
+        no concluir de ahí que la esfera sea una buena aproximación: en esta ruta sus errores
+        se compensan. El módulo 6 mide lo que pasa cuando no se compensan.</p>
       </div>
 
       <p>Falta la tercera pieza, y es la que más silencio hace. El <strong>datum</strong> es lo
       que ata el elipsoide al terreno: dice dónde está su centro y cómo está orientado.
       Cambiar de datum sin cambiar las cifras de latitud y longitud no produce ningún error
       —las cifras siguen siendo latitudes y longitudes válidas— pero señala otro punto del
-      suelo. Colombia usó durante décadas el datum <em>Bogotá 1975</em> (EPSG&nbsp;{_dt['destino_epsg']}),
-      cuyo desplazamiento respecto de WGS84 está publicado como
-      ({', '.join(str(int(v)) for v in _dt['towgs84'])})&nbsp;m.</p>
+      suelo. Colombia usó durante décadas el datum <em>Bogotá 1975</em> (EPSG&nbsp;{_dt['destino_epsg']}).
+      Para pasar de él a WGS84 el registro EPSG no trae una transformación sino
+      {ent(_dt['n_transformaciones'])}. Dos son de tres parámetros, es decir, solo desplazan
+      el centro del elipsoide: «{_t3['nombre']}», que lo mueve
+      ({n(_t3['terna']['dx_m'], 0)}, {n(_t3['terna']['dy_m'], 0)}, {n(_t3['terna']['dz_m'], 0)})&nbsp;m y
+      declara una exactitud de {n(_t3['exactitud_m'], 0)}&nbsp;m, la peor de todas, y
+      «{_d3['otra']}», que declara {n(_d3['otra_exactitud_m'], 1)}&nbsp;m, la mejor. Las demás
+      añaden rotaciones y un factor de escala. PROJ, la biblioteca que hace la cuenta por
+      debajo de <code>st_transform</code>, las ordena según la zona que se le pida, y para las
+      cinco ciudades de la tabla no pone primero ninguna de esas dos sino otras
+      ({enumera('«' + o + '»' for o in _OPS_DATUM)}), todas con
+      {n(_dt['operacion_exactitud_m'][0], 0)}&nbsp;m de exactitud declarada. De ellas sale la
+      tabla.</p>
 
       <div class="tabla-caja">
         <table>
@@ -397,8 +429,12 @@ MOD1 = cabecera(
 
       <p>Entre {firma(n(_dt['desp_min_m'], 2), ' m')} y {firma(n(_dt['desp_max_m'], 2), ' m')},
       con una media de {firma(n(_dt['desp_medio_m'], 2), ' m')}. Medio kilómetro de error
-      sistemático, sin un solo mensaje en consola. Un mapa cartográfico antiguo de Colombia
-      superpuesto sobre una capa de GPS sin reproyectar se descoloca exactamente eso.</p>
+      sistemático, sin un solo mensaje en consola: unas coordenadas geográficas tomadas en
+      Bogotá 1975 y leídas como si fueran WGS84 se descolocan eso. La cifra exacta depende de
+      la transformación que se use —con «{_t3['nombre']}» saldría entre
+      {n(_t3['rango_m'][0], 2)} y {n(_t3['rango_m'][1], 2)}&nbsp;m, hasta
+      {n(_t3['dif_max_con_la_tabla_m'], 2)}&nbsp;m de diferencia con la tabla—; el orden
+      de magnitud, no.</p>
 
 {tabs('El elipsoide desde el código',
       '''library(sf)
@@ -435,6 +471,8 @@ print(round(g.inv(-74.0721, 4.7110, lo, la)[2], 2))
 # MÓDULO 2 · Latitud y longitud no son coordenadas cartesianas
 # =====================================================================
 _eu = gr["euclidea"]
+if not 1.9 <= gr["bogota_vs_oslo"] < 2:
+    sys.exit("PARADO: «casi el doble» ya no describe la razón Bogotá/Oslo del grado de longitud")
 MOD2 = cabecera(
     2, "Latitud y longitud no son coordenadas cartesianas", "Degrees are not metres",
     "Medir cuánto vale un grado según dónde se esté, y qué le hace eso a una distancia."
@@ -466,7 +504,7 @@ MOD2 = cabecera(
         <h3>Bogotá contra Oslo</h3>
         <p>A la latitud de Bogotá un grado de longitud mide
         {firma(n(gr['bogota_vs_oslo'], 4), ' veces')} lo que mide a la de Oslo. El mismo
-        código, la misma unidad, el mismo número escrito en el CSV — y más del doble de
+        código, la misma unidad, el mismo número escrito en el CSV — y casi el doble de
         terreno. Colombia está tan cerca del ecuador que aquí casi todo el mundo se libra de
         este error; por eso el código que se escribe aquí y se reutiliza en otra latitud es
         justamente el que lo sufre.</p>
@@ -477,8 +515,8 @@ MOD2 = cabecera(
       comparando la distancia euclídea en grados con la geodésica, la razón kilómetros por
       grado va de {firma(n(_eu['km_por_grado_min'], 4))} a
       {firma(n(_eu['km_por_grado_max'], 4))}: un recorrido del
-      {firma(n(_eu['recorrido_pct']) + ' %')}. Si la euclídea fuera una distancia, esa razón
-      sería constante.</p>
+      {firma(n(_eu['recorrido_pct']) + ' %')}. Si los grados fueran proporcionales a los
+      metros, esa razón sería constante.</p>
 
       <p>Y sin embargo la correlación entre las dos es {firma(n(_eu['corr']))}. Las dos cosas
       son ciertas al mismo tiempo, y aprender a sostenerlas juntas es la mitad del capítulo:
@@ -628,24 +666,51 @@ print(f"{''' + n(pr['mercator']['area'][2]) + ''':.5f}")
 # =====================================================================
 _f = {x["codigo"]: x for x in ep["filas"]}
 _co, _ar = ep["continente"], ep["archipielago"]
+_z3, _zm, _pt = ep["zona_3116"], ep["zonas_magna"], ep["pais_total"]
+_rg = D["registro"]
+# LO QUE EL MÓDULO AFIRMA DE 3116 COMO ZONA Y DE 9377 COMO SISTEMA DEL CURSO, contra el dato (R1 del
+# capítulo 2, decisión D2 de Javier: el CRS de trabajo del curso es EPSG:9377).
+_m4 = []
+if not (len(_zm["codigo"]) == 5 and 3116 in _zm["codigo"] and _z3["archipielago_dentro"] is False
+        and all(lo < min(_zm["lon_min"]) for lo in _ar["lon_centroide"])):
+    _m4.append("3116 ya no es una de cinco zonas, o el archipiélago ya cae dentro de alguna")
+if not (_ar["cada_uno_invierte"] is True and min(_ar["err_3116_pct"]) > _co["max_3116_pct"]
+        and min(_ar["err_9377_pct"]) > _co["max_9377_pct"]):
+    _m4.append("«cualquiera de los dos municipios basta» o «los dos sistemas fallan allí más que en el continente» ya no valen")
+if not (abs(_pt["err_9377_pct"]) < abs(_pt["err_3116_pct"]) and _z3["dentro"]["med_3116_pct"] < _z3["dentro"]["med_9377_pct"]
+        and _z3["dentro"]["max_3116_pct"] < _z3["dentro"]["max_9377_pct"]):
+    _m4.append("«9377 gana en el área total del país y 3116 dentro de su franja» ya no vale")
+if _m4:
+    sys.exit("PARADO: módulo 4 · " + "; ".join(_m4))
 MOD4 = cabecera(
     4, "EPSG en la práctica: 4326, 3857, 3116 y 9377", "Picking a CRS for Colombia",
-    "Elegir entre los dos sistemas oficiales de Colombia con una cifra, y no con una costumbre."
+    "Comparar EPSG:3116 y EPSG:9377 con una cifra y no con una costumbre, y fijar el sistema en que trabaja el curso."
 ) + f"""
       <p>El registro EPSG es un catálogo de sistemas de referencia, cada uno con un número. En
       el trabajo diario aparecen siempre los mismos cuatro, y conviene tener claro qué es cada
       uno antes de teclearlo. <strong>EPSG:4326</strong> no es una proyección: es el sistema
       geográfico WGS84, longitud y latitud en grados. <strong>EPSG:3857</strong> es el
-      Web&nbsp;Mercator de las teselas de mapa web. Y para Colombia hay dos oficiales:
-      <strong>EPSG:3116</strong>, MAGNA-SIRGAS con origen en el observatorio de Bogotá, y
-      <strong>EPSG:9377</strong>, el Origen-Nacional único que el IGAC adoptó después.</p>
+      Web&nbsp;Mercator de las teselas de mapa web. Y para Colombia este capítulo compara dos
+      proyectados: <strong>EPSG:3116</strong>, que el registro llama «{_z3['nombre']}», y
+      <strong>EPSG:9377</strong>, «{ep['nacional_9377']['nombre']}».</p>
+
+      <p>No son dos sistemas nacionales entre los que elegir, y conviene saberlo antes de
+      compararlos. EPSG:3116 es <strong>una zona</strong>: la de Bogotá, una de las cinco
+      —EPSG:{_zm['codigo'][0]} a EPSG:{_zm['codigo'][-1]}— en que el sistema anterior repartía
+      el país, y su área de uso es una franja de {n(_z3['franja']['ancho_grados'], 2)}° de longitud, de
+      {n(_z3['franja']['lon'][0], 2)} a {n(_z3['franja']['lon'][1], 2)}. Dentro de ella caen
+      {firma(ent(_z3['municipios']['n_dentro']))} de los {ent(ep['n_municipios'])} municipios, contados por
+      su centroide; los otros {ent(_z3['municipios']['n_fuera'])} quedan fuera de ella. EPSG:9377 es el
+      origen único: su área de uso es Colombia entera, islas incluidas.
+      Lo que sigue mide, entonces, qué pasa al usar la zona de Bogotá sobre todo el país, que
+      es lo que hace quien la toma por «el CRS de Colombia».</p>
 
       <p>Los dos colombianos son transversas de Mercator, o sea conformes, y se diferencian en
       dos cosas: dónde ponen el meridiano central y qué factor de escala usan. 3116 lo pone en
       el observatorio y usa \\(k = 1\\); 9377 lo pone en el meridiano 73 y usa
-      \\(k = 0{{.}}9992\\). Ese \\(k\\) menor que uno no es un capricho: es la forma clásica de
-      repartir el error de una transversa de Mercator sobre una franja ancha. La cuestión es
-      si funciona, y eso se mide.</p>
+      \\(k = 0{{.}}9992\\). Un \\(k\\) menor que uno encoge un poco el centro para que el exceso
+      de los lados tarde más en aparecer: reparte el error de la transversa de Mercator sobre
+      una franja más ancha. La cuestión es cuánto, y eso se mide.</p>
 
       <div class="insight-box">
         <h3>Dos propiedades que salen exactas, y sirven de control</h3>
@@ -695,17 +760,37 @@ MOD4 = cabecera(
         {_co['peor_municipio']} ({_co['peor_dpto']}). Pero pierde la mediana:
         {firma(n(_co['med_3116_pct']) + ' %')} de 3116 contra
         {firma(n(_co['med_9377_pct']) + ' %')} de 9377, porque el factor de escala se paga en
-        todas partes. Y con {' y '.join(_ar['municipios'])} dentro, 3116 gana también el peor
-        caso nacional ({n(_ar['max_3116_pct'])} % contra {n(_ar['max_9377_pct'])} %): el
-        archipiélago está setecientos kilómetros mar adentro y le queda más cerca el meridiano
-        de 3116 que el de 9377. <strong>Dos municipios de {ent(ep['n_municipios'])} cambian la
-        respuesta.</strong></p>
+        todas partes. Y con {' y '.join(_ar['municipios'])} dentro, el peor caso nacional lo
+        gana 3116 ({n(_ar['max_3116_pct'])} % contra {n(_ar['max_9377_pct'])} %). No es que
+        3116 sirva allí: el archipiélago está a {firma(ent(_ar['dist_continente_min_km']), ' km')}
+        del continente, fuera del área de uso de 3116 y de las otras cuatro zonas, y los dos
+        sistemas se equivocan en él más que en ningún municipio continental. Sencillamente le
+        queda más cerca el meridiano de 3116 que el de 9377. <strong>Dos municipios de
+        {ent(ep['n_municipios'])} cambian la respuesta</strong>, y cualquiera de los dos
+        bastaría él solo.</p>
       </div>
 
       <p>La lección no es «usa 9377» ni «usa 3116». Es que la pregunta «¿qué CRS uso?» no
       tiene respuesta sin decir <em>para qué</em>, <em>sobre qué extensión</em> y <em>con qué
       criterio</em> —peor caso o caso típico—, y que cambiar cualquiera de las tres cosas puede
       invertir la recomendación. El ejercicio 1 del módulo 12 hace ese recorrido entero.</p>
+
+      <div class="definition">
+        <h3>El sistema de trabajo del curso: EPSG:9377</h3>
+        <p>Para este curso la decisión está tomada, y se toma por la <em>extensión</em>: desde
+        aquí se trabaja en <strong>EPSG:9377</strong>. El curso usa capas del país entero y
+        capas de Bogotá, y un solo sistema para todas: 9377 es el único de los dos cuya área
+        de uso cubre unas y otras; 3116 deja fuera de su
+        franja a {ent(_z3['municipios']['n_fuera'])} municipios. Sobre el área total de Colombia, que es la
+        cifra que un informe nacional publica, 9377 se queda a
+        {firma(n(abs(_pt['err_9377_pct'])) + ' %')} del elipsoide y 3116 a
+        {firma(n(abs(_pt['err_3116_pct'])) + ' %')}. Dentro de su franja la zona de Bogotá mide
+        mejor —error mediano de {n(_z3['dentro']['med_3116_pct'])} % frente a
+        {n(_z3['dentro']['med_9377_pct'])} %—, y quien trabaje solo allí puede preferirla con
+        razón. Lo que no se puede es mezclarlas: una capa en 3116 y otra en 9377 no coinciden
+        hasta que una de las dos se reproyecta, que es el tema del módulo siguiente. Cuando un
+        capítulo posterior diga «el CRS de trabajo» sin más, es este.</p>
+      </div>
 
       <p>Y una nota sobre 3857, que aparece en la tabla del módulo 3 y aquí: su razón de área
       mediana sobre los municipios es {firma(n(_f[3857]['razon_med'], 5))} y su peor caso
@@ -738,12 +823,19 @@ print(round(razon.min(), 6), round(0.9992 ** 2, 6))
 # MÓDULO 5 · st_transform vs. st_set_crs
 # =====================================================================
 _si = et["silencioso"]
+_av = et["avisos"]
+# LO QUE EL MÓDULO DICE QUE sf AVISA Y NO AVISA, contra lo que R capturó (R1 del capítulo 2, D6).
+if not (_av["set_crs_avisa"] is True and _av["set_crs_sin_crs_avisa"] is False and _av["area_s2_error"]
+        and _av["area_sin_s2"] == "NaN" and _si["operacion_nula"] is True
+        and _av["area_avisa_con_s2"] is True and _av["area_avisa_sin_s2"] is True and _av["area_aviso_caja"]):
+    sys.exit("PARADO: módulo 5 · el aviso de st_set_crs, el error de st_area con s2, el NaN sin s2 o la "
+             "transformación nula de 4686 a 4326 ya no son los que la prosa cuenta")
 _ARIA_ETIQUETAR = (
-    "Gráfico de barras agrupadas en dos categorías: cuántos vértices de la capa cambian de coordenadas y "
-    "el máximo desplazamiento, en logaritmo decimal. Las barras de st_set_crs, que reetiqueta, van en "
-    "marrón y valen cero en las dos; las de st_transform, que reproyecta, van en verde: mueve "
-    f"{ent(et['transform_n_movidas'])} vértices, y su desplazamiento máximo, en logaritmo, comparte eje "
-    "con ese conteo y apenas asoma. La lectura da los vértices de la capa, los que mueve cada operación y la «longitud» "
+    "Gráfico de barras agrupadas en dos categorías: cuántos vértices de la capa cambian de cifras y "
+    "el mayor cambio en la cifra de una coordenada, en logaritmo decimal. Las barras de st_set_crs, que "
+    "reetiqueta, van en marrón y valen cero en las dos; las de st_transform, que reproyecta, van en verde: "
+    f"cambia las cifras de {ent(et['transform_n_movidas'])} vértices, y el mayor cambio, en logaritmo, comparte eje "
+    "con ese conteo y apenas asoma. La lectura da los vértices de la capa, los que cambia cada operación y la «longitud» "
     f"de {ent(et['lon_absurda'])}° que sale de reetiquetar.")
 MOD5 = cabecera(
     5, "Reproyectar no es reetiquetar", "st_transform vs st_set_crs",
@@ -765,10 +857,12 @@ MOD5 = cabecera(
 
       <div class="tabla-caja">
         <table>
-          <caption>Qué le hace cada operación a los {ent(et['n_vertices'])} vértices de la
-            capa.</caption>
-          <thead><tr><th scope="col"></th><th scope="col">Vértices movidos</th>
-            <th scope="col">Máximo desplazamiento</th></tr></thead>
+          <caption>Qué le hace cada operación a las <em>cifras</em> de los
+            {ent(et['n_vertices'])} vértices de la capa. El mayor cambio compara un número en
+            metros con otro en grados: es un cambio de cifra, no una distancia sobre el
+            terreno.</caption>
+          <thead><tr><th scope="col"></th><th scope="col">Vértices con otras cifras</th>
+            <th scope="col">Mayor cambio en una cifra</th></tr></thead>
           <tbody>
             <tr><th scope="row"><code>st_set_crs(x, 4326)</code></th><td>0</td>
               <td>{n(et['set_crs_max_delta'], 5)}</td></tr>
@@ -781,35 +875,48 @@ MOD5 = cabecera(
 
       <p>Cero contra {ent(et['transform_n_movidas'])}: no es una diferencia de grado. Y el
       resultado de reetiquetar no es un error, es un objeto perfectamente válido que dice
-      estar en grados y contiene metros. Su caja envolvente llega a una «longitud» de
-      {firma(ent(et['lon_absurda']), ' grados')} — ese número absurdo es el único delator que
-      hay, y solo si alguien mira.</p>
+      estar en grados y contiene metros. <code>sf</code> lo dice una vez, en el momento de
+      reetiquetar, con un aviso —«{_html.escape(_av['set_crs_aviso'])}»— que no detiene nada y que en un
+      guion largo se pierde entre otros o se calla con <code>suppressWarnings()</code>.
+      GeoPandas exige escribir <code>allow_override=True</code> para hacerlo y, puesto, no dice
+      nada. Pasado ese momento el objeto es uno más: su caja envolvente llega a una «longitud»
+      de {firma(ent(et['lon_absurda']), ' grados')}. Ese número absurdo lo delata ante quien
+      mire la caja, y <code>sf</code> la mira cuando se le pide medir.</p>
 
 {sim('etiquetar', 'Las dos operaciones, sobre la misma capa',
      'La capa original está en ' + et['crs_original'] + '.', mandos=False, aria=_ARIA_ETIQUETAR)}
-      <p>Fíjate en que la superficie tampoco avisa. Bien reproyectada, la suma de las
-      localidades da {firma(n(et['area_bien_km2'], 3), ' km²')}, que es el área de Bogotá; el
-      objeto reetiquetado o bien devuelve un disparate o bien devuelve
-      <code>NaN</code> según la biblioteca, y ninguna de las dos cosas es un mensaje que
-      explique lo que pasó.</p>
+      <p>Medir el objeto reetiquetado da la segunda pista, y es la buena. Bien reproyectada,
+      la suma de las localidades da {firma(n(et['area_bien_km2'], 3), ' km²')}, que es el área
+      de Bogotá. Sobre el objeto reetiquetado, <code>st_area</code> avisa primero
+      —«{_html.escape(_av['area_aviso_caja'])}»: esas cifras no caben en una longitud y una
+      latitud— y después se detiene si s2 está encendido
+      («{_html.escape(_av['area_s2_error'])}», un mensaje sobre aristas que se cruzan que no
+      nombra el sistema de referencia) o devuelve <code>{_av['area_sin_s2']}</code> si está
+      apagado. El aviso dice lo que pasó a quien sepa leerlo; el error y el
+      <code>{_av['area_sin_s2']}</code>, no. Y es otro aviso: con s2 apagado no detiene nada, y
+      el guion sigue adelante con un <code>{_av['area_sin_s2']}</code> en la mano.</p>
 
       <div class="insight-box">
         <h3>No toda etiqueta equivocada hace daño, y saber cuál sí es el trabajo</h3>
         <p>Reetiquetar un dato de MAGNA-SIRGAS geográfico (EPSG:{_si['desde']}) como
-        WGS84 (EPSG:{_si['hasta']}) desplaza {firma(n(_si['desplazamiento_m'], 2), ' m')}: los
-        dos sistemas coinciden a nivel de centímetros y el error es inocuo. Reetiquetar el
-        datum viejo, EPSG:{_si['contraste_desde']}, desplaza
-        {firma(n(_si['contraste_desplazamiento_m'], 2), ' m')}. La misma clase de error, tres
-        órdenes de magnitud de diferencia. Por eso «nunca uses <code>st_set_crs</code>» es un
+        WGS84 (EPSG:{_si['hasta']}) desplaza {firma(n(_si['desplazamiento_m'], 2), ' m')}. Ese
+        cero no es una medida: la transformación que PROJ tiene entre los dos,
+        «{_si['operacion']}», es la operación nula, porque el registro los da por coincidentes
+        dentro de una exactitud declarada de {n(_si['exactitud_m'], 0)}&nbsp;m. Para un mapa de ciudad es inocuo; para un
+        levantamiento topográfico, un metro no lo es. Reetiquetar el datum viejo,
+        EPSG:{_si['contraste_desde']}, desplaza
+        {firma(n(_si['contraste_desplazamiento_m'], 2), ' m')}. La misma clase de error, y dos
+        consecuencias que no se parecen. Por eso «nunca uses <code>st_set_crs</code>» es un
         consejo malo: <code>st_set_crs</code> es exactamente la herramienta correcta cuando el
-        dato viene <em>sin</em> CRS declarado y sabes cuál es. Lo que no se puede es usarla
-        para cambiar de sistema.</p>
+        dato viene <em>sin</em> CRS declarado y sabes cuál es —y entonces no hay aviso, porque
+        no hay nada que reemplazar—. Lo que no se puede es usarla para cambiar de sistema.</p>
       </div>
 
 {tabs('Las dos operaciones, lado a lado',
       '''loc &lt;- st_read("datos/procesado/bogota_localidades.gpkg", quiet = TRUE)
 bien &lt;- st_transform(loc, 4326)      # RECALCULA
-mal  &lt;- st_set_crs(loc, 4326)        # solo cambia la etiqueta
+mal  &lt;- st_set_crs(loc, 4326)        # solo cambia la etiqueta, y avisa:
+# Warning: ''' + _html.escape(_av['set_crs_aviso']) + '''
 max(abs(st_coordinates(mal)[, 1:2] - st_coordinates(loc)[, 1:2]))
 #&gt; [1] 0
 
@@ -831,12 +938,24 @@ print(round(mal.total_bounds[0], 1))
 # MÓDULO 6 · Medir sobre la Tierra
 # =====================================================================
 _mc, _mm, _mdi = md["colombia"], md["municipios"], md["distancias"]
+_el_b, _el_o = md["esfera_local"]["bogota"], md["esfera_local"]["oslo"]
+_ex = _mdi["esfera_exceso"]
+# LO QUE EL MÓDULO DICE DE LA ESFERA, contra el dato (R1 del capítulo 2). Decía que una distancia
+# «promedia» el achatamiento y un área lo «acumula», y que en las distancias el efecto es «mucho menor».
+if not (_el_b["ns_pct"] > 0 > _el_b["eo_pct"] and _el_o["ns_pct"] < 0 and _el_o["eo_pct"] < 0
+        and _el_b["area_pct"] > 0 and _ex["pct_med"] > 0 and _ex["pct_pares_mas_larga"] > 50
+        and _ex["pct_rango"][0] < 0 < _ex["pct_rango"][1]
+        and _mm["equivalente_a_municipios"] < _mm["n_menores_que_la_diferencia"] < _mm["n"]
+        and _mm["razon_min"] > 1):
+    sys.exit("PARADO: módulo 6 · el signo de los errores de la esfera en Bogotá y en Oslo, o las dos cuentas "
+             "de municipios, ya no son los que la prosa cuenta")
 _ARIA_MEDIR = (
     "Gráfico de barras: el área de Colombia, en km², medida de tres formas —sobre el elipsoide con "
     "lwgeom, en verde; sobre la esfera con s2, en naranja, y proyectada en EPSG:9377, en verde claro—. "
     f"El eje vertical no empieza en cero, así que una diferencia de {ent(_mc['dif_esfera_km2'])} km² sobre "
     f"{ent(_mc['area_elipsoide_km2'])} se ve grande. La lectura da cuánto infla la esfera, en km² y en "
-    "tanto por ciento, a cuántos municipios equivale y cuánto se aparta la proyectada.")
+    "tanto por ciento, cuántos de los municipios más pequeños caben sumados en esa diferencia y cuánto "
+    "se aparta la proyectada.")
 MOD6 = cabecera(
     6, "Medir sobre la Tierra", "s2, GEOS and the ellipsoid",
     "Saber sobre qué superficie mide cada función, y cuánto separa a unas de otras."
@@ -849,9 +968,16 @@ MOD6 = cabecera(
       elipsoide</em>. Las dos son correctas; miden cosas distintas.</p>
 
       <p>La diferencia entre una esfera y el elipsoide sonaba pequeña en el módulo 1 —medio
-      kilómetro sobre nueve mil— porque una distancia larga promedia el achatamiento a lo
-      largo del camino. Un área no promedia nada: acumula. Sobre Colombia entera, la cifra es
-      esta.</p>
+      kilómetro sobre nueve mil—, y ese caso engaña. La esfera de <code>s2</code> no se
+      equivoca igual en todas las direcciones ni a todas las latitudes. A la de Bogotá alarga
+      las distancias de norte a sur un {firma(n(_el_b['ns_pct'], 3) + ' %')} y acorta las de
+      este a oeste un {firma(n(abs(_el_b['eo_pct']), 3) + ' %')}; a la de Oslo acorta las dos
+      ({n(abs(_el_o['ns_pct']), 3)} % y {n(abs(_el_o['eo_pct']), 3)} %). La ruta
+      Bogotá–Oslo pasa de un régimen al otro y sus errores se compensan casi del todo.
+      Dentro de Colombia un área no tiene esa salida: el factor por el que la esfera la multiplica es el producto
+      de los dos lineales, y en Bogotá eso es un {firma(n(_el_b['area_pct'], 3) + ' %')} de
+      más, con el mismo signo en todos los municipios del país. Sobre Colombia entera, la
+      cifra es esta.</p>
 
       <div class="warning-box">
         <h3>La misma Colombia, dos superficies</h3>
@@ -859,7 +985,9 @@ MOD6 = cabecera(
         esfera de <code>s2</code>, {firma(ent(_mc['area_esfera_km2']), ' km²')}. La esfera la
         infla en {firma(ent(_mc['dif_esfera_km2']), ' km²')}, un
         {firma(n(_mc['dif_esfera_pct']) + ' %')} — más superficie que la suma de los
-        {ent(_mm['equivalente_a_municipios'])} municipios más pequeños del país. Y proyectar a
+        {ent(_mm['equivalente_a_municipios'])} municipios más pequeños del país, y más que
+        cada uno de {ent(_mm['n_menores_que_la_diferencia'])} de los {ent(_mm['n'])} por
+        separado. Y proyectar a
         EPSG:9377 se queda a {firma(n(abs(_mc['dif_9377_pct'])) + ' %')} del elipsoide: la
         proyección conforme se acerca más a la verdad que la esfera.</p>
       </div>
@@ -870,14 +998,21 @@ MOD6 = cabecera(
       sobre el país y sobre los municipios.</p>
 
 {sim('medir', 'La misma geometría, medida de tres formas',
-     'Sobre los ' + ent(_mm['n']) + ' municipios; la referencia es el elipsoide GRS80.', mandos=False, aria=_ARIA_MEDIR)}
+     'Sobre los ' + ent(_mm['n']) + ' municipios; la referencia es el elipsoide '
+     + _rg['e4326']['elipsoide'] + ', el de EPSG:4326.', mandos=False, aria=_ARIA_MEDIR)}
       <p>Sobre los municipios uno a uno la razón esfera/elipsoide va de
       {firma(n(_mm['razon_min'], 5))} a {firma(n(_mm['razon_max'], 5))}, con mediana
-      {firma(n(_mm['razon_med'], 5))}. Es un sesgo, no un ruido: la esfera se equivoca siempre
-      en la misma dirección a esta latitud, y por eso no se compensa al sumar. En las
-      distancias el efecto es mucho menor —sobre {ent(_mdi['n_pares'])} pares de estaciones,
-      la mediana de la diferencia es {firma(n(_mdi['dif_med_m'], 2), ' m')}—, y esa asimetría
-      entre áreas y distancias es justo lo que hay que recordar.</p>
+      {firma(n(_mm['razon_med'], 5))}. Es un sesgo, no un ruido: en las áreas la esfera se
+      equivoca siempre en la misma dirección a esta latitud, y por eso no se compensa al
+      sumar. En las distancias dentro del país el error es del mismo orden, pero depende del
+      rumbo: sobre {ent(_mdi['n_pares'])} pares de estaciones la esfera sale más larga que el
+      elipsoide en el {n(_ex['pct_pares_mas_larga'], 1)} % de ellos, con una mediana de
+      {firma(n(_ex['pct_med'], 3) + ' %')} de más
+      ({n(abs(_mdi['dif_med_m']), 2)}&nbsp;m), y va de {n(_ex['pct_rango'][0], 3)} %
+      en los pares más alineados de este a oeste a {n(_ex['pct_rango'][1], 3)} % en
+      los alineados de norte a sur. Lo que hay que recordar no es que las áreas sufran y las
+      distancias no: es que la esfera tiene un error con dirección, y solo se nota poco donde
+      se compensa.</p>
 
       <div class="insight-box">
         <h3>La regla operativa</h3>
@@ -920,12 +1055,39 @@ print(round(mun.to_crs(9377).area.sum() / 1e6, 2))
 # MÓDULO 7 · Formatos vectoriales
 # =====================================================================
 _sh, _pa = fo["shapefile"], fo["pais"]
+_bq = _sh["bloque"]
+# QUIÉN LES CAMBIA EL NOMBRE A LOS CAMPOS, contra lo que R midió (R1 del capítulo 2, D6). El módulo decía
+# «GDAL les quita las vocales»: quien abrevia es sf, y GDAL trunca.
+_m7 = []
+if not (_sh["aviso_sf"] and _sh["gdal_trunca"] is True and _sh["avisos_gdal"]
+        and _sh["nombres_sf"] != _sh["nombres_gdal"] and _sh["n_cortos_cambiados_sf"] > 0
+        and _sh["n_cambiados_gdal"] == _sh["n_campos_largos"]):
+    _m7.append("sf ya no abrevia avisando (también los cortos) o GDAL ya no trunca solo los largos")
+_cod = _sh["codificacion"]
+if not (len(set(_cod["ldid"])) == 1 and _cod["n_rotos_sin_ldid"] == _sh["n_con_tilde"]
+        and _sh["tildes_sobreviven"] == fo["n_rasgos"]):
+    _m7.append("el byte de la página de códigos del .dbf, o lo que se rompe al ignorarlo, ya no es lo que la prosa cuenta")
+if not (_sh["tiene_cpg"] is False and _sh["tiene_cpg_gdal"] is False and _sh["tiene_cpg_con_encoding"] is True):
+    _m7.append("el .cpg ya no falta por defecto y aparece al pedir la codificación")
+if not (_sh["tildes_sobreviven"] == fo["n_rasgos"] and _sh["tipo_fecha_despues"] == "Date"
+        and _sh["tipo_logico_despues"] == "integer" and fo["gpkg"]["nombres_intactos"] is True
+        and fo["gpkg"]["tipo_logico_despues"] == "logical" and fo["gpkg"]["tipo_fecha_despues"] == "Date"):
+    _m7.append("las tildes, la fecha o el lógico ya no sobreviven como la prosa dice")
+if not (_bq["tercero"] == _sh["nombres_sf"][_sh["nombres_antes"].index("desercion_escolar_2024")]
+        and _bq["tercero_gdal"] == _sh["nombres_gdal"][_sh["nombres_antes"].index("desercion_escolar_2024")]):
+    _m7.append("la salida del bloque de código ya no es la del campo que el bloque crea")
+if _m7:
+    sys.exit("PARADO: módulo 7 · " + "; ".join(_m7))
+_TABLA_NOMBRES = "".join(
+    '            <tr><th scope="row"><code>' + a + '</code></th><td><code>' + b + '</code></td><td><code>'
+    + c + '</code></td></tr>\n'
+    for a, b, c in zip(_sh["nombres_antes"], _sh["nombres_sf"], _sh["nombres_gdal"]))
 _ARIA_FORMATOS = (
     "Gráfico de barras: lo que pesa en KB el mismo dato guardado como Shapefile, en marrón; GeoPackage, "
     "en verde, y GeoJSON, en naranja, con el eje desde cero. Los botones cambian el dato: los "
     f"{ent(fo['n_rasgos'])} municipios de la muestra, o el país entero, donde el Shapefile se queda sin "
     "barra y van solo los otros dos. La lectura da, en la muestra, cuántos archivos forman el Shapefile, "
-    "cuántos nombres de campo desfigura y cuántas veces pesa el GeoJSON lo que él; en el país, los "
+    "cuántos nombres de campo cambia sf al escribirlo y cuántas veces pesa el GeoJSON lo que él; en el país, los "
     "megabytes de los otros dos y su razón.")
 MOD7 = cabecera(
     7, "Formatos vectoriales: shapefile, GeoPackage y GeoJSON", "Where the data lives",
@@ -940,31 +1102,48 @@ MOD7 = cabecera(
       <p>Lo primero que se nota es que un shapefile no es un archivo: son
       {firma(ent(_sh['n_archivos']))} ({', '.join('<code>' + a.split('.')[-1] + '</code>' for a in _sh['archivos'])}),
       y si uno se pierde por el camino la capa deja de abrirse o pierde su sistema de
-      referencia. Y no trae <code>.cpg</code>, así que <strong>el archivo de atributos no
-      declara en qué codificación están sus textos</strong>: quien lo lea tiene que
-      adivinarlo, y ahí es donde mueren las tildes al cruzar de un sistema a otro.</p>
+      referencia. Entre ellos no hay <code>.cpg</code>, el archivo que dice en qué
+      codificación están los textos: ni <code>sf</code> ni GDAL lo escriben si no se les pide
+      (<code>layer_options = "ENCODING=UTF-8"</code>); GeoPandas sí lo escribe. Lo que el
+      shapefile lleva siempre es un byte en la cabecera del <code>.dbf</code> que hace de
+      página de códigos —aquí vale {ent(_cod['ldid'][0])}—, y <code>sf</code> escribe los
+      textos en {_cod['texto_en']}, con un solo byte por vocal acentuada. Al releer, GDAL se
+      guía por ese byte y las tildes llegan: los {ent(_sh['tildes_sobreviven'])} nombres de
+      municipio vuelven iguales, {ent(_sh['n_con_tilde'])} de ellos con tilde. Si se le pide
+      que no lo use, esos {ent(_cod['n_rotos_sin_ldid'])} llegan rotos. Ahí está el riesgo: en
+      el programa que no mira ese byte. El <code>.cpg</code> existe para declarar la
+      codificación sin dejarla a la interpretación de nadie.</p>
 
       <p>Lo segundo es lo que le pasa a los nombres de campo, que es peor de lo que la lista
-      de memoria cuenta.</p>
+      de memoria cuenta, y distinto según quién escriba el archivo.</p>
 
       <div class="tabla-caja">
         <table>
-          <caption>Qué le hace el shapefile a los nombres de campo de más de 10 caracteres.
-            {ent(_sh['n_campos_largos'])} de los {ent(_sh['n_campos'])} campos.</caption>
-          <thead><tr><th scope="col">Nombre original</th><th scope="col">Nombre al releer</th></tr></thead>
+          <caption>Los {ent(_sh['n_campos'])} nombres de campo de la capa, y cómo vuelven de un
+            shapefile escrito con <code>sf::st_write</code> y de uno escrito por GDAL
+            (<code>ogr2ogr</code>). {ent(_sh['n_campos_largos'])} pasan de 10 caracteres.</caption>
+          <thead><tr><th scope="col">Nombre original</th><th scope="col">Escrito con sf</th>
+            <th scope="col">Escrito por GDAL</th></tr></thead>
           <tbody>
-{''.join(f'            <tr><th scope="row"><code>{a}</code></th><td><code>{b}</code></td></tr>' + chr(10) for a, b in zip(_sh['ejemplos_antes'], _sh['ejemplos_despues']))}          </tbody>
+{_TABLA_NOMBRES}          </tbody>
         </table>
       </div>
 
-      <p><strong>No los trunca: los desfigura.</strong> Para que los diez caracteres sigan
-      siendo únicos, GDAL les quita vocales, y el resultado ya no se reconoce a ojo ni se
-      puede deshacer. Un guion que espere una columna llamada
+      <p><strong><code>sf</code> no los trunca: los desfigura.</strong> En cuanto un nombre
+      pasa de diez caracteres, <code>st_write</code> abrevia <em>todos</em> los nombres de la
+      capa con <code>abbreviate()</code>, que quita vocales y, si no basta, consonantes: cambian
+      {firma(ent(_sh['n_cambiados_sf']))} de los {ent(_sh['n_campos'])}, también
+      {ent(_sh['n_cortos_cambiados_sf'])} que cabían. Lo dice con un aviso
+      —«{_html.escape(_sh['aviso_sf'])}»— que no nombra qué campo quedó cómo. GDAL, que es
+      quien escribe cuando el archivo sale de GeoPandas, hace otra cosa: corta en el décimo
+      carácter, y solo los {ent(_sh['n_cambiados_gdal'])} largos, avisando de cada uno. Dos programas, dos
+      nombres distintos para el mismo campo. Un guion que espere una columna llamada
       <code>{_sh['ejemplos_antes'][0]}</code> no falla con un mensaje claro: falla con un
       «columna no encontrada» sobre un nombre que nadie escribió nunca.</p>
 
-      <p>Los tipos también se pierden. El GeoPackage, en cambio, devuelve los nombres
-      {'intactos' if _sh else ''} y los tipos donde estaban, y pesa
+      <p>De los tipos, la fecha sobrevive y el lógico no: vuelve como
+      <code>{_sh['tipo_logico_despues']}</code>. El GeoPackage, en cambio, devuelve los nombres
+      intactos y los tipos donde estaban, y pesa
       {firma(n(fo['gpkg']['razon_sobre_shp'], 3), '×')} lo que el shapefile. El GeoJSON
       es el más pesado de los tres, {firma(n(fo['geojson']['razon_sobre_shp'], 3), '×')} el
       shapefile — sobre el país entero, {firma(n(_pa['geojson_mb'], 1), ' MB')} de GeoJSON
@@ -982,20 +1161,27 @@ MOD7 = cabecera(
 {tabs('El viaje de ida y vuelta',
       '''x &lt;- carga_municipios()[1:60, c("divipola", "municipio")]
 x$desercion_escolar_2024 &lt;- 0
-tmp &lt;- file.path(tempdir(), "prueba.shp")
-suppressWarnings(st_write(x, tmp, quiet = TRUE, delete_dsn = TRUE))
+dir.create(carpeta &lt;- tempfile("shp"))
+tmp &lt;- file.path(carpeta, "prueba.shp")
+st_write(x, tmp, quiet = TRUE)        # sf abrevia los nombres, y avisa:
+# Warning: ''' + _html.escape(_bq['aviso']) + '''
 names(st_read(tmp, quiet = TRUE))[3]
-#&gt; [1] "''' + fo['shapefile']['ejemplos_despues'][0] + '''"
+#&gt; [1] "''' + _bq['tercero'] + '''"
 
-length(list.files(tempdir(), pattern = "^prueba[.]"))
-#&gt; [1] ''' + str(fo['shapefile']['n_archivos']),
-      '''x = mun.head(60)[["shapeID", "geometry"]].copy()
+length(list.files(carpeta, pattern = "^prueba[.]"))
+#&gt; [1] ''' + str(_bq['n_archivos']),
+      '''import tempfile, pathlib
+carpeta = pathlib.Path(tempfile.mkdtemp())
+x = mun.head(60)[["shapeID", "geometry"]].copy()
 x["desercion_escolar_2024"] = 0.0
-x.to_file("/tmp/prueba.shp")
-print("desercion_escolar_2024" in gpd.read_file("/tmp/prueba.shp").columns)
-#&gt; False
-x.to_file("/tmp/prueba.gpkg", driver="GPKG")
-print("desercion_escolar_2024" in gpd.read_file("/tmp/prueba.gpkg").columns)
+x.to_file(carpeta / "prueba.shp")        # GDAL trunca el nombre, y avisa
+cols = list(gpd.read_file(carpeta / "prueba.shp").columns)
+print(cols[1], "desercion_escolar_2024" in cols)
+#&gt; ''' + _bq['tercero_gdal'] + ''' False
+print((carpeta / "prueba.cpg").exists())  # GeoPandas sí escribe el .cpg
+#&gt; True
+x.to_file(carpeta / "prueba.gpkg", driver="GPKG")
+print("desercion_escolar_2024" in gpd.read_file(carpeta / "prueba.gpkg").columns)
 #&gt; True''')}
       <p>El formato es el envase. Lo que viene dentro —unas columnas de números que alguien
       decidió llamar <code>lon</code> y <code>lat</code>— tiene sus propias trampas, y la
@@ -1007,6 +1193,29 @@ print("desercion_escolar_2024" in gpd.read_file("/tmp/prueba.gpkg").columns)
 # MÓDULO 8 · De un CSV a un objeto sf
 # =====================================================================
 _dest = cs["destino"]
+_ej, _cd = cs["ejes"], cs["coma_decimal"]
+# EL ORDEN DE LOS EJES Y LA COMA DECIMAL, contra lo que R midió (R1 del capítulo 2, D6).
+_m8 = []
+if not (_ej["e4326"] == ["north", "east"] and _ej["crs84"] == ["east", "north"] and _ej["yx_4326"] is True
+        and _ej["yx_crs84"] is False and _ej["sf_obedece_al_registro"] is False):
+    _m8.append("EPSG:4326 ya no pone la latitud primero, OGC:CRS84 la longitud, o sf ya obedece al registro")
+_vc, _mz = _cd["vacio"], _cd["mezcla"]
+# El aviso de as.numeric es de R base y se traduce: se da en inglés y, si la máquina que generó lo dio en
+# otro idioma, también en ese.
+_AVISO_NUM = "«" + _html.escape(_cd["as_numeric_aviso_en"]) + "»" + (
+    "" if _cd["as_numeric_aviso"] == _cd["as_numeric_aviso_en"]
+    else " (con R en español, «" + _html.escape(_cd["as_numeric_aviso"]) + "»)")
+if not (_vc["st_as_sf_avisa"] is True and _vc["plot_error"] and _mz["st_as_sf_avisa"] is False
+        and _mz["clase_leida"] == "character" and 0 < _mz["recuento"][2] < _mz["recuento"][0]
+        and not any("coma" in a.lower() or "decimal" in a.lower()
+                    for a in _vc["st_as_sf_avisos"] + _vc["st_as_sf_avisos_en"])):
+    _m8.append("lo que pasa tras quitar los NA (capa vacía con avisos; archivo mezclado en silencio) ya no es lo que la prosa cuenta")
+if not (cs["hubo_aviso"] is False and _cd["clase_leida"] == "character" and _cd["as_numeric_avisa"] is True
+        and _cd["st_as_sf_error"] and _cd["n_na"] == _cd["n_filas"] and _cd["n_filas_tras_na_omit"] == 0
+        and _cd["n_bien_con_dec"] == _cd["n_filas"]):
+    _m8.append("la cadena de la coma decimal (texto, aviso, error, filas que se pierden, dec = ',') ya no es la que la prosa cuenta")
+if _m8:
+    sys.exit("PARADO: módulo 8 · " + "; ".join(_m8))
 _i_max = max(range(len(_dest["n"])), key=lambda i: _dest["n"][i])
 _ARIA_INVERTIR = (
     f"Gráfico de barras horizontales: dónde aterrizan las {ent(cs['n'])} estaciones del IDEAM cuando se "
@@ -1021,21 +1230,38 @@ MOD8 = cabecera(
       <p>La mayoría de los datos espaciales de este curso no llegan como mapas: llegan como
       tablas con dos columnas de coordenadas. Convertirlas en geometría es una línea
       —<code>st_as_sf(x, coords = c("lon", "lat"), crs = 4326)</code>— y en esa línea caben
-      dos errores que no producen ningún mensaje.</p>
+      dos errores: uno que no produce ningún mensaje y otro que produce uno fácil de
+      esquivar mal.</p>
 
       <p>El primero es el orden. Media informática geoespacial escribe las coordenadas como
       (longitud, latitud), que es el orden (x, y) del plano, y la otra media las escribe como
-      (latitud, longitud), que es como se dicen en voz alta. Ninguna de las dos convenciones es
-      incorrecta; lo que es incorrecto es no saber cuál trae el archivo. Y el resultado de
-      equivocarse es un objeto perfectamente válido, porque las cifras siguen siendo
-      latitudes y longitudes posibles.</p>
+      (latitud, longitud), que es como se dicen en voz alta. Lo que es incorrecto es no saber
+      cuál trae el archivo. Y el resultado de equivocarse es un objeto perfectamente válido,
+      porque las cifras siguen siendo latitudes y longitudes posibles.</p>
+
+      <div class="definition">
+        <h3>No son solo dos costumbres: el registro tiene una, y no es la de sf</h3>
+        <p>El registro EPSG define el sistema 4326 con <strong>la latitud primero</strong>:
+        sus ejes son, por este orden, «{_ej['e4326_nombre'][0]}» y «{_ej['e4326_nombre'][1]}».
+        <code>sf</code> no le hace caso: de fábrica trata toda coordenada geográfica como
+        (longitud, latitud) —<code>st_axis_order()</code> devuelve
+        <code>{str(_ej['sf_obedece_al_registro']).upper()}</code>—, y por eso
+        <code>coords = c("lon", "lat")</code> funciona con <code>crs = 4326</code>. PROJ, y
+        <code>pyproj</code> con él, sí obedecen al registro: un
+        <code>Transformer.from_crs(4326, …)</code> espera (latitud, longitud) salvo que se le
+        diga <code>always_xy=True</code>, que es lo que hace el bloque de Python del módulo 1.
+        Y hay un código que nombra el mismo sistema con la longitud delante y sin ambigüedad:
+        <strong>OGC:CRS84</strong>. Es el que declara el GeoJSON de límites municipales de
+        este curso («{_ej['geojson_declara']}»), y el que quita la duda cuando un dato en
+        longitud y latitud pasa de un programa a otro.</p>
+      </div>
 
       <p>El mapa siguiente lo enseña con las {ent(cs['n'])} estaciones del IDEAM: los rombos
       son sus posiciones correctas y los puntos, las mismas estaciones con las dos columnas
       cambiadas de sitio.</p>
 
 {mapa_html('cap2-invertidos', 'Las estaciones del IDEAM con la longitud y la latitud intercambiadas')}
-      <p>Colombia está entre las longitudes {n(cs['caja_bien'][0], 2)} y
+      <p>Las estaciones están entre las longitudes {n(cs['caja_bien'][0], 2)} y
       {n(cs['caja_bien'][2], 2)} y las latitudes {n(cs['caja_bien'][1], 2)} y
       {n(cs['caja_bien'][3], 2)}. Al intercambiarlas, las estaciones aterrizan en
       <strong>{_dest['nombre'][_i_max]}</strong> —{firma(ent(_dest['n'][_i_max]))} de las
@@ -1059,11 +1285,21 @@ MOD8 = cabecera(
         <p>Un CSV exportado desde una hoja de cálculo en configuración regional española trae
         las coordenadas con coma: <code>{cs['coma_decimal']['ejemplo_lon']}</code>.
         <code>read.csv</code> no falla — lee la columna como <strong>texto</strong>. Si después
-        se convierte con <code>as.numeric</code>, las cinco coordenadas de la prueba se
-        convierten en {firma(ent(cs['coma_decimal']['n_na']))} <code>NA</code>, y una fila con
-        coordenada <code>NA</code> desaparece del mapa sin ruido. Es el mismo patrón que se
-        llevó por delante casi trescientos mil estudiantes en la Fase 0 de este curso: <em>la
-        operación que devuelve un valor plausible en vez de fallar</em>.</p>
+        se convierte con <code>as.numeric</code>, las {ent(_cd['n_filas'])} coordenadas de la
+        prueba se convierten en {firma(ent(_cd['n_na']))} <code>NA</code>, y esta vez R lo
+        dice: {_AVISO_NUM}. Y <code>st_as_sf</code> se niega a
+        seguir: «{_html.escape(_cd['st_as_sf_error'])}». El peligro está en el paso siguiente,
+        el que se da para que el guion vuelva a correr: quitar las filas con <code>NA</code>.
+        En este archivo, donde todas las filas traen coma, no queda ninguna
+        ({ent(_cd['n_filas_tras_na_omit'])} de {ent(_cd['n_filas'])}): <code>st_as_sf</code>
+        construye una capa vacía con avisos que no nombran la coma, y pintarla da un error.
+        Tampoco eso pasa en silencio. El silencio llega con el archivo mezclado —dos
+        exportaciones pegadas, unas filas con coma y otras con punto—: de
+        {ent(_mz['recuento'][0])} filas, las {ent(_mz['recuento'][1])} con coma se van con las
+        <code>NA</code>, quedan {ent(_mz['recuento'][2])}, <code>st_as_sf</code> no dice nada y
+        el mapa sale, con menos puntos y sin ningún mensaje. La
+        lectura correcta es decirle al lector de CSV cuál es el separador decimal:
+        <code>read.csv(…, dec = ",")</code> devuelve las {ent(_cd['n_bien_con_dec'])} bien.</p>
       </div>
 
 {tabs('De columnas a geometría',
@@ -1074,14 +1310,33 @@ round(mean(as.numeric(st_distance(bien, mal, by_element = TRUE))) / 1000, 1)
 #&gt; [1] ''' + n(cs['desplazamiento_km_med'], 1) + '''
 
 round(as.numeric(st_bbox(mal))[2], 2)
-#&gt; [1] ''' + n(cs['caja_mal'][1], 2),
+#&gt; [1] ''' + n(cs['caja_mal'][1], 2) + '''
+
+# El orden de los ejes: lo que dice el registro y lo que hace sf
+st_crs(4326)$yx              # ¿la latitud va primero en EPSG:4326?
+#&gt; [1] ''' + str(_ej['yx_4326']).upper() + '''
+st_crs("OGC:CRS84")$yx       # ¿y en OGC:CRS84?
+#&gt; [1] ''' + str(_ej['yx_crs84']).upper() + '''
+st_axis_order()              # ¿obedece sf al registro? De fábrica, no
+#&gt; [1] ''' + str(_ej['sf_obedece_al_registro']).upper(),
       '''import pandas as pd
 est = pd.read_csv("precalculo/salidas/cap2_estaciones.csv")
 d = g.inv(est.lon.values, est.lat.values, est.lat.values, est.lon.values)[2] / 1000
 print(round(d.mean(), 1))
 #&gt; ''' + n(cs['desplazamiento_km_med'], 1) + '''
 print(round(est.lon.min(), 2))
-#&gt; ''' + n(cs['caja_mal'][1], 2))}
+#&gt; ''' + n(cs['caja_mal'][1], 2) + '''
+
+# El orden de los ejes: pyproj obedece al registro salvo que se le diga always_xy
+ejes = lambda c: [e.direction for e in pyproj.CRS(c).axis_info]
+print(ejes("EPSG:4326"), ejes("OGC:CRS84"))
+#&gt; ''' + str(_ej['e4326']) + ' ' + str(_ej['crs84']) + '''
+con = pyproj.Transformer.from_crs(4326, 9377, always_xy=True)   # (lon, lat) -> (este, norte)
+sin = pyproj.Transformer.from_crs(4326, 9377)                   # (lat, lon) -> (norte, este)
+print([round(v, 1) for v in con.transform(-74.0721, 4.7110)])
+#&gt; [''' + n(_ej['bogota_9377'][0], 1) + ', ' + n(_ej['bogota_9377'][1], 1) + ''']
+print([round(v, 1) for v in sin.transform(4.7110, -74.0721)])
+#&gt; [''' + n(_ej['bogota_9377'][1], 1) + ', ' + n(_ej['bogota_9377'][0], 1) + ']')}
       <p>Un error de diez mil kilómetros se caza mirando. El módulo siguiente trata de los que
       no se cazan mirando: los errores de cien metros, que no mueven el mapa y sí mueven el
       resultado.</p>
@@ -1232,25 +1487,49 @@ print(round(len(sedes) / len(pos), 4))
 # MÓDULO 10 · Validación topológica y DE-9IM
 # =====================================================================
 _lz, _de, _bf = tp["lazo"], tp["de9im"], tp["buffer"]
+_la, _hf, _vr = tp["lazo_asimetrico"], tp["hueco_fuera"], tp["vertice_repetido"]
+_b9, _b8, _bl = _bf["e9377"], _bf["e3857"], _bf["lonlat"]
+_R_NOM = _bf["pedido"]["radio_nominal_m"]
+# LO QUE EL MÓDULO DICE DE LAS GEOMETRÍAS INVÁLIDAS Y DEL BUFFER, contra lo que R midió (R1 del capítulo
+# 2, D6). Decía «el área de una geometría inválida es cero» y «un vértice repetido la invalida».
+_m10 = []
+if not (_lz["area_antes"] == 0 and _lz["area_avisa"] is False and _lz["area_lonlat_s2_error"]
+        and _la["valido"] is False and 0 < _la["area"] < _la["area_reparada"] and _la["area_avisa"] is False
+        and _hf["valido"] is False and _hf["area"] < _hf["area_reparada"] and _vr["valido"] is True
+        and _lz["lonlat_sin_s2"]["area"] == 0 and _lz["lonlat_sin_s2"]["avisa"] is False
+        and _bl["con_s2"]["veces_el_circulo"][0] > 1.5 > _bl["con_s2"]["veces_el_circulo"][1] > 1):
+    _m10.append("el lazo simétrico, el asimétrico, el hueco fuera o el vértice repetido ya no dan lo que la prosa cuenta")
+if not (_b9["radio_rango_m"][0] > _R_NOM > _b8["radio_rango_m"][1]
+        and _bf["m9377_area_km2"] < _b9["area_real_km2"] and _bl["con_s2"]["avisa"] is False
+        and _bl["con_s2"]["area_m2"] < 1 and _bl["sin_s2"]["avisos"] and _bl["sin_s2"]["radio_m"]["ns"] > _R_NOM
+        and _bl["sin_s2"]["radio_m"]["ns"] < _bl["sin_s2"]["radio_m"]["eo"]
+        and _b8["radio_ns_m"] < _b8["radio_eo_m"]):
+    _m10.append("los radios y las áreas del buffer en 9377, 3857 y 4326 (con s2 y sin él) ya no son los que la prosa cuenta")
+if _m10:
+    sys.exit("PARADO: módulo 10 · " + "; ".join(_m10))
 _ARIA_DE9IM = (
     "Dibujo de dos polígonos, sin ejes: un cuadrado fijo en verde y un segundo polígono en naranja que "
     f"los {len(_de['caso'])} botones —{enumera(_de['caso'])}— colocan fuera del primero, tocándolo por un "
     "lado, solapándolo, dentro de él o encima. La lectura da la relación, su matriz DE-9IM de nueve "
     "caracteres y el predicado de sf que la nombra.")
 _ARIA_BUFFER = (
-    "Gráfico de barras: el área real, en km² y medida sobre el elipsoide, de un buffer de 1 000 m pedido "
-    "en tres sistemas —EPSG:9377, métrico, en verde; EPSG:3857, Web Mercator, en naranja, y grados sobre "
-    "EPSG:4326, en marrón—, con el eje desde cero. Las dos primeras rondan π, la de Web Mercator en "
-    f"{n(_bf['m3857_area_real_km2'], 2)}, y la tercera es tan pequeña que no se ve. La lectura da el radio "
-    "real en 9377 y en 3857, el área en 9377 y π.")
+    "Gráfico de barras: el área real, en km² y medida sobre el elipsoide, de tres buffers pedidos sobre el "
+    f"mismo punto de Bogotá —{ent(_R_NOM)} m en EPSG:9377, en verde; {ent(_R_NOM)} m "
+    f"en EPSG:3857, Web Mercator, en naranja, y {n(_bl['dist'], 2)} en EPSG:4326 con s2 apagado, que son "
+    f"grados, en marrón—, con el eje desde cero. Las dos primeras rondan π, {n(_b9['area_real_km2'], 2)} "
+    f"y {n(_bf['m3857_area_real_km2'], 2)}, y la tercera llega a {n(_bl['sin_s2']['area_real_km2'], 2)}. La lectura "
+    "da el radio real de cada buffer, medido del centro a sus vértices, y lo que mide ese mismo "
+    f"{n(_bl['dist'], 2)} en EPSG:4326 con s2 encendido, donde son metros.")
 MOD10 = cabecera(
     10, "Validación topológica y predicados espaciales", "st_is_valid and DE-9IM",
     "Detectar geometría inválida antes de que devuelva un número, y leer la matriz DE-9IM."
 ) + f"""
       <p>Un polígono es una lista de vértices, y no toda lista de vértices describe un
-      polígono. Si los lados se cruzan entre sí, si un anillo interior se sale del exterior o
-      si dos vértices consecutivos son el mismo, la geometría es <em>inválida</em>: existe
-      como dato y no tiene un interior bien definido. El problema es lo que pasa después.</p>
+      polígono. Si los lados se cruzan entre sí o si un anillo interior se sale del exterior,
+      la geometría es <em>inválida</em>: existe como dato y no tiene un interior bien
+      definido. (Un vértice repetido dos veces seguidas, que a veces se cita como defecto, no
+      la invalida: <code>st_is_valid</code> lo da por bueno.) El problema es lo que pasa
+      después.</p>
 
       <p>El ejemplo canónico es el lazo, un cuadrilátero cuyos lados se cruzan en el centro.
       <code>st_is_valid</code> lo detecta y dice por qué: «{_lz['razon']}». Pero si nadie
@@ -1261,17 +1540,49 @@ MOD10 = cabecera(
       <p>Reparado con <code>st_make_valid</code>, el mismo lazo pasa a ser un
       {_lz['tipo_despues']} de {ent(_lz['n_partes_despues'])} partes con área
       {firma(n(_lz['area_despues'], 5))}. La reparación no es cosmética: <strong>cambia el
-      número</strong>. Y por eso validar tiene que ser lo primero que se hace con una capa que
-      llega de fuera, no lo que se hace cuando algo sale raro.</p>
+      número</strong>.</p>
+
+      <p>El cero, eso sí, es de <em>este</em> lazo y no de las geometrías inválidas. Sale
+      porque sus dos triángulos son iguales y se recorren en sentidos opuestos: uno suma, el
+      otro resta, y se cancelan. Basta mover un vértice para que dejen de cancelarse, y
+      entonces lo que <code>st_area</code> devuelve es peor que un cero, porque no llama la
+      atención.</p>
+
+      <div class="tabla-caja">
+        <table>
+          <caption>Lo que devuelve <code>st_area</code>, sin avisar, sobre tres polígonos
+            inválidos en el plano, y el área tras <code>st_make_valid</code>.</caption>
+          <thead><tr><th scope="col">Polígono</th><th scope="col">Por qué es inválido</th>
+            <th scope="col">Área que devuelve</th><th scope="col">Área reparada</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Lazo simétrico</th><td>{_lz['razon']}</td>
+              <td>{n(_lz['area_antes'], 2)}</td><td>{n(_lz['area_despues'], 2)}</td></tr>
+            <tr><th scope="row">Lazo asimétrico</th><td>{_la['razon']}</td>
+              <td>{n(_la['area'], 2)}</td><td>{n(_la['area_reparada'], 2)}</td></tr>
+            <tr><th scope="row">Hueco fuera del anillo exterior</th><td>{_hf['razon']}</td>
+              <td>{n(_hf['area'], 2)}</td><td>{n(_hf['area_reparada'], 2)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Un {n(_la['area'], 2)} donde había {n(_la['area_reparada'], 2)}, o un
+      {n(_hf['area'], 2)} que <code>st_make_valid</code> convierte en
+      {n(_hf['area_reparada'], 2)}: números con todo el aspecto
+      de un área, que nadie va a mirar dos veces. Por eso validar tiene que ser lo primero que
+      se hace con una capa que llega de fuera, no lo que se hace cuando algo sale raro. Y el
+      silencio no es de todos los motores: es de GEOS y de lwgeom. El mismo lazo en longitud
+      y latitud detiene a <code>st_area</code> si s2 está encendido
+      («{_html.escape(_lz['area_lonlat_s2_error'])}») y vuelve a dar
+      {n(_lz['lonlat_sin_s2']['area'], 2)} sin avisar si está apagado; que una capa inválida
+      avise o no depende del motor que le toque.</p>
 
       <div class="insight-box">
         <h3>Este es el modo de fallo dominante de todo el curso</h3>
-        <p>«El área de una geometría inválida es cero» es la misma familia que
-        «<code>st_as_sf</code> con las columnas invertidas no avisa», que «la coma decimal se
-        lee como texto» y que «reetiquetar el CRS no da error»:
-        <strong>la operación que devuelve un valor plausible en vez de fallar</strong>. En la
-        Fase 0 de este curso esa familia costó cuatro defectos reales. La defensa no es tener
-        cuidado: es comprobar de oficio.</p>
+        <p>«Sin s2, una geometría inválida devuelve un área equivocada sin dar error» es la misma
+        familia que «<code>st_as_sf</code> con las columnas invertidas no avisa», que «la coma
+        decimal se lee como texto» y que «reetiquetar el CRS no da error»:
+        <strong>la operación que devuelve un valor plausible en vez de fallar</strong>. La
+        defensa no es tener cuidado: es comprobar de oficio.</p>
       </div>
 
       <p>Las capas de este curso pasan esa comprobación —{ent(tp['municipios']['n'])} municipios
@@ -1305,15 +1616,31 @@ MOD10 = cabecera(
         </table>
       </div>
 
-{sim('buffer', 'El mismo radio de 1 000 m, pedido en tres sistemas',
-     'El área verdadera se mide sobre el elipsoide tras deshacer la proyección.', mandos=False, aria=_ARIA_BUFFER)}
+{sim('buffer', 'Un buffer sobre el mismo punto, pedido en tres sistemas',
+     'Las tres áreas se miden igual: sobre el elipsoide, tras deshacer la proyección.', mandos=False, aria=_ARIA_BUFFER)}
       <p>Y una operación que junta todo lo del capítulo en una línea: el <em>buffer</em>. Un
-      radio de mil metros pedido sobre EPSG:9377 da un círculo de
-      {firma(n(_bf['m9377_area_km2'], 5), ' km²')}, que es \\(\\pi\\) como debe ser. El mismo
-      radio pedido sobre EPSG:3857 da un círculo que sobre el terreno mide
-      {firma(n(_bf['m3857_radio_real_m'], 2), ' m')} de radio, no mil: Web&nbsp;Mercator infla
-      la escala a esta latitud y el buffer hereda la inflación. <strong>Un buffer no mide lo
-      que dice salvo que el CRS sea métrico y adecuado al sitio.</strong></p>
+      radio de mil metros pedido sobre EPSG:9377 es, en el plano, un polígono de
+      {ent(_bf['pedido']['n_lados'])} lados de {n(_bf['m9377_area_km2'], 5)}&nbsp;km² —algo menos que
+      \\(\\pi\\), porque es un polígono y no un círculo—, y sobre el terreno sus vértices quedan
+      a {firma(n(_b9['radio_real_m'], 2), ' m')} del centro. El mismo radio pedido sobre
+      EPSG:3857 da una figura cuyos vértices quedan, sobre el terreno, entre
+      {firma(n(_b8['radio_rango_m'][0], 2), ' m')} y {n(_b8['radio_rango_m'][1], 2)}&nbsp;m:
+      ni mil, ni un círculo. Web&nbsp;Mercator estira la escala a esta latitud y el buffer
+      hereda el estiramiento.</p>
+
+      <p>Sobre EPSG:4326 pasa algo peor, porque el número cambia de unidad sin que el código
+      cambie. Con s2 encendido, que es como viene <code>sf</code>,
+      <code>st_buffer(x, {n(_bl['dist'], 2)})</code> toma ese {n(_bl['dist'], 2)} como
+      <em>metros</em>: se está pidiendo un buffer de un centímetro, sale uno de
+      {n(_bl['con_s2']['area_m2'], 5)}&nbsp;m² y no hay aviso. (Esa área no es la de un círculo
+      de un centímetro: s2 arma el buffer con celdas, y a esta escala ocupa
+      {n(_bl['con_s2']['veces_el_circulo'][0], 2)} veces el círculo; con un radio de mil metros,
+      {n(_bl['con_s2']['veces_el_circulo'][1], 4)} veces.) Con s2 apagado lo toma como <em>grados</em>, avisa
+      («{_html.escape(_bl['sin_s2']['avisos'])}») y dibuja una figura que alcanza
+      {n(_bl['sin_s2']['radio_m']['ns'], 1)}&nbsp;m de norte a sur y
+      {n(_bl['sin_s2']['radio_m']['eo'], 1)}&nbsp;m de este a oeste. <strong>Un buffer no mide lo que
+      dice salvo que el CRS sea métrico y adecuado al sitio</strong>, y en longitud y latitud
+      ni siquiera dice siempre lo mismo. El ejercicio 2 lo mide sobre las sedes de Bogotá.</p>
 
 {tabs('Validar y relacionar',
       '''lazo &lt;- st_sfc(st_polygon(list(rbind(c(0,0), c(2,2), c(2,0), c(0,2), c(0,0)))))
@@ -1491,6 +1818,15 @@ def valor_paso(v):
     return str(v)
 
 
+def _codigo(texto):
+    """El texto de un ejercicio con sus `trozos de código` marcados como código.
+
+    El enunciado les quitaba las comillas invertidas y la lectura las dejaba a la vista: el mismo
+    `st_buffer` salía como prosa en un sitio y entre acentos graves en el otro.
+    """
+    return re.sub(r"`([^`]+)`", lambda m: "<code>" + _html.escape(m.group(1)) + "</code>", texto)
+
+
 def ejercicio(k, e):
     """Un ejercicio guiado, con su pista y su solución calculada.
 
@@ -1506,7 +1842,7 @@ def ejercicio(k, e):
     return f"""
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">{k}.</span><strong>{e['titulo']}.</strong>
-            {e['enunciado'].replace('`', '')}</p>
+            {_codigo(e['enunciado'])}</p>
           <div class="ejercicio-acciones">
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap2-e{k}-sol">
               <i class="fas fa-key" aria-hidden="true"></i> Solución <i class="fas fa-chevron-down" aria-hidden="true"></i>
@@ -1520,7 +1856,7 @@ def ejercicio(k, e):
 {pasos}
               </tbody>
             </table>
-            <p class="ejercicio-lectura">{e['lectura']}</p>
+            <p class="ejercicio-lectura">{_codigo(e['lectura'])}</p>
           </div>
         </div>
 """
@@ -1945,7 +2281,7 @@ GEOMAPAS_JS = (
               etiqueta="Cambia de proyección y compara las elipses: redondas = sin deformación angular; grandes = área inflada.",
               vista="vistaMundo2", descripcion=DESC_MUNDO)
     + geomapa("cap2-proyecciones-co", "proyecciones_colombia",
-              etiqueta="Colombia bajo Web Mercator y sus dos sistemas oficiales.",
+              etiqueta="Colombia bajo Web Mercator, la zona de Bogotá (3116) y el origen nacional (9377).",
               vista="vistaCo2", descripcion=DESC_COLOMBIA)
     + geomapa("cap2-error-3116", "error_3116", paleta="divergente",
               etiqueta="Exceso de área de EPSG:3116 frente al área geodésica, por departamento.",
@@ -2121,7 +2457,7 @@ SIMULADORES_JS = r"""
       const g = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['vértices movidos', 'máximo desplazamiento (log\u2081\u2080)'],
+          labels: ['vértices con otras cifras', 'mayor cambio en una cifra (log\u2081\u2080)'],
           datasets: [
             { label: 'st_set_crs (reetiquetar)',
               data: [0, 0], backgroundColor: '#8a3d00' },
@@ -2135,8 +2471,8 @@ SIMULADORES_JS = r"""
       });
       lectura(raiz, [
         ['vértices de la capa', miles(e.n_vertices)],
-        ['movidos por set_crs', '0'],
-        ['movidos por transform', miles(e.transform_n_movidas)],
+        ['cambiados por set_crs', '0'],
+        ['cambiados por transform', miles(e.transform_n_movidas)],
         ['«longitud» tras reetiquetar', miles(e.lon_absurda) + '\u00b0']
       ]);
       return [g];
@@ -2161,7 +2497,7 @@ SIMULADORES_JS = r"""
       lectura(raiz, [
         ['la esfera infla', miles(m.dif_esfera_km2) + ' km\u00b2'],
         ['en porcentaje', n5(m.dif_esfera_pct) + ' %'],
-        ['equivale a', miles(D2.medir.municipios.equivalente_a_municipios) + ' municipios'],
+        ['caben, sumados, los', miles(D2.medir.municipios.equivalente_a_municipios) + ' municipios más pequeños'],
         ['9377 se queda a', n5(Math.abs(m.dif_9377_pct)) + ' %']
       ]);
       return [g];
@@ -2189,7 +2525,7 @@ SIMULADORES_JS = r"""
         });
         lectura(raiz, modo === 'muestra' ? [
           ['archivos del shapefile', String(f.shapefile.n_archivos)],
-          ['campos desfigurados', f.shapefile.n_campos_largos + ' de ' + f.shapefile.n_campos],
+          ['nombres que cambia sf', f.shapefile.n_cambiados_sf + ' de ' + f.shapefile.n_campos],
           ['GeoJSON / Shapefile', n5(f.geojson.razon_sobre_shp, 3) + '\u00d7']
         ] : [
           ['GeoPackage', n5(f.pais.gpkg_mb, 1) + ' MB'],
@@ -2321,9 +2657,11 @@ SIMULADORES_JS = r"""
       const g = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['EPSG:9377 (métrico)', 'EPSG:3857 (Web Mercator)', 'grados sobre 4326'],
-          datasets: [{ label: 'área real del «buffer de 1 000 m» (km\u00b2)',
-            data: [b.m9377_area_km2, b.m3857_area_real_km2, b.grados_area_km2],
+          labels: ['EPSG:9377, ' + miles(b.pedido.radio_nominal_m) + ' m',
+                   'EPSG:3857, ' + miles(b.pedido.radio_nominal_m) + ' m',
+                   'EPSG:4326 sin s2, ' + n5(b.lonlat.dist, 2) + '\u00b0'],
+          datasets: [{ label: 'área real del buffer, sobre el elipsoide (km\u00b2)',
+            data: [b.e9377.area_real_km2, b.m3857_area_real_km2, b.lonlat.sin_s2.area_real_km2],
             backgroundColor: ['#1a7358', '#FF6600', '#8a3d00'] }]
         },
         options: { responsive: true, maintainAspectRatio: false,
@@ -2331,10 +2669,10 @@ SIMULADORES_JS = r"""
           scales: { y: { beginAtZero: true, title: { display: true, text: 'km\u00b2' } } } }
       });
       lectura(raiz, [
-        ['9377, radio real', '1000.00 m'],
-        ['3857, radio real', n5(b.m3857_radio_real_m, 2) + ' m'],
-        ['9377, área', n5(b.m9377_area_km2, 5) + ' km\u00b2'],
-        ['\u03c0', n5(Math.PI, 5)]
+        ['9377, radio real', n5(b.e9377.radio_real_m, 2) + ' m'],
+        ['3857, radio real', n5(b.e3857.radio_rango_m[0], 2) + ' a ' + n5(b.e3857.radio_rango_m[1], 2) + ' m'],
+        ['4326 sin s2 (grados), radio real', n5(b.lonlat.sin_s2.radio_m.ns, 1) + ' a ' + n5(b.lonlat.sin_s2.radio_m.eo, 1) + ' m'],
+        ['4326 con s2 (metros), área', n5(b.lonlat.con_s2.area_m2, 5) + ' m\u00b2']
       ]);
       return [g];
     };
@@ -2399,8 +2737,13 @@ QUIZ_JS = r"""
             retro: 'st_transform tomaría esos metros COMO SI fueran grados y los recalcularía desde ahí. '
               + 'El resultado sería un objeto en 9377 con la geometría destruida. Módulo 5.' },
           { texto: 'Nada: 4326 y 9377 describen el mismo elipsoide.', correcta: false,
-            retro: 'Comparten el elipsoide GRS80, sí, pero uno es geográfico y el otro proyectado: '
-              + 'las unidades son distintas. Módulo 4.' },
+            retro: 'Ni eso: 4326 usa el elipsoide ' + DATOS_CAP2.registro.e4326.elipsoide + ' (1/f = '
+              + n5(DATOS_CAP2.registro.e4326.aplanamiento_inv, 9) + ') y 9377 el '
+              + DATOS_CAP2.registro.e9377.elipsoide + ' (1/f = '
+              + n5(DATOS_CAP2.registro.e9377.aplanamiento_inv, 9) + '): mismo semieje mayor y '
+              + n5(DATOS_CAP2.registro.dif_b_wgs84_grs80_mm, 3) + ' mm de diferencia en el menor. '
+              + 'Y lo que aquí importa es otra cosa: uno es geográfico y el otro proyectado, '
+              + 'y las unidades son distintas. Módulos 1 y 4.' },
           { texto: 'st_transform(x, 4326) para dejarlo en grados de verdad.', correcta: false,
             retro: 'Mismo problema: partiría de una etiqueta falsa. Primero se corrige la etiqueta. Módulo 5.' }
         ],
@@ -2412,10 +2755,11 @@ QUIZ_JS = r"""
         pregunta: 'EPSG:9377 es una transversa de Mercator con factor de escala k = 0.9992. '
           + '¿Cuál es, exactamente, la razón de área MÍNIMA que puede dar sobre Colombia?',
         pista: 'Es conforme: la escala de área es el cuadrado de la lineal.',
-        respuesta: 0.998401, tolerancia: 0.00005,
+        respuesta: DATOS_CAP2.epsg.filas[2].razon_min, tolerancia: 0.00005,
         unidad: '',
-        retroAcierto: 'k² = 0.998401. Y el capítulo lo mide sobre los 1 122 municipios: sale '
-          + 'exactamente eso, lo que confirma de paso que la referencia de área es la correcta.',
+        retroAcierto: 'k² = ' + n5(DATOS_CAP2.epsg.filas[2].razon_min, 6) + '. Y el capítulo lo mide sobre los '
+          + miles(DATOS_CAP2.epsg.n_municipios) + ' municipios: sale eso mismo hasta la sexta cifra, '
+          + 'lo que confirma de paso que la referencia de área es la correcta.',
         retroFallo: 'En una proyección conforme a = b, así que s = a². En el meridiano central a = k. Módulo 4.'
       },
       {
@@ -2470,8 +2814,8 @@ QUIZ_JS = r"""
     AUTOEVALUACIONES['cap2-final'] = [
       {
         tipo: 'opcion', modulo: 1,
-        pregunta: 'Un mapa cartográfico colombiano de 1980 se superpone sobre una capa de GPS actual '
-          + 'sin reproyectar. ¿Qué se ve?',
+        pregunta: 'Una tabla de coordenadas geográficas tomadas en el datum Bogotá 1975 se carga como si '
+          + 'fueran WGS84 y se superpone a una capa de GPS actual. ¿Qué se ve?',
         pista: 'Piensa en el datum, no en la proyección.',
         opciones: [
           { texto: 'Un desplazamiento sistemático de unos cientos de metros.', correcta: true,
@@ -2493,9 +2837,10 @@ QUIZ_JS = r"""
           + n5(DATOS_CAP2.grados.euclidea.corr) + '. ¿Puedes usarla?',
         pista: '¿Para qué la vas a usar? Esa es la pregunta.',
         opciones: [
-          { texto: 'Depende: sirve para ordenar, y falla en cuanto haya un umbral de por medio.', correcta: true,
+          { texto: 'Depende: aguanta para el vecino más próximo, y falla si hay un umbral de por medio.', correcta: true,
             retro: 'Exacto, y el ejercicio 4 lo mide: el vecino más próximo no cambia para ninguna '
-              + 'estación, y un umbral de vecindad a 200 km discrepa en más de cien pares.' },
+              + 'estación, y un umbral de vecindad a ' + SOL_CAP2.e4.solucion.umbrales[3].umbral_km
+              + ' km discrepa en ' + SOL_CAP2.e4.solucion.umbrales[3].discrepan + ' pares.' },
           { texto: 'Sí, sin más: una correlación tan alta la valida para cualquier uso.', correcta: false,
             retro: 'Una medida puede ser buenísima en promedio y romper la decisión concreta que tomas '
               + 'con ella. Módulo 2.' },
@@ -2506,7 +2851,7 @@ QUIZ_JS = r"""
             retro: 'Ayuda, pero no es la razón: el problema no es el tamaño del error sino si tu uso '
               + 'es sensible a él. Módulo 2.' }
         ],
-        retroAcierto: 'Ordenar y umbralizar son preguntas distintas, y solo una sobrevive.',
+        retroAcierto: 'Buscar el vecino más próximo y cortar por un umbral son preguntas distintas, y solo una sobrevive.',
         retroFallo: 'El ejercicio 4 del módulo 12 mide cuándo falla: el vecino más próximo aguanta; el umbral de vecindad, no.'
       },
       {
@@ -2537,7 +2882,8 @@ QUIZ_JS = r"""
         respuesta: DATOS_CAP2.posicional.redondeos[2].n_posiciones, tolerancia: 0,
         unidad: 'posiciones',
         retroAcierto: 'Y eso es ' + n5(DATOS_CAP2.posicional.sedes_por_posicion_2dec, 4)
-          + ' sedes por posición: la fuente del MEN que el curso descartó tenía exactamente esa densidad.',
+          + ' sedes por posición: la fuente del MEN que el curso descartó tenía una densidad casi igual, '
+          + n5(DATOS_CAP2.posicional.men_descartada.sedes_por_posicion, 4) + '.',
         retroFallo: 'Módulo 9: el redondeo convierte un patrón puntual en una retícula.'
       },
       {
@@ -2563,15 +2909,18 @@ QUIZ_JS = r"""
       },
       {
         tipo: 'multiple', modulo: 7,
-        pregunta: '¿Qué se pierde al guardar una capa como shapefile? (Marca todas las que apliquen.)',
+        pregunta: '¿Qué se pierde al guardar una capa como shapefile con st_write de sf? '
+          + '(Marca todas las que apliquen.)',
         pista: 'El capítulo lo midió escribiendo y releyendo una capa real.',
         opciones: [
           { texto: 'Los nombres de campo de más de 10 caracteres.', correcta: true,
-            retro: 'Y no se truncan: se desfiguran quitando vocales. '
-              + DATOS_CAP2.formatos.shapefile.n_campos_largos + ' de '
-              + DATOS_CAP2.formatos.shapefile.n_campos + ' campos en la prueba.' },
-          { texto: 'La declaración de la codificación de los textos.', correcta: true,
-            retro: 'Sí: sin .cpg, quien lo lea tiene que adivinar, y ahí mueren las tildes.' },
+            retro: 'Y sf no los trunca: st_write abrevia todos los nombres de la capa quitando vocales ('
+              + DATOS_CAP2.formatos.shapefile.n_cambiados_sf + ' de '
+              + DATOS_CAP2.formatos.shapefile.n_campos + ' en la prueba), y avisa. '
+              + 'GDAL, desde GeoPandas, los corta en el décimo carácter.' },
+          { texto: 'El tipo lógico de una columna.', correcta: true,
+            retro: 'Sí, medido: la columna lógica vuelve como ' + DATOS_CAP2.formatos.shapefile.tipo_logico_despues
+              + '. La fecha, en cambio, sobrevive.' },
           { texto: 'La condición de archivo único.', correcta: true,
             retro: 'Son ' + DATOS_CAP2.formatos.shapefile.n_archivos + ' archivos, y perder uno rompe la capa.' },
           { texto: 'La geometría, que se simplifica al escribir.', correcta: false,
@@ -2606,16 +2955,21 @@ QUIZ_JS = r"""
         tipo: 'opcion', modulo: 10,
         pregunta: 'Sumas las áreas de una capa de polígonos que te acaban de enviar y el total sale '
           + 'menor de lo que esperabas. ¿Qué compruebas primero?',
-        pista: 'Hay un valor que una geometría rota devuelve sin quejarse.',
+        pista: 'Una geometría rota puede devolver un número sin quejarse.',
         opciones: [
-          { texto: 'st_is_valid(): una geometría inválida devuelve área 0 sin dar error.', correcta: true,
-            retro: 'Eso es. Es el modo de fallo dominante del curso: la operación que devuelve un '
-              + 'valor plausible en vez de fallar.' },
+          { texto: 'st_is_valid(): una geometría inválida puede dar un área equivocada sin error.', correcta: true,
+            retro: 'Eso es. En el plano, el lazo simétrico del módulo devuelve '
+              + n5(DATOS_CAP2.topologia.lazo.area_antes, 2) + ' y el asimétrico '
+              + n5(DATOS_CAP2.topologia.lazo_asimetrico.area, 2) + ' donde había '
+              + n5(DATOS_CAP2.topologia.lazo_asimetrico.area_reparada, 2) + '. Es el modo de fallo dominante '
+              + 'del curso: la operación que devuelve un valor plausible en vez de fallar.' },
           { texto: 'El CRS, porque seguro está en grados.', correcta: false,
-            retro: 'Es una buena segunda comprobación, pero un área en grados cuadrados sale absurda, '
-              + 'no «un poco menor». Módulo 10.' },
+            retro: 'Es una buena segunda comprobación, pero no explica un total «un poco menor»: con el CRS '
+              + 'bien declarado, st_area de sf devuelve metros cuadrados aunque la capa esté en longitud y '
+              + 'latitud. Módulo 6.' },
           { texto: 'Que no falten filas en la tabla de atributos.', correcta: false,
-            retro: 'Se vería en el conteo. El cero de una geometría inválida no se ve en ningún sitio. Módulo 10.' },
+            retro: 'Se vería en el conteo. El área equivocada de una geometría inválida no se ve en '
+              + 'ningún sitio. Módulo 10.' },
           { texto: 'La versión de GEOS.', correcta: false,
             retro: 'Muy raramente es eso. Primero lo barato y frecuente: validar. Módulo 10.' }
         ],

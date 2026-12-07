@@ -30,6 +30,11 @@ en este proyecto o que este capítulo puede sufrir:
   14. lo que se ve en un mapa: la rejilla en grados, un extremo con otro
       nombre o en otra zona, una tasa o un conteo que no es el del mapa
       (2026-11-02, «Describir el mapa»)
+  15. los comportamientos de sf, s2, GEOS, GDAL y PROJ y las frases que la
+      ronda 1 de la mejora del capítulo corrigió (2026-12-03)
+  16. lo que destapó la verificación de esa ronda: el aviso de la caja, las
+      dos de tres parámetros, la página de códigos, la capa vacía y el
+      archivo mezclado, el lazo sin s2, el buffer de s2 que no es un círculo
 
 Uso:  python3 precalculo/prueba_auditor_cap2.py
 Devuelve 1 si algún defecto se cuela.
@@ -353,6 +358,158 @@ def defectos():
                    o["visto"]["geohash"].__setitem__("claras_max", 3)))
     add("las estaciones invertidas vuelven a aterrizar en inglés", "datos",
         lambda o: o["csv_sf"]["destino"]["nombre"].__setitem__(1, "Antarctica"))
+
+    # --- 15. Los comportamientos y las frases que la ronda 1 corrigió (2026-12-03) ---
+    # Cada defecto devuelve al JSON lo que el capítulo decía antes de la ronda, o rompe lo que
+    # dice ahora: el elipsoide compartido, la terna a mano, los 1 078 municipios, la esfera sin
+    # dirección, GDAL quitando vocales, el aviso que no existe, el área cero, el buffer en grados.
+    add("4326 pasa a declararse sobre el elipsoide GRS 1980", "datos",
+        lambda o: o["registro"]["e4326"].__setitem__("elipsoide", "GRS 1980"))
+    add("9377 pasa a tener el aplanamiento del WGS 84", "datos",
+        lambda o: o["registro"]["e9377"].__setitem__("aplanamiento_inv", 298.257223563))
+    add("WGS 84 y GRS 1980 pasan a diferir 0.1 m en el semieje menor", "datos",
+        lambda o: o["registro"].__setitem__("dif_b_wgs84_grs80_mm", 104.82))
+    add("la tabla del datum se atribuye a la de tres parámetros", "datos",
+        lambda o: o["elipsoide"]["datum"]["operacion"].__setitem__(0, "Bogota 1975 to WGS 84 (1)"))
+    add("la terna de tres parámetros cambia de signo en z", "datos",
+        lambda o: o["elipsoide"]["datum"]["tres_parametros"]["terna"].__setitem__("dz_m", 318))
+    add("PROJ pasa a conocer una sola transformación del datum", "datos",
+        lambda o: o["elipsoide"]["datum"].__setitem__("n_transformaciones", 1))
+    add("lo que daría la de tres parámetros en Medellín se corre", "datos",
+        lambda o: o["elipsoide"]["datum"]["tres_parametros"]["desplazamiento_m"].__setitem__(1, 483.3096))
+    add("los municipios que caben vuelven a ser 1 078", "datos",
+        lambda o: o["medir"]["municipios"].__setitem__("equivalente_a_municipios", 1078))
+    add("los municipios menores que la diferencia pasan a ser 99", "datos",
+        lambda o: o["medir"]["municipios"].__setitem__("n_menores_que_la_diferencia", 99))
+    add("la esfera pasa a acortar de norte a sur en Bogotá", "datos",
+        lambda o: (o["medir"]["esfera_local"]["ns_pct"].__setitem__(1, -0.5546189054),
+                   o["medir"]["esfera_local"]["bogota"].__setitem__("ns_pct", -0.5546189054)))
+    add("el error de área de la esfera deja de ser el producto", "datos",
+        lambda o: o["medir"]["esfera_local"]["area_pct"].__setitem__(4, 0.5552918773))
+    add("el error de la esfera en las distancias pasa a ser diez veces menor", "datos",
+        lambda o: (o["medir"]["distancias"]["esfera_exceso"].__setitem__("pct_med", 0.0377209217),
+                   o["medir"]["distancias"].__setitem__("dif_pct_med", -0.0377209217)))
+    add("3116 pasa a cubrir el archipiélago", "datos",
+        lambda o: o["epsg"]["zona_3116"].__setitem__("archipielago_dentro", True))
+    add("la franja de 3116 se ensancha hasta el Pacífico", "datos",
+        lambda o: o["epsg"]["zona_3116"]["franja"]["lon"].__setitem__(0, -79.1))
+    add("los municipios dentro de la franja de 3116 cambian de cuenta", "datos",
+        lambda o: o["epsg"]["zona_3116"]["municipios"].__setitem__("n_dentro", 1120))
+    add("dentro de su franja 3116 pasa a medir peor que 9377", "datos",
+        lambda o: o["epsg"]["zona_3116"]["dentro"].__setitem__("med_3116_pct", 0.2187717148))
+    add("el archipiélago vuelve a estar a 700 km", "datos",
+        lambda o: (o["epsg"]["archipielago"]["dist_continente_km"].__setitem__(0, 700.0),
+                   o["epsg"]["archipielago"].__setitem__("dist_continente_min_km", 674.7433214001)))
+    add("una sola isla deja de bastar para invertir la respuesta", "datos",
+        lambda o: o["epsg"]["archipielago"].__setitem__("cada_uno_invierte", False))
+    add("en el área total del país 3116 pasa a ganar", "datos",
+        lambda o: o["epsg"]["pais_total"].__setitem__("err_3116_pct", 0.0237137335))
+    add("sf deja de avisar al reetiquetar", "datos",
+        lambda o: o["etiquetar"]["avisos"].__setitem__("set_crs_avisa", False))
+    add("medir lo reetiquetado con s2 deja de dar error", "datos",
+        lambda o: o["etiquetar"]["avisos"].__setitem__("area_s2_error", None))
+    add("la transformación de 4686 a 4326 deja de ser la nula", "datos",
+        lambda o: o["etiquetar"]["silencioso"].__setitem__("operacion_nula", False))
+    add("la exactitud de 4686 a 4326 pasa a ser de un centímetro", "datos",
+        lambda o: o["etiquetar"]["silencioso"].__setitem__("exactitud_m", 0.01))
+    add("GDAL pasa a quitar vocales como sf", "datos",
+        lambda o: o["formatos"]["shapefile"].__setitem__(
+            "nombres_gdal", list(o["formatos"]["shapefile"]["nombres_sf"])))
+    add("sf pasa a cambiar solo los nombres largos", "datos",
+        lambda o: o["formatos"]["shapefile"].__setitem__("n_cortos_cambiados_sf", 0))
+    add("sf deja de avisar de que abrevia", "datos",
+        lambda o: o["formatos"]["shapefile"].__setitem__("aviso_sf", None))
+    add("el bloque de código vuelve a anunciar dprtmnt", "datos",
+        lambda o: o["formatos"]["shapefile"]["bloque"].__setitem__("tercero", "dprtmnt"))
+    add("el .cpg deja de aparecer al pedir la codificación", "datos",
+        lambda o: o["formatos"]["shapefile"].__setitem__("tiene_cpg_con_encoding", False))
+    add("el lógico pasa a sobrevivir al shapefile", "datos",
+        lambda o: o["formatos"]["shapefile"].__setitem__("tipo_logico_despues", "logical"))
+    add("EPSG:4326 pasa a declarar la longitud primero", "datos",
+        lambda o: o["csv_sf"]["ejes"].__setitem__("e4326", ["east", "north"]))
+    add("sf pasa a obedecer al registro", "datos",
+        lambda o: o["csv_sf"]["ejes"].__setitem__("sf_obedece_al_registro", True))
+    add("Bogotá en 9377 llega con los ejes cambiados", "datos",
+        lambda o: o["csv_sf"]["ejes"]["bogota_9377"].reverse())
+    add("as.numeric deja de avisar con la coma decimal", "datos",
+        lambda o: o["csv_sf"]["coma_decimal"].__setitem__("as_numeric_avisa", False))
+    add("tras quitar los NA pasan a quedar todas las filas", "datos",
+        lambda o: o["csv_sf"]["coma_decimal"].__setitem__("n_filas_tras_na_omit", 5))
+    add("el lazo asimétrico pasa a dar área cero", "datos",
+        lambda o: o["topologia"]["lazo_asimetrico"].__setitem__("area", 0))
+    add("el hueco fuera pasa a medir lo mismo reparado", "datos",
+        lambda o: o["topologia"]["hueco_fuera"].__setitem__("area_reparada", 15))
+    add("un vértice repetido pasa a invalidar el polígono", "datos",
+        lambda o: o["topologia"]["vertice_repetido"].__setitem__("valido", False))
+    add("el lazo en lon/lat con s2 deja de dar error", "datos",
+        lambda o: o["topologia"]["lazo"].__setitem__("area_lonlat_s2_error", None))
+    add("el radio real del buffer en 9377 vuelve a ser 1 000.00 m", "datos",
+        lambda o: o["topologia"]["buffer"]["e9377"].__setitem__("radio_real_m", 1000.0))
+    add("el área plana del buffer en 9377 pasa a ser pi", "datos",
+        lambda o: o["topologia"]["buffer"].__setitem__("m9377_area_km2", 3.1415926536))
+    add("el área real del buffer en 9377 vuelve a ser la plana", "datos",
+        lambda o: o["topologia"]["buffer"]["e9377"].__setitem__("area_real_km2", 3.1401573566))
+    add("el buffer en 3857 pasa a ser redondo", "datos",
+        lambda o: o["topologia"]["buffer"]["e3857"].__setitem__(
+            "radio_ns_m", o["topologia"]["buffer"]["e3857"]["radio_eo_m"]))
+    add("el buffer en grados sobre 4326 vuelve a medir 8e-10 km²", "datos",
+        lambda o: o["topologia"]["buffer"]["lonlat"]["sin_s2"].__setitem__("area_real_km2", 8e-10))
+    add("el buffer con s2 pasa a tomar el 0.01 como grados", "datos",
+        lambda o: o["topologia"]["buffer"]["lonlat"]["con_s2"].__setitem__("area_m2", 3852532.0618))
+    add("el generador deja de ejecutar sus controles de comportamiento", "datos",
+        lambda o: o["meta"].__setitem__("controles_de_comportamiento", 0))
+    add("E1: San Andrés pasa a caer dentro de la zona de 3116", "soluciones",
+        lambda o: o["e1"]["solucion"]["zona_3116"].__setitem__("isla_dentro", True))
+    add("E1: San Andrés vuelve a estar a 700 km", "soluciones",
+        lambda o: o["e1"]["solucion"]["zona_3116"].__setitem__("isla_dist_continente_km", 700.0))
+    add("E1: 3857 pasa a ganar a 9377 en el peor caso", "soluciones",
+        lambda o: o["e1"]["solucion"].__setitem__("peor_3857_pct", 0.5081163598))
+    add("E2: el radio norte-sur vuelve a los 499.16 m de la constante", "soluciones",
+        lambda o: o["e2"]["solucion"]["alcance_m"].__setitem__("ns_bogota", 499.156))
+    add("E2: el grado de latitud pasa a ser el más largo en Bogotá", "soluciones",
+        lambda o: o["e2"]["solucion"]["km_por_grado"].__setitem__("latitud_bogota", 111.132))
+    add("E2: aparecen sedes con vecinos de más", "soluciones",
+        lambda o: o["e2"]["solucion"]["radios"][1]["sentido"].__setitem__(1, 3))
+    add("E2: sin apagar s2 pasa a fallar lo mismo que apagándolo", "soluciones",
+        lambda o: o["e2"]["solucion"]["radios"][2]["con_s2"].__setitem__(0, 399))
+    add("E4: la anisotropía vuelve a ser el coseno de la esfera", "soluciones",
+        lambda o: o["e4"]["solucion"].__setitem__("anisotropia", 0.9954761))
+    add("E4: aparecen pares de más con el umbral en grados", "soluciones",
+        lambda o: o["e4"]["solucion"]["umbrales"][3].__setitem__("sentido", [95, 12]))
+    add("E4: algún par pasa de 111.32 km por grado", "soluciones",
+        lambda o: o["e4"]["solucion"]["km_por_grado"]["rango"].__setitem__(1, 111.4088785528))
+    add("E4: con la razón mediana dejan de bajar las discrepancias", "soluciones",
+        lambda o: o["e4"]["solucion"]["umbrales"][3]["variantes"].__setitem__(0, 107))
+
+    # --- 16. Lo que la verificación de la ronda 1 destapó (segunda pasada, 2026-12-03) ---
+    add("vuelve a haber una sola transformación de tres parámetros", "datos",
+        lambda o: o["elipsoide"]["datum"]["de_tres_parametros"].__setitem__("n", 1))
+    add("la otra de tres parámetros pasa a declarar 10 m", "datos",
+        lambda o: o["elipsoide"]["datum"]["de_tres_parametros"].__setitem__("otra_exactitud_m", 10))
+    add("medir lo reetiquetado deja de avisar de la caja", "datos",
+        lambda o: o["etiquetar"]["avisos"].__setitem__("area_avisa_sin_s2", False))
+    add("el aviso de la caja se pierde por el camino", "datos",
+        lambda o: o["etiquetar"]["avisos"].__setitem__("area_aviso_caja", None))
+    add("los dos .dbf dejan de llevar la misma página de códigos", "datos",
+        lambda o: o["formatos"]["shapefile"]["codificacion"]["ldid"].__setitem__(1, 0))
+    add("ignorar la página de códigos deja de romper las tildes", "datos",
+        lambda o: o["formatos"]["shapefile"]["codificacion"].__setitem__("n_rotos_sin_ldid", 0))
+    add("con cero filas st_as_sf deja de avisar", "datos",
+        lambda o: o["csv_sf"]["coma_decimal"]["vacio"].__setitem__("st_as_sf_avisa", False))
+    add("pintar la capa vacía deja de dar error", "datos",
+        lambda o: o["csv_sf"]["coma_decimal"]["vacio"].__setitem__("plot_error", None))
+    add("el archivo mezclado pasa a avisar", "datos",
+        lambda o: o["csv_sf"]["coma_decimal"]["mezcla"].__setitem__("st_as_sf_avisa", True))
+    add("del archivo mezclado pasan a quedar todas las filas", "datos",
+        lambda o: o["csv_sf"]["coma_decimal"]["mezcla"]["recuento"].__setitem__(2, 5))
+    add("el aviso de as.numeric en inglés se pierde", "datos",
+        lambda o: o["csv_sf"]["coma_decimal"].__setitem__("as_numeric_aviso_en", None))
+    add("el lazo en lon/lat sin s2 pasa a avisar", "datos",
+        lambda o: o["topologia"]["lazo"]["lonlat_sin_s2"].__setitem__("avisa", True))
+    add("el buffer de s2 de 1 cm pasa a ser un círculo", "datos",
+        lambda o: o["topologia"]["buffer"]["lonlat"]["con_s2"]["veces_el_circulo"].__setitem__(0, 1.0))
+    add("E2: el grado de longitud en el ecuador deja de ser 111.32", "soluciones",
+        lambda o: o["e2"]["solucion"]["km_por_grado"].__setitem__("longitud_ecuador", 110.5744))
 
     return D
 

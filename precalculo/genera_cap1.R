@@ -656,6 +656,26 @@ D$area_canonico <- list(
                                   1000 * sum(nc$SID74) / sum(nc$BIR74)),
   diferencia_media_global_pct = r10(
     100 * (mean(nc$tasa_sids) / (1000 * sum(nc$SID74) / sum(nc$BIR74)) - 1)),
+  # C1-07 (R6, 2026-12-03): de qué depende la brecha, hecho cifra. Con
+  # pesos w (nacimientos) y tasas r, la global es la media ponderada, y
+  #   global - media = Cov(w, r) / mean(w) = cor(w, r) * CV(w) * sd(r)
+  # con Cov, CV y sd con 1/n. El módulo 2 lo despliega en un panel: la
+  # brecha es pequeña porque cor(w, r) lo es, aunque CV(w) pase de 1.
+  brecha = local({
+    w <- nc$BIR74; r <- nc$tasa_sids
+    sdp <- function(x) sqrt(mean((x - mean(x))^2))
+    glob <- 1000 * sum(nc$SID74) / sum(w)
+    covp <- mean((w - mean(w)) * (r - mean(r)))
+    prod <- cor(w, r) * sdp(w) / mean(w) * sdp(r)
+    if (abs(covp / mean(w) - (glob - mean(r))) > 1e-9 || abs(prod - (glob - mean(r))) > 1e-9)
+      stop("C1-07: la identidad global - media = Cov(w, r) / media(w) no se cumple")
+    list(global_menos_media = r10(glob - mean(r)),
+         cov_nacimientos_tasa = r10(covp),
+         media_nacimientos = r10(mean(w)),
+         cv_nacimientos = r10(sdp(w) / mean(w)),
+         sd_tasa_n = r10(sdp(r)),
+         cor_nacimientos_tasa = r10(cor(w, r)))
+  }),
   # --- El SOPORTE (Pebesma y Bivand, cap. 5 y §10.2) ------------------
   # Extensiva frente a intensiva, MEDIDO en vez de afirmado. El libro
   # avisa de que pintar una variable extensiva en un coropleta arriesga
@@ -2705,12 +2725,23 @@ agrega <- function(v, k, b_) {
       numeric(1)), numeric(kk)))
 }
 BLOQUES <- c(1L, 2L, 4L, 8L, 16L)
+# C1-28 (R6, 2026-12-03): la fórmula del mecanismo. Al promediar m celdas,
+#   Cov(a, b) = s^2 v_m      Var(a) = Var(b) = s^2 v_m + (1 - s^2) / m
+#   r_m = s^2 v_m / (s^2 v_m + (1 - s^2) / m)
+# con v_m la varianza que le queda al compartido `u` después de promediar
+# (u tiene varianza 1), medida en este mismo campo. El módulo 7 la pone al
+# lado de la r medida: si se separan, el panel estaría enseñando otra cosa.
 niveles <- lapply(BLOQUES, function(b_) {
   aa <- agrega(a, K7, b_); bb <- agrega(b, K7, b_)
+  m_ <- b_^2; v_ <- var(agrega(u, K7, b_))
   list(bloque = b_, n_unidades = length(aa),
-       celdas_por_unidad = as.integer(b_^2),
-       corr = r10(cor(aa, bb)))
+       celdas_por_unidad = as.integer(m_),
+       corr = r10(cor(aa, bb)),
+       v_compartido = r10(v_),
+       corr_formula = r10(S7^2 * v_ / (S7^2 * v_ + (1 - S7^2) / m_)))
 })
+if (max(vapply(niveles, function(z) abs(z$corr_formula - z$corr), 0)) > 0.02)
+  stop("C1-28: la r de la fórmula se separa más de 0.02 de la medida en algún nivel")
 # CONTROL: si el efecto no aparece, el montaje está mal y publicarlo
 # sería enseñar como fenómeno lo que es un error de construcción. La
 # comprobación va aquí, no en la cabeza de nadie.

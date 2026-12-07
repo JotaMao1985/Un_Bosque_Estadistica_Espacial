@@ -189,10 +189,18 @@ PRESENTA = {
     "c3m3_empatados":       (0, ""),
     "c3m3_convenio_r":      (0, ""),
     "c3m3_convenio_py":     (0, ""),
-    # Ocho diezmilmillonésimas de kilómetro cuadrado. Con cinco decimales se
-    # publicaría «0.00000», que es exactamente lo que la cifra quiere
-    # desmentir: el área no es pequeña, es que no es un área.
-    "topo_buffer_grados":   (10, "km²"),
+    # El buffer de `st_buffer(x, 0.01)` sobre EPSG:4326: con s2 son metros (menos de
+    # un metro cuadrado) y sin s2, grados (casi cuatro kilómetros cuadrados). Hasta
+    # la ronda 1 del capítulo 2 se publicaba el primero como «un buffer de radio
+    # 1 000 sobre grados», que no era ninguna de las dos cosas.
+    "topo_buffer_ll_s2":    (5, "m²"),
+    "topo_buffer_ll_geos":  (5, "km²"),
+    "topo_asim_area":       (2, ""),
+    "topo_asim_reparada":   (2, ""),
+    "epsg_isla_dist":       (0, "km"),
+    "epsg_zona_ancho":      (2, "°"),
+    "topo_buffer_radio":    (0, "m"),
+    "epsg_n_municipios":    (0, ""),
     "topo_buffer_3857":     (5, "km²"),
     "topo_buffer_9377":     (5, "km²"),
     # --- las que citan las preguntas de los bloques A y B ---
@@ -234,7 +242,7 @@ PRESENTA = {
     "epsg_9377_med":        (5, "%"),
     "etiq_silencioso":      (0, "m"),
     "etiq_n_localidades":   (0, ""),
-    "form_campos_largos":   (0, ""),
+    "form_cambiados_sf":    (0, ""),
     "form_n_rasgos":        (0, ""),
     "form_n_campos":        (0, ""),
     "form_logico":          (0, ""),
@@ -662,7 +670,8 @@ BLOQUE_A = [
                 "shapefile—, pero eso no cambia dónde está el peso: la geometría es la misma "
                 "en los dos, y "
                 "quien la guarda cambia de envase, no de tamaño. Y el shapefile trae de propina la "
-                "desfiguración de los nombres de campo —no los trunca: les quita las vocales— y la "
+                "desfiguración de los nombres de campo —<code>sf</code> no los trunca: los abrevia "
+                "quitándoles vocales— y la "
                 "pérdida del tipo lógico, las dos del módulo 7 del capítulo 2."),
              op("Que los condados con varias partes son un defecto de la fuente que hay que "
                 "corregir.", False,
@@ -725,6 +734,14 @@ BLOQUE_A = [
 # ---------------------------------------------------------------------
 # BLOQUE B · capítulo 2
 # ---------------------------------------------------------------------
+# El ejemplo de nombre de campo que sf abrevia y GDAL trunca: el primero de más
+# de diez caracteres de la capa del capítulo 2, con lo que devuelve cada escritor.
+# Estaba escrito a mano («departamento», «departamen», «dprtmnt»).
+_i_nom = next(i for i, x in enumerate(val("form_nombres_antes")) if len(x) > 10)
+_NOM_ANTES = val("form_nombres_antes")[_i_nom]
+_NOM_SF, _NOM_GDAL = val("form_nombres_sf")[_i_nom], val("form_nombres_gdal")[_i_nom]
+if not (_NOM_GDAL == _NOM_ANTES[:10] and _NOM_SF != _NOM_GDAL and len(_NOM_SF) <= 10):
+    sys.exit("PARADO: el ejemplo de nombre de campo ya no es «sf abrevia, GDAL trunca»")
 BLOQUE_B = [
     preg("opcion", "cap2", 1,
          f"Los semiejes del WGS84 se diferencian en {c('elip_a_menos_b')}, y pasar del "
@@ -819,19 +836,23 @@ BLOQUE_B = [
          opciones=[
              op("EPSG:9377, porque acota el peor caso, que es el que rompe un mapa nacional.", True,
                 "En un mapa que cubre el continente entero, la cifra que hay que poder defender es "
-                "la del municipio peor representado. 9377 está pensado para eso: es el origen único "
-                "nacional. Y fíjate en que el enunciado dice <strong>continental</strong> a "
-                "propósito: con San Andrés y Providencia dentro, el peor caso lo gana 3116, porque "
-                "el archipiélago está setecientos kilómetros mar adentro y le queda más cerca su "
-                "meridiano. Dos municipios de 1 122 dan la vuelta a la recomendación, y es el "
-                "remate del módulo 4."),
+                "la del municipio peor representado. 9377 es el origen único nacional, y es además "
+                "el único de los dos cuya área de uso cubre el país: 3116 es la zona de Bogotá, una "
+                f"franja de {c('epsg_zona_ancho')} de longitud. Y fíjate en que el enunciado dice "
+                "<strong>continental</strong> a propósito: con San Andrés y Providencia dentro, el "
+                f"peor caso lo gana 3116. No porque sirva allí —el archipiélago está a "
+                f"{c('epsg_isla_dist')} del continente, fuera de su área de uso—, sino porque le "
+                f"queda más cerca su meridiano que el de 9377. Dos municipios de "
+                f"{c('epsg_n_municipios')} dan la vuelta a la recomendación, y es el remate del "
+                "módulo 4."),
              op("EPSG:3116, porque su mediana es mejor.", False,
                 "La mediana premia al municipio típico, y los municipios pequeños son mayoría. Pero "
                 "nadie audita un mapa nacional por su municipio mediano: lo audita por el que se ve "
                 "mal, y ahí 3116 es peor."),
              op("EPSG:4326, porque es el estándar y evita reproyectar.", False,
-                "4326 son grados: no es un sistema proyectado y calcular áreas ahí da grados "
-                "cuadrados, que no son superficie. Es el error del módulo 10."),
+                "4326 son grados: no es un sistema proyectado, y un mapa de áreas necesita un "
+                "plano. Medir sobre él tampoco es neutro: <code>sf</code> devuelve metros cuadrados, "
+                "pero sobre la esfera de s2 si no se apaga, que es la discrepancia del módulo 6."),
              op("EPSG:3857, porque es lo que usan los mapas web.", False,
                 "Web Mercator distorsiona el área con la latitud y no se diseñó para medir. Sirve "
                 "para teselas de fondo, no para el cálculo que sostiene el mapa.")]),
@@ -847,11 +868,12 @@ BLOQUE_B = [
          opciones=[
              op("<code>st_set_crs()</code> no mueve ningún vértice: solo cambia la etiqueta.", True,
                 "Reetiquetar es decir «estas coordenadas estaban en este sistema». Si la afirmación "
-                "es falsa, los números se quedan y el significado se rompe."),
+                "es falsa, los números se quedan y el significado se rompe. <code>sf</code> lo "
+                "avisa una vez —reemplazar el CRS no reproyecta— y sigue adelante."),
              op("Un desplazamiento de cero no prueba que la operación fuera correcta.", True,
-                "Justo lo que muestra el caso 4686 → 4326: es una reproyección legítima entre datums "
-                "compatibles y también da cero. Cero puede significar «no hice nada» o «no había "
-                "nada que hacer», y desde el resultado no se distinguen."),
+                "Justo lo que muestra el caso 4686 → 4326: es una reproyección legítima, que PROJ "
+                "resuelve con la operación nula, y también da cero. Cero puede significar «no hice "
+                "nada» o «no había nada que hacer», y desde el resultado no se distinguen."),
              op("<code>st_transform()</code> siempre mueve los vértices.", False,
                 "El caso 4686 → 4326 los deja donde estaban. Usar el desplazamiento como prueba de "
                 "que se reproyectó es la regla que este ejemplo desmonta."),
@@ -893,24 +915,27 @@ BLOQUE_B = [
                 "reproyectar no es una opción.")]),
 
     preg("multiple", "cap2", 7,
-         f"Guardando {c('form_n_rasgos')} rasgos en tres formatos: el shapefile desfigura "
-         f"{c('form_campos_largos')} nombres de campo quitándoles las vocales y convierte los "
-         f"campos lógicos en {c('form_logico')}; el GeoPackage pesa "
+         f"Guardando {c('form_n_rasgos')} rasgos en tres formatos con <code>sf</code>: al "
+         f"escribir el shapefile, <code>st_write</code> cambia {c('form_cambiados_sf')} de los "
+         f"{c('form_n_campos')} nombres de campo, quitándoles vocales, y los campos lógicos "
+         f"vuelven como {c('form_logico')}; el GeoPackage pesa "
          f"{c('form_gpkg_razon')}&nbsp;veces el shapefile y el GeoJSON "
          f"{c('form_geojson_razon')}. "
          f"Marca <strong>todo</strong> lo cierto.",
          "Son dos, y las dos son pérdidas de información, no de espacio.",
          opciones=[
-             op("El shapefile desfigura los nombres de campo largos: les quita vocales.", True,
-                f"Y lo hace en silencio: {c('form_campos_largos')} de las "
-                f"{c('form_n_campos')} columnas cambiaron de nombre sin un aviso, y el guion que "
-                "las lea después por su nombre largo no encuentra nada. No es un truncado —"
-                "<code>departamento</code> no queda en <code>departamen</code> sino en "
-                "<code>dprtmnt</code>—, y por eso no se puede deshacer: para que los diez "
-                "caracteres sigan siendo únicos, GDAL sacrifica las vocales."),
+             op("Escrito con <code>sf</code>, el shapefile vuelve con los nombres de campo "
+                "desfigurados: sin vocales.", True,
+                f"<code>st_write</code> avisa una sola vez, sin decir qué campo quedó cómo: "
+                f"{c('form_cambiados_sf')} de las {c('form_n_campos')} columnas cambiaron de "
+                f"nombre —también las que cabían—, y el guion que las lea después por su nombre "
+                f"original no encuentra nada. No es un truncado: <code>{_NOM_ANTES}</code> no queda "
+                f"en <code>{_NOM_GDAL}</code> sino en <code>{_NOM_SF}</code>, y del nombre que queda "
+                f"no se adivina el original. Truncar a diez es lo que hace GDAL cuando el archivo sale de "
+                f"GeoPandas: dos programas, dos nombres para el mismo campo."),
              op("El shapefile pierde el tipo lógico: lo guarda como entero.", True,
-                "Un <code>TRUE</code> vuelve como <code>1</code>. Cualquier condición escrita contra "
-                "el tipo original deja de comportarse igual, y tampoco avisa."),
+                f"La columna lógica vuelve como {c('form_logico')}. Cualquier condición escrita "
+                "contra el tipo original deja de comportarse igual, y de eso no hay aviso."),
              op("El GeoPackage pesa mucho más que el shapefile.", False,
                 f"Pesa {c('form_gpkg_razon')}&nbsp;veces el shapefile: apenas más, y a cambio "
                 f"conserva "
@@ -975,20 +1000,26 @@ BLOQUE_B = [
                 "lo lee como diferencia real.")]),
 
     preg("opcion", "cap2", 10,
-         f"Un polígono con una autointersección declara un área de {c('topo_area_antes')} y, "
-         f"tras <code>st_make_valid()</code>, de {c('topo_area_despues')}. Un buffer de "
-         f"radio 1 000 construido sobre coordenadas en grados da "
-         f"{c('topo_buffer_grados')}, cuando el mismo radio pedido sobre EPSG:9377 da "
-         f"{c('topo_buffer_9377')}. ¿Qué tienen en común los dos casos?",
+         f"El lazo del módulo 10, un polígono con una autointersección, declara en el plano un "
+         f"área de {c('topo_area_antes')} y, tras <code>st_make_valid()</code>, de "
+         f"{c('topo_area_despues')}; uno asimétrico declara {c('topo_asim_area')} donde había "
+         f"{c('topo_asim_reparada')}. Y <code>st_buffer(x, 0.01)</code> sobre un punto en "
+         f"EPSG:4326, pensado en grados, devuelve con s2 encendido un buffer de "
+         f"{c('topo_buffer_ll_s2')}, porque ahí <code>sf</code> toma el número como metros. "
+         f"¿Qué tienen en común los dos casos?",
          "¿Cuál de las dos operaciones lanzó un error?",
          opciones=[
              op("Que las dos devuelven un número en vez de fallar, y ese número parece una medida.",
                 True,
-                f"Un área de cero y un área ridículamente pequeña son resultados, no "
+                f"Un área de cero, un área plausible pero falsa y un buffer de menos de un metro "
+                f"cuadrado son resultados, no "
                 f"excepciones. Nada en el flujo se detiene, y lo que sigue trabaja con ellos como si "
-                f"fueran superficies. Y hay un tercer caso todavía más callado: el mismo radio "
-                f"pedido sobre Web Mercator devuelve un círculo perfectamente creíble cuya área "
-                f"real es {c('topo_buffer_3857')} en vez de {c('topo_buffer_9377')} — nada avisa, "
+                f"fueran superficies. (Con s2 apagado el mismo 0.01 sí son grados, y el buffer "
+                f"ocupa {c('topo_buffer_ll_geos')}: el mismo código, dos resultados.) Y hay un "
+                f"tercer caso todavía más callado: un radio de {c('topo_buffer_radio')} "
+                f"pedido sobre Web Mercator devuelve una figura perfectamente creíble cuya área "
+                f"real es {c('topo_buffer_3857')}, cuando pedido sobre EPSG:9377 ocupa "
+                f"{c('topo_buffer_9377')} — nada avisa, "
                 f"y ahí no hay ningún número absurdo que delate el fallo."),
              op("Que las dos se arreglan con <code>st_make_valid()</code>.", False,
                 "<code>st_make_valid()</code> arregla la topología del primero. No tiene nada que "
@@ -996,7 +1027,7 @@ BLOQUE_B = [
                 "unidades."),
              op("Que las dos vienen de datos de mala calidad.", False,
                 "El segundo caso parte de datos impecables. El error lo introduce la operación, al "
-                "aplicar un radio en metros sobre coordenadas en grados."),
+                "pasar un número pensado en grados a una función que, con s2, lo toma en metros."),
              op("Que las dos producen un aviso en consola que conviene leer.", False,
                 "Ese es el problema: no lo producen. Si lo hicieran, ninguno de los dos sería "
                 "interesante como trampa.")]),
@@ -1522,13 +1553,13 @@ BLOQUE_D = [
              op("Llevar las dos capas al mismo CRS con <code>st_transform()</code>, no con "
                 "<code>st_set_crs()</code>.", True,
                 "<code>sf</code> se planta si los dos CRS no coinciden, y esa es la parte "
-                "amable. Lo que no avisa es haberlos igualado con la orden equivocada: "
-                "reetiquetar deja los números donde estaban y hace coincidir dos capas que "
-                "siguen sin estar en el mismo sitio."),
+                "amable. Lo que no lo detiene es haberlos igualado con la orden equivocada: "
+                "reetiquetar da solo un aviso, deja los números donde estaban y hace coincidir "
+                "dos capas que siguen sin estar en el mismo sitio."),
              op("Comprobar la validez topológica de las localidades antes del cruce.", True,
-                "Un polígono con una autointersección no lanza una excepción: devuelve áreas y "
-                "resultados de contención que parecen medidas. El denominador del coropleto "
-                "sale de ahí."),
+                "En el plano, un polígono con una autointersección no lanza una excepción: "
+                "devuelve áreas y resultados de contención que parecen medidas. El denominador "
+                "del coropleto sale de ahí."),
              op("Construir el índice espacial a mano para que el cruce dé el resultado "
                 "correcto.", False,
                 f"El índice no cambia el resultado del cruce, solo lo que cuesta llegar a él "

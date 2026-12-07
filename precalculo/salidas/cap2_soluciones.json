@@ -36,8 +36,20 @@
         "valor": [1.5501213573, 0.9490068395, 1.5081163598]
       },
       {
+        "paso": "Error mediano de cada uno, sin la isla (%)",
+        "valor": [0.0442740249, 0.1238430554, 1.1187766634]
+      },
+      {
+        "paso": "Error de 3116, 9377 y 3857 en San Andrés (%)",
+        "valor": [1.7242388367, 2.0889537731, 5.5905552918]
+      },
+      {
         "paso": "Peor error de 3116 y 9377 añadiendo San Andrés (%)",
         "valor": [1.7242388367, 2.0889537731]
+      },
+      {
+        "paso": "¿Cambia la elección por el peor error al añadir San Andrés?",
+        "valor": "sí: de EPSG:9377 a EPSG:3116"
       }
     ],
     "solucion": {
@@ -56,6 +68,18 @@
       "peor_3857_pct": 1.5081163598,
       "mediano_3116_pct": 0.0442740249,
       "mediano_9377_pct": 0.1238430554,
+      "web_mercator": {
+        "mediano_pct": 1.1187766634,
+        "err_isla_pct": 5.5905552918,
+        "pierde_frente_a_9377": true,
+        "gana_a_3116_en_el_peor": true
+      },
+      "zona_3116": {
+        "nombre": "MAGNA-SIRGAS / Colombia Bogota zone",
+        "lon": [-75.59, -72.58],
+        "isla_dentro": false,
+        "isla_dist_continente_km": 635.1806140695
+      },
       "elegido_continente": "EPSG:9377",
       "isla": "San Andrés",
       "isla_grados_al_meridiano": 7.6401168232,
@@ -66,11 +90,11 @@
       "elegido_con_isla": "EPSG:3116",
       "la_isla_cambia_la_respuesta": true
     },
-    "lectura": "EPSG:3116 es exacto donde se definió —sobre su meridiano central el error de área es cero por construcción, porque k = 1— y se degrada al alejarse. EPSG:9377 renuncia a ese cero, con k = 0.9992, a cambio de que el peor caso del país sea más pequeño: por eso el IGAC lo adoptó como origen único nacional, y por eso gana cuando el criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO, porque paga el factor de escala en todas partes; y pierde también, del revés, en cuanto entra San Andrés: el archipiélago está 700 km mar adentro y le queda más cerca el meridiano de 3116 que el de 9377. Un solo municipio de 1 122 puede dar la vuelta a la recomendación. Ese es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. Y fíjate en que 3857 pierde con cualquiera de los tres criterios: es un sistema para teselas de mapa web, no para medir."
+    "lectura": "EPSG:3116 es exacto donde se definió —sobre su meridiano central el error de área es cero por construcción, porque k = 1— y se degrada al alejarse. No es un sistema nacional: el registro EPSG lo llama «MAGNA-SIRGAS / Colombia Bogota zone», una de las cinco zonas de MAGNA-SIRGAS, y su área de uso va de la longitud -75.59 a la -72.58. El municipio más lejano del ejercicio está fuera de ella, así que lo que se mide ahí es qué pasa al usar una zona lejos de su franja. EPSG:9377 renuncia al cero del meridiano, con k = 0.9992: encoge un poco el centro y a cambio el exceso de los lados tarda más en aparecer. Por eso gana cuando el criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO de estos tres municipios, porque paga el factor de escala en todas partes; y pierde también, del revés, en cuanto entra San Andrés: la isla está a 635 km del continente, fuera del área de uso de 3116, y aun así le queda más cerca el meridiano de 3116 que el de 9377. Basta ese municipio para dar la vuelta a la recomendación, y con Providencia, el otro del archipiélago, pasa lo mismo (módulo 4). Ese es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. El curso trabaja en EPSG:9377 por la extensión: de los dos, es el único cuya área de uso es el país entero. Y fíjate en 3857: queda por detrás de 9377 con los tres criterios. Es un sistema para teselas de mapa web, no para medir."
   },
   "e2": {
     "titulo": "Un buffer de 500 metros que no mide 500 metros",
-    "enunciado": "Con las 2 209 sedes educativas de Bogotá, cuenta para cada una cuántas otras caen dentro de un radio de 200, 500 y 1 000 m. Hazlo dos veces: (a) proyectando a EPSG:9377 y usando `st_buffer(x, r)` en metros, y (b) dejando el objeto en EPSG:4326 y usando `st_buffer(x, (r/1000)/111.32)`, que es la conversión de kilómetros a grados en el ecuador. ¿A cuántas sedes les cambia la cuenta con cada radio? ¿La cuenta equivocada sale de más o de menos, y por qué? Y para terminar: calcula cuánto mediría ese mismo buffer en grados, en la dirección este-oeste, a la latitud de Bogotá y a la de Oslo (59.9139°).",
+    "enunciado": "Con las 2 209 sedes educativas de Bogotá, cuenta para cada una cuántas otras caen dentro de un radio de 200, 500 y 1 000 m. Hazlo dos veces: (a) proyectando a EPSG:9377 y usando `st_buffer(x, r)` en metros, y (b) dejando el objeto en EPSG:4326, apagando s2 con `sf_use_s2(FALSE)` y usando `st_buffer(x, (r/1000)/111.32)`, que es la conversión de kilómetros a grados en el ecuador. ¿A cuántas sedes les cambia la cuenta con cada radio? ¿La cuenta equivocada sale de más o de menos, y por qué? Después mide cuánto alcanza de verdad ese buffer en grados, de norte a sur y de este a oeste, a la latitud de Bogotá y a la de Oslo (59.9139°). Y para terminar: repite el apartado (b) SIN apagar s2. ¿Qué cambia, y por qué?",
     "pasos": [
       {
         "paso": "Sedes",
@@ -89,12 +113,24 @@
         "valor": 399
       },
       {
-        "paso": "Radio real este-oeste a la latitud de Bogotá (m), con 500 m nominales",
-        "valor": 498.3641845798
+        "paso": "Un grado de latitud y uno de longitud a la latitud de Bogotá (km)",
+        "valor": [110.5815574005, 110.9577115101]
       },
       {
-        "paso": "El mismo, a la latitud de Oslo (m)",
-        "valor": 250.650418003
+        "paso": "Alcance real en Bogotá con 500 m nominales: norte-sur y este-oeste (m)",
+        "valor": [496.6831503298, 498.3728023264]
+      },
+      {
+        "paso": "Los mismos, a la latitud de Oslo (m)",
+        "valor": [500.4081079018, 251.2797777781]
+      },
+      {
+        "paso": "Sin apagar s2 · sedes con la cuenta cambiada a 200, 500 y 1 000 m",
+        "valor": [1462, 2111, 2160]
+      },
+      {
+        "paso": "Sin apagar s2 · área de un buffer «de 500 m» (m²)",
+        "valor": 0.0003366177
       }
     ],
     "solucion": {
@@ -106,7 +142,9 @@
           "total_grados": 2914,
           "n_cambian": 27,
           "pct_cambian": 1.2222725215,
-          "sesgo_total": -28
+          "sesgo_total": -28,
+          "sentido": [27, 0],
+          "con_s2": [1462, 92]
         },
         {
           "radio_m": 500,
@@ -114,7 +152,9 @@
           "total_grados": 14510,
           "n_cambian": 161,
           "pct_cambian": 7.2883657764,
-          "sesgo_total": -168
+          "sesgo_total": -168,
+          "sentido": [161, 0],
+          "con_s2": [2111, 92]
         },
         {
           "radio_m": 1000,
@@ -122,18 +162,34 @@
           "total_grados": 50466,
           "n_cambian": 399,
           "pct_cambian": 18.0624717067,
-          "sesgo_total": -456
+          "sesgo_total": -456,
+          "sentido": [399, 0],
+          "con_s2": [2160, 92]
         }
       ],
       "lat_media_bogota": 4.6359447587,
-      "radio_ns_m": 499.1555874955,
-      "radio_eo_bogota_m": 498.3641845798,
-      "radio_eo_oslo_m": 250.650418003,
-      "achatamiento_bogota": 0.9984145166,
-      "achatamiento_oslo": 0.5021488776,
+      "km_por_grado": {
+        "conversion": 111.32,
+        "longitud_ecuador": 111.3194907933,
+        "latitud_bogota": 110.5815574005,
+        "longitud_bogota": 110.9577115101
+      },
+      "alcance_m": {
+        "ns_bogota": 496.6831503298,
+        "eo_bogota": 498.3728023264,
+        "ns_oslo": 500.4081079018,
+        "eo_oslo": 251.2797777781
+      },
+      "forma_bogota": 1.003401871,
+      "forma_oslo": 0.502149693,
+      "sin_apagar_s2": {
+        "dist_500": 0.0044915559,
+        "dist_500_mm": 4.491555875,
+        "area_buffer_500_m2": 0.0003366177
+      },
       "cuenta_de_menos": true
     },
-    "lectura": "Un buffer en grados no es un círculo sobre el terreno: es una elipse, más achatada cuanto más lejos del ecuador, porque un grado de longitud encoge con el coseno de la latitud y uno de latitud casi no (módulo 2). En Bogotá el achatamiento es de menos de medio punto porcentual, y aun así basta para mover la cuenta de cientos de sedes: el buffer queda un poco corto por los dos lados y se deja fuera a los vecinos que estaban justo en el borde. Fíjate en que el efecto CRECE con el radio, porque cuantos más vecinos hay cerca del borde, más se cae alguno. Y en que el error es sistemático, no aleatorio: siempre cuenta de menos. La versión peligrosa de este error no es la de Bogotá sino la de Oslo, donde el mismo código produce un buffer que en la dirección este-oeste mide la mitad de lo que dice — y ese código se escribe una vez cerca del ecuador y se reutiliza en otra parte."
+    "lectura": "Con s2 apagado, el buffer en grados no mide 500 m en ninguna dirección: a la latitud de Bogotá alcanza 496.68 m de norte a sur y 498.37 m de este a oeste. Queda corto por los dos lados, y cada lado tiene su causa. 111.32 km es lo que mide un grado de LONGITUD en el ECUADOR. De norte a sur el buffer se queda corto por esa constante: aquí el grado de latitud mide 110.58 km, no 111.32. De este a oeste se queda corto por el coseno de la latitud, que en Bogotá resta poco, la mitad que lo otro: el grado de longitud mide 110.96 km (módulo 2). Las dos cosas empujan en el mismo sentido, y por eso el error es sistemático y no aleatorio: la cuenta en grados nunca sale de más, siempre de menos, porque se quedan fuera los vecinos que estaban justo en el borde; y CRECE con el radio, porque cuanto mayor es el círculo más vecinos hay cerca de su borde (27, 161 y 399 sedes con la cuenta cambiada). El coseno solo manda lejos del ecuador: a la latitud de Oslo el mismo buffer alcanza 500.41 m de norte a sur y solo 251.28 m de este a oeste, la mitad de lo que dice — y ese código se escribe una vez cerca del ecuador y se reutiliza en otra parte. Y lo del último apartado: sin apagar s2, `st_buffer` sobre longitud y latitud toma el número como METROS, así que 0.00449 ya no son grados sino metros —4.5 milímetros—, el buffer ocupa 0.00034 m² (s2 lo arma con celdas, así que no es el área de un círculo de ese radio) y la cuenta sale cambiada en 1 462, 2 111 y 2 160 sedes. El mismo código hace dos cosas distintas según un interruptor que no aparece en la línea: es el módulo 6, dentro de un buffer."
   },
   "e3": {
     "titulo": "Un archivo con el 12 % de las filas invertidas",
@@ -187,7 +243,7 @@
   },
   "e4": {
     "titulo": "El vecino más próximo aguanta; el umbral de vecindad, no",
-    "enunciado": "Para las 361 estaciones del IDEAM calcula dos matrices de distancias: la euclídea sobre las columnas de longitud y latitud, y la geodésica con `st_distance`. Primero: ¿a cuántas estaciones les cambia el vecino MÁS PRÓXIMO? Segundo: define vecindad por umbral —como hace `spdep::dnearneigh`— a 25, 50, 100 y 200 km, usando `km/111.32` grados en un caso y metros en el otro, y cuenta en cuántos PARES discrepan las dos definiciones. Explica por qué los dos resultados son tan distintos.",
+    "enunciado": "Para las 361 estaciones del IDEAM calcula dos matrices de distancias: la euclídea sobre las columnas de longitud y latitud, y la geodésica sobre el elipsoide, con `sf_use_s2(FALSE)` y `st_distance`. Primero: ¿a cuántas estaciones les cambia el vecino MÁS PRÓXIMO? Segundo: define vecindad por umbral a 25, 50, 100 y 200 km: en un caso con la distancia en grados y el umbral pasado a grados como `km/111.32` —esa distancia en unidades de coordenada es la que usa `spdep::dnearneigh` sobre una matriz de coordenadas con `longlat = FALSE`— y en el otro en metros, y cuenta en cuántos PARES discrepan las dos definiciones y en qué sentido. Explica por qué los dos resultados son tan distintos.",
     "pasos": [
       {
         "paso": "Estaciones y pares",
@@ -212,6 +268,22 @@
       {
         "paso": "Y eso, sobre los pares que SÍ son vecinos a 200 km (%)",
         "valor": 0.8488021577
+      },
+      {
+        "paso": "A 200 km: vecinos que el umbral en grados deja fuera, y que mete de más",
+        "valor": [107, 0]
+      },
+      {
+        "paso": "Kilómetros por grado entre los pares: mínimo, mediana y máximo",
+        "valor": [108.5975153908, 110.6135692598, 111.3088785528]
+      },
+      {
+        "paso": "Pares que discrepan a 200 km si se convierte con esa mediana",
+        "valor": 18
+      },
+      {
+        "paso": "Un grado de longitud entre uno de latitud, a la latitud media",
+        "valor": 1.0021243263
       }
     ],
     "solucion": {
@@ -227,7 +299,9 @@
           "pares_geodesica": 277,
           "discrepan": 7,
           "pct_discrepan": 0.0107725454,
-          "pct_sobre_los_vecinos": 2.5270758123
+          "pct_sobre_los_vecinos": 2.5270758123,
+          "sentido": [7, 0],
+          "variantes": [1, 5]
         },
         {
           "umbral_km": 50,
@@ -235,7 +309,9 @@
           "pares_geodesica": 1082,
           "discrepan": 8,
           "pct_discrepan": 0.0123114805,
-          "pct_sobre_los_vecinos": 0.7393715342
+          "pct_sobre_los_vecinos": 0.7393715342,
+          "sentido": [8, 0],
+          "variantes": [4, 5]
         },
         {
           "umbral_km": 100,
@@ -243,7 +319,9 @@
           "pares_geodesica": 3877,
           "discrepan": 33,
           "pct_discrepan": 0.0507848569,
-          "pct_sobre_los_vecinos": 0.8511735878
+          "pct_sobre_los_vecinos": 0.8511735878,
+          "sentido": [33, 0],
+          "variantes": [6, 25]
         },
         {
           "umbral_km": 200,
@@ -251,15 +329,28 @@
           "pares_geodesica": 12606,
           "discrepan": 107,
           "pct_discrepan": 0.1646660511,
-          "pct_sobre_los_vecinos": 0.8488021577
+          "pct_sobre_los_vecinos": 0.8488021577,
+          "sentido": [107, 0],
+          "variantes": [18, 66]
         }
       ],
-      "anisotropia": 0.9954762457,
+      "anisotropia": 1.0021243263,
       "lat_media": 5.4519390582,
+      "grado_km": {
+        "longitud": 110.8192445465,
+        "latitud": 110.5843273502
+      },
+      "km_por_grado": {
+        "conversion": 111.32,
+        "rango": [108.5975153908, 111.3088785528],
+        "mediana": 110.6135692598,
+        "exceso_pct_med": 0.6386474507
+      },
+      "umbral_siempre_corto": true,
       "vecino_intacto": true,
       "umbral_falla": true
     },
-    "lectura": "El vecino más próximo no cambia para ninguna estación, y el umbral discrepa en cientos de pares. Las dos cosas salen del mismo dato y no se contradicen. El vecino más próximo es una pregunta de ORDEN: sobrevive a cualquier deformación que no altere el ranking, y en Colombia un grado de longitud mide el 99.67 % de uno de latitud, así que la deformación es demasiado leve para invertir un orden. El umbral es una pregunta de MAGNITUD: hay un corte, y todo par que caiga cerca de él cambia de lado con que la distancia se mueva un 0.3 %. Por eso el número de discrepancias crece con el umbral —hay más pares cerca del corte— y por eso una definición de vecindad por distancia es más frágil que una por k vecinos. Es la decisión que abre el capítulo 6: `dnearneigh` contra `knearneigh` no es cuestión de gusto."
+    "lectura": "El vecino más próximo no cambia para ninguna estación, y el umbral discrepa en 107 pares a 200 km. Las dos cosas salen del mismo dato y no se contradicen. El vecino más próximo es una pregunta de ORDEN: sobrevive a cualquier deformación que no altere el ranking, y a la latitud media de las estaciones (5.45°) un grado de longitud mide 1.0021 veces uno de latitud sobre el elipsoide: el plano de los grados casi no está deformado, y el orden aguanta. El umbral es una pregunta de MAGNITUD, y ahí lo que falla es la constante de la conversión. Entre los 64 980 pares, un grado mide de 108.60 a 111.31 km, con mediana 110.61: los 111.32 km del ecuador quedan por encima de todos. El umbral en grados se queda entonces corto siempre: en los cuatro cortes, todos los pares que discrepan son vecinos por la geodésica que el umbral en grados deja fuera, y ninguno al revés. Es un sesgo de escala, no ruido alrededor del corte, y crece con el umbral porque cuanto más lejos está el corte más pares hay cerca de él. Convirtiendo con la mediana de los propios datos, las discrepancias a 200 km bajan a 18. Por eso una definición de vecindad por distancia es más frágil que una por k vecinos, y por eso la distancia tiene que ir en metros. Es la decisión que abre el capítulo 6: dnearneigh contra knearneigh no es cuestión de gusto."
   },
   "e5": {
     "titulo": "Un requisito, y la tolerancia que implica",
@@ -326,13 +417,13 @@
       "decimales_equivalentes": 3.3293318973,
       "n_replicas": 40
     },
-    "lectura": "El requisito «1 % mal asignado» se traduce en una tolerancia de unas pocas decenas de metros, unos 52, que es MÁS EXIGENTE de lo que suena y más de lo que muchos geocodificadores por dirección garantizan. La bisección se detiene en 52.14844 m, pero de esas cifras solo las dos primeras son del dato. Con 40 réplicas cada tasa del barrido lleva un error de Monte Carlo de 0.028 puntos —el mismo del módulo 9—, y cerca del 1 % la tasa sube 0.0211 puntos por metro, así que el sigma despejado se mueve del orden de 1.3 m de una semilla a otra. La bisección afina hasta 0.098 m, por debajo de lo que el ruido deja ver. Por lo mismo, la tasa medida en ese sigma con 400 réplicas, 1.004 %, está pegada al 1 % y cae a un lado u otro según la semilla. Si el requisito es un límite duro, lo prudente es dejar 2 errores de margen: 49 m. Ese es el valor del ejercicio: los requisitos se escriben en unidades de resultado («1 % mal asignado») y las fuentes se compran en unidades de posición («precisión de nivel de calle»), y traducir de unas a otras es trabajo, no intuición. La traducción además no es universal: depende de la GEOMETRÍA de las unidades, así que el mismo requisito sobre municipios grandes toleraría un error mucho mayor. Es la contracara del sesgo del módulo 9."
+    "lectura": "El requisito «1 % mal asignado» se traduce en una tolerancia de unas pocas decenas de metros, unos 52, que es MÁS EXIGENTE de lo que suena. La bisección se detiene en 52.14844 m, pero de esas cifras solo las dos primeras son del dato. Con 40 réplicas cada tasa del barrido lleva un error de Monte Carlo de 0.028 puntos y cerca del 1 % la tasa sube 0.0211 puntos por metro, así que el sigma despejado se mueve del orden de 1.3 m de una semilla a otra. La bisección afina hasta 0.098 m, por debajo de lo que el ruido deja ver. Por lo mismo, la tasa medida en ese sigma con 400 réplicas, 1.004 %, está pegada al 1 % y cae a un lado u otro según la semilla. Si el requisito es un límite duro, lo prudente es dejar 2 errores de margen: 49 m. Ese es el valor del ejercicio: los requisitos se escriben en unidades de resultado («1 % mal asignado») y las fuentes se compran en unidades de posición («precisión de nivel de calle»), y traducir de unas a otras es trabajo, no intuición. La traducción además no es universal: depende de la GEOMETRÍA de las unidades, así que el mismo requisito sobre municipios grandes toleraría un error mucho mayor. Es la contracara del sesgo del módulo 9."
   },
   "meta": {
     "capitulo": 2,
     "semilla": 2026,
     "n_ejercicios": 5,
-    "generado": "2026-11-13",
+    "generado": "2026-12-03",
     "r": "R version 4.4.1 (2024-06-14)"
   }
 }

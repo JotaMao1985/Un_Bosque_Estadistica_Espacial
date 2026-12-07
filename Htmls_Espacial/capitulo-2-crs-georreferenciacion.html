@@ -4505,9 +4505,13 @@
       lenguaje corriente se llaman «el sistema de coordenadas».</p>
 
       <p>La idea que sostiene el capítulo entero es esta: <strong>un sistema de referencia mal
-      puesto no da error, da un resultado equivocado con buena cara</strong>. No hay excepción
-      ni mensaje de aviso. Por eso los once módulos que siguen no discuten cuál es el sistema
-      correcto en abstracto: <em>miden</em> lo que cuesta cada equivocación concreta.</p>
+      puesto no da error, da un resultado equivocado con buena cara</strong>. Ponerlo mal no
+      detiene nada: como mucho hay un aviso —el módulo 5 enseña cuál, y lo fácil que es no
+      verlo—. Lo que se detiene después, cuando se detiene, lo hace con un mensaje que no
+      nombra el sistema de referencia; y mientras tanto el número que sale tiene todo el
+      aspecto de un número correcto. Por eso los
+      once módulos que siguen no discuten cuál es el sistema correcto en abstracto:
+      <em>miden</em> lo que cuesta cada equivocación concreta.</p>
 
       <div class="definition">
         <h3>El elipsoide WGS84, en números</h3>
@@ -4524,8 +4528,8 @@
       curvatura del elipsoide se describe con dos radios que no coinciden —el del meridiano,
       \(M\), y el del primer vertical, \(N\)— y su cociente mide cuánto se aparta la
       superficie de una esfera en cada latitud. El simulador siguiente los recorre: fíjate en
-      que en el ecuador \(N\) supera a \(M\) en más de treinta kilómetros y que la
-      diferencia se cierra según se sube hacia el polo.</p>
+      que en el ecuador \(N\) supera a \(M\) en 42.70&nbsp;km y
+      que la diferencia se cierra según se sube hacia el polo.</p>
 
       <p>\( M(\varphi) = \dfrac{a\,(1-e^2)}{(1-e^2\sin^2\varphi)^{3/2}}
       \qquad N(\varphi) = \dfrac{a}{(1-e^2\sin^2\varphi)^{1/2}} \)</p>
@@ -4550,17 +4554,28 @@
         <strong>9 266 484</strong> m y la de la esfera que
         usa <code>s2</code>, <strong>9 265 992</strong> m. La
         diferencia es de <strong>491.854</strong> m, un
-        <strong>0.00531 %</strong> del total. Sobre nueve mil
-        kilómetros es poco; en el módulo 6 verás que sobre un área no lo es.</p>
+        <strong>0.00531 %</strong> del total. Es poco, y conviene
+        no concluir de ahí que la esfera sea una buena aproximación: en esta ruta sus errores
+        se compensan. El módulo 6 mide lo que pasa cuando no se compensan.</p>
       </div>
 
       <p>Falta la tercera pieza, y es la que más silencio hace. El <strong>datum</strong> es lo
       que ata el elipsoide al terreno: dice dónde está su centro y cómo está orientado.
       Cambiar de datum sin cambiar las cifras de latitud y longitud no produce ningún error
       —las cifras siguen siendo latitudes y longitudes válidas— pero señala otro punto del
-      suelo. Colombia usó durante décadas el datum <em>Bogotá 1975</em> (EPSG&nbsp;4218),
-      cuyo desplazamiento respecto de WGS84 está publicado como
-      (307, 304, -318)&nbsp;m.</p>
+      suelo. Colombia usó durante décadas el datum <em>Bogotá 1975</em> (EPSG&nbsp;4218).
+      Para pasar de él a WGS84 el registro EPSG no trae una transformación sino
+      10. Dos son de tres parámetros, es decir, solo desplazan
+      el centro del elipsoide: «Bogota 1975 to WGS 84 (1)», que lo mueve
+      (307, 304, -318)&nbsp;m y
+      declara una exactitud de 10&nbsp;m, la peor de todas, y
+      «Bogota 1975 to WGS 84 (2)», que declara 0.2&nbsp;m, la mejor. Las demás
+      añaden rotaciones y un factor de escala. PROJ, la biblioteca que hace la cuenta por
+      debajo de <code>st_transform</code>, las ordena según la zona que se le pida, y para las
+      cinco ciudades de la tabla no pone primero ninguna de esas dos sino otras
+      («Bogota 1975 to WGS 84 (10)», «Bogota 1975 to WGS 84 (7)» y «Bogota 1975 to WGS 84 (6)»), todas con
+      1&nbsp;m de exactitud declarada. De ellas sale la
+      tabla.</p>
 
       <div class="tabla-caja">
         <table>
@@ -4579,8 +4594,12 @@
 
       <p>Entre <strong>479.55</strong> m y <strong>501.17</strong> m,
       con una media de <strong>490.68</strong> m. Medio kilómetro de error
-      sistemático, sin un solo mensaje en consola. Un mapa cartográfico antiguo de Colombia
-      superpuesto sobre una capa de GPS sin reproyectar se descoloca exactamente eso.</p>
+      sistemático, sin un solo mensaje en consola: unas coordenadas geográficas tomadas en
+      Bogotá 1975 y leídas como si fueran WGS84 se descolocan eso. La cifra exacta depende de
+      la transformación que se use —con «Bogota 1975 to WGS 84 (1)» saldría entre
+      483.16 y 504.66&nbsp;m, hasta
+      3.61&nbsp;m de diferencia con la tabla—; el orden
+      de magnitud, no.</p>
 
       <div class="code-tabs">
         <div class="code-tabs-nav" role="tablist" aria-label="El elipsoide desde el código">
@@ -4677,7 +4696,7 @@ print(round(g.inv(-74.0721, 4.7110, lo, la)[2], 2))
         <h3>Bogotá contra Oslo</h3>
         <p>A la latitud de Bogotá un grado de longitud mide
         <strong>1.9831</strong> veces lo que mide a la de Oslo. El mismo
-        código, la misma unidad, el mismo número escrito en el CSV — y más del doble de
+        código, la misma unidad, el mismo número escrito en el CSV — y casi el doble de
         terreno. Colombia está tan cerca del ecuador que aquí casi todo el mundo se libra de
         este error; por eso el código que se escribe aquí y se reutiliza en otra latitud es
         justamente el que lo sufre.</p>
@@ -4688,8 +4707,8 @@ print(round(g.inv(-74.0721, 4.7110, lo, la)[2], 2))
       comparando la distancia euclídea en grados con la geodésica, la razón kilómetros por
       grado va de <strong>109.0835</strong> a
       <strong>111.2969</strong>: un recorrido del
-      <strong>2.02909 %</strong>. Si la euclídea fuera una distancia, esa razón
-      sería constante.</p>
+      <strong>2.02909 %</strong>. Si los grados fueran proporcionales a los
+      metros, esa razón sería constante.</p>
 
       <p>Y sin embargo la correlación entre las dos es <strong>0.99999</strong>. Las dos cosas
       son ciertas al mismo tiempo, y aprender a sostenerlas juntas es la mitad del capítulo:
@@ -4879,7 +4898,7 @@ print(f"{1.99331:.5f}")
           <span class="text-xl">🎯</span>
           <div>
             <h3 class="font-bold text-gray-800 text-sm" style="margin:0;">Objetivo</h3>
-            <p class="text-gray-600 text-sm" style="margin:0;">Elegir entre los dos sistemas oficiales de Colombia con una cifra, y no con una costumbre.</p>
+            <p class="text-gray-600 text-sm" style="margin:0;">Comparar EPSG:3116 y EPSG:9377 con una cifra y no con una costumbre, y fijar el sistema en que trabaja el curso.</p>
           </div>
         </div>
       </div>
@@ -4888,16 +4907,27 @@ print(f"{1.99331:.5f}")
       el trabajo diario aparecen siempre los mismos cuatro, y conviene tener claro qué es cada
       uno antes de teclearlo. <strong>EPSG:4326</strong> no es una proyección: es el sistema
       geográfico WGS84, longitud y latitud en grados. <strong>EPSG:3857</strong> es el
-      Web&nbsp;Mercator de las teselas de mapa web. Y para Colombia hay dos oficiales:
-      <strong>EPSG:3116</strong>, MAGNA-SIRGAS con origen en el observatorio de Bogotá, y
-      <strong>EPSG:9377</strong>, el Origen-Nacional único que el IGAC adoptó después.</p>
+      Web&nbsp;Mercator de las teselas de mapa web. Y para Colombia este capítulo compara dos
+      proyectados: <strong>EPSG:3116</strong>, que el registro llama «MAGNA-SIRGAS / Colombia Bogota zone», y
+      <strong>EPSG:9377</strong>, «MAGNA-SIRGAS 2018 / Origen-Nacional».</p>
+
+      <p>No son dos sistemas nacionales entre los que elegir, y conviene saberlo antes de
+      compararlos. EPSG:3116 es <strong>una zona</strong>: la de Bogotá, una de las cinco
+      —EPSG:3114 a EPSG:3118— en que el sistema anterior repartía
+      el país, y su área de uso es una franja de 3.01° de longitud, de
+      -75.59 a -72.58. Dentro de ella caen
+      <strong>701</strong> de los 1 122 municipios, contados por
+      su centroide; los otros 421 quedan fuera de ella. EPSG:9377 es el
+      origen único: su área de uso es Colombia entera, islas incluidas.
+      Lo que sigue mide, entonces, qué pasa al usar la zona de Bogotá sobre todo el país, que
+      es lo que hace quien la toma por «el CRS de Colombia».</p>
 
       <p>Los dos colombianos son transversas de Mercator, o sea conformes, y se diferencian en
       dos cosas: dónde ponen el meridiano central y qué factor de escala usan. 3116 lo pone en
       el observatorio y usa \(k = 1\); 9377 lo pone en el meridiano 73 y usa
-      \(k = 0{.}9992\). Ese \(k\) menor que uno no es un capricho: es la forma clásica de
-      repartir el error de una transversa de Mercator sobre una franja ancha. La cuestión es
-      si funciona, y eso se mide.</p>
+      \(k = 0{.}9992\). Un \(k\) menor que uno encoge un poco el centro para que el exceso
+      de los lados tarde más en aparecer: reparte el error de la transversa de Mercator sobre
+      una franja más ancha. La cuestión es cuánto, y eso se mide.</p>
 
       <div class="insight-box">
         <h3>Dos propiedades que salen exactas, y sirven de control</h3>
@@ -4966,17 +4996,37 @@ print(f"{1.99331:.5f}")
         La Guadalupe (Guainía). Pero pierde la mediana:
         <strong>0.04425 %</strong> de 3116 contra
         <strong>0.13369 %</strong> de 9377, porque el factor de escala se paga en
-        todas partes. Y con San Andrés y Providencia dentro, 3116 gana también el peor
-        caso nacional (1.72424 % contra 2.08895 %): el
-        archipiélago está setecientos kilómetros mar adentro y le queda más cerca el meridiano
-        de 3116 que el de 9377. <strong>Dos municipios de 1 122 cambian la
-        respuesta.</strong></p>
+        todas partes. Y con San Andrés y Providencia dentro, el peor caso nacional lo
+        gana 3116 (1.72424 % contra 2.08895 %). No es que
+        3116 sirva allí: el archipiélago está a <strong>635</strong> km
+        del continente, fuera del área de uso de 3116 y de las otras cuatro zonas, y los dos
+        sistemas se equivocan en él más que en ningún municipio continental. Sencillamente le
+        queda más cerca el meridiano de 3116 que el de 9377. <strong>Dos municipios de
+        1 122 cambian la respuesta</strong>, y cualquiera de los dos
+        bastaría él solo.</p>
       </div>
 
       <p>La lección no es «usa 9377» ni «usa 3116». Es que la pregunta «¿qué CRS uso?» no
       tiene respuesta sin decir <em>para qué</em>, <em>sobre qué extensión</em> y <em>con qué
       criterio</em> —peor caso o caso típico—, y que cambiar cualquiera de las tres cosas puede
       invertir la recomendación. El ejercicio 1 del módulo 12 hace ese recorrido entero.</p>
+
+      <div class="definition">
+        <h3>El sistema de trabajo del curso: EPSG:9377</h3>
+        <p>Para este curso la decisión está tomada, y se toma por la <em>extensión</em>: desde
+        aquí se trabaja en <strong>EPSG:9377</strong>. El curso usa capas del país entero y
+        capas de Bogotá, y un solo sistema para todas: 9377 es el único de los dos cuya área
+        de uso cubre unas y otras; 3116 deja fuera de su
+        franja a 421 municipios. Sobre el área total de Colombia, que es la
+        cifra que un informe nacional publica, 9377 se queda a
+        <strong>0.04627 %</strong> del elipsoide y 3116 a
+        <strong>0.23714 %</strong>. Dentro de su franja la zona de Bogotá mide
+        mejor —error mediano de 0.01877 % frente a
+        0.12287 %—, y quien trabaje solo allí puede preferirla con
+        razón. Lo que no se puede es mezclarlas: una capa en 3116 y otra en 9377 no coinciden
+        hasta que una de las dos se reproyecta, que es el tema del módulo siguiente. Cuando un
+        capítulo posterior diga «el CRS de trabajo» sin más, es este.</p>
+      </div>
 
       <p>Y una nota sobre 3857, que aparece en la tabla del módulo 3 y aquí: su razón de área
       mediana sobre los municipios es <strong>1.01608</strong> y su peor caso
@@ -5051,10 +5101,12 @@ print(round(razon.min(), 6), round(0.9992 ** 2, 6))
 
       <div class="tabla-caja">
         <table>
-          <caption>Qué le hace cada operación a los 57 840 vértices de la
-            capa.</caption>
-          <thead><tr><th scope="col"></th><th scope="col">Vértices movidos</th>
-            <th scope="col">Máximo desplazamiento</th></tr></thead>
+          <caption>Qué le hace cada operación a las <em>cifras</em> de los
+            57 840 vértices de la capa. El mayor cambio compara un número en
+            metros con otro en grados: es un cambio de cifra, no una distancia sobre el
+            terreno.</caption>
+          <thead><tr><th scope="col"></th><th scope="col">Vértices con otras cifras</th>
+            <th scope="col">Mayor cambio en una cifra</th></tr></thead>
           <tbody>
             <tr><th scope="row"><code>st_set_crs(x, 4326)</code></th><td>0</td>
               <td>0.00000</td></tr>
@@ -5067,36 +5119,48 @@ print(round(razon.min(), 6), round(0.9992 ** 2, 6))
 
       <p>Cero contra 57 840: no es una diferencia de grado. Y el
       resultado de reetiquetar no es un error, es un objeto perfectamente válido que dice
-      estar en grados y contiene metros. Su caja envolvente llega a una «longitud» de
-      <strong>4 890 618</strong> grados — ese número absurdo es el único delator que
-      hay, y solo si alguien mira.</p>
+      estar en grados y contiene metros. <code>sf</code> lo dice una vez, en el momento de
+      reetiquetar, con un aviso —«st_crs&lt;- : replacing crs does not reproject data; use st_transform for that»— que no detiene nada y que en un
+      guion largo se pierde entre otros o se calla con <code>suppressWarnings()</code>.
+      GeoPandas exige escribir <code>allow_override=True</code> para hacerlo y, puesto, no dice
+      nada. Pasado ese momento el objeto es uno más: su caja envolvente llega a una «longitud»
+      de <strong>4 890 618</strong> grados. Ese número absurdo lo delata ante quien
+      mire la caja, y <code>sf</code> la mira cuando se le pide medir.</p>
 
       <div class="simulador" data-simulador="etiquetar">
         <h4><i class="fas fa-chart-column" aria-hidden="true"></i> Las dos operaciones, sobre la misma capa</h4>
         <p class="simulador-intro">La capa original está en MAGNA-SIRGAS 2018 / Origen-Nacional.</p>
         <div class="grafico-wrapper" style="height:260px;">
-          <canvas role="img" aria-label="Gráfico de barras agrupadas en dos categorías: cuántos vértices de la capa cambian de coordenadas y el máximo desplazamiento, en logaritmo decimal. Las barras de st_set_crs, que reetiqueta, van en marrón y valen cero en las dos; las de st_transform, que reproyecta, van en verde: mueve 57 840 vértices, y su desplazamiento máximo, en logaritmo, comparte eje con ese conteo y apenas asoma. La lectura da los vértices de la capa, los que mueve cada operación y la «longitud» de 4 890 618° que sale de reetiquetar." aria-describedby="lectura-etiquetar"></canvas>
+          <canvas role="img" aria-label="Gráfico de barras agrupadas en dos categorías: cuántos vértices de la capa cambian de cifras y el mayor cambio en la cifra de una coordenada, en logaritmo decimal. Las barras de st_set_crs, que reetiqueta, van en marrón y valen cero en las dos; las de st_transform, que reproyecta, van en verde: cambia las cifras de 57 840 vértices, y el mayor cambio, en logaritmo, comparte eje con ese conteo y apenas asoma. La lectura da los vértices de la capa, los que cambia cada operación y la «longitud» de 4 890 618° que sale de reetiquetar." aria-describedby="lectura-etiquetar"></canvas>
         </div>
         <div class="simulador-lectura" id="lectura-etiquetar" aria-live="polite"></div>
       </div>
 
-      <p>Fíjate en que la superficie tampoco avisa. Bien reproyectada, la suma de las
-      localidades da <strong>1635.056</strong> km², que es el área de Bogotá; el
-      objeto reetiquetado o bien devuelve un disparate o bien devuelve
-      <code>NaN</code> según la biblioteca, y ninguna de las dos cosas es un mensaje que
-      explique lo que pasó.</p>
+      <p>Medir el objeto reetiquetado da la segunda pista, y es la buena. Bien reproyectada,
+      la suma de las localidades da <strong>1635.056</strong> km², que es el área
+      de Bogotá. Sobre el objeto reetiquetado, <code>st_area</code> avisa primero
+      —«bounding box has potentially an invalid value range for longlat data»: esas cifras no caben en una longitud y una
+      latitud— y después se detiene si s2 está encendido
+      («Loop 0 is not valid: Edge 0 crosses edge 3», un mensaje sobre aristas que se cruzan que no
+      nombra el sistema de referencia) o devuelve <code>NaN</code> si está
+      apagado. El aviso dice lo que pasó a quien sepa leerlo; el error y el
+      <code>NaN</code>, no. Y es otro aviso: con s2 apagado no detiene nada, y
+      el guion sigue adelante con un <code>NaN</code> en la mano.</p>
 
       <div class="insight-box">
         <h3>No toda etiqueta equivocada hace daño, y saber cuál sí es el trabajo</h3>
         <p>Reetiquetar un dato de MAGNA-SIRGAS geográfico (EPSG:4686) como
-        WGS84 (EPSG:4326) desplaza <strong>0.00</strong> m: los
-        dos sistemas coinciden a nivel de centímetros y el error es inocuo. Reetiquetar el
-        datum viejo, EPSG:4218, desplaza
-        <strong>492.07</strong> m. La misma clase de error, tres
-        órdenes de magnitud de diferencia. Por eso «nunca uses <code>st_set_crs</code>» es un
+        WGS84 (EPSG:4326) desplaza <strong>0.00</strong> m. Ese
+        cero no es una medida: la transformación que PROJ tiene entre los dos,
+        «MAGNA-SIRGAS to WGS 84 (1)», es la operación nula, porque el registro los da por coincidentes
+        dentro de una exactitud declarada de 1&nbsp;m. Para un mapa de ciudad es inocuo; para un
+        levantamiento topográfico, un metro no lo es. Reetiquetar el datum viejo,
+        EPSG:4218, desplaza
+        <strong>492.07</strong> m. La misma clase de error, y dos
+        consecuencias que no se parecen. Por eso «nunca uses <code>st_set_crs</code>» es un
         consejo malo: <code>st_set_crs</code> es exactamente la herramienta correcta cuando el
-        dato viene <em>sin</em> CRS declarado y sabes cuál es. Lo que no se puede es usarla
-        para cambiar de sistema.</p>
+        dato viene <em>sin</em> CRS declarado y sabes cuál es —y entonces no hay aviso, porque
+        no hay nada que reemplazar—. Lo que no se puede es usarla para cambiar de sistema.</p>
       </div>
 
       <div class="code-tabs">
@@ -5107,7 +5171,8 @@ print(round(razon.min(), 6), round(0.9992 ** 2, 6))
         <div class="code-tab-panel" data-lang="r">
           <pre><code class="language-r">loc &lt;- st_read("datos/procesado/bogota_localidades.gpkg", quiet = TRUE)
 bien &lt;- st_transform(loc, 4326)      # RECALCULA
-mal  &lt;- st_set_crs(loc, 4326)        # solo cambia la etiqueta
+mal  &lt;- st_set_crs(loc, 4326)        # solo cambia la etiqueta, y avisa:
+# Warning: st_crs&lt;- : replacing crs does not reproject data; use st_transform for that
 max(abs(st_coordinates(mal)[, 1:2] - st_coordinates(loc)[, 1:2]))
 #&gt; [1] 0
 
@@ -5158,9 +5223,16 @@ print(round(mal.total_bounds[0], 1))
       elipsoide</em>. Las dos son correctas; miden cosas distintas.</p>
 
       <p>La diferencia entre una esfera y el elipsoide sonaba pequeña en el módulo 1 —medio
-      kilómetro sobre nueve mil— porque una distancia larga promedia el achatamiento a lo
-      largo del camino. Un área no promedia nada: acumula. Sobre Colombia entera, la cifra es
-      esta.</p>
+      kilómetro sobre nueve mil—, y ese caso engaña. La esfera de <code>s2</code> no se
+      equivoca igual en todas las direcciones ni a todas las latitudes. A la de Bogotá alarga
+      las distancias de norte a sur un <strong>0.555 %</strong> y acorta las de
+      este a oeste un <strong>0.114 %</strong>; a la de Oslo acorta las dos
+      (0.194 % y 0.362 %). La ruta
+      Bogotá–Oslo pasa de un régimen al otro y sus errores se compensan casi del todo.
+      Dentro de Colombia un área no tiene esa salida: el factor por el que la esfera la multiplica es el producto
+      de los dos lineales, y en Bogotá eso es un <strong>0.440 %</strong> de
+      más, con el mismo signo en todos los municipios del país. Sobre Colombia entera, la
+      cifra es esta.</p>
 
       <div class="warning-box">
         <h3>La misma Colombia, dos superficies</h3>
@@ -5168,7 +5240,9 @@ print(round(mal.total_bounds[0], 1))
         esfera de <code>s2</code>, <strong>1 143 257</strong> km². La esfera la
         infla en <strong>4 991</strong> km², un
         <strong>0.43850 %</strong> — más superficie que la suma de los
-        1 078 municipios más pequeños del país. Y proyectar a
+        99 municipios más pequeños del país, y más que
+        cada uno de 1 078 de los 1 122 por
+        separado. Y proyectar a
         EPSG:9377 se queda a <strong>0.04627 %</strong> del elipsoide: la
         proyección conforme se acerca más a la verdad que la esfera.</p>
       </div>
@@ -5180,20 +5254,26 @@ print(round(mal.total_bounds[0], 1))
 
       <div class="simulador" data-simulador="medir">
         <h4><i class="fas fa-chart-column" aria-hidden="true"></i> La misma geometría, medida de tres formas</h4>
-        <p class="simulador-intro">Sobre los 1 122 municipios; la referencia es el elipsoide GRS80.</p>
+        <p class="simulador-intro">Sobre los 1 122 municipios; la referencia es el elipsoide WGS 84, el de EPSG:4326.</p>
         <div class="grafico-wrapper" style="height:260px;">
-          <canvas role="img" aria-label="Gráfico de barras: el área de Colombia, en km², medida de tres formas —sobre el elipsoide con lwgeom, en verde; sobre la esfera con s2, en naranja, y proyectada en EPSG:9377, en verde claro—. El eje vertical no empieza en cero, así que una diferencia de 4 991 km² sobre 1 138 266 se ve grande. La lectura da cuánto infla la esfera, en km² y en tanto por ciento, a cuántos municipios equivale y cuánto se aparta la proyectada." aria-describedby="lectura-medir"></canvas>
+          <canvas role="img" aria-label="Gráfico de barras: el área de Colombia, en km², medida de tres formas —sobre el elipsoide con lwgeom, en verde; sobre la esfera con s2, en naranja, y proyectada en EPSG:9377, en verde claro—. El eje vertical no empieza en cero, así que una diferencia de 4 991 km² sobre 1 138 266 se ve grande. La lectura da cuánto infla la esfera, en km² y en tanto por ciento, cuántos de los municipios más pequeños caben sumados en esa diferencia y cuánto se aparta la proyectada." aria-describedby="lectura-medir"></canvas>
         </div>
         <div class="simulador-lectura" id="lectura-medir" aria-live="polite"></div>
       </div>
 
       <p>Sobre los municipios uno a uno la razón esfera/elipsoide va de
       <strong>1.00377</strong> a <strong>1.00449</strong>, con mediana
-      <strong>1.00437</strong>. Es un sesgo, no un ruido: la esfera se equivoca siempre
-      en la misma dirección a esta latitud, y por eso no se compensa al sumar. En las
-      distancias el efecto es mucho menor —sobre 1 991 pares de estaciones,
-      la mediana de la diferencia es <strong>-1190.64</strong> m—, y esa asimetría
-      entre áreas y distancias es justo lo que hay que recordar.</p>
+      <strong>1.00437</strong>. Es un sesgo, no un ruido: en las áreas la esfera se
+      equivoca siempre en la misma dirección a esta latitud, y por eso no se compensa al
+      sumar. En las distancias dentro del país el error es del mismo orden, pero depende del
+      rumbo: sobre 1 991 pares de estaciones la esfera sale más larga que el
+      elipsoide en el 84.2 % de ellos, con una mediana de
+      <strong>0.377 %</strong> de más
+      (1190.64&nbsp;m), y va de -0.118 %
+      en los pares más alineados de este a oeste a 0.560 % en
+      los alineados de norte a sur. Lo que hay que recordar no es que las áreas sufran y las
+      distancias no: es que la esfera tiene un error con dirección, y solo se nota poco donde
+      se compensa.</p>
 
       <div class="insight-box">
         <h3>La regla operativa</h3>
@@ -5281,35 +5361,56 @@ print(round(mun.to_crs(9377).area.sum() / 1e6, 2))
       <p>Lo primero que se nota es que un shapefile no es un archivo: son
       <strong>4</strong> (<code>dbf</code>, <code>prj</code>, <code>shp</code>, <code>shx</code>),
       y si uno se pierde por el camino la capa deja de abrirse o pierde su sistema de
-      referencia. Y no trae <code>.cpg</code>, así que <strong>el archivo de atributos no
-      declara en qué codificación están sus textos</strong>: quien lo lea tiene que
-      adivinarlo, y ahí es donde mueren las tildes al cruzar de un sistema a otro.</p>
+      referencia. Entre ellos no hay <code>.cpg</code>, el archivo que dice en qué
+      codificación están los textos: ni <code>sf</code> ni GDAL lo escriben si no se les pide
+      (<code>layer_options = "ENCODING=UTF-8"</code>); GeoPandas sí lo escribe. Lo que el
+      shapefile lleva siempre es un byte en la cabecera del <code>.dbf</code> que hace de
+      página de códigos —aquí vale 87—, y <code>sf</code> escribe los
+      textos en Latin-1, con un solo byte por vocal acentuada. Al releer, GDAL se
+      guía por ese byte y las tildes llegan: los 60 nombres de
+      municipio vuelven iguales, 40 de ellos con tilde. Si se le pide
+      que no lo use, esos 40 llegan rotos. Ahí está el riesgo: en
+      el programa que no mira ese byte. El <code>.cpg</code> existe para declarar la
+      codificación sin dejarla a la interpretación de nadie.</p>
 
       <p>Lo segundo es lo que le pasa a los nombres de campo, que es peor de lo que la lista
-      de memoria cuenta.</p>
+      de memoria cuenta, y distinto según quién escriba el archivo.</p>
 
       <div class="tabla-caja">
         <table>
-          <caption>Qué le hace el shapefile a los nombres de campo de más de 10 caracteres.
-            5 de los 9 campos.</caption>
-          <thead><tr><th scope="col">Nombre original</th><th scope="col">Nombre al releer</th></tr></thead>
+          <caption>Los 9 nombres de campo de la capa, y cómo vuelven de un
+            shapefile escrito con <code>sf::st_write</code> y de uno escrito por GDAL
+            (<code>ogr2ogr</code>). 5 pasan de 10 caracteres.</caption>
+          <thead><tr><th scope="col">Nombre original</th><th scope="col">Escrito con sf</th>
+            <th scope="col">Escrito por GDAL</th></tr></thead>
           <tbody>
-            <tr><th scope="row"><code>departamento</code></th><td><code>dprtmnt</code></td></tr>
-            <tr><th scope="row"><code>desercion_escolar_2024</code></th><td><code>d__2024</code></td></tr>
-            <tr><th scope="row"><code>nombre_del_municipio_largo</code></th><td><code>nmbr___</code></td></tr>
-            <tr><th scope="row"><code>es_area_no_municipalizada</code></th><td><code>es_r_n_</code></td></tr>
-            <tr><th scope="row"><code>fecha_de_corte</code></th><td><code>fch_d_c</code></td></tr>
+            <tr><th scope="row"><code>divipola</code></th><td><code>divipol</code></td><td><code>divipola</code></td></tr>
+            <tr><th scope="row"><code>municipio</code></th><td><code>municip</code></td><td><code>municipio</code></td></tr>
+            <tr><th scope="row"><code>departamento</code></th><td><code>dprtmnt</code></td><td><code>departamen</code></td></tr>
+            <tr><th scope="row"><code>tipo</code></th><td><code>tipo</code></td><td><code>tipo</code></td></tr>
+            <tr><th scope="row"><code>desercion</code></th><td><code>desercn</code></td><td><code>desercion</code></td></tr>
+            <tr><th scope="row"><code>desercion_escolar_2024</code></th><td><code>d__2024</code></td><td><code>desercion_</code></td></tr>
+            <tr><th scope="row"><code>nombre_del_municipio_largo</code></th><td><code>nmbr___</code></td><td><code>nombre_del</code></td></tr>
+            <tr><th scope="row"><code>es_area_no_municipalizada</code></th><td><code>es_r_n_</code></td><td><code>es_area_no</code></td></tr>
+            <tr><th scope="row"><code>fecha_de_corte</code></th><td><code>fch_d_c</code></td><td><code>fecha_de_c</code></td></tr>
           </tbody>
         </table>
       </div>
 
-      <p><strong>No los trunca: los desfigura.</strong> Para que los diez caracteres sigan
-      siendo únicos, GDAL les quita vocales, y el resultado ya no se reconoce a ojo ni se
-      puede deshacer. Un guion que espere una columna llamada
+      <p><strong><code>sf</code> no los trunca: los desfigura.</strong> En cuanto un nombre
+      pasa de diez caracteres, <code>st_write</code> abrevia <em>todos</em> los nombres de la
+      capa con <code>abbreviate()</code>, que quita vocales y, si no basta, consonantes: cambian
+      <strong>8</strong> de los 9, también
+      3 que cabían. Lo dice con un aviso
+      —«Field names abbreviated for ESRI Shapefile driver»— que no nombra qué campo quedó cómo. GDAL, que es
+      quien escribe cuando el archivo sale de GeoPandas, hace otra cosa: corta en el décimo
+      carácter, y solo los 5 largos, avisando de cada uno. Dos programas, dos
+      nombres distintos para el mismo campo. Un guion que espere una columna llamada
       <code>departamento</code> no falla con un mensaje claro: falla con un
       «columna no encontrada» sobre un nombre que nadie escribió nunca.</p>
 
-      <p>Los tipos también se pierden. El GeoPackage, en cambio, devuelve los nombres
+      <p>De los tipos, la fecha sobrevive y el lógico no: vuelve como
+      <code>integer</code>. El GeoPackage, en cambio, devuelve los nombres
       intactos y los tipos donde estaban, y pesa
       <strong>1.039</strong>× lo que el shapefile. El GeoJSON
       es el más pesado de los tres, <strong>3.332</strong>× el
@@ -5322,7 +5423,7 @@ print(round(mun.to_crs(9377).area.sum() / 1e6, 2))
         <p class="simulador-intro">Los megabytes del país son los 1 122 municipios sin simplificar.</p>
         <div class="simulador-controles"></div>
         <div class="grafico-wrapper" style="height:260px;">
-          <canvas role="img" aria-label="Gráfico de barras: lo que pesa en KB el mismo dato guardado como Shapefile, en marrón; GeoPackage, en verde, y GeoJSON, en naranja, con el eje desde cero. Los botones cambian el dato: los 60 municipios de la muestra, o el país entero, donde el Shapefile se queda sin barra y van solo los otros dos. La lectura da, en la muestra, cuántos archivos forman el Shapefile, cuántos nombres de campo desfigura y cuántas veces pesa el GeoJSON lo que él; en el país, los megabytes de los otros dos y su razón." aria-describedby="lectura-formatos"></canvas>
+          <canvas role="img" aria-label="Gráfico de barras: lo que pesa en KB el mismo dato guardado como Shapefile, en marrón; GeoPackage, en verde, y GeoJSON, en naranja, con el eje desde cero. Los botones cambian el dato: los 60 municipios de la muestra, o el país entero, donde el Shapefile se queda sin barra y van solo los otros dos. La lectura da, en la muestra, cuántos archivos forman el Shapefile, cuántos nombres de campo cambia sf al escribirlo y cuántas veces pesa el GeoJSON lo que él; en el país, los megabytes de los otros dos y su razón." aria-describedby="lectura-formatos"></canvas>
         </div>
         <div class="simulador-lectura" id="lectura-formatos" aria-live="polite"></div>
       </div>
@@ -5340,22 +5441,29 @@ print(round(mun.to_crs(9377).area.sum() / 1e6, 2))
         <div class="code-tab-panel" data-lang="r">
           <pre><code class="language-r">x &lt;- carga_municipios()[1:60, c("divipola", "municipio")]
 x$desercion_escolar_2024 &lt;- 0
-tmp &lt;- file.path(tempdir(), "prueba.shp")
-suppressWarnings(st_write(x, tmp, quiet = TRUE, delete_dsn = TRUE))
+dir.create(carpeta &lt;- tempfile("shp"))
+tmp &lt;- file.path(carpeta, "prueba.shp")
+st_write(x, tmp, quiet = TRUE)        # sf abrevia los nombres, y avisa:
+# Warning: Field names abbreviated for ESRI Shapefile driver
 names(st_read(tmp, quiet = TRUE))[3]
-#&gt; [1] "dprtmnt"
+#&gt; [1] "d__2024"
 
-length(list.files(tempdir(), pattern = "^prueba[.]"))
+length(list.files(carpeta, pattern = "^prueba[.]"))
 #&gt; [1] 4</code></pre>
         </div>
         <div class="code-tab-panel" data-lang="python" hidden>
-          <pre><code class="language-python">x = mun.head(60)[["shapeID", "geometry"]].copy()
+          <pre><code class="language-python">import tempfile, pathlib
+carpeta = pathlib.Path(tempfile.mkdtemp())
+x = mun.head(60)[["shapeID", "geometry"]].copy()
 x["desercion_escolar_2024"] = 0.0
-x.to_file("/tmp/prueba.shp")
-print("desercion_escolar_2024" in gpd.read_file("/tmp/prueba.shp").columns)
-#&gt; False
-x.to_file("/tmp/prueba.gpkg", driver="GPKG")
-print("desercion_escolar_2024" in gpd.read_file("/tmp/prueba.gpkg").columns)
+x.to_file(carpeta / "prueba.shp")        # GDAL trunca el nombre, y avisa
+cols = list(gpd.read_file(carpeta / "prueba.shp").columns)
+print(cols[1], "desercion_escolar_2024" in cols)
+#&gt; desercion_ False
+print((carpeta / "prueba.cpg").exists())  # GeoPandas sí escribe el .cpg
+#&gt; True
+x.to_file(carpeta / "prueba.gpkg", driver="GPKG")
+print("desercion_escolar_2024" in gpd.read_file(carpeta / "prueba.gpkg").columns)
 #&gt; True</code></pre>
         </div>
       </div>
@@ -5389,14 +5497,31 @@ print("desercion_escolar_2024" in gpd.read_file("/tmp/prueba.gpkg").columns)
       <p>La mayoría de los datos espaciales de este curso no llegan como mapas: llegan como
       tablas con dos columnas de coordenadas. Convertirlas en geometría es una línea
       —<code>st_as_sf(x, coords = c("lon", "lat"), crs = 4326)</code>— y en esa línea caben
-      dos errores que no producen ningún mensaje.</p>
+      dos errores: uno que no produce ningún mensaje y otro que produce uno fácil de
+      esquivar mal.</p>
 
       <p>El primero es el orden. Media informática geoespacial escribe las coordenadas como
       (longitud, latitud), que es el orden (x, y) del plano, y la otra media las escribe como
-      (latitud, longitud), que es como se dicen en voz alta. Ninguna de las dos convenciones es
-      incorrecta; lo que es incorrecto es no saber cuál trae el archivo. Y el resultado de
-      equivocarse es un objeto perfectamente válido, porque las cifras siguen siendo
-      latitudes y longitudes posibles.</p>
+      (latitud, longitud), que es como se dicen en voz alta. Lo que es incorrecto es no saber
+      cuál trae el archivo. Y el resultado de equivocarse es un objeto perfectamente válido,
+      porque las cifras siguen siendo latitudes y longitudes posibles.</p>
+
+      <div class="definition">
+        <h3>No son solo dos costumbres: el registro tiene una, y no es la de sf</h3>
+        <p>El registro EPSG define el sistema 4326 con <strong>la latitud primero</strong>:
+        sus ejes son, por este orden, «geodetic latitude (Lat)» y «geodetic longitude (Lon)».
+        <code>sf</code> no le hace caso: de fábrica trata toda coordenada geográfica como
+        (longitud, latitud) —<code>st_axis_order()</code> devuelve
+        <code>FALSE</code>—, y por eso
+        <code>coords = c("lon", "lat")</code> funciona con <code>crs = 4326</code>. PROJ, y
+        <code>pyproj</code> con él, sí obedecen al registro: un
+        <code>Transformer.from_crs(4326, …)</code> espera (latitud, longitud) salvo que se le
+        diga <code>always_xy=True</code>, que es lo que hace el bloque de Python del módulo 1.
+        Y hay un código que nombra el mismo sistema con la longitud delante y sin ambigüedad:
+        <strong>OGC:CRS84</strong>. Es el que declara el GeoJSON de límites municipales de
+        este curso («urn:ogc:def:crs:OGC:1.3:CRS84»), y el que quita la duda cuando un dato en
+        longitud y latitud pasa de un programa a otro.</p>
+      </div>
 
       <p>El mapa siguiente lo enseña con las 361 estaciones del IDEAM: los rombos
       son sus posiciones correctas y los puntos, las mismas estaciones con las dos columnas
@@ -5409,7 +5534,7 @@ print("desercion_escolar_2024" in gpd.read_file("/tmp/prueba.gpkg").columns)
         </div>
       </div>
 
-      <p>Colombia está entre las longitudes -81.73 y
+      <p>Las estaciones están entre las longitudes -81.73 y
       -67.49 y las latitudes -4.19 y
       13.36. Al intercambiarlas, las estaciones aterrizan en
       <strong>la Antártida</strong> —<strong>355</strong> de las
@@ -5439,11 +5564,21 @@ print("desercion_escolar_2024" in gpd.read_file("/tmp/prueba.gpkg").columns)
         <p>Un CSV exportado desde una hoja de cálculo en configuración regional española trae
         las coordenadas con coma: <code>-69,94000</code>.
         <code>read.csv</code> no falla — lee la columna como <strong>texto</strong>. Si después
-        se convierte con <code>as.numeric</code>, las cinco coordenadas de la prueba se
-        convierten en <strong>5</strong> <code>NA</code>, y una fila con
-        coordenada <code>NA</code> desaparece del mapa sin ruido. Es el mismo patrón que se
-        llevó por delante casi trescientos mil estudiantes en la Fase 0 de este curso: <em>la
-        operación que devuelve un valor plausible en vez de fallar</em>.</p>
+        se convierte con <code>as.numeric</code>, las 5 coordenadas de la
+        prueba se convierten en <strong>5</strong> <code>NA</code>, y esta vez R lo
+        dice: «NAs introduced by coercion» (con R en español, «NAs introducidos por coerción»). Y <code>st_as_sf</code> se niega a
+        seguir: «missing values in coordinates not allowed». El peligro está en el paso siguiente,
+        el que se da para que el guion vuelva a correr: quitar las filas con <code>NA</code>.
+        En este archivo, donde todas las filas traen coma, no queda ninguna
+        (0 de 5): <code>st_as_sf</code>
+        construye una capa vacía con avisos que no nombran la coma, y pintarla da un error.
+        Tampoco eso pasa en silencio. El silencio llega con el archivo mezclado —dos
+        exportaciones pegadas, unas filas con coma y otras con punto—: de
+        5 filas, las 3 con coma se van con las
+        <code>NA</code>, quedan 2, <code>st_as_sf</code> no dice nada y
+        el mapa sale, con menos puntos y sin ningún mensaje. La
+        lectura correcta es decirle al lector de CSV cuál es el separador decimal:
+        <code>read.csv(…, dec = ",")</code> devuelve las 5 bien.</p>
       </div>
 
       <div class="code-tabs">
@@ -5459,7 +5594,15 @@ round(mean(as.numeric(st_distance(bien, mal, by_element = TRUE))) / 1000, 1)
 #&gt; [1] 10293.1
 
 round(as.numeric(st_bbox(mal))[2], 2)
-#&gt; [1] -81.73</code></pre>
+#&gt; [1] -81.73
+
+# El orden de los ejes: lo que dice el registro y lo que hace sf
+st_crs(4326)$yx              # ¿la latitud va primero en EPSG:4326?
+#&gt; [1] TRUE
+st_crs("OGC:CRS84")$yx       # ¿y en OGC:CRS84?
+#&gt; [1] FALSE
+st_axis_order()              # ¿obedece sf al registro? De fábrica, no
+#&gt; [1] FALSE</code></pre>
         </div>
         <div class="code-tab-panel" data-lang="python" hidden>
           <pre><code class="language-python">import pandas as pd
@@ -5468,7 +5611,18 @@ d = g.inv(est.lon.values, est.lat.values, est.lat.values, est.lon.values)[2] / 1
 print(round(d.mean(), 1))
 #&gt; 10293.1
 print(round(est.lon.min(), 2))
-#&gt; -81.73</code></pre>
+#&gt; -81.73
+
+# El orden de los ejes: pyproj obedece al registro salvo que se le diga always_xy
+ejes = lambda c: [e.direction for e in pyproj.CRS(c).axis_info]
+print(ejes("EPSG:4326"), ejes("OGC:CRS84"))
+#&gt; ['north', 'east'] ['east', 'north']
+con = pyproj.Transformer.from_crs(4326, 9377, always_xy=True)   # (lon, lat) -> (este, norte)
+sin = pyproj.Transformer.from_crs(4326, 9377)                   # (lat, lon) -> (norte, este)
+print([round(v, 1) for v in con.transform(-74.0721, 4.7110)])
+#&gt; [4881143.1, 2078651.3]
+print([round(v, 1) for v in sin.transform(4.7110, -74.0721)])
+#&gt; [2078651.3, 4881143.1]</code></pre>
         </div>
       </div>
 
@@ -5653,9 +5807,11 @@ print(round(len(sedes) / len(pos), 4))
       </div>
 
       <p>Un polígono es una lista de vértices, y no toda lista de vértices describe un
-      polígono. Si los lados se cruzan entre sí, si un anillo interior se sale del exterior o
-      si dos vértices consecutivos son el mismo, la geometría es <em>inválida</em>: existe
-      como dato y no tiene un interior bien definido. El problema es lo que pasa después.</p>
+      polígono. Si los lados se cruzan entre sí o si un anillo interior se sale del exterior,
+      la geometría es <em>inválida</em>: existe como dato y no tiene un interior bien
+      definido. (Un vértice repetido dos veces seguidas, que a veces se cita como defecto, no
+      la invalida: <code>st_is_valid</code> lo da por bueno.) El problema es lo que pasa
+      después.</p>
 
       <p>El ejemplo canónico es el lazo, un cuadrilátero cuyos lados se cruzan en el centro.
       <code>st_is_valid</code> lo detecta y dice por qué: «Self-intersection[1 1]». Pero si nadie
@@ -5666,17 +5822,49 @@ print(round(len(sedes) / len(pos), 4))
       <p>Reparado con <code>st_make_valid</code>, el mismo lazo pasa a ser un
       MULTIPOLYGON de 2 partes con área
       <strong>2.00000</strong>. La reparación no es cosmética: <strong>cambia el
-      número</strong>. Y por eso validar tiene que ser lo primero que se hace con una capa que
-      llega de fuera, no lo que se hace cuando algo sale raro.</p>
+      número</strong>.</p>
+
+      <p>El cero, eso sí, es de <em>este</em> lazo y no de las geometrías inválidas. Sale
+      porque sus dos triángulos son iguales y se recorren en sentidos opuestos: uno suma, el
+      otro resta, y se cancelan. Basta mover un vértice para que dejen de cancelarse, y
+      entonces lo que <code>st_area</code> devuelve es peor que un cero, porque no llama la
+      atención.</p>
+
+      <div class="tabla-caja">
+        <table>
+          <caption>Lo que devuelve <code>st_area</code>, sin avisar, sobre tres polígonos
+            inválidos en el plano, y el área tras <code>st_make_valid</code>.</caption>
+          <thead><tr><th scope="col">Polígono</th><th scope="col">Por qué es inválido</th>
+            <th scope="col">Área que devuelve</th><th scope="col">Área reparada</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Lazo simétrico</th><td>Self-intersection[1 1]</td>
+              <td>0.00</td><td>2.00</td></tr>
+            <tr><th scope="row">Lazo asimétrico</th><td>Self-intersection[0.75 0.75]</td>
+              <td>3.00</td><td>3.75</td></tr>
+            <tr><th scope="row">Hueco fuera del anillo exterior</th><td>Hole lies outside shell[5 5]</td>
+              <td>15.00</td><td>17.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Un 3.00 donde había 3.75, o un
+      15.00 que <code>st_make_valid</code> convierte en
+      17.00: números con todo el aspecto
+      de un área, que nadie va a mirar dos veces. Por eso validar tiene que ser lo primero que
+      se hace con una capa que llega de fuera, no lo que se hace cuando algo sale raro. Y el
+      silencio no es de todos los motores: es de GEOS y de lwgeom. El mismo lazo en longitud
+      y latitud detiene a <code>st_area</code> si s2 está encendido
+      («Loop 0 is not valid: Edge 0 crosses edge 2») y vuelve a dar
+      0.00 sin avisar si está apagado; que una capa inválida
+      avise o no depende del motor que le toque.</p>
 
       <div class="insight-box">
         <h3>Este es el modo de fallo dominante de todo el curso</h3>
-        <p>«El área de una geometría inválida es cero» es la misma familia que
-        «<code>st_as_sf</code> con las columnas invertidas no avisa», que «la coma decimal se
-        lee como texto» y que «reetiquetar el CRS no da error»:
-        <strong>la operación que devuelve un valor plausible en vez de fallar</strong>. En la
-        Fase 0 de este curso esa familia costó cuatro defectos reales. La defensa no es tener
-        cuidado: es comprobar de oficio.</p>
+        <p>«Sin s2, una geometría inválida devuelve un área equivocada sin dar error» es la misma
+        familia que «<code>st_as_sf</code> con las columnas invertidas no avisa», que «la coma
+        decimal se lee como texto» y que «reetiquetar el CRS no da error»:
+        <strong>la operación que devuelve un valor plausible en vez de fallar</strong>. La
+        defensa no es tener cuidado: es comprobar de oficio.</p>
       </div>
 
       <p>Las capas de este curso pasan esa comprobación —1 122 municipios
@@ -5723,21 +5911,37 @@ print(round(len(sedes) / len(pos), 4))
       </div>
 
       <div class="simulador" data-simulador="buffer">
-        <h4><i class="fas fa-chart-column" aria-hidden="true"></i> El mismo radio de 1 000 m, pedido en tres sistemas</h4>
-        <p class="simulador-intro">El área verdadera se mide sobre el elipsoide tras deshacer la proyección.</p>
+        <h4><i class="fas fa-chart-column" aria-hidden="true"></i> Un buffer sobre el mismo punto, pedido en tres sistemas</h4>
+        <p class="simulador-intro">Las tres áreas se miden igual: sobre el elipsoide, tras deshacer la proyección.</p>
         <div class="grafico-wrapper" style="height:260px;">
-          <canvas role="img" aria-label="Gráfico de barras: el área real, en km² y medida sobre el elipsoide, de un buffer de 1 000 m pedido en tres sistemas —EPSG:9377, métrico, en verde; EPSG:3857, Web Mercator, en naranja, y grados sobre EPSG:4326, en marrón—, con el eje desde cero. Las dos primeras rondan π, la de Web Mercator en 3.10, y la tercera es tan pequeña que no se ve. La lectura da el radio real en 9377 y en 3857, el área en 9377 y π." aria-describedby="lectura-buffer"></canvas>
+          <canvas role="img" aria-label="Gráfico de barras: el área real, en km² y medida sobre el elipsoide, de tres buffers pedidos sobre el mismo punto de Bogotá —1 000 m en EPSG:9377, en verde; 1 000 m en EPSG:3857, Web Mercator, en naranja, y 0.01 en EPSG:4326 con s2 apagado, que son grados, en marrón—, con el eje desde cero. Las dos primeras rondan π, 3.14 y 3.10, y la tercera llega a 3.85. La lectura da el radio real de cada buffer, medido del centro a sus vértices, y lo que mide ese mismo 0.01 en EPSG:4326 con s2 encendido, donde son metros." aria-describedby="lectura-buffer"></canvas>
         </div>
         <div class="simulador-lectura" id="lectura-buffer" aria-live="polite"></div>
       </div>
 
       <p>Y una operación que junta todo lo del capítulo en una línea: el <em>buffer</em>. Un
-      radio de mil metros pedido sobre EPSG:9377 da un círculo de
-      <strong>3.14016</strong> km², que es \(\pi\) como debe ser. El mismo
-      radio pedido sobre EPSG:3857 da un círculo que sobre el terreno mide
-      <strong>993.10</strong> m de radio, no mil: Web&nbsp;Mercator infla
-      la escala a esta latitud y el buffer hereda la inflación. <strong>Un buffer no mide lo
-      que dice salvo que el CRS sea métrico y adecuado al sitio.</strong></p>
+      radio de mil metros pedido sobre EPSG:9377 es, en el plano, un polígono de
+      120 lados de 3.14016&nbsp;km² —algo menos que
+      \(\pi\), porque es un polígono y no un círculo—, y sobre el terreno sus vértices quedan
+      a <strong>1000.63</strong> m del centro. El mismo radio pedido sobre
+      EPSG:3857 da una figura cuyos vértices quedan, sobre el terreno, entre
+      <strong>990.01</strong> m y 996.64&nbsp;m:
+      ni mil, ni un círculo. Web&nbsp;Mercator estira la escala a esta latitud y el buffer
+      hereda el estiramiento.</p>
+
+      <p>Sobre EPSG:4326 pasa algo peor, porque el número cambia de unidad sin que el código
+      cambie. Con s2 encendido, que es como viene <code>sf</code>,
+      <code>st_buffer(x, 0.01)</code> toma ese 0.01 como
+      <em>metros</em>: se está pidiendo un buffer de un centímetro, sale uno de
+      0.00075&nbsp;m² y no hay aviso. (Esa área no es la de un círculo
+      de un centímetro: s2 arma el buffer con celdas, y a esta escala ocupa
+      2.40 veces el círculo; con un radio de mil metros,
+      1.0065 veces.) Con s2 apagado lo toma como <em>grados</em>, avisa
+      («st_buffer does not correctly buffer longitude/latitude data») y dibuja una figura que alcanza
+      1105.8&nbsp;m de norte a sur y
+      1109.5&nbsp;m de este a oeste. <strong>Un buffer no mide lo que
+      dice salvo que el CRS sea métrico y adecuado al sitio</strong>, y en longitud y latitud
+      ni siquiera dice siempre lo mismo. El ejercicio 2 lo mide sobre las sedes de Bogotá.</p>
 
       <div class="code-tabs">
         <div class="code-tabs-nav" role="tablist" aria-label="Validar y relacionar">
@@ -5963,7 +6167,7 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
 
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">1.</span><strong>Tres municipios, cuatro sistemas y una decisión que cambia.</strong>
-            Carga la capa municipal con carga_municipios() y quédate con los municipios CONTINENTALES cuyos centroides estén: (a) sobre el meridiano central de EPSG:3116, (b) a la distancia mediana de él y (c) lo más lejos posible. Calcula el área de los tres en EPSG:3116, EPSG:9377 y EPSG:3857, y compárala con el área geodésica sobre el elipsoide (sf_use_s2(FALSE) y st_area sobre lon/lat). ¿Qué sistema elegirías para un informe nacional si el criterio es el PEOR error? Ahora añade San Andrés a los tres. ¿Cambia tu respuesta? ¿Y si el criterio fuera el error MEDIANO en lugar del peor?</p>
+            Carga la capa municipal con <code>carga_municipios()</code> y quédate con los municipios CONTINENTALES cuyos centroides estén: (a) sobre el meridiano central de EPSG:3116, (b) a la distancia mediana de él y (c) lo más lejos posible. Calcula el área de los tres en EPSG:3116, EPSG:9377 y EPSG:3857, y compárala con el área geodésica sobre el elipsoide (<code>sf_use_s2(FALSE)</code> y <code>st_area</code> sobre lon/lat). ¿Qué sistema elegirías para un informe nacional si el criterio es el PEOR error? Ahora añade San Andrés a los tres. ¿Cambia tu respuesta? ¿Y si el criterio fuera el error MEDIANO en lugar del peor?</p>
           <div class="ejercicio-acciones">
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap2-e1-sol">
               <i class="fas fa-key" aria-hidden="true"></i> Solución <i class="fas fa-chevron-down" aria-hidden="true"></i>
@@ -5982,16 +6186,19 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
             <tr><th scope="row">Error de EPSG:9377 en los tres (%)</th><td>-0.12384, -0.00144, 0.94901</td></tr>
             <tr><th scope="row">Error de EPSG:3857 en los tres (%)</th><td>1.11878, 1.50812, 0.73447</td></tr>
             <tr><th scope="row">Peor error de cada uno, sin la isla (%)</th><td>1.55012, 0.94901, 1.50812</td></tr>
+            <tr><th scope="row">Error mediano de cada uno, sin la isla (%)</th><td>0.04427, 0.12384, 1.11878</td></tr>
+            <tr><th scope="row">Error de 3116, 9377 y 3857 en San Andrés (%)</th><td>1.72424, 2.08895, 5.59056</td></tr>
             <tr><th scope="row">Peor error de 3116 y 9377 añadiendo San Andrés (%)</th><td>1.72424, 2.08895</td></tr>
+            <tr><th scope="row">¿Cambia la elección por el peor error al añadir San Andrés?</th><td>sí: de EPSG:9377 a EPSG:3116</td></tr>
               </tbody>
             </table>
-            <p class="ejercicio-lectura">EPSG:3116 es exacto donde se definió —sobre su meridiano central el error de área es cero por construcción, porque k = 1— y se degrada al alejarse. EPSG:9377 renuncia a ese cero, con k = 0.9992, a cambio de que el peor caso del país sea más pequeño: por eso el IGAC lo adoptó como origen único nacional, y por eso gana cuando el criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO, porque paga el factor de escala en todas partes; y pierde también, del revés, en cuanto entra San Andrés: el archipiélago está 700 km mar adentro y le queda más cerca el meridiano de 3116 que el de 9377. Un solo municipio de 1 122 puede dar la vuelta a la recomendación. Ese es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. Y fíjate en que 3857 pierde con cualquiera de los tres criterios: es un sistema para teselas de mapa web, no para medir.</p>
+            <p class="ejercicio-lectura">EPSG:3116 es exacto donde se definió —sobre su meridiano central el error de área es cero por construcción, porque k = 1— y se degrada al alejarse. No es un sistema nacional: el registro EPSG lo llama «MAGNA-SIRGAS / Colombia Bogota zone», una de las cinco zonas de MAGNA-SIRGAS, y su área de uso va de la longitud -75.59 a la -72.58. El municipio más lejano del ejercicio está fuera de ella, así que lo que se mide ahí es qué pasa al usar una zona lejos de su franja. EPSG:9377 renuncia al cero del meridiano, con k = 0.9992: encoge un poco el centro y a cambio el exceso de los lados tarda más en aparecer. Por eso gana cuando el criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO de estos tres municipios, porque paga el factor de escala en todas partes; y pierde también, del revés, en cuanto entra San Andrés: la isla está a 635 km del continente, fuera del área de uso de 3116, y aun así le queda más cerca el meridiano de 3116 que el de 9377. Basta ese municipio para dar la vuelta a la recomendación, y con Providencia, el otro del archipiélago, pasa lo mismo (módulo 4). Ese es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. El curso trabaja en EPSG:9377 por la extensión: de los dos, es el único cuya área de uso es el país entero. Y fíjate en 3857: queda por detrás de 9377 con los tres criterios. Es un sistema para teselas de mapa web, no para medir.</p>
           </div>
         </div>
 
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">2.</span><strong>Un buffer de 500 metros que no mide 500 metros.</strong>
-            Con las 2 209 sedes educativas de Bogotá, cuenta para cada una cuántas otras caen dentro de un radio de 200, 500 y 1 000 m. Hazlo dos veces: (a) proyectando a EPSG:9377 y usando st_buffer(x, r) en metros, y (b) dejando el objeto en EPSG:4326 y usando st_buffer(x, (r/1000)/111.32), que es la conversión de kilómetros a grados en el ecuador. ¿A cuántas sedes les cambia la cuenta con cada radio? ¿La cuenta equivocada sale de más o de menos, y por qué? Y para terminar: calcula cuánto mediría ese mismo buffer en grados, en la dirección este-oeste, a la latitud de Bogotá y a la de Oslo (59.9139°).</p>
+            Con las 2 209 sedes educativas de Bogotá, cuenta para cada una cuántas otras caen dentro de un radio de 200, 500 y 1 000 m. Hazlo dos veces: (a) proyectando a EPSG:9377 y usando <code>st_buffer(x, r)</code> en metros, y (b) dejando el objeto en EPSG:4326, apagando s2 con <code>sf_use_s2(FALSE)</code> y usando <code>st_buffer(x, (r/1000)/111.32)</code>, que es la conversión de kilómetros a grados en el ecuador. ¿A cuántas sedes les cambia la cuenta con cada radio? ¿La cuenta equivocada sale de más o de menos, y por qué? Después mide cuánto alcanza de verdad ese buffer en grados, de norte a sur y de este a oeste, a la latitud de Bogotá y a la de Oslo (59.9139°). Y para terminar: repite el apartado (b) SIN apagar s2. ¿Qué cambia, y por qué?</p>
           <div class="ejercicio-acciones">
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap2-e2-sol">
               <i class="fas fa-key" aria-hidden="true"></i> Solución <i class="fas fa-chevron-down" aria-hidden="true"></i>
@@ -6006,17 +6213,20 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
             <tr><th scope="row">Radio 200 m · sedes con la cuenta cambiada</th><td>27</td></tr>
             <tr><th scope="row">Radio 500 m · sedes con la cuenta cambiada</th><td>161</td></tr>
             <tr><th scope="row">Radio 1 000 m · sedes con la cuenta cambiada</th><td>399</td></tr>
-            <tr><th scope="row">Radio real este-oeste a la latitud de Bogotá (m), con 500 m nominales</th><td>498.36418</td></tr>
-            <tr><th scope="row">El mismo, a la latitud de Oslo (m)</th><td>250.65042</td></tr>
+            <tr><th scope="row">Un grado de latitud y uno de longitud a la latitud de Bogotá (km)</th><td>110.58156, 110.95771</td></tr>
+            <tr><th scope="row">Alcance real en Bogotá con 500 m nominales: norte-sur y este-oeste (m)</th><td>496.68315, 498.37280</td></tr>
+            <tr><th scope="row">Los mismos, a la latitud de Oslo (m)</th><td>500.40811, 251.27978</td></tr>
+            <tr><th scope="row">Sin apagar s2 · sedes con la cuenta cambiada a 200, 500 y 1 000 m</th><td>1 462, 2 111, 2 160</td></tr>
+            <tr><th scope="row">Sin apagar s2 · área de un buffer «de 500 m» (m²)</th><td>0.00034</td></tr>
               </tbody>
             </table>
-            <p class="ejercicio-lectura">Un buffer en grados no es un círculo sobre el terreno: es una elipse, más achatada cuanto más lejos del ecuador, porque un grado de longitud encoge con el coseno de la latitud y uno de latitud casi no (módulo 2). En Bogotá el achatamiento es de menos de medio punto porcentual, y aun así basta para mover la cuenta de cientos de sedes: el buffer queda un poco corto por los dos lados y se deja fuera a los vecinos que estaban justo en el borde. Fíjate en que el efecto CRECE con el radio, porque cuantos más vecinos hay cerca del borde, más se cae alguno. Y en que el error es sistemático, no aleatorio: siempre cuenta de menos. La versión peligrosa de este error no es la de Bogotá sino la de Oslo, donde el mismo código produce un buffer que en la dirección este-oeste mide la mitad de lo que dice — y ese código se escribe una vez cerca del ecuador y se reutiliza en otra parte.</p>
+            <p class="ejercicio-lectura">Con s2 apagado, el buffer en grados no mide 500 m en ninguna dirección: a la latitud de Bogotá alcanza 496.68 m de norte a sur y 498.37 m de este a oeste. Queda corto por los dos lados, y cada lado tiene su causa. 111.32 km es lo que mide un grado de LONGITUD en el ECUADOR. De norte a sur el buffer se queda corto por esa constante: aquí el grado de latitud mide 110.58 km, no 111.32. De este a oeste se queda corto por el coseno de la latitud, que en Bogotá resta poco, la mitad que lo otro: el grado de longitud mide 110.96 km (módulo 2). Las dos cosas empujan en el mismo sentido, y por eso el error es sistemático y no aleatorio: la cuenta en grados nunca sale de más, siempre de menos, porque se quedan fuera los vecinos que estaban justo en el borde; y CRECE con el radio, porque cuanto mayor es el círculo más vecinos hay cerca de su borde (27, 161 y 399 sedes con la cuenta cambiada). El coseno solo manda lejos del ecuador: a la latitud de Oslo el mismo buffer alcanza 500.41 m de norte a sur y solo 251.28 m de este a oeste, la mitad de lo que dice — y ese código se escribe una vez cerca del ecuador y se reutiliza en otra parte. Y lo del último apartado: sin apagar s2, <code>st_buffer</code> sobre longitud y latitud toma el número como METROS, así que 0.00449 ya no son grados sino metros —4.5 milímetros—, el buffer ocupa 0.00034 m² (s2 lo arma con celdas, así que no es el área de un círculo de ese radio) y la cuenta sale cambiada en 1 462, 2 111 y 2 160 sedes. El mismo código hace dos cosas distintas según un interruptor que no aparece en la línea: es el módulo 6, dentro de un buffer.</p>
           </div>
         </div>
 
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">3.</span><strong>Un archivo con el 12 % de las filas invertidas.</strong>
-            Toma las 361 estaciones del IDEAM e invierte la longitud y la latitud del 12 % de las filas, elegidas al azar con set.seed(2026). Ahora olvida cuáles invertiste. Escribe una regla que las señale usando solo la caja envolvente de Colombia (lon de -82.0 a -66.5; lat de -4.5 a 13.5) y calcula sus verdaderos positivos, falsos positivos, falsos negativos, precisión y exhaustividad. Después invierte las señaladas y comprueba cuántas filas quedan bien. ¿Por qué funciona tan bien AQUÍ, y en qué país fallaría?</p>
+            Toma las 361 estaciones del IDEAM e invierte la longitud y la latitud del 12 % de las filas, elegidas al azar con <code>set.seed(2026)</code>. Ahora olvida cuáles invertiste. Escribe una regla que las señale usando solo la caja envolvente de Colombia (lon de -82.0 a -66.5; lat de -4.5 a 13.5) y calcula sus verdaderos positivos, falsos positivos, falsos negativos, precisión y exhaustividad. Después invierte las señaladas y comprueba cuántas filas quedan bien. ¿Por qué funciona tan bien AQUÍ, y en qué país fallaría?</p>
           <div class="ejercicio-acciones">
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap2-e3-sol">
               <i class="fas fa-key" aria-hidden="true"></i> Solución <i class="fas fa-chevron-down" aria-hidden="true"></i>
@@ -6042,7 +6252,7 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
 
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">4.</span><strong>El vecino más próximo aguanta; el umbral de vecindad, no.</strong>
-            Para las 361 estaciones del IDEAM calcula dos matrices de distancias: la euclídea sobre las columnas de longitud y latitud, y la geodésica con st_distance. Primero: ¿a cuántas estaciones les cambia el vecino MÁS PRÓXIMO? Segundo: define vecindad por umbral —como hace spdep::dnearneigh— a 25, 50, 100 y 200 km, usando km/111.32 grados en un caso y metros en el otro, y cuenta en cuántos PARES discrepan las dos definiciones. Explica por qué los dos resultados son tan distintos.</p>
+            Para las 361 estaciones del IDEAM calcula dos matrices de distancias: la euclídea sobre las columnas de longitud y latitud, y la geodésica sobre el elipsoide, con <code>sf_use_s2(FALSE)</code> y <code>st_distance</code>. Primero: ¿a cuántas estaciones les cambia el vecino MÁS PRÓXIMO? Segundo: define vecindad por umbral a 25, 50, 100 y 200 km: en un caso con la distancia en grados y el umbral pasado a grados como <code>km/111.32</code> —esa distancia en unidades de coordenada es la que usa <code>spdep::dnearneigh</code> sobre una matriz de coordenadas con <code>longlat = FALSE</code>— y en el otro en metros, y cuenta en cuántos PARES discrepan las dos definiciones y en qué sentido. Explica por qué los dos resultados son tan distintos.</p>
           <div class="ejercicio-acciones">
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap2-e4-sol">
               <i class="fas fa-key" aria-hidden="true"></i> Solución <i class="fas fa-chevron-down" aria-hidden="true"></i>
@@ -6059,9 +6269,13 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
             <tr><th scope="row">Pares que discrepan con umbral de 25 km</th><td>7</td></tr>
             <tr><th scope="row">Pares que discrepan con umbral de 200 km</th><td>107</td></tr>
             <tr><th scope="row">Y eso, sobre los pares que SÍ son vecinos a 200 km (%)</th><td>0.84880</td></tr>
+            <tr><th scope="row">A 200 km: vecinos que el umbral en grados deja fuera, y que mete de más</th><td>107, 0</td></tr>
+            <tr><th scope="row">Kilómetros por grado entre los pares: mínimo, mediana y máximo</th><td>108.59752, 110.61357, 111.30888</td></tr>
+            <tr><th scope="row">Pares que discrepan a 200 km si se convierte con esa mediana</th><td>18</td></tr>
+            <tr><th scope="row">Un grado de longitud entre uno de latitud, a la latitud media</th><td>1.00212</td></tr>
               </tbody>
             </table>
-            <p class="ejercicio-lectura">El vecino más próximo no cambia para ninguna estación, y el umbral discrepa en cientos de pares. Las dos cosas salen del mismo dato y no se contradicen. El vecino más próximo es una pregunta de ORDEN: sobrevive a cualquier deformación que no altere el ranking, y en Colombia un grado de longitud mide el 99.67 % de uno de latitud, así que la deformación es demasiado leve para invertir un orden. El umbral es una pregunta de MAGNITUD: hay un corte, y todo par que caiga cerca de él cambia de lado con que la distancia se mueva un 0.3 %. Por eso el número de discrepancias crece con el umbral —hay más pares cerca del corte— y por eso una definición de vecindad por distancia es más frágil que una por k vecinos. Es la decisión que abre el capítulo 6: `dnearneigh` contra `knearneigh` no es cuestión de gusto.</p>
+            <p class="ejercicio-lectura">El vecino más próximo no cambia para ninguna estación, y el umbral discrepa en 107 pares a 200 km. Las dos cosas salen del mismo dato y no se contradicen. El vecino más próximo es una pregunta de ORDEN: sobrevive a cualquier deformación que no altere el ranking, y a la latitud media de las estaciones (5.45°) un grado de longitud mide 1.0021 veces uno de latitud sobre el elipsoide: el plano de los grados casi no está deformado, y el orden aguanta. El umbral es una pregunta de MAGNITUD, y ahí lo que falla es la constante de la conversión. Entre los 64 980 pares, un grado mide de 108.60 a 111.31 km, con mediana 110.61: los 111.32 km del ecuador quedan por encima de todos. El umbral en grados se queda entonces corto siempre: en los cuatro cortes, todos los pares que discrepan son vecinos por la geodésica que el umbral en grados deja fuera, y ninguno al revés. Es un sesgo de escala, no ruido alrededor del corte, y crece con el umbral porque cuanto más lejos está el corte más pares hay cerca de él. Convirtiendo con la mediana de los propios datos, las discrepancias a 200 km bajan a 18. Por eso una definición de vecindad por distancia es más frágil que una por k vecinos, y por eso la distancia tiene que ir en metros. Es la decisión que abre el capítulo 6: dnearneigh contra knearneigh no es cuestión de gusto.</p>
           </div>
         </div>
 
@@ -6090,7 +6304,7 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
             <tr><th scope="row">Sigma máximo admisible (m)</th><td>unos 52; 49 si el 1 % es un límite duro</td></tr>
               </tbody>
             </table>
-            <p class="ejercicio-lectura">El requisito «1 % mal asignado» se traduce en una tolerancia de unas pocas decenas de metros, unos 52, que es MÁS EXIGENTE de lo que suena y más de lo que muchos geocodificadores por dirección garantizan. La bisección se detiene en 52.14844 m, pero de esas cifras solo las dos primeras son del dato. Con 40 réplicas cada tasa del barrido lleva un error de Monte Carlo de 0.028 puntos —el mismo del módulo 9—, y cerca del 1 % la tasa sube 0.0211 puntos por metro, así que el sigma despejado se mueve del orden de 1.3 m de una semilla a otra. La bisección afina hasta 0.098 m, por debajo de lo que el ruido deja ver. Por lo mismo, la tasa medida en ese sigma con 400 réplicas, 1.004 %, está pegada al 1 % y cae a un lado u otro según la semilla. Si el requisito es un límite duro, lo prudente es dejar 2 errores de margen: 49 m. Ese es el valor del ejercicio: los requisitos se escriben en unidades de resultado («1 % mal asignado») y las fuentes se compran en unidades de posición («precisión de nivel de calle»), y traducir de unas a otras es trabajo, no intuición. La traducción además no es universal: depende de la GEOMETRÍA de las unidades, así que el mismo requisito sobre municipios grandes toleraría un error mucho mayor. Es la contracara del sesgo del módulo 9.</p>
+            <p class="ejercicio-lectura">El requisito «1 % mal asignado» se traduce en una tolerancia de unas pocas decenas de metros, unos 52, que es MÁS EXIGENTE de lo que suena. La bisección se detiene en 52.14844 m, pero de esas cifras solo las dos primeras son del dato. Con 40 réplicas cada tasa del barrido lleva un error de Monte Carlo de 0.028 puntos y cerca del 1 % la tasa sube 0.0211 puntos por metro, así que el sigma despejado se mueve del orden de 1.3 m de una semilla a otra. La bisección afina hasta 0.098 m, por debajo de lo que el ruido deja ver. Por lo mismo, la tasa medida en ese sigma con 400 réplicas, 1.004 %, está pegada al 1 % y cae a un lado u otro según la semilla. Si el requisito es un límite duro, lo prudente es dejar 2 errores de margen: 49 m. Ese es el valor del ejercicio: los requisitos se escriben en unidades de resultado («1 % mal asignado») y las fuentes se compran en unidades de posición («precisión de nivel de calle»), y traducir de unas a otras es trabajo, no intuición. La traducción además no es universal: depende de la GEOMETRÍA de las unidades, así que el mismo requisito sobre municipios grandes toleraría un error mucho mayor. Es la contracara del sesgo del módulo 9.</p>
           </div>
         </div>
 
@@ -6165,8 +6379,8 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
 
     // Todas las cifras del capítulo, tal como salieron del precálculo.
     // El JavaScript no lleva ninguna escrita: las saca de aquí.
-    const DATOS_CAP2 = {"elipsoide": {"a": 6378137, "b": 6356752.314245179, "a_menos_b": 21384.6857548207, "aplanamiento_inv": 298.257223563, "e2": 0.00669438, "radios": {"lat": [0, 4.711, 40, 59.9139, 80], "M": [6335439.3272928195, 6335868.473131254, 6361815.8264336325, 6383369.94491364, 6397643.326417249], "N": [6378137, 6378281.009436915, 6386976.165706332, 6394181.1558260815, 6398943.459926807], "razon_N_M": [1.0067394967, 1.0066940367, 1.003954899, 1.0016936526, 1.0002032207]}, "esfera_vs_elipsoide": {"origen": "Bogotá", "destino": "Oslo", "d_esfera_m": 9265992.215724662, "d_elipsoide_m": 9266484.069533614, "dif_m": 491.8538089525, "dif_pct": 0.0053078795}, "datum": {"origen_epsg": 4326, "destino_epsg": 4218, "destino_nombre": "Bogota 1975", "towgs84": [307, 304, -318], "ciudad": ["Bogotá", "Medellín", "Cúcuta", "Leticia", "Quibdó"], "desplazamiento_m": [492.0715426704, 483.3096133934, 497.2900874175, 501.168341827, 479.5472969396], "desp_medio_m": 490.6773764496, "desp_min_m": 479.5472969396, "desp_max_m": 501.168341827}}, "grados": {"lat": [0, 4.711, 10, 20, 30, 40, 45, 50, 59.9139, 70, 80], "lon_m_elipsoide": [111319.4907932736, 110945.908636103, 109639.3221054624, 104646.9309332806, 96485.9740837231, 85393.4091296043, 78846.334709795, 71695.2196060255, 55944.3981013817, 38186.113293304, 19393.2468013869], "lat_m_elipsoide": [110574.3885577988, 110583.4633282476, 110611.186562063, 110710.6149311091, 110860.9255660793, 111044.2608792116, 111141.5484742094, 111238.6808599568, 111419.2781434688, 111568.2585155149, 111663.2009260276], "lon_m_esfera": [111195.1011774839, 110819.4343168508, 109505.755825001, 104489.0609018683, 96297.4768270793, 85179.9426495647, 78626.3110895063, 71474.3009302451, 55741.6674726477, 38030.5382034552, 19308.5890003343], "lat_m_esfera": [111195.1011774839, 111195.1011774838, 111195.1011774839, 111195.1011774841, 111195.101177484, 111195.1011774841, 111195.1011774843, 111195.1011774846, 111195.1011774838, 111195.1011774839, 111195.1011774841], "lon_pct_del_ecuador": [100, 99.6644054383, 98.4906787878, 94.0059374936, 86.6748252226, 76.7102045842, 70.8288675666, 64.4049115704, 50.2557078753, 34.3031692125, 17.4212500104], "bogota_vs_oslo": 1.9831459878, "lat_esfera_constante": 8e-10, "lat_elipsoide_recorrido_m": 1088.8123682288, "euclidea": {"n_pares": 1991, "n_estaciones": 361, "km_por_grado_med": 110.6116377792, "km_por_grado_min": 109.0835262174, "km_por_grado_max": 111.2969269154, "recorrido_pct": 2.0290879611, "corr": 0.9999942823}}, "proyecciones": {"n_paises": 177, "n_dibujados": 8, "dibujado": "continentes disueltos; la razón de área se mide sobre los países sin disolver", "lat_corte": 84, "n_indicatrices": 30, "radio_km": 500, "tabla": {"nombre": ["Mercator", "Web Mercator (3857)", "Mollweide", "Equal Earth", "Robinson", "Azimutal equidistante (Bogotá)"], "familia": ["conforme", "ni conforme ni equivalente", "equivalente sobre la esfera", "equivalente", "compromiso", "equidistante desde el centro"], "omega_med_grados": [1.9549e-06, 0.2888806989, 26.8486737738, 31.1372794053, 23.1911823307, 25.6670988722], "omega_max_grados": [8.1606e-06, 0.3848497659, 81.1909838987, 57.6206792983, 52.3052009638, 110.7539037862], "s_med": [1.3311019188, 1.3378301362, 1.0033725591, 0.999999986, 0.9074691929, 1.5719792008], "s_min": [1.0000000206, 1.0067395172, 0.99665561, 0.9999999558, 0.820897036, 1.0141961824], "s_max": [3.9799174269, 3.9866230859, 1.0067394889, 0.9999999899, 1.1887448221, 10.2934997355], "razon_med": [1.2096276124, 1.2163873116, 1.0043180546, 0.9999742151, 0.8801345321, 1.6142896889], "razon_min": [1.0006730134, 1.0074122128, 0.8817247842, 0.8869174974, 0.8209094332, 1.0009453084], "razon_max": [19.6446089313, 19.6505491778, 1.0105309063, 1.0048255997, 1.5996283852, 301.1565224416], "estiramiento": [19.6313967385, 19.5059668011, 1.1460842707, 1.1329414547, 1.9486051939, 300.872105504], "conforme": [true, false, false, false, false, false], "equivalente": [false, false, false, true, false, false]}, "mercator": {"lat": [0, 30, 45, 60], "escala": [1.0000000206, 1.1537339226, 1.4118448442, 1.9949731812], "area": [1.0000000206, 1.3311019188, 1.993305742, 3.9799174269], "sec_phi": [1, 1.1547005384, 1.4142135624, 2]}, "ninguna_conforme_y_equivalente": true}, "epsg": {"n_municipios": 1122, "continente": {"n": 1120, "max_3116_pct": 1.5501213573, "max_9377_pct": 0.9490068395, "med_3116_pct": 0.0442485925, "med_9377_pct": 0.1336906368, "peor_municipio": "La Guadalupe", "peor_dpto": "Guainía"}, "archipielago": {"n": 2, "municipios": ["San Andrés", "Providencia"], "max_3116_pct": 1.7242388367, "max_9377_pct": 2.0889537731}, "gana_9377_peor_caso_continental": true, "gana_3116_mediana_continental": true, "gana_3116_pais_entero": true, "referencia": "área geodésica sobre el elipsoide GRS80 (lwgeom), no sobre la esfera de s2", "filas": [{"codigo": 3857, "nombre": "Web Mercator", "tipo": "Mercator esférico", "razon_med": 1.0160792243, "razon_min": 1.0067473447, "razon_max": 1.062705071, "estiramiento": 1.0555826907, "peor_municipio": "Providencia", "peor_dpto": "Archipiélago de San Andrés, Providencia y Santa Catalina", "peor_razon": 1.062705071, "n_sobre_1pct": 917}, {"codigo": 3116, "nombre": "MAGNA-SIRGAS / Colombia Bogotá zone", "tipo": "transversa de Mercator, k = 1", "razon_med": 1.0004427565, "razon_min": 1.0000001311, "razon_max": 1.0172423884, "estiramiento": 1.017242255, "peor_municipio": "San Andrés", "peor_dpto": "Archipiélago de San Andrés, Providencia y Santa Catalina", "peor_razon": 1.0172423884, "n_sobre_1pct": 7}, {"codigo": 9377, "nombre": "MAGNA-SIRGAS 2018 / Origen-Nacional", "tipo": "transversa de Mercator, k = 0.9992", "razon_med": 0.9994344381, "razon_min": 0.9984008547, "razon_max": 1.0208895377, "estiramiento": 1.0225247033, "peor_municipio": "San Andrés", "peor_dpto": "Archipiélago de San Andrés, Providencia y Santa Catalina", "peor_razon": 1.0208895377, "n_sobre_1pct": 2}], "bandas": {"banda": ["<1°", "1-2°", "2-3°", "3-4°", "4-5°", ">5°"], "n": [458, 410, 152, 76, 18, 8], "err_3116_pct": [0.0090989892, 0.0616903343, 0.177502263, 0.347298549, 0.561813401, 1.3519771093], "err_9377_pct": [0.1277645537, 0.0777744391, 0.1907455227, 0.4290597129, 0.2406942518, 0.7837773895]}, "gana_9377_lejos": true, "gana_3116_cerca": true, "banda_cruce": "4-5°", "factor_en_cruce": 2.3341371753, "factor_en_ultima": 1.7249503844}, "etiquetar": {"n_localidades": 20, "crs_original": "MAGNA-SIRGAS 2018 / Origen-Nacional", "set_crs_max_delta": 0, "transform_max_delta": 4890691.575343235, "transform_n_movidas": 57840, "n_vertices": 57840, "bbox_bien": [-74.449779528, 3.731030342, -73.986534278, 4.836779095], "bbox_mal": [4839065.965110482, 1970411.5557369913, 4890617.5888089575, 2092552.1179709076], "lon_absurda": 4890617.5888089575, "area_bien_km2": 1635.0562944955, "area_original_km2": 1633.1403988717, "silencioso": {"desde": 4686, "hasta": 4326, "desplazamiento_m": 0, "contraste_desde": 4218, "contraste_desplazamiento_m": 492.0715426704}}, "medir": {"colombia": {"area_esfera_km2": 1143256.9870237217, "area_elipsoide_km2": 1138265.6414667417, "area_9377_km2": 1138792.3368575503, "dif_esfera_km2": 4991.34555698, "dif_esfera_pct": 0.4385044558, "dif_9377_pct": 0.0462717464}, "municipios": {"n": 1122, "razon_med": 1.0043656732, "razon_min": 1.0037736385, "razon_max": 1.0044907641, "equivalente_a_municipios": 1078}, "distancias": {"n_pares": 1991, "dif_med_m": -1190.6357928889, "dif_max_m": 8882.565603382, "dif_pct_med": -0.3772092171, "bogota_oslo_dif_m": 491.8538089525}}, "discrepancias": [{"que": "st_area con s2 y sin s2 no dan el mismo número", "motivo": "s2 integra sobre una ESFERA y lwgeom sobre el ELIPSOIDE. Sobre Colombia la esfera infla el área un 0.43850 % — 4991 km2 —, más que la suma de los municipios más pequeños.", "r": 1138265.6414667417, "python": 1143256.9870237217, "donde": "capítulo 2, módulo 6", "como_recuperar": "sf_use_s2(FALSE) mide sobre el elipsoide; GeoPandas .to_crs(9377).area proyecta"}, {"que": "Mollweide sale con s distinto de 1 aunque es equivalente", "motivo": "PROJ implementa Mollweide sobre la ESFERA. Medida contra el elipsoide, su escala de área se desvía hasta 0.00674 · es la misma brecha esfera/elipsoide del módulo 6, no un defecto de la proyección. Equal Earth, que PROJ sí resuelve sobre el elipsoide, da s = 1 exacto.", "r": 1.0033725591, "python": 0.999999986, "donde": "capítulo 2, módulo 3", "como_recuperar": "comparar contra la esfera autálica en vez de contra el elipsoide"}], "formatos": {"n_rasgos": 60, "shapefile": {"n_archivos": 4, "archivos": ["prueba.dbf", "prueba.prj", "prueba.shp", "prueba.shx"], "tiene_cpg": false, "bytes": 3061791, "n_campos": 9, "n_campos_largos": 5, "ejemplos_antes": ["departamento", "desercion_escolar_2024", "nombre_del_municipio_largo", "es_area_no_municipalizada", "fecha_de_corte"], "ejemplos_despues": ["dprtmnt", "d__2024", "nmbr___", "es_r_n_", "fch_d_c"], "truncado_simple": false, "tipo_fecha_antes": "Date", "tipo_fecha_despues": "Date", "tipo_logico_antes": "logical", "tipo_logico_despues": "integer", "n_con_tilde": 40, "tildes_sobreviven": 60}, "gpkg": {"bytes": 3182592, "n_campos": 9, "nombres_intactos": true, "tipo_fecha_despues": "Date", "tipo_logico_despues": "logical", "razon_sobre_shp": 1.0394543586}, "geojson": {"bytes": 10202086, "razon_sobre_shp": 3.3320647948}, "pais": {"gpkg_mb": 77.89453125, "geojson_mb": 200.849395752, "razon": 2.578478778}}, "csv_sf": {"n": 361, "centroide_bien": [-74.7107202216, 5.4519390582], "centroide_mal": [5.4519390582, -74.7107202216], "desplazamiento_km_med": 10293.1357101606, "desplazamiento_km_min": 8660.307497713, "desplazamiento_km_max": 11541.8699762203, "caja_bien": [-81.73, -4.19, -67.49, 13.36], "caja_mal": [-4.19, -81.73, 13.36, -67.49], "destino": {"nombre": ["(mar abierto)", "la Antártida"], "n": [6, 355]}, "n_en_tierra": 355, "n_en_mar": 6, "n_en_colombia": 0, "hubo_aviso": false, "coma_decimal": {"ejemplo_lon": "-69,94000", "clase_leida": "character", "as_numeric_da": null, "n_na": 5}}, "posicional": {"n_sedes": 2209, "n_localidades": 20, "semilla_ruido": 2226, "redondeos": [{"decimales": 4, "n_posiciones": 2160, "desplaz_med_m": 4.2753309291, "desplaz_max_m": 7.8185998844, "n_cambian": 3, "pct_cambian": 0.1358080579}, {"decimales": 3, "n_posiciones": 2046, "desplaz_med_m": 42.3854704101, "desplaz_max_m": 77.5937446862, "n_cambian": 11, "pct_cambian": 0.4979628791}, {"decimales": 2, "n_posiciones": 360, "desplaz_med_m": 427.1357874346, "desplaz_max_m": 768.6594180576, "n_cambian": 181, "pct_cambian": 8.1937528293}], "ruidos": [{"sigma_m": 50, "desplaz_med_m": 61.9031400698, "desplaz_max_m": 202.6700102531, "n_cambian": 17, "pct_cambian": 0.769578995}, {"sigma_m": 150, "desplaz_med_m": 183.3265182348, "desplaz_max_m": 554.6910899554, "n_cambian": 58, "pct_cambian": 2.6256224536}, {"sigma_m": 500, "desplaz_med_m": 626.2879574161, "desplaz_max_m": 2016.8205468372, "n_cambian": 299, "pct_cambian": 13.5355364418}], "men_descartada": {"fuente": "x5ay-984n (MEN, sedes nacionales) — descartada en T0.4", "n_sedes": 2403, "n_posiciones": 398, "sedes_por_posicion": 6.0376884422}, "sesgo": {"sigma_m": 150, "n_replicas": 200, "tasa_global_pct": 3.0339520145, "emc_global_pct": 0.021603334, "n_localidades_con_30": 17, "localidad": ["Los Mártires", "Santa Fe", "Teusaquillo", "Antonio Nariño", "Rafael Uribe Uribe", "Tunjuelito", "Barrios Unidos", "Bosa", "Puente Aranda", "San Cristóbal", "Ciudad Bolívar", "Usaquén", "Kennedy", "Usme", "Engativá", "Suba", "Fontibón"], "n": [35, 30, 56, 43, 120, 67, 63, 146, 94, 128, 149, 130, 262, 107, 258, 356, 97], "tasa_pct": [12.4285714286, 10.8666666667, 10.0178571429, 9.9651162791, 7.7041666667, 6.7910447761, 5.873015873, 3.6952054795, 3.2127659574, 3.08203125, 2.2214765101, 2.1115384615, 1.9103053435, 1.2570093458, 1.0813953488, 0.6193820225, 0.2216494845], "area_km2": [6.5007637118, 45.0769406268, 14.164211825, 4.8696477037, 13.8061316, 9.8910700203, 11.8790741139, 23.8861858166, 17.2761530949, 48.9977186926, 129.7443233523, 65.0656966322, 38.5128148288, 214.6365736735, 35.8084459794, 100.3547012318, 33.2143820838], "compacidad": [1.6924119245, 0.9702212267, 1.1589627592, 2.4793637455, 1.3989435443, 2.3563298096, 1.1291100649, 1.4274254815, 1.0324345083, 0.8215158439, 0.5989417052, 0.742834829, 0.8150827305, 0.5068663569, 0.902534917, 0.6536712119, 1.0729903625], "corr_pearson": 0.6243549453, "corr_spearman": 0.6838235294, "tasa_min_pct": 0.2216494845, "tasa_max_pct": 12.4285714286, "razon_max_min": 56.073089701, "peor": "Los Mártires", "mejor": "Fontibón"}, "por_estrato": {"estrato": [1, 2, 3, 4, 5, 6], "n": [118, 701, 884, 164, 56, 25], "pct": [2.2203389831, 2.347360913, 3.9134615385, 3.8018292683, 1.3392857143, 0.06], "monotono_en_estrato": false}, "sedes_por_posicion_2dec": 6.1361111111, "curva": {"sigma_m": [50, 150, 500], "n_replicas": 200, "pct_medio": [0.9597102761, 3.0339520145, 12.2827071073], "emc_pct": [0.0110047811, 0.021603334, 0.0456092319]}, "n_muestra_mapa": 700, "n_posiciones_2dec": 360}, "topologia": {"lazo": {"area_antes": 0, "area_despues": 2, "valido_antes": false, "razon": "Self-intersection[1 1]", "tipo_despues": "MULTIPOLYGON", "n_partes_despues": 2}, "municipios": {"n": 1122, "n_invalidos": 0}, "crudo": {"n": 33, "n_invalidos": 0}, "de9im": {"caso": ["disjuntos", "tocan", "solapan", "contiene", "iguales"], "matriz": ["FF2FF1212", "FF2F11212", "212101212", "212FF1FF2", "2FFF1FFF2"], "predicado": ["st_disjoint", "st_touches", "st_overlaps", "st_contains", "st_equals"]}, "buffer": {"grados_area_km2": 8e-10, "m9377_area_km2": 3.1401573746, "m3857_area_km2": 3.1401573746, "m3857_area_real_km2": 3.0983762166, "m3857_radio_real_m": 993.0980721333}}, "ingenieria": {"join": {"n_puntos": 2209, "n_poligonos": 20, "pares_fuerza_bruta": 44180, "pares_tras_cajas": 3978, "reduccion": 11.106083459, "aciertos_exactos": 2208, "sin_poligono": 1}, "geohash": {"alfabeto": "0123456789bcdefghjkmnpqrstuvwxyz", "base": 32, "vectores_canonicos": [{"lon": -5.6, "lat": 42.6, "esperado": "ezs42", "obtenido": "ezs42"}, {"lon": -122.4194, "lat": 37.7749, "esperado": "9q8yyk8y", "obtenido": "9q8yyk8y"}], "round_trip": {"n_puntos": 11045, "n_dentro": 11045, "completo": true}, "niveles": [{"longitud": 4, "n_celdas": 10, "n_dentro": 2209, "celda_ancho_km": 39.0071220374, "celda_alto_km": 19.4368359375}, {"longitud": 5, "n_celdas": 50, "n_dentro": 2209, "celda_ancho_km": 4.8758902547, "celda_alto_km": 4.8592089844}, {"longitud": 6, "n_celdas": 503, "n_dentro": 2209, "celda_ancho_km": 1.2189725637, "celda_alto_km": 0.607401123}, {"longitud": 7, "n_celdas": 1930, "n_dentro": 2209, "celda_ancho_km": 0.1523715705, "celda_alto_km": 0.1518502808}, {"longitud": 8, "n_celdas": 2152, "n_dentro": 2209, "celda_ancho_km": 0.0380928926, "celda_alto_km": 0.0189812851}], "frontera": [{"longitud": 4, "n_distinto": 24, "pct_distinto": 1.0864644636}, {"longitud": 5, "n_distinto": 120, "pct_distinto": 5.4323223178}, {"longitud": 6, "n_distinto": 570, "pct_distinto": 25.8035310095}, {"longitud": 7, "n_distinto": 1734, "pct_distinto": 78.4970574921}, {"longitud": 8, "n_distinto": 2097, "pct_distinto": 94.9298325034}], "d_vecino_mediana_m": 148.6307964968, "d_vecino_media_m": 218.3240911908}}, "visto": {"proyecciones_mundo": {"lon": [-150, -90, -30, 30, 90, 150, -150, -90, -30, 30, 90, 150, -150, -90, -30, 30, 90, 150, -150, -90, -30, 30, 90, 150, -150, -90, -30, 30, 90, 150], "lat": [-60, -60, -60, -60, -60, -60, -30, -30, -30, -30, -30, -30, 0, 0, 0, 0, 0, 0, 30, 30, 30, 30, 30, 30, 60, 60, 60, 60, 60, 60], "centro_azimutal": [-74.0721, 4.711], "dist_centro_km": [9681.2883859487, 7310.0190912291, 8138.924349207, 11238.7261753173, 13723.6454918375, 12835.9000285876, 8928.7786377722, 4200.0833535469, 6066.2106640747, 11630.9760479798, 16749.9353096981, 14621.1204217769, 8457.5011568781, 1846.1096191445, 4927.9664231328, 11579.7679697065, 18188.5619542997, 15109.0774687981, 8398.1095601747, 3261.7695625153, 5404.3323175881, 11099.4169797131, 15808.8278103792, 13955.9502983696, 8773.3892604921, 6281.1901983495, 7172.9975913495, 10330.5451388659, 12694.6692657808, 11869.4239165765], "omega_min_grados": [1.1791e-06, 0.0964630789, 10.722837755, 10.4771044067, 4.9316632922, 0.8076552834]}, "proyecciones_colombia": {"lon": [-77, -77, -77, -77, -74, -74, -74, -74, -71, -71, -71, -71, -68, -68, -68, -68], "lat": [-3, 2, 7, 11, -3, 2, 7, 11, -3, 2, 7, 11, -3, 2, 7, 11], "omega_max_grados": [0.3843826034, 1.2006e-06, 1.1832e-06], "meridiano_3116": -74.0775079167, "meridiano_9377": -73}, "error_3116": {"mayores": [{"departamento": "Archipiélago de San Andrés, Providencia y Santa Catalina", "pct": 1.6506941343, "zona": "noroccidente", "lon_centroide": -81.5633960877}, {"departamento": "Guainía", "pct": 0.8775095139, "zona": "oriente", "lon_centroide": -68.8130023572}, {"departamento": "Vichada", "pct": 0.6940464854, "zona": "oriente", "lon_centroide": -69.4156434055}], "menores": [{"departamento": "Bogotá D. C.", "pct": 0.000636208, "zona": "centro", "lon_centroide": -74.1816957519}, {"departamento": "Magdalena", "pct": 0.0039214392, "zona": "norte", "lon_centroide": -74.2609588144}, {"departamento": "Cundinamarca", "pct": 0.0056977282, "zona": "centro", "lon_centroide": -74.0977063847}], "cor_spearman_distancia_meridiano": 0.9869652406}, "sesgo": {"localidad": ["Los Mártires", "Santa Fe", "Teusaquillo", "Antonio Nariño", "Rafael Uribe Uribe", "Tunjuelito", "Barrios Unidos", "La Candelaria", "Bosa", "Chapinero", "Puente Aranda", "San Cristóbal", "Ciudad Bolívar", "Usaquén", "Kennedy", "Usme", "Engativá", "Suba", "Sumapaz", "Fontibón"], "pct": [12.4285714286, 10.8666666667, 10.0178571429, 9.9651162791, 7.7041666667, 6.7910447761, 5.873015873, 5.5277777778, 3.6952054795, 3.4615384615, 3.2127659574, 3.08203125, 2.2214765101, 2.1115384615, 1.9103053435, 1.2570093458, 1.0813953488, 0.6193820225, 0.4130434783, 0.2216494845], "n_sedes": [35, 30, 56, 43, 120, 67, 63, 18, 146, 26, 94, 128, 149, 130, 262, 107, 258, 356, 23, 97], "umbral_cuadro": 30}, "degradado": {"paso_grados": 0.01, "lat_referencia": 4.6293034207, "paso_lat_m": 1105.815244526, "paso_lon_m": 1109.5875596273, "max_sedes_posicion": 24}, "geohash": {"mayores": [{"n": 218, "localidad": "Rafael Uribe Uribe", "sedes_localidad": 71}, {"n": 194, "localidad": "Engativá", "sedes_localidad": 112}, {"n": 171, "localidad": "Kennedy", "sedes_localidad": 167}], "clase_clara": 2, "n_claras": 17, "claras_min": 1, "claras_max": 2, "claras_localidad": ["Sumapaz", "Usme", "Ciudad Bolívar", "Santa Fe"], "claras_n": [11, 3, 1, 1]}}, "meta": {"capitulo": 2, "titulo": "SIG, sistemas de referencia y georreferenciación con sf", "semana": "2-3", "generado": "2026-11-13", "semilla": 2026, "r": "R version 4.4.1 (2024-06-14)", "gdal": "3.8.5", "geos": "3.13.0", "proj": "9.5.1", "anclas_verificadas": 31}};
-    const SOL_CAP2 = {"e1": {"titulo": "Tres municipios, cuatro sistemas y una decisión que cambia", "enunciado": "Carga la capa municipal con `carga_municipios()` y quédate con los municipios CONTINENTALES cuyos centroides estén: (a) sobre el meridiano central de EPSG:3116, (b) a la distancia mediana de él y (c) lo más lejos posible. Calcula el área de los tres en EPSG:3116, EPSG:9377 y EPSG:3857, y compárala con el área geodésica sobre el elipsoide (`sf_use_s2(FALSE)` y `st_area` sobre lon/lat). ¿Qué sistema elegirías para un informe nacional si el criterio es el PEOR error? Ahora añade San Andrés a los tres. ¿Cambia tu respuesta? ¿Y si el criterio fuera el error MEDIANO en lugar del peor?", "pasos": [{"paso": "Municipio sobre el meridiano central", "valor": "Cubarral (Meta), a 0.0022°"}, {"paso": "Municipio a la distancia mediana", "valor": "Marulanda (Caldas), a 1.2057°"}, {"paso": "Municipio continental más lejano", "valor": "La Guadalupe (Guainía), a 7.0760°"}, {"paso": "Área geodésica de los tres (km²)", "valor": [1157.8557429563, 376.7927022046, 1160.8733270854]}, {"paso": "Error de EPSG:3116 en los tres (%)", "valor": [0.0008407179, 0.0442740249, 1.5501213573]}, {"paso": "Error de EPSG:9377 en los tres (%)", "valor": [-0.1238430554, -0.0014428516, 0.9490068395]}, {"paso": "Error de EPSG:3857 en los tres (%)", "valor": [1.1187766634, 1.5081163598, 0.7344668664]}, {"paso": "Peor error de cada uno, sin la isla (%)", "valor": [1.5501213573, 0.9490068395, 1.5081163598]}, {"paso": "Peor error de 3116 y 9377 añadiendo San Andrés (%)", "valor": [1.7242388367, 2.0889537731]}], "solucion": {"municipios": ["Cubarral", "Marulanda", "La Guadalupe"], "departamentos": ["Meta", "Caldas", "Guainía"], "grados_al_meridiano": [0.0022140208, 1.2056600694, 7.075991167], "area_elipsoide_km2": [1157.8557429563, 376.7927022046, 1160.8733270854], "area_3116_km2": [1157.8654772574, 376.9595234994, 1178.8682724596], "area_9377_km2": [1156.421819027, 376.7872656451, 1171.8900943569], "area_3857_km2": [1170.8095628041, 382.475174589, 1169.3995570342], "err_3116_pct": [0.0008407179, 0.0442740249, 1.5501213573], "err_9377_pct": [-0.1238430554, -0.0014428516, 0.9490068395], "err_3857_pct": [1.1187766634, 1.5081163598, 0.7344668664], "peor_3116_pct": 1.5501213573, "peor_9377_pct": 0.9490068395, "peor_3857_pct": 1.5081163598, "mediano_3116_pct": 0.0442740249, "mediano_9377_pct": 0.1238430554, "elegido_continente": "EPSG:9377", "isla": "San Andrés", "isla_grados_al_meridiano": 7.6401168232, "err_3116_isla_pct": 1.7242388367, "err_9377_isla_pct": 2.0889537731, "peor_3116_con_isla_pct": 1.7242388367, "peor_9377_con_isla_pct": 2.0889537731, "elegido_con_isla": "EPSG:3116", "la_isla_cambia_la_respuesta": true}, "lectura": "EPSG:3116 es exacto donde se definió —sobre su meridiano central el error de área es cero por construcción, porque k = 1— y se degrada al alejarse. EPSG:9377 renuncia a ese cero, con k = 0.9992, a cambio de que el peor caso del país sea más pequeño: por eso el IGAC lo adoptó como origen único nacional, y por eso gana cuando el criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO, porque paga el factor de escala en todas partes; y pierde también, del revés, en cuanto entra San Andrés: el archipiélago está 700 km mar adentro y le queda más cerca el meridiano de 3116 que el de 9377. Un solo municipio de 1 122 puede dar la vuelta a la recomendación. Ese es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. Y fíjate en que 3857 pierde con cualquiera de los tres criterios: es un sistema para teselas de mapa web, no para medir."}, "e2": {"titulo": "Un buffer de 500 metros que no mide 500 metros", "enunciado": "Con las 2 209 sedes educativas de Bogotá, cuenta para cada una cuántas otras caen dentro de un radio de 200, 500 y 1 000 m. Hazlo dos veces: (a) proyectando a EPSG:9377 y usando `st_buffer(x, r)` en metros, y (b) dejando el objeto en EPSG:4326 y usando `st_buffer(x, (r/1000)/111.32)`, que es la conversión de kilómetros a grados en el ecuador. ¿A cuántas sedes les cambia la cuenta con cada radio? ¿La cuenta equivocada sale de más o de menos, y por qué? Y para terminar: calcula cuánto mediría ese mismo buffer en grados, en la dirección este-oeste, a la latitud de Bogotá y a la de Oslo (59.9139°).", "pasos": [{"paso": "Sedes", "valor": 2209}, {"paso": "Radio 200 m · sedes con la cuenta cambiada", "valor": 27}, {"paso": "Radio 500 m · sedes con la cuenta cambiada", "valor": 161}, {"paso": "Radio 1 000 m · sedes con la cuenta cambiada", "valor": 399}, {"paso": "Radio real este-oeste a la latitud de Bogotá (m), con 500 m nominales", "valor": 498.3641845798}, {"paso": "El mismo, a la latitud de Oslo (m)", "valor": 250.650418003}], "solucion": {"n_sedes": 2209, "radios": [{"radio_m": 200, "total_bien": 2942, "total_grados": 2914, "n_cambian": 27, "pct_cambian": 1.2222725215, "sesgo_total": -28}, {"radio_m": 500, "total_bien": 14678, "total_grados": 14510, "n_cambian": 161, "pct_cambian": 7.2883657764, "sesgo_total": -168}, {"radio_m": 1000, "total_bien": 50922, "total_grados": 50466, "n_cambian": 399, "pct_cambian": 18.0624717067, "sesgo_total": -456}], "lat_media_bogota": 4.6359447587, "radio_ns_m": 499.1555874955, "radio_eo_bogota_m": 498.3641845798, "radio_eo_oslo_m": 250.650418003, "achatamiento_bogota": 0.9984145166, "achatamiento_oslo": 0.5021488776, "cuenta_de_menos": true}, "lectura": "Un buffer en grados no es un círculo sobre el terreno: es una elipse, más achatada cuanto más lejos del ecuador, porque un grado de longitud encoge con el coseno de la latitud y uno de latitud casi no (módulo 2). En Bogotá el achatamiento es de menos de medio punto porcentual, y aun así basta para mover la cuenta de cientos de sedes: el buffer queda un poco corto por los dos lados y se deja fuera a los vecinos que estaban justo en el borde. Fíjate en que el efecto CRECE con el radio, porque cuantos más vecinos hay cerca del borde, más se cae alguno. Y en que el error es sistemático, no aleatorio: siempre cuenta de menos. La versión peligrosa de este error no es la de Bogotá sino la de Oslo, donde el mismo código produce un buffer que en la dirección este-oeste mide la mitad de lo que dice — y ese código se escribe una vez cerca del ecuador y se reutiliza en otra parte."}, "e3": {"titulo": "Un archivo con el 12 % de las filas invertidas", "enunciado": "Toma las 361 estaciones del IDEAM e invierte la longitud y la latitud del 12 % de las filas, elegidas al azar con `set.seed(2026)`. Ahora olvida cuáles invertiste. Escribe una regla que las señale usando solo la caja envolvente de Colombia (lon de -82.0 a -66.5; lat de -4.5 a 13.5) y calcula sus verdaderos positivos, falsos positivos, falsos negativos, precisión y exhaustividad. Después invierte las señaladas y comprueba cuántas filas quedan bien. ¿Por qué funciona tan bien AQUÍ, y en qué país fallaría?", "pasos": [{"paso": "Filas totales", "valor": 361}, {"paso": "Filas invertidas a propósito", "valor": 43}, {"paso": "Filas señaladas por la regla", "valor": 43}, {"paso": "Verdaderos positivos", "valor": 43}, {"paso": "Falsos positivos", "valor": 0}, {"paso": "Falsos negativos", "valor": 0}, {"paso": "Filas correctas tras invertir las señaladas", "valor": 361}], "solucion": {"n": 361, "n_invertidas": 43, "pct_invertidas": 11.9113573407, "caja": [-82, -66.5, -4.5, 13.5], "vp": 43, "fp": 0, "fn": 0, "vn": 318, "precision": 1, "exhaustividad": 1, "n_arregladas_bien": 361, "pct_arregladas_bien": 100, "solapan_las_cajas": false}, "lectura": "La regla acierta de pleno, y conviene entender por qué: el intervalo de longitudes de Colombia y el de latitudes NO SE SOLAPAN —uno vive en los negativos de dos cifras y el otro entre -4.5 y 13.5—, así que invertir saca al punto de la caja sin excepción. Donde esa condición no se cumple, la regla se calla: en un país que ocupe longitudes y latitudes del mismo rango (Chad, por ejemplo, o cualquier punto cerca del meridiano de Greenwich y del ecuador a la vez) hay filas invertidas que caen dentro del país y no hay forma geométrica de distinguirlas. Ahí la única defensa es la de la fuente: que el CSV declare el orden y que alguien lo lea."}, "e4": {"titulo": "El vecino más próximo aguanta; el umbral de vecindad, no", "enunciado": "Para las 361 estaciones del IDEAM calcula dos matrices de distancias: la euclídea sobre las columnas de longitud y latitud, y la geodésica con `st_distance`. Primero: ¿a cuántas estaciones les cambia el vecino MÁS PRÓXIMO? Segundo: define vecindad por umbral —como hace `spdep::dnearneigh`— a 25, 50, 100 y 200 km, usando `km/111.32` grados en un caso y metros en el otro, y cuenta en cuántos PARES discrepan las dos definiciones. Explica por qué los dos resultados son tan distintos.", "pasos": [{"paso": "Estaciones y pares", "valor": "361 estaciones, 64980 pares"}, {"paso": "Estaciones a las que les cambia el vecino más próximo", "valor": 0}, {"paso": "Correlación entre las dos matrices de distancia", "valor": 0.9999942246}, {"paso": "Pares que discrepan con umbral de 25 km", "valor": 7}, {"paso": "Pares que discrepan con umbral de 200 km", "valor": 107}, {"paso": "Y eso, sobre los pares que SÍ son vecinos a 200 km (%)", "valor": 0.8488021577}], "solucion": {"n": 361, "n_pares": 64980, "n_cambia_vecino": 0, "pct_cambia_vecino": 0, "corr_grados_metros": 0.9999942246, "umbrales": [{"umbral_km": 25, "pares_grados": 270, "pares_geodesica": 277, "discrepan": 7, "pct_discrepan": 0.0107725454, "pct_sobre_los_vecinos": 2.5270758123}, {"umbral_km": 50, "pares_grados": 1074, "pares_geodesica": 1082, "discrepan": 8, "pct_discrepan": 0.0123114805, "pct_sobre_los_vecinos": 0.7393715342}, {"umbral_km": 100, "pares_grados": 3844, "pares_geodesica": 3877, "discrepan": 33, "pct_discrepan": 0.0507848569, "pct_sobre_los_vecinos": 0.8511735878}, {"umbral_km": 200, "pares_grados": 12499, "pares_geodesica": 12606, "discrepan": 107, "pct_discrepan": 0.1646660511, "pct_sobre_los_vecinos": 0.8488021577}], "anisotropia": 0.9954762457, "lat_media": 5.4519390582, "vecino_intacto": true, "umbral_falla": true}, "lectura": "El vecino más próximo no cambia para ninguna estación, y el umbral discrepa en cientos de pares. Las dos cosas salen del mismo dato y no se contradicen. El vecino más próximo es una pregunta de ORDEN: sobrevive a cualquier deformación que no altere el ranking, y en Colombia un grado de longitud mide el 99.67 % de uno de latitud, así que la deformación es demasiado leve para invertir un orden. El umbral es una pregunta de MAGNITUD: hay un corte, y todo par que caiga cerca de él cambia de lado con que la distancia se mueva un 0.3 %. Por eso el número de discrepancias crece con el umbral —hay más pares cerca del corte— y por eso una definición de vecindad por distancia es más frágil que una por k vecinos. Es la decisión que abre el capítulo 6: `dnearneigh` contra `knearneigh` no es cuestión de gusto."}, "e5": {"titulo": "Un requisito, y la tolerancia que implica", "enunciado": "El requisito del proyecto es: «como mucho el 1 % de las sedes puede quedar asignado a una localidad que no es la suya». Con las 2 209 sedes de Bogotá y las 20 localidades, añade a las coordenadas un ruido gaussiano isótropo de desviación sigma metros y estima, promediando 40 realizaciones, la proporción de sedes que cambian de localidad. Barre sigma y despeja el mayor valor que cumple el requisito. ¿Qué precisión de geocodificación estás exigiendo, entonces?", "pasos": [{"paso": "Sedes y localidades", "valor": "2209 sedes, 20 localidades"}, {"paso": "Sigma barridos (m)", "valor": [10, 25, 50, 75, 100, 150, 250]}, {"paso": "Tasa de reasignación en cada uno (%)", "valor": [0.1810774106, 0.5160706202, 0.892937981, 1.4203259393, 1.9861928474, 3.0771842463, 5.4198732458]}, {"paso": "Objetivo", "valor": "1 % de reasignación"}, {"paso": "Sigma donde se detiene la bisección (m)", "valor": 52.1484375}, {"paso": "Tasa en ese sigma, con 400 réplicas (%)", "valor": 1.0040742417}, {"paso": "Error de Monte Carlo de cada tasa del barrido, con 40 réplicas (puntos)", "valor": 0.0278327387}, {"paso": "Lo que sube la tasa por metro entre 50 y 75 m (puntos)", "valor": 0.0210955183}, {"paso": "Error de Monte Carlo del sigma: el error de la tasa entre la pendiente (m)", "valor": 1.3193673794}, {"paso": "Sigma máximo admisible (m)", "valor": "unos 52; 49 si el 1 % es un límite duro"}], "solucion": {"n_sedes": 2209, "n_localidades": 20, "objetivo_pct": 1, "sigma_barrido_m": [10, 25, 50, 75, 100, 150, 250], "tasa_pct": [0.1810774106, 0.5160706202, 0.892937981, 1.4203259393, 1.9861928474, 3.0771842463, 5.4198732458], "sigma_max_m": 52.1484375, "tasa_en_sigma_max_pct": 1.0040742417, "n_replicas_control": 400, "ee_tasa_40_pp": 0.0278327387, "ee_tasa_400_pp": 0.0088014848, "pendiente_pp_por_m": 0.0210955183, "ee_sigma_m": 1.3193673794, "ancho_biseccion_m": 0.09765625, "sigma_redondeado_m": 52, "k_prudencia": 2, "sigma_prudente_m": 49, "decimales_equivalentes": 3.3293318973, "n_replicas": 40}, "lectura": "El requisito «1 % mal asignado» se traduce en una tolerancia de unas pocas decenas de metros, unos 52, que es MÁS EXIGENTE de lo que suena y más de lo que muchos geocodificadores por dirección garantizan. La bisección se detiene en 52.14844 m, pero de esas cifras solo las dos primeras son del dato. Con 40 réplicas cada tasa del barrido lleva un error de Monte Carlo de 0.028 puntos —el mismo del módulo 9—, y cerca del 1 % la tasa sube 0.0211 puntos por metro, así que el sigma despejado se mueve del orden de 1.3 m de una semilla a otra. La bisección afina hasta 0.098 m, por debajo de lo que el ruido deja ver. Por lo mismo, la tasa medida en ese sigma con 400 réplicas, 1.004 %, está pegada al 1 % y cae a un lado u otro según la semilla. Si el requisito es un límite duro, lo prudente es dejar 2 errores de margen: 49 m. Ese es el valor del ejercicio: los requisitos se escriben en unidades de resultado («1 % mal asignado») y las fuentes se compran en unidades de posición («precisión de nivel de calle»), y traducir de unas a otras es trabajo, no intuición. La traducción además no es universal: depende de la GEOMETRÍA de las unidades, así que el mismo requisito sobre municipios grandes toleraría un error mucho mayor. Es la contracara del sesgo del módulo 9."}, "meta": {"capitulo": 2, "semilla": 2026, "n_ejercicios": 5, "generado": "2026-11-13", "r": "R version 4.4.1 (2024-06-14)"}};
+    const DATOS_CAP2 = {"registro": {"e4326": {"codigo": "4326", "nombre": "WGS 84", "elipsoide": "WGS 84", "a": 6378137, "aplanamiento_inv": 298.257223563, "area_uso": "World.", "caja": [-180, -90, 180, 90], "ejes": ["north", "east"], "ejes_nombre": ["geodetic latitude (Lat)", "geodetic longitude (Lon)"]}, "crs84": {"codigo": "OGC:CRS84", "nombre": "WGS 84 (CRS84)", "elipsoide": "WGS 84", "a": 6378137, "aplanamiento_inv": 298.257223563, "area_uso": "World", "caja": [-180, -90, 180, 90], "ejes": ["east", "north"], "ejes_nombre": ["geodetic longitude (Lon)", "geodetic latitude (Lat)"]}, "e3857": {"codigo": "3857", "nombre": "WGS 84 / Pseudo-Mercator", "elipsoide": "WGS 84", "a": 6378137, "aplanamiento_inv": 298.257223563, "area_uso": "World between 85.06°S and 85.06°N.", "caja": [-180, -85.06, 180, 85.06], "ejes": ["east", "north"], "ejes_nombre": ["easting (X)", "northing (Y)"]}, "e3116": {"codigo": "3116", "nombre": "MAGNA-SIRGAS / Colombia Bogota zone", "elipsoide": "GRS 1980", "a": 6378137, "aplanamiento_inv": 298.257222101, "area_uso": "Colombia - onshore between 1°30'W and 1°30'E of Bogota (approximately 75°35'W and 72°35'W of Greenwich).", "caja": [-75.59, -2.51, -72.58, 11.82], "ejes": ["north", "east"], "ejes_nombre": ["northing (N)", "easting (E)"]}, "e9377": {"codigo": "9377", "nombre": "MAGNA-SIRGAS 2018 / Origen-Nacional", "elipsoide": "GRS 1980", "a": 6378137, "aplanamiento_inv": 298.257222101, "area_uso": "Colombia - onshore and offshore. Includes San Andres y Providencia, Malpelo Islands, Roncador Bank, Serrana Bank and Serranilla Bank.", "caja": [-84.77, -4.23, -66.87, 15.51], "ejes": ["north", "east"], "ejes_nombre": ["northing (N)", "easting (E)"]}, "e4686": {"codigo": "4686", "nombre": "MAGNA-SIRGAS", "elipsoide": "GRS 1980", "a": 6378137, "aplanamiento_inv": 298.257222101, "area_uso": "Colombia - onshore and offshore. Includes San Andres y Providencia, Malpelo Islands, Roncador Bank, Serrana Bank and Serranilla Bank.", "caja": [-84.77, -4.23, -66.87, 15.51], "ejes": ["north", "east"], "ejes_nombre": ["geodetic latitude (Lat)", "geodetic longitude (Lon)"]}, "e4218": {"codigo": "4218", "nombre": "Bogota 1975", "elipsoide": "International 1924", "a": 6378388, "aplanamiento_inv": 297, "area_uso": "Colombia - mainland and offshore Caribbean.", "caja": [-79.1, -4.23, -66.87, 13.68], "ejes": ["north", "east"], "ejes_nombre": ["geodetic latitude (Lat)", "geodetic longitude (Lon)"]}, "dif_b_wgs84_grs80_mm": 0.1048231497}, "elipsoide": {"a": 6378137, "b": 6356752.314245179, "a_menos_b": 21384.6857548207, "aplanamiento_inv": 298.257223563, "e2": 0.00669438, "radios": {"lat": [0, 4.711, 40, 59.9139, 80], "M": [6335439.3272928195, 6335868.473131254, 6361815.8264336325, 6383369.94491364, 6397643.326417249], "N": [6378137, 6378281.009436915, 6386976.165706332, 6394181.1558260815, 6398943.459926807], "razon_N_M": [1.0067394967, 1.0066940367, 1.003954899, 1.0016936526, 1.0002032207], "n_menos_m_km": [42.6976727072, 42.4125363057, 25.1603392727, 10.8112109124, 1.3001335096]}, "esfera_vs_elipsoide": {"origen": "Bogotá", "destino": "Oslo", "d_esfera_m": 9265992.215724662, "d_elipsoide_m": 9266484.069533614, "dif_m": 491.8538089525, "dif_pct": 0.0053078795}, "datum": {"origen_epsg": 4326, "destino_epsg": 4218, "destino_nombre": "Bogota 1975", "n_transformaciones": 10, "de_tres_parametros": {"n": 2, "otra": "Bogota 1975 to WGS 84 (2)", "otra_exactitud_m": 0.2}, "transformaciones": {"nombre": ["Bogota 1975 to WGS 84 (1)", "Bogota 1975 to WGS 84 (10)", "Bogota 1975 to WGS 84 (9)", "Bogota 1975 to WGS 84 (7)", "Bogota 1975 to WGS 84 (6)", "Bogota 1975 to WGS 84 (4)", "Bogota 1975 to WGS 84 (8)", "Bogota 1975 to WGS 84 (3)", "Bogota 1975 to WGS 84 (5)", "Bogota 1975 to WGS 84 (2)"], "exactitud_m": [10, 1, 1, 1, 1, 1, 1, 1, 1, 0.2]}, "tres_parametros": {"nombre": "Bogota 1975 to WGS 84 (1)", "exactitud_m": 10, "terna": {"dx_m": 307, "dy_m": 304, "dz_m": -318}, "desplazamiento_m": [492.3612276323, 486.4087355904, 495.2915853338, 504.6564169628, 483.1566675235], "rango_m": [483.1566675235, 504.6564169628], "dif_max_con_la_tabla_m": 3.6093705838}, "operacion": ["Bogota 1975 to WGS 84 (10)", "Bogota 1975 to WGS 84 (7)", "Bogota 1975 to WGS 84 (6)", "Bogota 1975 to WGS 84 (10)", "Bogota 1975 to WGS 84 (7)"], "operacion_exactitud_m": [1, 1, 1, 1, 1], "ciudad": ["Bogotá", "Medellín", "Cúcuta", "Leticia", "Quibdó"], "desplazamiento_m": [492.0715426704, 483.3096133934, 497.2900874175, 501.168341827, 479.5472969396], "desp_medio_m": 490.6773764496, "desp_min_m": 479.5472969396, "desp_max_m": 501.168341827}}, "grados": {"lat": [0, 4.711, 10, 20, 30, 40, 45, 50, 59.9139, 70, 80], "lon_m_elipsoide": [111319.4907932736, 110945.908636103, 109639.3221054624, 104646.9309332806, 96485.9740837231, 85393.4091296043, 78846.334709795, 71695.2196060255, 55944.3981013817, 38186.113293304, 19393.2468013869], "lat_m_elipsoide": [110574.3885577988, 110583.4633282476, 110611.186562063, 110710.6149311091, 110860.9255660793, 111044.2608792116, 111141.5484742094, 111238.6808599568, 111419.2781434688, 111568.2585155149, 111663.2009260276], "lon_m_esfera": [111195.1011774839, 110819.4343168508, 109505.755825001, 104489.0609018683, 96297.4768270793, 85179.9426495647, 78626.3110895063, 71474.3009302451, 55741.6674726477, 38030.5382034552, 19308.5890003343], "lat_m_esfera": [111195.1011774839, 111195.1011774838, 111195.1011774839, 111195.1011774841, 111195.101177484, 111195.1011774841, 111195.1011774843, 111195.1011774846, 111195.1011774838, 111195.1011774839, 111195.1011774841], "lon_pct_del_ecuador": [100, 99.6644054383, 98.4906787878, 94.0059374936, 86.6748252226, 76.7102045842, 70.8288675666, 64.4049115704, 50.2557078753, 34.3031692125, 17.4212500104], "bogota_vs_oslo": 1.9831459878, "lat_esfera_constante": 8e-10, "lat_elipsoide_recorrido_m": 1088.8123682288, "euclidea": {"n_pares": 1991, "n_estaciones": 361, "km_por_grado_med": 110.6116377792, "km_por_grado_min": 109.0835262174, "km_por_grado_max": 111.2969269154, "recorrido_pct": 2.0290879611, "corr": 0.9999942823}}, "proyecciones": {"n_paises": 177, "n_dibujados": 8, "dibujado": "continentes disueltos; la razón de área se mide sobre los países sin disolver", "lat_corte": 84, "n_indicatrices": 30, "radio_km": 500, "tabla": {"nombre": ["Mercator", "Web Mercator (3857)", "Mollweide", "Equal Earth", "Robinson", "Azimutal equidistante (Bogotá)"], "familia": ["conforme", "ni conforme ni equivalente", "equivalente sobre la esfera", "equivalente", "compromiso", "equidistante desde el centro"], "omega_med_grados": [1.9549e-06, 0.2888806989, 26.8486737738, 31.1372794053, 23.1911823307, 25.6670988722], "omega_max_grados": [8.1606e-06, 0.3848497659, 81.1909838987, 57.6206792983, 52.3052009638, 110.7539037862], "s_med": [1.3311019188, 1.3378301362, 1.0033725591, 0.999999986, 0.9074691929, 1.5719792008], "s_min": [1.0000000206, 1.0067395172, 0.99665561, 0.9999999558, 0.820897036, 1.0141961824], "s_max": [3.9799174269, 3.9866230859, 1.0067394889, 0.9999999899, 1.1887448221, 10.2934997355], "razon_med": [1.2096276124, 1.2163873116, 1.0043180546, 0.9999742151, 0.8801345321, 1.6142896889], "razon_min": [1.0006730134, 1.0074122128, 0.8817247842, 0.8869174974, 0.8209094332, 1.0009453084], "razon_max": [19.6446089313, 19.6505491778, 1.0105309063, 1.0048255997, 1.5996283852, 301.1565224416], "estiramiento": [19.6313967385, 19.5059668011, 1.1460842707, 1.1329414547, 1.9486051939, 300.872105504], "conforme": [true, false, false, false, false, false], "equivalente": [false, false, false, true, false, false]}, "mercator": {"lat": [0, 30, 45, 60], "escala": [1.0000000206, 1.1537339226, 1.4118448442, 1.9949731812], "area": [1.0000000206, 1.3311019188, 1.993305742, 3.9799174269], "sec_phi": [1, 1.1547005384, 1.4142135624, 2]}, "ninguna_conforme_y_equivalente": true}, "epsg": {"n_municipios": 1122, "continente": {"n": 1120, "max_3116_pct": 1.5501213573, "max_9377_pct": 0.9490068395, "med_3116_pct": 0.0442485925, "med_9377_pct": 0.1336906368, "peor_municipio": "La Guadalupe", "peor_dpto": "Guainía"}, "archipielago": {"n": 2, "municipios": ["San Andrés", "Providencia"], "max_3116_pct": 1.7242388367, "max_9377_pct": 2.0889537731, "err_3116_pct": [1.7242388367, 1.5606542752], "err_9377_pct": [2.0889537731, 1.8989968458], "lon_centroide": [-81.7176247398, -81.3739569558], "dist_continente_km": [635.1806140695, 674.7433214001], "dist_continente_min_km": 635.1806140695, "cada_uno_invierte": true}, "gana_9377_peor_caso_continental": true, "gana_3116_mediana_continental": true, "gana_3116_pais_entero": true, "referencia": "área geodésica sobre el elipsoide WGS 84 (lwgeom), no sobre la esfera de s2", "zona_3116": {"nombre": "MAGNA-SIRGAS / Colombia Bogota zone", "area_uso": "Colombia - onshore between 1°30'W and 1°30'E of Bogota (approximately 75°35'W and 72°35'W of Greenwich).", "franja": {"lon": [-75.59, -72.58], "ancho_grados": 3.01}, "municipios": {"n_dentro": 701, "n_fuera": 421, "n_fuera_continente": 419}, "dentro": {"max_3116_pct": 0.0705321523, "med_3116_pct": 0.0187717148, "max_9377_pct": 0.1599145256, "med_9377_pct": 0.1228668438}, "fuera_continente": {"max_3116_pct": 1.5501213573, "med_3116_pct": 0.1502297844, "max_9377_pct": 0.9490068395, "med_9377_pct": 0.1518634277}, "archipielago_dentro": false}, "zonas_magna": {"codigo": [3114, 3115, 3116, 3117, 3118], "nombre": ["MAGNA-SIRGAS / Colombia Far West zone", "MAGNA-SIRGAS / Colombia West zone", "MAGNA-SIRGAS / Colombia Bogota zone", "MAGNA-SIRGAS / Colombia East Central zone", "MAGNA-SIRGAS / Colombia East zone"], "lon_min": [-79.1, -78.59, -75.59, -72.59, -69.59], "lon_max": [-78.58, -75.58, -72.58, -69.58, -66.87]}, "nacional_9377": {"nombre": "MAGNA-SIRGAS 2018 / Origen-Nacional", "area_uso": "Colombia - onshore and offshore. Includes San Andres y Providencia, Malpelo Islands, Roncador Bank, Serrana Bank and Serranilla Bank.", "lon": [-84.77, -66.87]}, "pais_total": {"err_3116_pct": 0.2371373346, "err_9377_pct": 0.0462717464, "err_3857_pct": 1.4706195665}, "max_3857_continente_pct": 5.162864054, "filas": [{"codigo": 3857, "nombre": "Web Mercator", "tipo": "Mercator esférico", "razon_med": 1.0160792243, "razon_min": 1.0067473447, "razon_max": 1.062705071, "estiramiento": 1.0555826907, "peor_municipio": "Providencia", "peor_dpto": "Archipiélago de San Andrés, Providencia y Santa Catalina", "peor_razon": 1.062705071, "n_sobre_1pct": 917}, {"codigo": 3116, "nombre": "MAGNA-SIRGAS / Colombia Bogotá zone", "tipo": "transversa de Mercator, k = 1", "razon_med": 1.0004427565, "razon_min": 1.0000001311, "razon_max": 1.0172423884, "estiramiento": 1.017242255, "peor_municipio": "San Andrés", "peor_dpto": "Archipiélago de San Andrés, Providencia y Santa Catalina", "peor_razon": 1.0172423884, "n_sobre_1pct": 7}, {"codigo": 9377, "nombre": "MAGNA-SIRGAS 2018 / Origen-Nacional", "tipo": "transversa de Mercator, k = 0.9992", "razon_med": 0.9994344381, "razon_min": 0.9984008547, "razon_max": 1.0208895377, "estiramiento": 1.0225247033, "peor_municipio": "San Andrés", "peor_dpto": "Archipiélago de San Andrés, Providencia y Santa Catalina", "peor_razon": 1.0208895377, "n_sobre_1pct": 2}], "bandas": {"banda": ["<1°", "1-2°", "2-3°", "3-4°", "4-5°", ">5°"], "n": [458, 410, 152, 76, 18, 8], "err_3116_pct": [0.0090989892, 0.0616903343, 0.177502263, 0.347298549, 0.561813401, 1.3519771093], "err_9377_pct": [0.1277645537, 0.0777744391, 0.1907455227, 0.4290597129, 0.2406942518, 0.7837773895]}, "gana_9377_lejos": true, "gana_3116_cerca": true, "banda_cruce": "4-5°", "factor_en_cruce": 2.3341371753, "factor_en_ultima": 1.7249503844}, "etiquetar": {"n_localidades": 20, "crs_original": "MAGNA-SIRGAS 2018 / Origen-Nacional", "set_crs_max_delta": 0, "transform_max_delta": 4890691.575343235, "transform_n_movidas": 57840, "n_vertices": 57840, "bbox_bien": [-74.449779528, 3.731030342, -73.986534278, 4.836779095], "bbox_mal": [4839065.965110482, 1970411.5557369913, 4890617.5888089575, 2092552.1179709076], "lon_absurda": 4890617.5888089575, "area_bien_km2": 1635.0562944955, "area_original_km2": 1633.1403988717, "avisos": {"set_crs_avisa": true, "set_crs_aviso": "st_crs<- : replacing crs does not reproject data; use st_transform for that", "set_crs_sin_crs_avisa": false, "area_s2_error": "Loop 0 is not valid: Edge 0 crosses edge 3", "area_sin_s2": "NaN", "area_aviso_caja": "bounding box has potentially an invalid value range for longlat data", "area_avisa_con_s2": true, "area_avisa_sin_s2": true}, "silencioso": {"desde": 4686, "hasta": 4326, "operacion": "MAGNA-SIRGAS to WGS 84 (1)", "operacion_nula": true, "exactitud_m": 1, "desplazamiento_m": 0, "contraste_desde": 4218, "contraste_desplazamiento_m": 492.0715426704}}, "medir": {"colombia": {"area_esfera_km2": 1143256.9870237217, "area_elipsoide_km2": 1138265.6414667417, "area_9377_km2": 1138792.3368575503, "dif_esfera_km2": 4991.34555698, "dif_esfera_pct": 0.4385044558, "dif_9377_pct": 0.0462717464}, "municipios": {"n": 1122, "razon_med": 1.0043656732, "razon_min": 1.0037736385, "razon_max": 1.0044907641, "equivalente_a_municipios": 99, "suma_de_esos_km2": 4964.8159348403, "n_menores_que_la_diferencia": 1078}, "distancias": {"n_pares": 1991, "dif_med_m": -1190.6357928889, "dif_max_m": 8882.565603382, "dif_pct_med": -0.3772092171, "bogota_oslo_dif_m": 491.8538089525, "esfera_exceso": {"pct_pares_mas_larga": 84.2290306379, "pct_med": 0.3772092171, "pct_rango": [-0.1179684065, 0.5604696016]}}, "esfera_local": {"radio_s2_m": 6371009.999999999, "lat": [0, 4.711, 20, 40, 59.9139], "ns_pct": [0.5614298694, 0.5546189054, 0.4433353506, 0.1445165623, -0.1936147134], "eo_pct": [-0.1117410931, -0.1139963797, -0.150859686, -0.249980042, -0.3623787825], "area_pct": [0.4490614285, 0.4399902803, 0.2918068503, -0.1058247423, -0.5552918773], "bogota": {"ns_pct": 0.5546189054, "eo_pct": -0.1139963797, "area_pct": 0.4399902803}, "oslo": {"ns_pct": -0.1936147134, "eo_pct": -0.3623787825, "area_pct": -0.5552918773}}}, "discrepancias": [{"que": "st_area con s2 y sin s2 no dan el mismo número", "motivo": "s2 integra sobre una ESFERA y lwgeom sobre el ELIPSOIDE. Sobre Colombia la esfera infla el área un 0.43850 % — 4991 km2 —, más que la suma de los 99 municipios más pequeños.", "r": 1138265.6414667417, "python": 1143256.9870237217, "donde": "capítulo 2, módulo 6", "como_recuperar": "sf_use_s2(FALSE) mide sobre el elipsoide; GeoPandas .to_crs(9377).area proyecta"}, {"que": "Mollweide sale con s distinto de 1 aunque es equivalente", "motivo": "PROJ implementa Mollweide sobre la ESFERA. Medida contra el elipsoide, su escala de área se desvía hasta 0.00674 · es la misma brecha esfera/elipsoide del módulo 6, no un defecto de la proyección. Equal Earth, que PROJ sí resuelve sobre el elipsoide, da s = 1 exacto.", "r": 1.0033725591, "python": 0.999999986, "donde": "capítulo 2, módulo 3", "como_recuperar": "comparar contra la esfera autálica en vez de contra el elipsoide"}], "formatos": {"n_rasgos": 60, "shapefile": {"n_archivos": 4, "archivos": ["prueba.dbf", "prueba.prj", "prueba.shp", "prueba.shx"], "tiene_cpg": false, "bytes": 3061791, "n_campos": 9, "n_campos_largos": 5, "ejemplos_antes": ["departamento", "desercion_escolar_2024", "nombre_del_municipio_largo", "es_area_no_municipalizada", "fecha_de_corte"], "ejemplos_despues": ["dprtmnt", "d__2024", "nmbr___", "es_r_n_", "fch_d_c"], "nombres_antes": ["divipola", "municipio", "departamento", "tipo", "desercion", "desercion_escolar_2024", "nombre_del_municipio_largo", "es_area_no_municipalizada", "fecha_de_corte"], "nombres_sf": ["divipol", "municip", "dprtmnt", "tipo", "desercn", "d__2024", "nmbr___", "es_r_n_", "fch_d_c"], "nombres_gdal": ["divipola", "municipio", "departamen", "tipo", "desercion", "desercion_", "nombre_del", "es_area_no", "fecha_de_c"], "n_cambiados_sf": 8, "n_cortos_cambiados_sf": 3, "n_cambiados_gdal": 5, "aviso_sf": "Field names abbreviated for ESRI Shapefile driver", "avisos_gdal": ["Normalized/laundered field name: 'departamento' to 'departamen'", "Normalized/laundered field name: 'desercion_escolar_2024' to 'desercion_'", "Normalized/laundered field name: 'nombre_del_municipio_largo' to 'nombre_del'", "Normalized/laundered field name: 'es_area_no_municipalizada' to 'es_area_no'", "Normalized/laundered field name: 'fecha_de_corte' to 'fecha_de_c'"], "gdal_trunca": true, "archivos_gdal": ["prueba.dbf", "prueba.prj", "prueba.shp", "prueba.shx"], "tiene_cpg_gdal": false, "archivos_con_encoding": ["prueba.cpg", "prueba.dbf", "prueba.prj", "prueba.shp", "prueba.shx"], "tiene_cpg_con_encoding": true, "cpg_dice": "UTF-8", "codificacion": {"ldid": [87, 87], "texto_en": "Latin-1", "ejemplo": "Santa Bárbara", "n_rotos_sin_ldid": 40}, "bloque": {"nombres": ["divipol", "municip", "d__2024"], "tercero": "d__2024", "aviso": "Field names abbreviated for ESRI Shapefile driver", "n_archivos": 4, "tercero_gdal": "desercion_"}, "truncado_simple": false, "tipo_fecha_antes": "Date", "tipo_fecha_despues": "Date", "tipo_logico_antes": "logical", "tipo_logico_despues": "integer", "n_con_tilde": 40, "tildes_sobreviven": 60}, "gpkg": {"bytes": 3182592, "n_campos": 9, "nombres_intactos": true, "tipo_fecha_despues": "Date", "tipo_logico_despues": "logical", "razon_sobre_shp": 1.0394543586}, "geojson": {"bytes": 10202086, "razon_sobre_shp": 3.3320647948}, "pais": {"gpkg_mb": 77.89453125, "geojson_mb": 200.849395752, "razon": 2.578478778}}, "csv_sf": {"n": 361, "centroide_bien": [-74.7107202216, 5.4519390582], "centroide_mal": [5.4519390582, -74.7107202216], "desplazamiento_km_med": 10293.1357101606, "desplazamiento_km_min": 8660.307497713, "desplazamiento_km_max": 11541.8699762203, "caja_bien": [-81.73, -4.19, -67.49, 13.36], "caja_mal": [-4.19, -81.73, 13.36, -67.49], "destino": {"nombre": ["(mar abierto)", "la Antártida"], "n": [6, 355]}, "n_en_tierra": 355, "n_en_mar": 6, "n_en_colombia": 0, "hubo_aviso": false, "ejes": {"e4326": ["north", "east"], "e4326_nombre": ["geodetic latitude (Lat)", "geodetic longitude (Lon)"], "crs84": ["east", "north"], "e9377": ["north", "east"], "yx_4326": true, "yx_crs84": false, "sf_obedece_al_registro": false, "geojson_declara": "urn:ogc:def:crs:OGC:1.3:CRS84", "bogota_9377": [4881143.148691914, 2078651.3121883278]}, "coma_decimal": {"ejemplo_lon": "-69,94000", "clase_leida": "character", "as_numeric_da": null, "as_numeric_avisa": true, "as_numeric_aviso": "NAs introducidos por coerción", "as_numeric_aviso_en": "NAs introduced by coercion", "st_as_sf_error": "missing values in coordinates not allowed", "n_filas": 5, "n_na": 5, "n_filas_tras_na_omit": 0, "clase_con_dec": "numeric", "n_bien_con_dec": 5, "vacio": {"st_as_sf_avisa": true, "st_as_sf_avisos": ["ningún argumento finito para min; retornando Inf", "ningun argumento finito para max; retornando -Inf"], "st_as_sf_avisos_en": ["no non-missing arguments to min; returning Inf", "no non-missing arguments to max; returning -Inf"], "plot_error": "se necesitan valores finitos de 'xlim'", "plot_error_en": "need finite 'xlim' values"}, "mezcla": {"recuento": [5, 3, 2], "clase_leida": "character", "st_as_sf_avisa": false}}}, "posicional": {"n_sedes": 2209, "n_localidades": 20, "semilla_ruido": 2226, "redondeos": [{"decimales": 4, "n_posiciones": 2160, "desplaz_med_m": 4.2753309291, "desplaz_max_m": 7.8185998844, "n_cambian": 3, "pct_cambian": 0.1358080579}, {"decimales": 3, "n_posiciones": 2046, "desplaz_med_m": 42.3854704101, "desplaz_max_m": 77.5937446862, "n_cambian": 11, "pct_cambian": 0.4979628791}, {"decimales": 2, "n_posiciones": 360, "desplaz_med_m": 427.1357874346, "desplaz_max_m": 768.6594180576, "n_cambian": 181, "pct_cambian": 8.1937528293}], "ruidos": [{"sigma_m": 50, "desplaz_med_m": 61.9031400698, "desplaz_max_m": 202.6700102531, "n_cambian": 17, "pct_cambian": 0.769578995}, {"sigma_m": 150, "desplaz_med_m": 183.3265182348, "desplaz_max_m": 554.6910899554, "n_cambian": 58, "pct_cambian": 2.6256224536}, {"sigma_m": 500, "desplaz_med_m": 626.2879574161, "desplaz_max_m": 2016.8205468372, "n_cambian": 299, "pct_cambian": 13.5355364418}], "men_descartada": {"fuente": "x5ay-984n (MEN, sedes nacionales) — descartada en T0.4", "n_sedes": 2403, "n_posiciones": 398, "sedes_por_posicion": 6.0376884422}, "sesgo": {"sigma_m": 150, "n_replicas": 200, "tasa_global_pct": 3.0339520145, "emc_global_pct": 0.021603334, "n_localidades_con_30": 17, "localidad": ["Los Mártires", "Santa Fe", "Teusaquillo", "Antonio Nariño", "Rafael Uribe Uribe", "Tunjuelito", "Barrios Unidos", "Bosa", "Puente Aranda", "San Cristóbal", "Ciudad Bolívar", "Usaquén", "Kennedy", "Usme", "Engativá", "Suba", "Fontibón"], "n": [35, 30, 56, 43, 120, 67, 63, 146, 94, 128, 149, 130, 262, 107, 258, 356, 97], "tasa_pct": [12.4285714286, 10.8666666667, 10.0178571429, 9.9651162791, 7.7041666667, 6.7910447761, 5.873015873, 3.6952054795, 3.2127659574, 3.08203125, 2.2214765101, 2.1115384615, 1.9103053435, 1.2570093458, 1.0813953488, 0.6193820225, 0.2216494845], "area_km2": [6.5007637118, 45.0769406268, 14.164211825, 4.8696477037, 13.8061316, 9.8910700203, 11.8790741139, 23.8861858166, 17.2761530949, 48.9977186926, 129.7443233523, 65.0656966322, 38.5128148288, 214.6365736735, 35.8084459794, 100.3547012318, 33.2143820838], "compacidad": [1.6924119245, 0.9702212267, 1.1589627592, 2.4793637455, 1.3989435443, 2.3563298096, 1.1291100649, 1.4274254815, 1.0324345083, 0.8215158439, 0.5989417052, 0.742834829, 0.8150827305, 0.5068663569, 0.902534917, 0.6536712119, 1.0729903625], "corr_pearson": 0.6243549453, "corr_spearman": 0.6838235294, "tasa_min_pct": 0.2216494845, "tasa_max_pct": 12.4285714286, "razon_max_min": 56.073089701, "peor": "Los Mártires", "mejor": "Fontibón"}, "por_estrato": {"estrato": [1, 2, 3, 4, 5, 6], "n": [118, 701, 884, 164, 56, 25], "pct": [2.2203389831, 2.347360913, 3.9134615385, 3.8018292683, 1.3392857143, 0.06], "monotono_en_estrato": false}, "sedes_por_posicion_2dec": 6.1361111111, "curva": {"sigma_m": [50, 150, 500], "n_replicas": 200, "pct_medio": [0.9597102761, 3.0339520145, 12.2827071073], "emc_pct": [0.0110047811, 0.021603334, 0.0456092319]}, "n_muestra_mapa": 700, "n_posiciones_2dec": 360}, "topologia": {"lazo": {"area_antes": 0, "area_despues": 2, "valido_antes": false, "area_avisa": false, "area_lonlat_s2_error": "Loop 0 is not valid: Edge 0 crosses edge 2", "lonlat_sin_s2": {"area": 0, "avisa": false}, "razon": "Self-intersection[1 1]", "tipo_despues": "MULTIPOLYGON", "n_partes_despues": 2}, "lazo_asimetrico": {"valido": false, "razon": "Self-intersection[0.75 0.75]", "area": 3, "area_avisa": false, "area_reparada": 3.75}, "hueco_fuera": {"valido": false, "razon": "Hole lies outside shell[5 5]", "area": 15, "area_avisa": false, "area_reparada": 17}, "vertice_repetido": {"valido": true, "razon": "Valid Geometry", "area": 16, "area_avisa": false, "area_reparada": 16}, "municipios": {"n": 1122, "n_invalidos": 0}, "crudo": {"n": 33, "n_invalidos": 0}, "de9im": {"caso": ["disjuntos", "tocan", "solapan", "contiene", "iguales"], "matriz": ["FF2FF1212", "FF2F11212", "212101212", "212FF1FF2", "2FFF1FFF2"], "predicado": ["st_disjoint", "st_touches", "st_overlaps", "st_contains", "st_equals"]}, "buffer": {"m9377_area_km2": 3.1401573746, "m3857_area_km2": 3.1401573746, "m3857_area_real_km2": 3.0983762166, "m3857_radio_real_m": 993.3332963161, "pedido": {"radio_nominal_m": 1000, "n_lados": 120}, "e9377": {"area_real_km2": 3.1440866628, "radio_real_m": 1000.6254569237, "radio_rango_m": [1000.6239811689, 1000.6269285147]}, "e3857": {"radio_ns_m": 990.0231730512, "radio_eo_m": 996.6441397076, "radio_rango_m": [990.0106791328, 996.6441397076]}, "lonlat": {"dist": 0.01, "con_s2": {"area_m2": 0.0007537425, "avisa": false, "area_real_1000_km2": 3.1619643829, "veces_el_circulo": [2.3992368854, 1.0064845229]}, "sin_s2": {"area_real_km2": 3.8525320618, "radio_m": {"ns": 1105.8174997652, "eo": 1109.4591813388}, "avisos": "st_buffer does not correctly buffer longitude/latitude data"}}}}, "ingenieria": {"join": {"n_puntos": 2209, "n_poligonos": 20, "pares_fuerza_bruta": 44180, "pares_tras_cajas": 3978, "reduccion": 11.106083459, "aciertos_exactos": 2208, "sin_poligono": 1}, "geohash": {"alfabeto": "0123456789bcdefghjkmnpqrstuvwxyz", "base": 32, "vectores_canonicos": [{"lon": -5.6, "lat": 42.6, "esperado": "ezs42", "obtenido": "ezs42"}, {"lon": -122.4194, "lat": 37.7749, "esperado": "9q8yyk8y", "obtenido": "9q8yyk8y"}], "round_trip": {"n_puntos": 11045, "n_dentro": 11045, "completo": true}, "niveles": [{"longitud": 4, "n_celdas": 10, "n_dentro": 2209, "celda_ancho_km": 39.0071220374, "celda_alto_km": 19.4368359375}, {"longitud": 5, "n_celdas": 50, "n_dentro": 2209, "celda_ancho_km": 4.8758902547, "celda_alto_km": 4.8592089844}, {"longitud": 6, "n_celdas": 503, "n_dentro": 2209, "celda_ancho_km": 1.2189725637, "celda_alto_km": 0.607401123}, {"longitud": 7, "n_celdas": 1930, "n_dentro": 2209, "celda_ancho_km": 0.1523715705, "celda_alto_km": 0.1518502808}, {"longitud": 8, "n_celdas": 2152, "n_dentro": 2209, "celda_ancho_km": 0.0380928926, "celda_alto_km": 0.0189812851}], "frontera": [{"longitud": 4, "n_distinto": 24, "pct_distinto": 1.0864644636}, {"longitud": 5, "n_distinto": 120, "pct_distinto": 5.4323223178}, {"longitud": 6, "n_distinto": 570, "pct_distinto": 25.8035310095}, {"longitud": 7, "n_distinto": 1734, "pct_distinto": 78.4970574921}, {"longitud": 8, "n_distinto": 2097, "pct_distinto": 94.9298325034}], "d_vecino_mediana_m": 148.6307964968, "d_vecino_media_m": 218.3240911908}}, "visto": {"proyecciones_mundo": {"lon": [-150, -90, -30, 30, 90, 150, -150, -90, -30, 30, 90, 150, -150, -90, -30, 30, 90, 150, -150, -90, -30, 30, 90, 150, -150, -90, -30, 30, 90, 150], "lat": [-60, -60, -60, -60, -60, -60, -30, -30, -30, -30, -30, -30, 0, 0, 0, 0, 0, 0, 30, 30, 30, 30, 30, 30, 60, 60, 60, 60, 60, 60], "centro_azimutal": [-74.0721, 4.711], "dist_centro_km": [9681.2883859487, 7310.0190912291, 8138.924349207, 11238.7261753173, 13723.6454918375, 12835.9000285876, 8928.7786377722, 4200.0833535469, 6066.2106640747, 11630.9760479798, 16749.9353096981, 14621.1204217769, 8457.5011568781, 1846.1096191445, 4927.9664231328, 11579.7679697065, 18188.5619542997, 15109.0774687981, 8398.1095601747, 3261.7695625153, 5404.3323175881, 11099.4169797131, 15808.8278103792, 13955.9502983696, 8773.3892604921, 6281.1901983495, 7172.9975913495, 10330.5451388659, 12694.6692657808, 11869.4239165765], "omega_min_grados": [1.1791e-06, 0.0964630789, 10.722837755, 10.4771044067, 4.9316632922, 0.8076552834]}, "proyecciones_colombia": {"lon": [-77, -77, -77, -77, -74, -74, -74, -74, -71, -71, -71, -71, -68, -68, -68, -68], "lat": [-3, 2, 7, 11, -3, 2, 7, 11, -3, 2, 7, 11, -3, 2, 7, 11], "omega_max_grados": [0.3843826034, 1.2006e-06, 1.1832e-06], "meridiano_3116": -74.0775079167, "meridiano_9377": -73}, "error_3116": {"mayores": [{"departamento": "Archipiélago de San Andrés, Providencia y Santa Catalina", "pct": 1.6506941343, "zona": "noroccidente", "lon_centroide": -81.5633960877}, {"departamento": "Guainía", "pct": 0.8775095139, "zona": "oriente", "lon_centroide": -68.8130023572}, {"departamento": "Vichada", "pct": 0.6940464854, "zona": "oriente", "lon_centroide": -69.4156434055}], "menores": [{"departamento": "Bogotá D. C.", "pct": 0.000636208, "zona": "centro", "lon_centroide": -74.1816957519}, {"departamento": "Magdalena", "pct": 0.0039214392, "zona": "norte", "lon_centroide": -74.2609588144}, {"departamento": "Cundinamarca", "pct": 0.0056977282, "zona": "centro", "lon_centroide": -74.0977063847}], "cor_spearman_distancia_meridiano": 0.9869652406}, "sesgo": {"localidad": ["Los Mártires", "Santa Fe", "Teusaquillo", "Antonio Nariño", "Rafael Uribe Uribe", "Tunjuelito", "Barrios Unidos", "La Candelaria", "Bosa", "Chapinero", "Puente Aranda", "San Cristóbal", "Ciudad Bolívar", "Usaquén", "Kennedy", "Usme", "Engativá", "Suba", "Sumapaz", "Fontibón"], "pct": [12.4285714286, 10.8666666667, 10.0178571429, 9.9651162791, 7.7041666667, 6.7910447761, 5.873015873, 5.5277777778, 3.6952054795, 3.4615384615, 3.2127659574, 3.08203125, 2.2214765101, 2.1115384615, 1.9103053435, 1.2570093458, 1.0813953488, 0.6193820225, 0.4130434783, 0.2216494845], "n_sedes": [35, 30, 56, 43, 120, 67, 63, 18, 146, 26, 94, 128, 149, 130, 262, 107, 258, 356, 23, 97], "umbral_cuadro": 30}, "degradado": {"paso_grados": 0.01, "lat_referencia": 4.6293034207, "paso_lat_m": 1105.815244526, "paso_lon_m": 1109.5875596273, "max_sedes_posicion": 24}, "geohash": {"mayores": [{"n": 218, "localidad": "Rafael Uribe Uribe", "sedes_localidad": 71}, {"n": 194, "localidad": "Engativá", "sedes_localidad": 112}, {"n": 171, "localidad": "Kennedy", "sedes_localidad": 167}], "clase_clara": 2, "n_claras": 17, "claras_min": 1, "claras_max": 2, "claras_localidad": ["Sumapaz", "Usme", "Ciudad Bolívar", "Santa Fe"], "claras_n": [11, 3, 1, 1]}}, "meta": {"capitulo": 2, "titulo": "SIG, sistemas de referencia y georreferenciación con sf", "semana": "2-3", "generado": "2026-12-03", "semilla": 2026, "r": "R version 4.4.1 (2024-06-14)", "gdal": "3.8.5", "geos": "3.13.0", "proj": "9.5.1", "anclas_verificadas": 33, "controles_de_comportamiento": 46, "sf": "1.0.22", "s2": "1.1.9"}};
+    const SOL_CAP2 = {"e1": {"titulo": "Tres municipios, cuatro sistemas y una decisión que cambia", "enunciado": "Carga la capa municipal con `carga_municipios()` y quédate con los municipios CONTINENTALES cuyos centroides estén: (a) sobre el meridiano central de EPSG:3116, (b) a la distancia mediana de él y (c) lo más lejos posible. Calcula el área de los tres en EPSG:3116, EPSG:9377 y EPSG:3857, y compárala con el área geodésica sobre el elipsoide (`sf_use_s2(FALSE)` y `st_area` sobre lon/lat). ¿Qué sistema elegirías para un informe nacional si el criterio es el PEOR error? Ahora añade San Andrés a los tres. ¿Cambia tu respuesta? ¿Y si el criterio fuera el error MEDIANO en lugar del peor?", "pasos": [{"paso": "Municipio sobre el meridiano central", "valor": "Cubarral (Meta), a 0.0022°"}, {"paso": "Municipio a la distancia mediana", "valor": "Marulanda (Caldas), a 1.2057°"}, {"paso": "Municipio continental más lejano", "valor": "La Guadalupe (Guainía), a 7.0760°"}, {"paso": "Área geodésica de los tres (km²)", "valor": [1157.8557429563, 376.7927022046, 1160.8733270854]}, {"paso": "Error de EPSG:3116 en los tres (%)", "valor": [0.0008407179, 0.0442740249, 1.5501213573]}, {"paso": "Error de EPSG:9377 en los tres (%)", "valor": [-0.1238430554, -0.0014428516, 0.9490068395]}, {"paso": "Error de EPSG:3857 en los tres (%)", "valor": [1.1187766634, 1.5081163598, 0.7344668664]}, {"paso": "Peor error de cada uno, sin la isla (%)", "valor": [1.5501213573, 0.9490068395, 1.5081163598]}, {"paso": "Error mediano de cada uno, sin la isla (%)", "valor": [0.0442740249, 0.1238430554, 1.1187766634]}, {"paso": "Error de 3116, 9377 y 3857 en San Andrés (%)", "valor": [1.7242388367, 2.0889537731, 5.5905552918]}, {"paso": "Peor error de 3116 y 9377 añadiendo San Andrés (%)", "valor": [1.7242388367, 2.0889537731]}, {"paso": "¿Cambia la elección por el peor error al añadir San Andrés?", "valor": "sí: de EPSG:9377 a EPSG:3116"}], "solucion": {"municipios": ["Cubarral", "Marulanda", "La Guadalupe"], "departamentos": ["Meta", "Caldas", "Guainía"], "grados_al_meridiano": [0.0022140208, 1.2056600694, 7.075991167], "area_elipsoide_km2": [1157.8557429563, 376.7927022046, 1160.8733270854], "area_3116_km2": [1157.8654772574, 376.9595234994, 1178.8682724596], "area_9377_km2": [1156.421819027, 376.7872656451, 1171.8900943569], "area_3857_km2": [1170.8095628041, 382.475174589, 1169.3995570342], "err_3116_pct": [0.0008407179, 0.0442740249, 1.5501213573], "err_9377_pct": [-0.1238430554, -0.0014428516, 0.9490068395], "err_3857_pct": [1.1187766634, 1.5081163598, 0.7344668664], "peor_3116_pct": 1.5501213573, "peor_9377_pct": 0.9490068395, "peor_3857_pct": 1.5081163598, "mediano_3116_pct": 0.0442740249, "mediano_9377_pct": 0.1238430554, "web_mercator": {"mediano_pct": 1.1187766634, "err_isla_pct": 5.5905552918, "pierde_frente_a_9377": true, "gana_a_3116_en_el_peor": true}, "zona_3116": {"nombre": "MAGNA-SIRGAS / Colombia Bogota zone", "lon": [-75.59, -72.58], "isla_dentro": false, "isla_dist_continente_km": 635.1806140695}, "elegido_continente": "EPSG:9377", "isla": "San Andrés", "isla_grados_al_meridiano": 7.6401168232, "err_3116_isla_pct": 1.7242388367, "err_9377_isla_pct": 2.0889537731, "peor_3116_con_isla_pct": 1.7242388367, "peor_9377_con_isla_pct": 2.0889537731, "elegido_con_isla": "EPSG:3116", "la_isla_cambia_la_respuesta": true}, "lectura": "EPSG:3116 es exacto donde se definió —sobre su meridiano central el error de área es cero por construcción, porque k = 1— y se degrada al alejarse. No es un sistema nacional: el registro EPSG lo llama «MAGNA-SIRGAS / Colombia Bogota zone», una de las cinco zonas de MAGNA-SIRGAS, y su área de uso va de la longitud -75.59 a la -72.58. El municipio más lejano del ejercicio está fuera de ella, así que lo que se mide ahí es qué pasa al usar una zona lejos de su franja. EPSG:9377 renuncia al cero del meridiano, con k = 0.9992: encoge un poco el centro y a cambio el exceso de los lados tarda más en aparecer. Por eso gana cuando el criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO de estos tres municipios, porque paga el factor de escala en todas partes; y pierde también, del revés, en cuanto entra San Andrés: la isla está a 635 km del continente, fuera del área de uso de 3116, y aun así le queda más cerca el meridiano de 3116 que el de 9377. Basta ese municipio para dar la vuelta a la recomendación, y con Providencia, el otro del archipiélago, pasa lo mismo (módulo 4). Ese es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. El curso trabaja en EPSG:9377 por la extensión: de los dos, es el único cuya área de uso es el país entero. Y fíjate en 3857: queda por detrás de 9377 con los tres criterios. Es un sistema para teselas de mapa web, no para medir."}, "e2": {"titulo": "Un buffer de 500 metros que no mide 500 metros", "enunciado": "Con las 2 209 sedes educativas de Bogotá, cuenta para cada una cuántas otras caen dentro de un radio de 200, 500 y 1 000 m. Hazlo dos veces: (a) proyectando a EPSG:9377 y usando `st_buffer(x, r)` en metros, y (b) dejando el objeto en EPSG:4326, apagando s2 con `sf_use_s2(FALSE)` y usando `st_buffer(x, (r/1000)/111.32)`, que es la conversión de kilómetros a grados en el ecuador. ¿A cuántas sedes les cambia la cuenta con cada radio? ¿La cuenta equivocada sale de más o de menos, y por qué? Después mide cuánto alcanza de verdad ese buffer en grados, de norte a sur y de este a oeste, a la latitud de Bogotá y a la de Oslo (59.9139°). Y para terminar: repite el apartado (b) SIN apagar s2. ¿Qué cambia, y por qué?", "pasos": [{"paso": "Sedes", "valor": 2209}, {"paso": "Radio 200 m · sedes con la cuenta cambiada", "valor": 27}, {"paso": "Radio 500 m · sedes con la cuenta cambiada", "valor": 161}, {"paso": "Radio 1 000 m · sedes con la cuenta cambiada", "valor": 399}, {"paso": "Un grado de latitud y uno de longitud a la latitud de Bogotá (km)", "valor": [110.5815574005, 110.9577115101]}, {"paso": "Alcance real en Bogotá con 500 m nominales: norte-sur y este-oeste (m)", "valor": [496.6831503298, 498.3728023264]}, {"paso": "Los mismos, a la latitud de Oslo (m)", "valor": [500.4081079018, 251.2797777781]}, {"paso": "Sin apagar s2 · sedes con la cuenta cambiada a 200, 500 y 1 000 m", "valor": [1462, 2111, 2160]}, {"paso": "Sin apagar s2 · área de un buffer «de 500 m» (m²)", "valor": 0.0003366177}], "solucion": {"n_sedes": 2209, "radios": [{"radio_m": 200, "total_bien": 2942, "total_grados": 2914, "n_cambian": 27, "pct_cambian": 1.2222725215, "sesgo_total": -28, "sentido": [27, 0], "con_s2": [1462, 92]}, {"radio_m": 500, "total_bien": 14678, "total_grados": 14510, "n_cambian": 161, "pct_cambian": 7.2883657764, "sesgo_total": -168, "sentido": [161, 0], "con_s2": [2111, 92]}, {"radio_m": 1000, "total_bien": 50922, "total_grados": 50466, "n_cambian": 399, "pct_cambian": 18.0624717067, "sesgo_total": -456, "sentido": [399, 0], "con_s2": [2160, 92]}], "lat_media_bogota": 4.6359447587, "km_por_grado": {"conversion": 111.32, "longitud_ecuador": 111.3194907933, "latitud_bogota": 110.5815574005, "longitud_bogota": 110.9577115101}, "alcance_m": {"ns_bogota": 496.6831503298, "eo_bogota": 498.3728023264, "ns_oslo": 500.4081079018, "eo_oslo": 251.2797777781}, "forma_bogota": 1.003401871, "forma_oslo": 0.502149693, "sin_apagar_s2": {"dist_500": 0.0044915559, "dist_500_mm": 4.491555875, "area_buffer_500_m2": 0.0003366177}, "cuenta_de_menos": true}, "lectura": "Con s2 apagado, el buffer en grados no mide 500 m en ninguna dirección: a la latitud de Bogotá alcanza 496.68 m de norte a sur y 498.37 m de este a oeste. Queda corto por los dos lados, y cada lado tiene su causa. 111.32 km es lo que mide un grado de LONGITUD en el ECUADOR. De norte a sur el buffer se queda corto por esa constante: aquí el grado de latitud mide 110.58 km, no 111.32. De este a oeste se queda corto por el coseno de la latitud, que en Bogotá resta poco, la mitad que lo otro: el grado de longitud mide 110.96 km (módulo 2). Las dos cosas empujan en el mismo sentido, y por eso el error es sistemático y no aleatorio: la cuenta en grados nunca sale de más, siempre de menos, porque se quedan fuera los vecinos que estaban justo en el borde; y CRECE con el radio, porque cuanto mayor es el círculo más vecinos hay cerca de su borde (27, 161 y 399 sedes con la cuenta cambiada). El coseno solo manda lejos del ecuador: a la latitud de Oslo el mismo buffer alcanza 500.41 m de norte a sur y solo 251.28 m de este a oeste, la mitad de lo que dice — y ese código se escribe una vez cerca del ecuador y se reutiliza en otra parte. Y lo del último apartado: sin apagar s2, `st_buffer` sobre longitud y latitud toma el número como METROS, así que 0.00449 ya no son grados sino metros —4.5 milímetros—, el buffer ocupa 0.00034 m² (s2 lo arma con celdas, así que no es el área de un círculo de ese radio) y la cuenta sale cambiada en 1 462, 2 111 y 2 160 sedes. El mismo código hace dos cosas distintas según un interruptor que no aparece en la línea: es el módulo 6, dentro de un buffer."}, "e3": {"titulo": "Un archivo con el 12 % de las filas invertidas", "enunciado": "Toma las 361 estaciones del IDEAM e invierte la longitud y la latitud del 12 % de las filas, elegidas al azar con `set.seed(2026)`. Ahora olvida cuáles invertiste. Escribe una regla que las señale usando solo la caja envolvente de Colombia (lon de -82.0 a -66.5; lat de -4.5 a 13.5) y calcula sus verdaderos positivos, falsos positivos, falsos negativos, precisión y exhaustividad. Después invierte las señaladas y comprueba cuántas filas quedan bien. ¿Por qué funciona tan bien AQUÍ, y en qué país fallaría?", "pasos": [{"paso": "Filas totales", "valor": 361}, {"paso": "Filas invertidas a propósito", "valor": 43}, {"paso": "Filas señaladas por la regla", "valor": 43}, {"paso": "Verdaderos positivos", "valor": 43}, {"paso": "Falsos positivos", "valor": 0}, {"paso": "Falsos negativos", "valor": 0}, {"paso": "Filas correctas tras invertir las señaladas", "valor": 361}], "solucion": {"n": 361, "n_invertidas": 43, "pct_invertidas": 11.9113573407, "caja": [-82, -66.5, -4.5, 13.5], "vp": 43, "fp": 0, "fn": 0, "vn": 318, "precision": 1, "exhaustividad": 1, "n_arregladas_bien": 361, "pct_arregladas_bien": 100, "solapan_las_cajas": false}, "lectura": "La regla acierta de pleno, y conviene entender por qué: el intervalo de longitudes de Colombia y el de latitudes NO SE SOLAPAN —uno vive en los negativos de dos cifras y el otro entre -4.5 y 13.5—, así que invertir saca al punto de la caja sin excepción. Donde esa condición no se cumple, la regla se calla: en un país que ocupe longitudes y latitudes del mismo rango (Chad, por ejemplo, o cualquier punto cerca del meridiano de Greenwich y del ecuador a la vez) hay filas invertidas que caen dentro del país y no hay forma geométrica de distinguirlas. Ahí la única defensa es la de la fuente: que el CSV declare el orden y que alguien lo lea."}, "e4": {"titulo": "El vecino más próximo aguanta; el umbral de vecindad, no", "enunciado": "Para las 361 estaciones del IDEAM calcula dos matrices de distancias: la euclídea sobre las columnas de longitud y latitud, y la geodésica sobre el elipsoide, con `sf_use_s2(FALSE)` y `st_distance`. Primero: ¿a cuántas estaciones les cambia el vecino MÁS PRÓXIMO? Segundo: define vecindad por umbral a 25, 50, 100 y 200 km: en un caso con la distancia en grados y el umbral pasado a grados como `km/111.32` —esa distancia en unidades de coordenada es la que usa `spdep::dnearneigh` sobre una matriz de coordenadas con `longlat = FALSE`— y en el otro en metros, y cuenta en cuántos PARES discrepan las dos definiciones y en qué sentido. Explica por qué los dos resultados son tan distintos.", "pasos": [{"paso": "Estaciones y pares", "valor": "361 estaciones, 64980 pares"}, {"paso": "Estaciones a las que les cambia el vecino más próximo", "valor": 0}, {"paso": "Correlación entre las dos matrices de distancia", "valor": 0.9999942246}, {"paso": "Pares que discrepan con umbral de 25 km", "valor": 7}, {"paso": "Pares que discrepan con umbral de 200 km", "valor": 107}, {"paso": "Y eso, sobre los pares que SÍ son vecinos a 200 km (%)", "valor": 0.8488021577}, {"paso": "A 200 km: vecinos que el umbral en grados deja fuera, y que mete de más", "valor": [107, 0]}, {"paso": "Kilómetros por grado entre los pares: mínimo, mediana y máximo", "valor": [108.5975153908, 110.6135692598, 111.3088785528]}, {"paso": "Pares que discrepan a 200 km si se convierte con esa mediana", "valor": 18}, {"paso": "Un grado de longitud entre uno de latitud, a la latitud media", "valor": 1.0021243263}], "solucion": {"n": 361, "n_pares": 64980, "n_cambia_vecino": 0, "pct_cambia_vecino": 0, "corr_grados_metros": 0.9999942246, "umbrales": [{"umbral_km": 25, "pares_grados": 270, "pares_geodesica": 277, "discrepan": 7, "pct_discrepan": 0.0107725454, "pct_sobre_los_vecinos": 2.5270758123, "sentido": [7, 0], "variantes": [1, 5]}, {"umbral_km": 50, "pares_grados": 1074, "pares_geodesica": 1082, "discrepan": 8, "pct_discrepan": 0.0123114805, "pct_sobre_los_vecinos": 0.7393715342, "sentido": [8, 0], "variantes": [4, 5]}, {"umbral_km": 100, "pares_grados": 3844, "pares_geodesica": 3877, "discrepan": 33, "pct_discrepan": 0.0507848569, "pct_sobre_los_vecinos": 0.8511735878, "sentido": [33, 0], "variantes": [6, 25]}, {"umbral_km": 200, "pares_grados": 12499, "pares_geodesica": 12606, "discrepan": 107, "pct_discrepan": 0.1646660511, "pct_sobre_los_vecinos": 0.8488021577, "sentido": [107, 0], "variantes": [18, 66]}], "anisotropia": 1.0021243263, "lat_media": 5.4519390582, "grado_km": {"longitud": 110.8192445465, "latitud": 110.5843273502}, "km_por_grado": {"conversion": 111.32, "rango": [108.5975153908, 111.3088785528], "mediana": 110.6135692598, "exceso_pct_med": 0.6386474507}, "umbral_siempre_corto": true, "vecino_intacto": true, "umbral_falla": true}, "lectura": "El vecino más próximo no cambia para ninguna estación, y el umbral discrepa en 107 pares a 200 km. Las dos cosas salen del mismo dato y no se contradicen. El vecino más próximo es una pregunta de ORDEN: sobrevive a cualquier deformación que no altere el ranking, y a la latitud media de las estaciones (5.45°) un grado de longitud mide 1.0021 veces uno de latitud sobre el elipsoide: el plano de los grados casi no está deformado, y el orden aguanta. El umbral es una pregunta de MAGNITUD, y ahí lo que falla es la constante de la conversión. Entre los 64 980 pares, un grado mide de 108.60 a 111.31 km, con mediana 110.61: los 111.32 km del ecuador quedan por encima de todos. El umbral en grados se queda entonces corto siempre: en los cuatro cortes, todos los pares que discrepan son vecinos por la geodésica que el umbral en grados deja fuera, y ninguno al revés. Es un sesgo de escala, no ruido alrededor del corte, y crece con el umbral porque cuanto más lejos está el corte más pares hay cerca de él. Convirtiendo con la mediana de los propios datos, las discrepancias a 200 km bajan a 18. Por eso una definición de vecindad por distancia es más frágil que una por k vecinos, y por eso la distancia tiene que ir en metros. Es la decisión que abre el capítulo 6: dnearneigh contra knearneigh no es cuestión de gusto."}, "e5": {"titulo": "Un requisito, y la tolerancia que implica", "enunciado": "El requisito del proyecto es: «como mucho el 1 % de las sedes puede quedar asignado a una localidad que no es la suya». Con las 2 209 sedes de Bogotá y las 20 localidades, añade a las coordenadas un ruido gaussiano isótropo de desviación sigma metros y estima, promediando 40 realizaciones, la proporción de sedes que cambian de localidad. Barre sigma y despeja el mayor valor que cumple el requisito. ¿Qué precisión de geocodificación estás exigiendo, entonces?", "pasos": [{"paso": "Sedes y localidades", "valor": "2209 sedes, 20 localidades"}, {"paso": "Sigma barridos (m)", "valor": [10, 25, 50, 75, 100, 150, 250]}, {"paso": "Tasa de reasignación en cada uno (%)", "valor": [0.1810774106, 0.5160706202, 0.892937981, 1.4203259393, 1.9861928474, 3.0771842463, 5.4198732458]}, {"paso": "Objetivo", "valor": "1 % de reasignación"}, {"paso": "Sigma donde se detiene la bisección (m)", "valor": 52.1484375}, {"paso": "Tasa en ese sigma, con 400 réplicas (%)", "valor": 1.0040742417}, {"paso": "Error de Monte Carlo de cada tasa del barrido, con 40 réplicas (puntos)", "valor": 0.0278327387}, {"paso": "Lo que sube la tasa por metro entre 50 y 75 m (puntos)", "valor": 0.0210955183}, {"paso": "Error de Monte Carlo del sigma: el error de la tasa entre la pendiente (m)", "valor": 1.3193673794}, {"paso": "Sigma máximo admisible (m)", "valor": "unos 52; 49 si el 1 % es un límite duro"}], "solucion": {"n_sedes": 2209, "n_localidades": 20, "objetivo_pct": 1, "sigma_barrido_m": [10, 25, 50, 75, 100, 150, 250], "tasa_pct": [0.1810774106, 0.5160706202, 0.892937981, 1.4203259393, 1.9861928474, 3.0771842463, 5.4198732458], "sigma_max_m": 52.1484375, "tasa_en_sigma_max_pct": 1.0040742417, "n_replicas_control": 400, "ee_tasa_40_pp": 0.0278327387, "ee_tasa_400_pp": 0.0088014848, "pendiente_pp_por_m": 0.0210955183, "ee_sigma_m": 1.3193673794, "ancho_biseccion_m": 0.09765625, "sigma_redondeado_m": 52, "k_prudencia": 2, "sigma_prudente_m": 49, "decimales_equivalentes": 3.3293318973, "n_replicas": 40}, "lectura": "El requisito «1 % mal asignado» se traduce en una tolerancia de unas pocas decenas de metros, unos 52, que es MÁS EXIGENTE de lo que suena. La bisección se detiene en 52.14844 m, pero de esas cifras solo las dos primeras son del dato. Con 40 réplicas cada tasa del barrido lleva un error de Monte Carlo de 0.028 puntos y cerca del 1 % la tasa sube 0.0211 puntos por metro, así que el sigma despejado se mueve del orden de 1.3 m de una semilla a otra. La bisección afina hasta 0.098 m, por debajo de lo que el ruido deja ver. Por lo mismo, la tasa medida en ese sigma con 400 réplicas, 1.004 %, está pegada al 1 % y cae a un lado u otro según la semilla. Si el requisito es un límite duro, lo prudente es dejar 2 errores de margen: 49 m. Ese es el valor del ejercicio: los requisitos se escriben en unidades de resultado («1 % mal asignado») y las fuentes se compran en unidades de posición («precisión de nivel de calle»), y traducir de unas a otras es trabajo, no intuición. La traducción además no es universal: depende de la GEOMETRÍA de las unidades, así que el mismo requisito sobre municipios grandes toleraría un error mucho mayor. Es la contracara del sesgo del módulo 9."}, "meta": {"capitulo": 2, "semilla": 2026, "n_ejercicios": 5, "generado": "2026-12-03", "r": "R version 4.4.1 (2024-06-14)"}};
 
     // Los datos del capítulo se incrustan aquí, generados por
     // precalculo/genera_*.R:  const DATOS_CAPn = { ... };
@@ -10604,7 +10818,7 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
     };
     GEOMAPAS['cap2-proyecciones-co'] = {
       fuente: {"modo": "proyeccion", "titulo": "Colombia bajo tres sistemas", "n": 1, "vistas": [{"nombre": "Web Mercator (3857)", "crs": 3857, "familia": "conforme sobre la esfera", "caja": [-8795053.72613201, -470158.83156675, -7441840.50764803, 1395408.56428573], "q": 4096, "geom": [[[1414, 3589, 1414, 3533, 1400, 3518, 1402, 3484, 1385, 3430, 1400, 3401, 1396, 3362, 1376, 3341, 1350, 3338, 1321, 3347, 1277, 3324, 1273, 3309, 1256, 3298, 1253, 3274, 1233, 3241, 1213, 3220, 1161, 3181, 1144, 3175, 1130, 3156, 1081, 3148, 1072, 3128, 1100, 3111, 1112, 3089, 1115, 3027, 1122, 3006, 1113, 2973, 1082, 2971, 1070, 2980, 1072, 3001, 1089, 3024, 1065, 3025, 1062, 3057, 1044, 3056, 1021, 3096, 992, 3111, 974, 3147, 956, 3145, 944, 3129, 966, 3090, 968, 3067, 993, 3037, 1008, 2974, 971, 2967, 955, 2925, 940, 2909, 933, 2887, 910, 2874, 895, 2908, 872, 2915, 870, 2899, 882, 2872, 853, 2864, 836, 2804, 851, 2785, 876, 2769, 892, 2746, 879, 2717, 905, 2706, 931, 2674, 954, 2670, 956, 2654, 974, 2637, 965, 2621, 960, 2569, 939, 2568, 942, 2534, 971, 2498, 990, 2453, 990, 2436, 972, 2409, 950, 2409, 930, 2399, 929, 2386, 958, 2365, 955, 2336, 964, 2328, 956, 2297, 968, 2208, 973, 2191, 973, 2151, 967, 2113, 947, 2080, 925, 2075, 924, 2042, 943, 2027, 946, 2013, 968, 1994, 984, 1971, 1017, 1964, 1005, 1947, 1008, 1926, 996, 1907, 980, 1905, 963, 1882, 952, 1854, 920, 1824, 912, 1800, 885, 1767, 887, 1750, 877, 1723, 846, 1693, 781, 1674, 770, 1688, 727, 1681, 674, 1638, 635, 1564, 645, 1532, 665, 1514, 675, 1494, 675, 1472, 631, 1464, 604, 1476, 562, 1436, 566, 1424, 597, 1406, 618, 1373, 646, 1355, 658, 1337, 672, 1338, 689, 1322, 707, 1316, 732, 1323, 740, 1290, 759, 1276, 763, 1261, 782, 1259, 824, 1232, 841, 1228, 879, 1240, 890, 1205, 936, 1180, 925, 1159, 926, 1134, 952, 1132, 979, 1122, 1025, 1123, 1034, 1102, 1090, 1091, 1118, 1103, 1155, 1088, 1197, 1092, 1197, 1125, 1234, 1137, 1269, 1110, 1295, 1106, 1309, 1081, 1358, 1041, 1386, 1044, 1437, 1011, 1476, 1002, 1490, 1020, 1523, 1012, 1559, 978, 1570, 973, 1592, 986, 1621, 943, 1637, 947, 1655, 920, 1684, 909, 1692, 897, 1696, 852, 1721, 827, 1720, 793, 1780, 773, 1797, 756, 1810, 757, 1819, 733, 1879, 723, 1881, 710, 1914, 660, 1918, 644, 1899, 617, 1949, 592, 1957, 598, 1995, 591, 2004, 574, 1999, 545, 2014, 517, 1988, 496, 1993, 480, 2020, 456, 2041, 461, 2043, 445, 2066, 436, 2085, 449, 2095, 440, 2134, 447, 2182, 433, 2185, 423, 2244, 443, 2260, 459, 2283, 453, 2306, 471, 2317, 498, 2344, 502, 2373, 485, 2405, 477, 2433, 451, 2478, 452, 2484, 471, 2508, 479, 2516, 491, 2534, 481, 2553, 488, 2558, 474, 2602, 455, 2617, 425, 2649, 432, 2663, 415, 2691, 420, 2708, 401, 2710, 385, 2725, 374, 2747, 378, 2749, 358, 2682, 250, 2590, 104, 2611, 94, 2623, 99, 2636, 83, 2679, 103, 2695, 97, 2703, 79, 2720, 71, 2733, 45, 2780, 0, 2804, 131, 2834, 298, 2858, 436, 2898, 658, 2902, 690, 2911, 699, 2903, 730, 2911, 760, 2893, 798, 2856, 853, 2871, 876, 2861, 886, 2860, 909, 2828, 925, 2802, 949, 2791, 949, 2753, 986, 2752, 1170, 2779, 1167, 2786, 1175, 2812, 1172, 2836, 1192, 2857, 1187, 2890, 1211, 2923, 1183, 2942, 1179, 2961, 1191, 2962, 1213, 2972, 1220, 2960, 1276, 2948, 1288, 2916, 1298, 2868, 1295, 2837, 1305, 2802, 1294, 2802, 1451, 2848, 1452, 2878, 1467, 2913, 1455, 3074, 1455, 3207, 1455, 3183, 1481, 3201, 1511, 3218, 1516, 3229, 1498, 3245, 1495, 3277, 1475, 3293, 1508, 3319, 1528, 3363, 1533, 3376, 1561, 3390, 1574, 3406, 1574, 3410, 1545, 3418, 1535, 3413, 1515, 3441, 1482, 3460, 1480, 3459, 1439, 3466, 1409, 3476, 1390, 3477, 1368, 3464, 1361, 3476, 1318, 3534, 1333, 3526, 1348, 3533, 1366, 3518, 1383, 3520, 1396, 3489, 1469, 3481, 1502, 3467, 1516, 3473, 1534, 3443, 1582, 3451, 1607, 3424, 1629, 3401, 1662, 3379, 1682, 3358, 1684, 3360, 1698, 3337, 1716, 3295, 1722, 3286, 1733, 3415, 1848, 3414, 1876, 3399, 1883, 3390, 1921, 3375, 1954, 3348, 1950, 3329, 1995, 3325, 2020, 3302, 2067, 3300, 2088, 3308, 2113, 3288, 2139, 3297, 2184, 3292, 2243, 3300, 2269, 3288, 2290, 3296, 2316, 3290, 2330, 3302, 2344, 3344, 2373, 3351, 2389, 3341, 2415, 3351, 2459, 3368, 2479, 3396, 2499, 3376, 2534, 3386, 2549, 3366, 2565, 3344, 2573, 3291, 2578, 3258, 2553, 3228, 2558, 3190, 2550, 3107, 2542, 3095, 2533, 3059, 2538, 2998, 2556, 2978, 2548, 2950, 2521, 2926, 2535, 2903, 2528, 2821, 2633, 2735, 2742, 2709, 2741, 2692, 2731, 2659, 2749, 2641, 2749, 2630, 2766, 2594, 2771, 2559, 2767, 2537, 2759, 2521, 2743, 2492, 2745, 2488, 2756, 2427, 2752, 2345, 2756, 2321, 2763, 2315, 2754, 2289, 2750, 2263, 2757, 2233, 2810, 2237, 2829, 2227, 2841, 2168, 2847, 2159, 2868, 2164, 2886, 2159, 2902, 2161, 2943, 2166, 2959, 2156, 2980, 2189, 3014, 2180, 3057, 2182, 3072, 2171, 3088, 2115, 3146, 2099, 3225, 2088, 3267, 2060, 3274, 2043, 3264, 2040, 3287, 2028, 3313, 1999, 3298, 1987, 3285, 1946, 3284, 1981, 3357, 1999, 3378, 2010, 3379, 2017, 3409, 2044, 3449, 2031, 3470, 2056, 3543, 2057, 3600, 2068, 3610, 2075, 3631, 2095, 3651, 2119, 3709, 2135, 3716, 2157, 3753, 2157, 3762, 2190, 3775, 2215, 3774, 2282, 3899, 2328, 3909, 2426, 3940, 2462, 3975, 2486, 3988, 2491, 4008, 2465, 4055, 2446, 4075, 2414, 4082, 2391, 4096, 2361, 4088, 2322, 4063, 2300, 4056, 2307, 4035, 2279, 4024, 2282, 4051, 2240, 4047, 2241, 4013, 2220, 3965, 2202, 3951, 2162, 3931, 2149, 3931, 2123, 3917, 2099, 3912, 2073, 3896, 2060, 3879, 2025, 3861, 1963, 3808, 1946, 3803, 1869, 3800, 1821, 3806, 1791, 3822, 1768, 3822, 1739, 3813, 1728, 3793, 1734, 3756, 1722, 3740, 1699, 3731, 1669, 3732, 1639, 3740, 1577, 3764, 1551, 3735, 1536, 3730, 1532, 3714, 1505, 3697, 1478, 3688, 1475, 3666, 1445, 3658, 1416, 3628, 1422, 3610, 1414, 3589]]], "razon_med": 1.0147011, "razon_min": 1.0147011, "razon_max": 1.0147011, "estiramiento": 1, "indicatrices": {"rq": 263.46944157, "radio_km": 120, "x": [1053, 1053, 1053, 1053, 1786, 1786, 1786, 1786, 2520, 2520, 2520, 2520, 3253, 3253, 3253, 3253], "y": [299, 1521, 2747, 3737, 299, 1521, 2747, 3737, 299, 1521, 2747, 3737, 299, 1521, 2747, 3737], "a": [1.0081, 1.0073, 1.0141, 1.0252, 1.0081, 1.0073, 1.0141, 1.0252, 1.0081, 1.0073, 1.0141, 1.0252, 1.0081, 1.0073, 1.0141, 1.0252], "b": [1.0014, 1.0006, 1.0075, 1.0186, 1.0014, 1.0006, 1.0075, 1.0186, 1.0014, 1.0006, 1.0075, 1.0186, 1.0014, 1.0006, 1.0075, 1.0186], "s": [1.0095, 1.008, 1.0217, 1.0443, 1.0095, 1.008, 1.0217, 1.0443, 1.0095, 1.008, 1.0217, 1.0443, 1.0095, 1.008, 1.0217, 1.0443], "omega": [0.0067, 0.0067, 0.0066, 0.0065, 0.0067, 0.0067, 0.0066, 0.0065, 0.0067, 0.0067, 0.0066, 0.0065, 0.0067, 0.0067, 0.0066, 0.0065], "orient": [1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708, 1.5708]}, "omega_med": 0.00665801, "omega_max": 0.00670874, "s_med": 1.01559078, "s_min": 1.00795076, "s_max": 1.04426864, "es_conforme": false, "es_equivalente": false}, {"nombre": "MAGNA-SIRGAS / Bogotá (3116)", "crs": 3116, "familia": "conforme", "caja": [450761.25549807, 23943.01228562, 1806399.39532845, 1868455.44764535], "q": 4096, "geom": [[[1411, 3595, 1411, 3539, 1396, 3525, 1398, 3490, 1381, 3437, 1396, 3408, 1392, 3370, 1372, 3349, 1346, 3346, 1317, 3355, 1273, 3333, 1269, 3318, 1252, 3307, 1249, 3283, 1228, 3250, 1208, 3230, 1156, 3191, 1139, 3185, 1125, 3167, 1076, 3159, 1066, 3139, 1095, 3122, 1107, 3100, 1109, 3038, 1116, 3017, 1107, 2985, 1075, 2982, 1063, 2992, 1065, 3012, 1083, 3035, 1059, 3037, 1056, 3069, 1038, 3068, 1015, 3107, 987, 3123, 968, 3159, 951, 3157, 938, 3141, 960, 3102, 962, 3079, 987, 3049, 1002, 2986, 964, 2980, 948, 2938, 933, 2922, 925, 2900, 903, 2887, 888, 2921, 864, 2928, 862, 2913, 874, 2886, 845, 2878, 827, 2818, 842, 2799, 867, 2783, 883, 2759, 870, 2731, 896, 2720, 921, 2687, 945, 2683, 947, 2668, 964, 2650, 956, 2635, 950, 2583, 929, 2582, 932, 2547, 961, 2512, 979, 2466, 980, 2449, 961, 2422, 939, 2422, 919, 2413, 918, 2399, 947, 2378, 944, 2349, 953, 2340, 945, 2310, 956, 2220, 961, 2204, 961, 2163, 955, 2126, 935, 2092, 913, 2087, 912, 2054, 930, 2039, 934, 2025, 956, 2006, 972, 1983, 1005, 1975, 993, 1958, 996, 1938, 983, 1919, 967, 1916, 949, 1894, 939, 1865, 907, 1836, 898, 1811, 870, 1778, 872, 1761, 862, 1734, 831, 1704, 765, 1685, 754, 1699, 710, 1693, 656, 1650, 617, 1574, 627, 1542, 647, 1525, 657, 1504, 658, 1482, 612, 1474, 585, 1487, 543, 1446, 547, 1434, 578, 1416, 600, 1382, 627, 1364, 640, 1346, 654, 1347, 671, 1331, 689, 1325, 715, 1332, 722, 1299, 742, 1284, 746, 1270, 766, 1267, 808, 1240, 825, 1236, 863, 1248, 875, 1212, 921, 1188, 910, 1167, 911, 1141, 938, 1140, 965, 1129, 1012, 1130, 1020, 1109, 1077, 1098, 1106, 1110, 1143, 1095, 1186, 1098, 1185, 1132, 1222, 1144, 1258, 1117, 1285, 1113, 1299, 1088, 1348, 1048, 1376, 1050, 1428, 1018, 1468, 1008, 1482, 1027, 1515, 1019, 1552, 984, 1563, 979, 1585, 993, 1615, 949, 1630, 953, 1649, 926, 1678, 915, 1686, 903, 1690, 858, 1716, 832, 1714, 799, 1775, 778, 1792, 761, 1805, 763, 1815, 738, 1876, 729, 1878, 715, 1911, 665, 1914, 649, 1896, 621, 1946, 596, 1955, 602, 1993, 595, 2001, 579, 1997, 550, 2011, 522, 1986, 500, 1990, 484, 2018, 460, 2039, 465, 2041, 449, 2064, 440, 2084, 453, 2094, 444, 2133, 451, 2182, 436, 2185, 427, 2244, 447, 2261, 463, 2283, 457, 2307, 475, 2318, 501, 2346, 506, 2375, 489, 2407, 480, 2436, 454, 2481, 455, 2488, 474, 2512, 482, 2520, 494, 2537, 484, 2557, 491, 2562, 477, 2607, 458, 2622, 428, 2654, 435, 2669, 417, 2697, 422, 2714, 404, 2716, 388, 2730, 377, 2753, 380, 2755, 360, 2687, 252, 2593, 105, 2615, 96, 2626, 100, 2640, 84, 2683, 104, 2699, 98, 2708, 80, 2724, 71, 2738, 46, 2785, 0, 2810, 131, 2841, 299, 2866, 438, 2907, 661, 2911, 694, 2920, 703, 2912, 735, 2921, 764, 2902, 803, 2865, 858, 2880, 881, 2870, 892, 2868, 915, 2837, 931, 2810, 955, 2799, 955, 2761, 992, 2760, 1177, 2787, 1175, 2793, 1183, 2820, 1180, 2845, 1199, 2865, 1195, 2899, 1219, 2933, 1191, 2952, 1187, 2971, 1199, 2972, 1221, 2982, 1228, 2970, 1284, 2958, 1297, 2925, 1306, 2877, 1303, 2845, 1314, 2810, 1303, 2810, 1461, 2856, 1462, 2886, 1476, 2922, 1465, 3085, 1465, 3221, 1466, 3196, 1492, 3214, 1522, 3231, 1527, 3243, 1509, 3259, 1506, 3291, 1486, 3308, 1520, 3334, 1540, 3378, 1545, 3392, 1573, 3406, 1587, 3422, 1587, 3426, 1557, 3434, 1547, 3429, 1527, 3459, 1494, 3477, 1492, 3477, 1451, 3484, 1421, 3495, 1401, 3495, 1379, 3483, 1371, 3495, 1328, 3553, 1343, 3546, 1358, 3552, 1377, 3538, 1394, 3539, 1407, 3507, 1481, 3499, 1514, 3485, 1528, 3491, 1546, 3460, 1596, 3468, 1620, 3441, 1643, 3417, 1675, 3394, 1696, 3373, 1698, 3374, 1712, 3351, 1730, 3309, 1736, 3299, 1747, 3430, 1864, 3429, 1892, 3414, 1899, 3404, 1937, 3388, 1970, 3361, 1967, 3341, 2012, 3338, 2037, 3314, 2084, 3312, 2105, 3319, 2131, 3298, 2157, 3308, 2202, 3302, 2261, 3310, 2288, 3298, 2308, 3305, 2335, 3298, 2349, 3311, 2363, 3354, 2392, 3360, 2409, 3350, 2434, 3360, 2479, 3377, 2499, 3405, 2519, 3384, 2554, 3393, 2570, 3374, 2586, 3351, 2594, 3297, 2598, 3264, 2572, 3234, 2577, 3196, 2569, 3112, 2559, 3100, 2551, 3063, 2555, 3001, 2573, 2982, 2565, 2954, 2537, 2929, 2551, 2906, 2544, 2822, 2648, 2735, 2757, 2709, 2755, 2692, 2745, 2658, 2763, 2640, 2763, 2629, 2779, 2592, 2784, 2557, 2780, 2536, 2772, 2519, 2756, 2491, 2758, 2486, 2768, 2425, 2764, 2342, 2768, 2319, 2775, 2313, 2765, 2287, 2761, 2261, 2768, 2229, 2821, 2234, 2840, 2224, 2853, 2164, 2858, 2155, 2879, 2161, 2897, 2155, 2913, 2157, 2954, 2162, 2969, 2152, 2990, 2185, 3024, 2175, 3067, 2177, 3082, 2166, 3098, 2110, 3155, 2094, 3234, 2082, 3276, 2054, 3282, 2038, 3272, 2035, 3295, 2023, 3321, 1993, 3305, 1982, 3293, 1941, 3292, 1976, 3364, 1994, 3385, 2004, 3386, 2012, 3416, 2038, 3455, 2025, 3476, 2050, 3549, 2050, 3605, 2062, 3614, 2068, 3635, 2089, 3655, 2111, 3713, 2127, 3720, 2149, 3756, 2149, 3766, 2182, 3779, 2207, 3777, 2273, 3901, 2318, 3911, 2415, 3942, 2450, 3978, 2474, 3990, 2479, 4010, 2452, 4057, 2433, 4076, 2401, 4082, 2379, 4096, 2349, 4088, 2310, 4063, 2289, 4056, 2296, 4035, 2268, 4024, 2272, 4051, 2230, 4046, 2231, 4013, 2210, 3965, 2193, 3952, 2154, 3932, 2141, 3932, 2115, 3918, 2091, 3913, 2065, 3897, 2053, 3880, 2018, 3862, 1956, 3810, 1940, 3805, 1864, 3802, 1816, 3807, 1786, 3824, 1763, 3824, 1734, 3815, 1724, 3795, 1729, 3758, 1718, 3743, 1695, 3734, 1665, 3735, 1635, 3743, 1574, 3766, 1548, 3738, 1533, 3733, 1528, 3717, 1502, 3701, 1475, 3692, 1472, 3671, 1442, 3663, 1413, 3633, 1419, 3615, 1411, 3595]]], "razon_med": 1.00236893, "razon_min": 1.00236893, "razon_max": 1.00236893, "estiramiento": 1, "indicatrices": {"rq": 266.47692397, "radio_km": 120, "x": [1041, 1040, 1045, 1053, 1782, 1782, 1781, 1781, 2523, 2523, 2518, 2510, 3266, 3267, 3256, 3240], "y": [301, 1531, 2760, 3744, 302, 1530, 2758, 3740, 301, 1531, 2760, 3744, 298, 1533, 2767, 3755], "a": [1.0013, 1.0013, 1.0013, 1.0013, 1, 1, 1, 1, 1.0015, 1.0015, 1.0014, 1.0014, 1.0057, 1.0057, 1.0056, 1.0055], "b": [1.0013, 1.0013, 1.0013, 1.0013, 1, 1, 1, 1, 1.0014, 1.0015, 1.0014, 1.0014, 1.0057, 1.0057, 1.0056, 1.0055], "s": [1.0026, 1.0026, 1.0026, 1.0025, 1, 1, 1, 1, 1.0029, 1.0029, 1.0029, 1.0028, 1.0114, 1.0114, 1.0112, 1.011], "omega": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "orient": [-3.1322, 3.1353, 3.1194, 3.1062, 3.1413, -3.1414, -3.141, -3.1406, 3.1317, -3.135, -3.1182, -3.1043, 3.1222, -3.1287, -3.096, -3.0689]}, "omega_med": 1.99905115e-08, "omega_max": 2.0954373e-08, "s_med": 1.00271194, "s_min": 1.00000179, "s_max": 1.01139946, "es_conforme": true, "es_equivalente": false}, {"nombre": "MAGNA-SIRGAS / Origen Nacional (9377)", "crs": 9377, "familia": "conforme", "caja": [4330845.97571484, 1091154.59870098, 5685102.45104457, 2932749.00934222], "q": 4096, "geom": [[[1416, 3598, 1416, 3542, 1401, 3528, 1403, 3493, 1386, 3441, 1400, 3411, 1396, 3373, 1376, 3352, 1350, 3350, 1322, 3358, 1277, 3336, 1273, 3321, 1256, 3310, 1253, 3286, 1232, 3254, 1212, 3233, 1160, 3194, 1142, 3189, 1128, 3170, 1079, 3162, 1070, 3143, 1098, 3125, 1110, 3104, 1112, 3041, 1119, 3020, 1110, 2988, 1078, 2986, 1066, 2995, 1068, 3016, 1086, 3039, 1061, 3040, 1059, 3072, 1041, 3072, 1018, 3111, 990, 3126, 971, 3163, 954, 3161, 941, 3145, 963, 3106, 964, 3083, 989, 3053, 1004, 2989, 966, 2983, 950, 2942, 935, 2926, 928, 2904, 905, 2891, 890, 2925, 866, 2932, 864, 2917, 876, 2889, 847, 2881, 829, 2821, 844, 2802, 869, 2786, 885, 2763, 872, 2735, 898, 2723, 923, 2690, 947, 2686, 948, 2671, 966, 2653, 957, 2637, 952, 2585, 931, 2585, 933, 2550, 963, 2514, 981, 2469, 982, 2452, 962, 2424, 940, 2425, 920, 2415, 919, 2401, 948, 2380, 945, 2351, 954, 2343, 946, 2313, 957, 2222, 962, 2206, 962, 2165, 956, 2127, 936, 2094, 913, 2089, 912, 2056, 931, 2040, 934, 2027, 956, 2008, 972, 1985, 1006, 1977, 993, 1960, 997, 1939, 984, 1920, 968, 1918, 950, 1895, 939, 1867, 907, 1837, 898, 1813, 870, 1779, 872, 1762, 863, 1735, 831, 1705, 765, 1686, 754, 1700, 710, 1694, 656, 1651, 616, 1575, 626, 1543, 647, 1525, 657, 1505, 657, 1483, 612, 1475, 585, 1487, 542, 1446, 546, 1435, 577, 1416, 599, 1382, 627, 1365, 639, 1346, 653, 1347, 670, 1331, 688, 1325, 715, 1332, 722, 1299, 742, 1284, 746, 1270, 765, 1267, 808, 1240, 825, 1236, 863, 1248, 875, 1212, 921, 1188, 910, 1167, 911, 1141, 938, 1139, 965, 1129, 1012, 1130, 1021, 1109, 1078, 1097, 1106, 1110, 1143, 1095, 1186, 1098, 1186, 1132, 1223, 1144, 1259, 1117, 1286, 1112, 1300, 1088, 1349, 1048, 1377, 1050, 1429, 1017, 1469, 1008, 1483, 1026, 1516, 1018, 1552, 984, 1564, 979, 1586, 992, 1616, 949, 1632, 952, 1650, 926, 1679, 914, 1687, 902, 1691, 857, 1717, 832, 1715, 798, 1776, 778, 1793, 760, 1807, 762, 1816, 738, 1877, 728, 1879, 714, 1912, 664, 1916, 648, 1897, 621, 1947, 596, 1956, 602, 1994, 595, 2003, 578, 1998, 549, 2013, 521, 1988, 499, 1992, 483, 2019, 459, 2041, 465, 2042, 448, 2066, 439, 2085, 452, 2096, 443, 2135, 450, 2183, 436, 2186, 426, 2246, 446, 2263, 463, 2285, 457, 2309, 474, 2320, 501, 2347, 505, 2377, 488, 2409, 480, 2437, 453, 2482, 455, 2489, 474, 2513, 482, 2521, 494, 2539, 484, 2559, 491, 2564, 476, 2608, 457, 2623, 427, 2655, 435, 2670, 417, 2698, 422, 2715, 403, 2718, 388, 2732, 376, 2755, 380, 2757, 359, 2689, 252, 2595, 105, 2617, 95, 2628, 100, 2642, 84, 2685, 104, 2701, 98, 2710, 80, 2726, 71, 2740, 46, 2787, 0, 2812, 131, 2843, 299, 2868, 438, 2909, 661, 2912, 694, 2922, 702, 2914, 734, 2922, 764, 2903, 803, 2866, 858, 2881, 881, 2871, 892, 2870, 914, 2838, 931, 2812, 955, 2801, 954, 2762, 992, 2761, 1177, 2788, 1174, 2795, 1182, 2822, 1179, 2846, 1199, 2867, 1194, 2901, 1219, 2934, 1191, 2954, 1187, 2972, 1198, 2973, 1221, 2984, 1227, 2971, 1284, 2960, 1296, 2927, 1306, 2878, 1303, 2847, 1314, 2812, 1302, 2811, 1461, 2858, 1461, 2888, 1476, 2923, 1464, 3086, 1465, 3222, 1465, 3197, 1491, 3215, 1521, 3232, 1526, 3244, 1508, 3260, 1505, 3293, 1485, 3309, 1519, 3335, 1539, 3380, 1544, 3393, 1572, 3407, 1585, 3423, 1586, 3427, 1556, 3435, 1546, 3430, 1526, 3460, 1493, 3478, 1491, 3478, 1450, 3485, 1420, 3496, 1400, 3496, 1378, 3484, 1370, 3495, 1327, 3554, 1342, 3547, 1357, 3553, 1376, 3539, 1393, 3540, 1406, 3508, 1480, 3500, 1513, 3486, 1527, 3492, 1545, 3461, 1594, 3469, 1619, 3442, 1642, 3418, 1674, 3396, 1695, 3375, 1697, 3376, 1711, 3353, 1729, 3310, 1735, 3301, 1746, 3432, 1862, 3430, 1891, 3415, 1898, 3405, 1935, 3390, 1969, 3363, 1965, 3343, 2010, 3339, 2035, 3316, 2082, 3313, 2103, 3321, 2129, 3300, 2155, 3310, 2200, 3304, 2259, 3312, 2286, 3300, 2306, 3307, 2333, 3301, 2347, 3314, 2361, 3356, 2390, 3362, 2407, 3352, 2432, 3362, 2477, 3379, 2497, 3407, 2517, 3387, 2552, 3396, 2568, 3376, 2584, 3354, 2591, 3300, 2596, 3267, 2570, 3237, 2576, 3199, 2567, 3114, 2558, 3103, 2549, 3066, 2553, 3004, 2571, 2985, 2563, 2957, 2536, 2932, 2550, 2909, 2542, 2825, 2647, 2738, 2756, 2712, 2754, 2695, 2744, 2661, 2762, 2644, 2762, 2632, 2778, 2596, 2783, 2561, 2779, 2539, 2771, 2523, 2756, 2494, 2757, 2490, 2768, 2428, 2764, 2346, 2768, 2322, 2775, 2316, 2765, 2290, 2761, 2264, 2769, 2233, 2821, 2237, 2840, 2227, 2853, 2168, 2858, 2159, 2879, 2164, 2897, 2159, 2913, 2161, 2954, 2166, 2970, 2156, 2991, 2189, 3024, 2179, 3067, 2181, 3082, 2170, 3098, 2115, 3156, 2099, 3234, 2087, 3276, 2059, 3283, 2043, 3273, 2040, 3296, 2028, 3322, 1998, 3306, 1987, 3294, 1945, 3293, 1981, 3365, 1999, 3387, 2009, 3387, 2017, 3417, 2044, 3456, 2030, 3477, 2055, 3550, 2056, 3606, 2068, 3616, 2074, 3636, 2095, 3656, 2118, 3714, 2133, 3721, 2155, 3757, 2155, 3766, 2188, 3779, 2213, 3778, 2280, 3901, 2325, 3911, 2422, 3942, 2457, 3977, 2481, 3990, 2486, 4010, 2459, 4056, 2441, 4076, 2409, 4082, 2387, 4096, 2357, 4088, 2318, 4064, 2296, 4057, 2304, 4035, 2276, 4025, 2279, 4051, 2237, 4047, 2239, 4014, 2218, 3966, 2200, 3952, 2161, 3933, 2148, 3933, 2122, 3919, 2098, 3914, 2072, 3898, 2059, 3881, 2024, 3863, 1963, 3812, 1946, 3807, 1870, 3804, 1822, 3810, 1793, 3826, 1769, 3826, 1740, 3817, 1730, 3797, 1736, 3760, 1724, 3745, 1701, 3737, 1671, 3738, 1641, 3745, 1580, 3769, 1554, 3741, 1539, 3736, 1534, 3720, 1508, 3704, 1481, 3695, 1477, 3674, 1448, 3666, 1418, 3636, 1424, 3619, 1416, 3598]]], "razon_med": 1.00046086, "razon_min": 1.00046086, "razon_max": 1.00046086, "estiramiento": 1, "indicatrices": {"rq": 266.89915932, "radio_km": 120, "x": [1041, 1040, 1047, 1058, 1783, 1783, 1785, 1787, 2524, 2525, 2521, 2516, 3267, 3268, 3260, 3246], "y": [299, 1531, 2763, 3748, 301, 1530, 2759, 3742, 301, 1530, 2760, 3744, 298, 1532, 2765, 3752], "a": [1.0016, 1.0017, 1.0016, 1.0016, 0.9994, 0.9994, 0.9994, 0.9993, 0.9998, 0.9998, 0.9998, 0.9998, 1.003, 1.003, 1.003, 1.0029], "b": [1.0016, 1.0017, 1.0016, 1.0016, 0.9994, 0.9994, 0.9994, 0.9993, 0.9998, 0.9998, 0.9998, 0.9998, 1.003, 1.003, 1.003, 1.0029], "s": [1.0033, 1.0033, 1.0032, 1.0031, 0.9987, 0.9987, 0.9987, 0.9987, 0.9996, 0.9996, 0.9996, 0.9996, 1.0061, 1.0061, 1.006, 1.0058], "omega": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "orient": [-3.1287, 3.133, 3.1113, 3.0933, -3.1384, 3.1394, 3.134, 3.1294, 3.1351, -3.1373, -3.1264, -3.1173, 3.1256, -3.1309, -3.1039, -3.0815]}, "omega_med": 2.00155258e-08, "omega_max": 2.06512254e-08, "s_med": 1.00137979, "s_min": 0.99869568, "s_max": 1.00608508, "es_conforme": true, "es_equivalente": false}]},
-      etiqueta: 'Colombia bajo Web Mercator y sus dos sistemas oficiales.',
+      etiqueta: 'Colombia bajo Web Mercator, la zona de Bogotá (3116) y el origen nacional (9377).',
       get vista() { return vistaCo2; },
       descripcion: (d, o) => ["Con Web Mercator la silueta de Colombia y sus 16 círculos de 120 km se ven casi como en los otros dos sistemas. Los círculos crecen un poco al alejarse del ecuador —la escala de área es 1.008 a 2° de latitud y 1.044 a 11°, en el norte—, y no son círculos exactos: la deformación angular llega a 0.38°, demasiado poco para verse.", "Con 3116 los 16 círculos son círculos —la proyección es conforme— y casi del mismo tamaño: la escala de área vale 1.000 en la columna de -74°, la más cercana al meridiano de Bogotá, y crece hacia los lados, hasta 1.011 en el extremo oriental, a -68°. A la vista no cambia nada; lo que esa diferencia le hace al área de cada departamento lo pinta el mapa siguiente.", "Con 9377, otra vez círculos del mismo tamaño a la vista. La escala de área baja de 1 en la columna de -74°, la más cercana al meridiano 73: vale 0.9987, porque el factor de escala de 9377, menor que 1, encoge el centro. Hacia los lados sube, hasta 1.0061 en el extremo oriental, a -68°."][o.vista || 0]
     };
@@ -10993,7 +11207,7 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
       const g = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['vértices movidos', 'máximo desplazamiento (log\u2081\u2080)'],
+          labels: ['vértices con otras cifras', 'mayor cambio en una cifra (log\u2081\u2080)'],
           datasets: [
             { label: 'st_set_crs (reetiquetar)',
               data: [0, 0], backgroundColor: '#8a3d00' },
@@ -11007,8 +11221,8 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
       });
       lectura(raiz, [
         ['vértices de la capa', miles(e.n_vertices)],
-        ['movidos por set_crs', '0'],
-        ['movidos por transform', miles(e.transform_n_movidas)],
+        ['cambiados por set_crs', '0'],
+        ['cambiados por transform', miles(e.transform_n_movidas)],
         ['«longitud» tras reetiquetar', miles(e.lon_absurda) + '\u00b0']
       ]);
       return [g];
@@ -11033,7 +11247,7 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
       lectura(raiz, [
         ['la esfera infla', miles(m.dif_esfera_km2) + ' km\u00b2'],
         ['en porcentaje', n5(m.dif_esfera_pct) + ' %'],
-        ['equivale a', miles(D2.medir.municipios.equivalente_a_municipios) + ' municipios'],
+        ['caben, sumados, los', miles(D2.medir.municipios.equivalente_a_municipios) + ' municipios más pequeños'],
         ['9377 se queda a', n5(Math.abs(m.dif_9377_pct)) + ' %']
       ]);
       return [g];
@@ -11061,7 +11275,7 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
         });
         lectura(raiz, modo === 'muestra' ? [
           ['archivos del shapefile', String(f.shapefile.n_archivos)],
-          ['campos desfigurados', f.shapefile.n_campos_largos + ' de ' + f.shapefile.n_campos],
+          ['nombres que cambia sf', f.shapefile.n_cambiados_sf + ' de ' + f.shapefile.n_campos],
           ['GeoJSON / Shapefile', n5(f.geojson.razon_sobre_shp, 3) + '\u00d7']
         ] : [
           ['GeoPackage', n5(f.pais.gpkg_mb, 1) + ' MB'],
@@ -11193,9 +11407,11 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
       const g = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['EPSG:9377 (métrico)', 'EPSG:3857 (Web Mercator)', 'grados sobre 4326'],
-          datasets: [{ label: 'área real del «buffer de 1 000 m» (km\u00b2)',
-            data: [b.m9377_area_km2, b.m3857_area_real_km2, b.grados_area_km2],
+          labels: ['EPSG:9377, ' + miles(b.pedido.radio_nominal_m) + ' m',
+                   'EPSG:3857, ' + miles(b.pedido.radio_nominal_m) + ' m',
+                   'EPSG:4326 sin s2, ' + n5(b.lonlat.dist, 2) + '\u00b0'],
+          datasets: [{ label: 'área real del buffer, sobre el elipsoide (km\u00b2)',
+            data: [b.e9377.area_real_km2, b.m3857_area_real_km2, b.lonlat.sin_s2.area_real_km2],
             backgroundColor: ['#1a7358', '#FF6600', '#8a3d00'] }]
         },
         options: { responsive: true, maintainAspectRatio: false,
@@ -11203,10 +11419,10 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
           scales: { y: { beginAtZero: true, title: { display: true, text: 'km\u00b2' } } } }
       });
       lectura(raiz, [
-        ['9377, radio real', '1000.00 m'],
-        ['3857, radio real', n5(b.m3857_radio_real_m, 2) + ' m'],
-        ['9377, área', n5(b.m9377_area_km2, 5) + ' km\u00b2'],
-        ['\u03c0', n5(Math.PI, 5)]
+        ['9377, radio real', n5(b.e9377.radio_real_m, 2) + ' m'],
+        ['3857, radio real', n5(b.e3857.radio_rango_m[0], 2) + ' a ' + n5(b.e3857.radio_rango_m[1], 2) + ' m'],
+        ['4326 sin s2 (grados), radio real', n5(b.lonlat.sin_s2.radio_m.ns, 1) + ' a ' + n5(b.lonlat.sin_s2.radio_m.eo, 1) + ' m'],
+        ['4326 con s2 (metros), área', n5(b.lonlat.con_s2.area_m2, 5) + ' m\u00b2']
       ]);
       return [g];
     };
@@ -11278,8 +11494,13 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
           { texto: 'st_transform(x, 4326) para dejarlo en grados de verdad.', correcta: false,
             retro: 'Mismo problema: partiría de una etiqueta falsa. Primero se corrige la etiqueta. Módulo 5.' },
           { texto: 'Nada: 4326 y 9377 describen el mismo elipsoide.', correcta: false,
-            retro: 'Comparten el elipsoide GRS80, sí, pero uno es geográfico y el otro proyectado: '
-              + 'las unidades son distintas. Módulo 4.' }
+            retro: 'Ni eso: 4326 usa el elipsoide ' + DATOS_CAP2.registro.e4326.elipsoide + ' (1/f = '
+              + n5(DATOS_CAP2.registro.e4326.aplanamiento_inv, 9) + ') y 9377 el '
+              + DATOS_CAP2.registro.e9377.elipsoide + ' (1/f = '
+              + n5(DATOS_CAP2.registro.e9377.aplanamiento_inv, 9) + '): mismo semieje mayor y '
+              + n5(DATOS_CAP2.registro.dif_b_wgs84_grs80_mm, 3) + ' mm de diferencia en el menor. '
+              + 'Y lo que aquí importa es otra cosa: uno es geográfico y el otro proyectado, '
+              + 'y las unidades son distintas. Módulos 1 y 4.' }
         ],
         retroAcierto: 'La regla: st_set_crs arregla metadatos, st_transform mueve coordenadas.',
         retroFallo: 'Reetiquetar y reproyectar hacen cosas opuestas.'
@@ -11289,10 +11510,11 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
         pregunta: 'EPSG:9377 es una transversa de Mercator con factor de escala k = 0.9992. '
           + '¿Cuál es, exactamente, la razón de área MÍNIMA que puede dar sobre Colombia?',
         pista: 'Es conforme: la escala de área es el cuadrado de la lineal.',
-        respuesta: 0.998401, tolerancia: 0.00005,
+        respuesta: DATOS_CAP2.epsg.filas[2].razon_min, tolerancia: 0.00005,
         unidad: '',
-        retroAcierto: 'k² = 0.998401. Y el capítulo lo mide sobre los 1 122 municipios: sale '
-          + 'exactamente eso, lo que confirma de paso que la referencia de área es la correcta.',
+        retroAcierto: 'k² = ' + n5(DATOS_CAP2.epsg.filas[2].razon_min, 6) + '. Y el capítulo lo mide sobre los '
+          + miles(DATOS_CAP2.epsg.n_municipios) + ' municipios: sale eso mismo hasta la sexta cifra, '
+          + 'lo que confirma de paso que la referencia de área es la correcta.',
         retroFallo: 'En una proyección conforme a = b, así que s = a². En el meridiano central a = k. Módulo 4.'
       },
       {
@@ -11347,8 +11569,8 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
     AUTOEVALUACIONES['cap2-final'] = [
       {
         tipo: 'opcion', modulo: 1,
-        pregunta: 'Un mapa cartográfico colombiano de 1980 se superpone sobre una capa de GPS actual '
-          + 'sin reproyectar. ¿Qué se ve?',
+        pregunta: 'Una tabla de coordenadas geográficas tomadas en el datum Bogotá 1975 se carga como si '
+          + 'fueran WGS84 y se superpone a una capa de GPS actual. ¿Qué se ve?',
         pista: 'Piensa en el datum, no en la proyección.',
         opciones: [
           { texto: 'Un error que crece hacia los bordes del mapa.', correcta: false,
@@ -11376,14 +11598,15 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
           { texto: 'Sí, porque Colombia está cerca del ecuador.', correcta: false,
             retro: 'Ayuda, pero no es la razón: el problema no es el tamaño del error sino si tu uso '
               + 'es sensible a él. Módulo 2.' },
-          { texto: 'Depende: sirve para ordenar, y falla en cuanto haya un umbral de por medio.', correcta: true,
+          { texto: 'Depende: aguanta para el vecino más próximo, y falla si hay un umbral de por medio.', correcta: true,
             retro: 'Exacto, y el ejercicio 4 lo mide: el vecino más próximo no cambia para ninguna '
-              + 'estación, y un umbral de vecindad a 200 km discrepa en más de cien pares.' },
+              + 'estación, y un umbral de vecindad a ' + SOL_CAP2.e4.solucion.umbrales[3].umbral_km
+              + ' km discrepa en ' + SOL_CAP2.e4.solucion.umbrales[3].discrepan + ' pares.' },
           { texto: 'No, nunca: los grados no son metros.', correcta: false,
             retro: 'Cierto que no son metros, pero eso no la inutiliza para todo. La respuesta honesta '
               + 'es «depende de para qué». Módulo 2.' }
         ],
-        retroAcierto: 'Ordenar y umbralizar son preguntas distintas, y solo una sobrevive.',
+        retroAcierto: 'Buscar el vecino más próximo y cortar por un umbral son preguntas distintas, y solo una sobrevive.',
         retroFallo: 'El ejercicio 4 del módulo 12 mide cuándo falla: el vecino más próximo aguanta; el umbral de vecindad, no.'
       },
       {
@@ -11414,7 +11637,8 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
         respuesta: DATOS_CAP2.posicional.redondeos[2].n_posiciones, tolerancia: 0,
         unidad: 'posiciones',
         retroAcierto: 'Y eso es ' + n5(DATOS_CAP2.posicional.sedes_por_posicion_2dec, 4)
-          + ' sedes por posición: la fuente del MEN que el curso descartó tenía exactamente esa densidad.',
+          + ' sedes por posición: la fuente del MEN que el curso descartó tenía una densidad casi igual, '
+          + n5(DATOS_CAP2.posicional.men_descartada.sedes_por_posicion, 4) + '.',
         retroFallo: 'Módulo 9: el redondeo convierte un patrón puntual en una retícula.'
       },
       {
@@ -11440,15 +11664,18 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
       },
       {
         tipo: 'multiple', modulo: 7,
-        pregunta: '¿Qué se pierde al guardar una capa como shapefile? (Marca todas las que apliquen.)',
+        pregunta: '¿Qué se pierde al guardar una capa como shapefile con st_write de sf? '
+          + '(Marca todas las que apliquen.)',
         pista: 'El capítulo lo midió escribiendo y releyendo una capa real.',
         opciones: [
           { texto: 'Los nombres de campo de más de 10 caracteres.', correcta: true,
-            retro: 'Y no se truncan: se desfiguran quitando vocales. '
-              + DATOS_CAP2.formatos.shapefile.n_campos_largos + ' de '
-              + DATOS_CAP2.formatos.shapefile.n_campos + ' campos en la prueba.' },
-          { texto: 'La declaración de la codificación de los textos.', correcta: true,
-            retro: 'Sí: sin .cpg, quien lo lea tiene que adivinar, y ahí mueren las tildes.' },
+            retro: 'Y sf no los trunca: st_write abrevia todos los nombres de la capa quitando vocales ('
+              + DATOS_CAP2.formatos.shapefile.n_cambiados_sf + ' de '
+              + DATOS_CAP2.formatos.shapefile.n_campos + ' en la prueba), y avisa. '
+              + 'GDAL, desde GeoPandas, los corta en el décimo carácter.' },
+          { texto: 'El tipo lógico de una columna.', correcta: true,
+            retro: 'Sí, medido: la columna lógica vuelve como ' + DATOS_CAP2.formatos.shapefile.tipo_logico_despues
+              + '. La fecha, en cambio, sobrevive.' },
           { texto: 'La condición de archivo único.', correcta: true,
             retro: 'Son ' + DATOS_CAP2.formatos.shapefile.n_archivos + ' archivos, y perder uno rompe la capa.' },
           { texto: 'La geometría, que se simplifica al escribir.', correcta: false,
@@ -11483,18 +11710,23 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
         tipo: 'opcion', modulo: 10,
         pregunta: 'Sumas las áreas de una capa de polígonos que te acaban de enviar y el total sale '
           + 'menor de lo que esperabas. ¿Qué compruebas primero?',
-        pista: 'Hay un valor que una geometría rota devuelve sin quejarse.',
+        pista: 'Una geometría rota puede devolver un número sin quejarse.',
         opciones: [
           { texto: 'La versión de GEOS.', correcta: false,
             retro: 'Muy raramente es eso. Primero lo barato y frecuente: validar. Módulo 10.' },
           { texto: 'Que no falten filas en la tabla de atributos.', correcta: false,
-            retro: 'Se vería en el conteo. El cero de una geometría inválida no se ve en ningún sitio. Módulo 10.' },
-          { texto: 'st_is_valid(): una geometría inválida devuelve área 0 sin dar error.', correcta: true,
-            retro: 'Eso es. Es el modo de fallo dominante del curso: la operación que devuelve un '
-              + 'valor plausible en vez de fallar.' },
+            retro: 'Se vería en el conteo. El área equivocada de una geometría inválida no se ve en '
+              + 'ningún sitio. Módulo 10.' },
+          { texto: 'st_is_valid(): una geometría inválida puede dar un área equivocada sin error.', correcta: true,
+            retro: 'Eso es. En el plano, el lazo simétrico del módulo devuelve '
+              + n5(DATOS_CAP2.topologia.lazo.area_antes, 2) + ' y el asimétrico '
+              + n5(DATOS_CAP2.topologia.lazo_asimetrico.area, 2) + ' donde había '
+              + n5(DATOS_CAP2.topologia.lazo_asimetrico.area_reparada, 2) + '. Es el modo de fallo dominante '
+              + 'del curso: la operación que devuelve un valor plausible en vez de fallar.' },
           { texto: 'El CRS, porque seguro está en grados.', correcta: false,
-            retro: 'Es una buena segunda comprobación, pero un área en grados cuadrados sale absurda, '
-              + 'no «un poco menor». Módulo 10.' }
+            retro: 'Es una buena segunda comprobación, pero no explica un total «un poco menor»: con el CRS '
+              + 'bien declarado, st_area de sf devuelve metros cuadrados aunque la capa esté en longitud y '
+              + 'latitud. Módulo 6.' }
         ],
         retroAcierto: 'Validar es lo primero que se hace con una capa de fuera, no lo último.'
       }

@@ -783,6 +783,50 @@ MOD2 = cabecera(
         en la que una asociación medida entre agregados lleva a conclusiones distintas de las que daría la misma
         medida entre individuos <cite class="cita" data-ref="moraga2019geospatial" data-loc="§5.5"></cite></span>. Con el MAUP forma el capítulo 3 entero.</p>
 
+      <div class="derivacion">
+        <button type="button" class="derivacion-boton" aria-expanded="false" aria-controls="der-brecha-tasas">
+          <i class="fas fa-square-root-variable" aria-hidden="true"></i>
+          <span class="derivacion-texto">Ver de qué depende exactamente la brecha</span>
+          <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="derivacion-panel" id="der-brecha-tasas" hidden>
+          <ol class="derivacion-pasos">
+            <li>
+              <p>Sea \\(w_i\\) el número de nacimientos del condado \\(i\\) y \\(t_i\\) su tasa por mil. Sus
+                muertes son \\(w_i t_i / 1000\\), así que la tasa del estado entero es la media de las tasas
+                <em>ponderada</em> por los nacimientos, y la otra es la media simple:</p>
+              $$t_{{\\text{{glob}}}} = \\frac{{\\sum_i w_i t_i}}{{\\sum_i w_i}}, \\qquad
+                \\bar t = \\frac{{1}}{{n}} \\sum_i t_i$$
+            </li>
+            <li>
+              <p>Al restarlas, a cada peso se le puede quitar la media \\(\\bar w\\) sin cambiar nada, porque
+                \\(\\sum_i \\bar w\\,(t_i - \\bar t) = 0\\):</p>
+              $$t_{{\\text{{glob}}}} - \\bar t = \\frac{{\\sum_i w_i (t_i - \\bar t)}}{{\\sum_i w_i}}$$
+              $$= \\frac{{\\sum_i (w_i - \\bar w)(t_i - \\bar t)}}{{n\\,\\bar w}}
+                = \\frac{{\\operatorname{{Cov}}(w, t)}}{{\\bar w}}$$
+              <p>con la covarianza dividida entre \\(n\\).</p>
+            </li>
+            <li>
+              <p>La covarianza es la correlación por las dos desviaciones típicas, también con \\(n\\):</p>
+              $$t_{{\\text{{glob}}}} - \\bar t = \\operatorname{{cor}}(w, t) \\cdot \\frac{{s_w}}{{\\bar w}}
+                \\cdot s_t$$
+              <p>El primer factor dice si la tasa tiene que ver con el tamaño; el segundo, el coeficiente de
+                variación, cuánto se diferencian los condados en tamaño; el tercero, cuánto varía la tasa. La
+                brecha es nula si lo es cualquiera de los tres, y ahí están, hechas cuenta, las dos condiciones
+                del párrafo de arriba: condados del mismo tamaño, \\(s_w = 0\\), o una tasa sin relación lineal
+                con el tamaño, \\(\\operatorname{{cor}}(w, t) = 0\\).</p>
+            </li>
+          </ol>
+          <p class="derivacion-resultado">En Carolina del Norte, \\(\\operatorname{{cor}}(w, t) =
+            {n(ac['brecha']['cor_nacimientos_tasa'])}\\), \\(s_w / \\bar w = {n(ac['brecha']['cv_nacimientos'])}\\)
+            y \\(s_t = {n(ac['brecha']['sd_tasa_n'])}\\). Los condados son muy desiguales —la desviación típica de
+            los nacimientos es mayor que su media—, pero la correlación es casi nula, y el producto da
+            \\(t_{{\\text{{glob}}}} - \\bar t = {n(ac['brecha']['global_menos_media'])}\\): la tasa global,
+            {n(ac['tasa_global'])}, queda {n(ac['diferencia_media_global'])} por debajo de la media de las tasas,
+            {n(ac['tasa_media'])}. La correlación es la misma que da, más abajo, la sección de soporte.</p>
+        </div>
+      </div>
+
       <div class="geomapa" data-geomapa="cap1-desercion"></div>
       <p class="geomapa-pie" id="aleatorio-desercion" hidden style="font-size:0.9rem;color:#012820;margin:0.25rem 0 1rem 0;"><strong>Lo aleatorio es el valor de cada unidad.</strong> Si se volviera a tomar el dato, cambiarían los valores y, con ellos, los colores. Los límites no: las unidades estaban ahí antes del dato y seguirán después.</p>
 
@@ -1108,6 +1152,23 @@ print([str(w.message).split(".")[0] for w in ws])
 
 
 # =====================================================================
+# C1-07 (R6): el recuadro del m2 dice que los condados son muy desiguales (CV > 1)
+# y que la correlación entre tamaño y tasa es casi nula. Si el dato cambiara, la frase sería falsa.
+if not (ac["brecha"]["cv_nacimientos"] > 1 and abs(ac["brecha"]["cor_nacimientos_tasa"]) < 0.05):
+    sys.exit("PARADO: el recuadro de la brecha del módulo 2 dice CV de los nacimientos > 1 y correlación "
+             "casi nula con la tasa; `area_canonico.brecha` ya no lo sostiene")
+# C1-28 (R6): el recuadro del m7 dice v_m <= 1, «mucho mayor que 1/m» y que r_m sube porque
+# m·v_m crece. Si el campo cambiara, esas frases dejarían de ser ciertas.
+_mv = [niv["celdas_por_unidad"] * niv["v_compartido"] for niv in ag["niveles"]]
+if not (all(niv["v_compartido"] <= 1 + 1e-9 for niv in ag["niveles"])
+        and all(x >= 3 for x in _mv[1:]) and all(_mv[i] < _mv[i + 1] for i in range(len(_mv) - 1))):
+    sys.exit("PARADO: el recuadro del módulo 7 dice v_m <= 1, v_m mucho mayor que 1/m y m·v_m creciente; "
+             "`agregacion.niveles` ya no lo sostiene")
+# C1-28 (R6): las filas del recuadro del m7, una por nivel con agregación.
+AGREGAR_FILAS = "\n".join(
+    f"              <li>\\(m = {ent(niv['celdas_por_unidad'])}\\): \\(v_m = {n(niv['v_compartido'])}\\), "
+    f"y la fórmula da \\(r_m = {n(niv['corr_formula'])}\\) frente a {n(niv['corr'])} medida.</li>"
+    for niv in ag["niveles"][1:])
 # MÓDULO 3 · La primera ley de Tobler
 # =====================================================================
 # R2 · T2.4: la envolvente de permutación. Lo que la prosa dice de cada
@@ -2782,16 +2843,69 @@ MOD7 = cabecera(
           también se la ha llamado problema de la unidad de área modificable
           <cite class="cita" data-ref="cressie1993statistics" data-loc="p. 285"></cite></span>. El mecanismo se puede escribir.
           Descompón cada variable en un componente <em>compartido</em> —que es lo que las correlaciona— y un ruido
-          propio de cada celda. Al promediar \\(m\\) celdas, el compartido apenas cambia porque es suave y las celdas
-          vecinas tienen casi el mismo valor; el ruido, en cambio, se cancela: su varianza se divide por \\(m\\).
-          La covarianza entre las dos variables es la del componente compartido, y el promedio la reduce poco,
-          porque el compartido es suave. La varianza de cada una es la del compartido más la del ruido, y el
-          promedio divide la del ruido entre \\(m\\). La correlación es la covarianza dividida entre el producto
-          de las dos desviaciones típicas: el numerador encoge poco y el denominador mucho, así que sube su valor
-          absoluto, \\(|r|\\).</p>
+          propio de cada celda. Al promediar \\(m\\) celdas, el compartido pierde parte de su varianza, pero mucho menos que el ruido,
+          porque es suave y las celdas vecinas tienen valores parecidos; al ruido, en cambio, la varianza se le
+          divide entre \\(m\\). La covarianza entre las dos variables es la del componente compartido, así que
+          encoge solo lo que encoge él. La varianza de cada una es la del compartido más la del ruido, y en ella
+          el ruido se va desvaneciendo. La correlación es la covarianza dividida entre el producto de las dos
+          desviaciones típicas: el numerador encoge menos que el denominador, así que sube su valor absoluto,
+          \\(|r|\\).</p>
+        <div class="derivacion">
+          <button type="button" class="derivacion-boton" aria-expanded="false" aria-controls="der-agregar-r">
+            <i class="fas fa-square-root-variable" aria-hidden="true"></i>
+            <span class="derivacion-texto">Ver la cuenta: cuánto sube la correlación al promediar \\(m\\) celdas</span>
+            <i class="fas fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="derivacion-panel" id="der-agregar-r" hidden>
+            <ol class="derivacion-pasos">
+              <li>
+                <p>El simulador está montado así: un componente compartido \\(u\\), suave y de varianza 1, y dos
+                  ruidos blancos \\(e_a\\) y \\(e_b\\), de varianza 1, independientes entre sí y de \\(u\\):</p>
+                $$a = s\\,u + \\sqrt{{1 - s^2}}\\,e_a$$
+                $$b = s\\,u + \\sqrt{{1 - s^2}}\\,e_b$$
+                <p>Con las celdas sueltas, \\(\\operatorname{{Cov}}(a, b) = s^2\\) y las dos varianzas valen 1, así que
+                  la correlación de partida es \\(s^2 = {ag['corr_teorica_base']}\\), con \\(s = {ag['s']}\\).</p>
+              </li>
+              <li>
+                <p>Al promediar \\(m\\) celdas, \\(\\bar a = s\\,\\bar u + \\sqrt{{1 - s^2}}\\,\\bar e_a\\). Los \\(m\\)
+                  valores del ruido son independientes, y la varianza de su media se divide entre \\(m\\). Al
+                  compartido le queda una fracción \\(v_m \\le 1\\) de su varianza, mucho mayor que \\(1/m\\), porque
+                  las celdas vecinas valen casi lo mismo. Con \\(\\bar b\\) igual:</p>
+                $$\\operatorname{{Cov}}(\\bar a, \\bar b) = s^2 v_m$$
+                $$\\operatorname{{Var}}(\\bar a) = s^2 v_m + \\frac{{1 - s^2}}{{m}}$$
+              </li>
+              <li>
+                <p>La correlación es la covarianza dividida entre el producto de las dos desviaciones típicas, que
+                  aquí son iguales:</p>
+                $$r_m = \\frac{{s^2 v_m}}{{s^2 v_m + (1 - s^2)/m}}$$
+                $$= \\frac{{1}}{{1 + (1 - s^2)/(s^2\\, m\\, v_m)}}$$
+                <p>La segunda forma deja ver de qué depende: \\(r_m\\) sube mientras \\(m\\,v_m\\) crezca, es
+                  decir, mientras \\(v_m\\) baje más despacio que \\(1/m\\).</p>
+              </li>
+              <li>
+                <p>Si el ruido fuera también un campo suave, conservaría una fracción \\(v'_m\\) de su varianza en
+                  vez de dividirla entre \\(m\\), y quedaría \\(r_m = s^2 v_m / (s^2 v_m + (1 - s^2)\\,v'_m)\\). Con la
+                  misma estructura espacial que el compartido, \\(v'_m = v_m\\) y sale exactamente \\(s^2\\), como sin
+                  agregar; si estuviera correlacionado a distancias aún mayores, conservaría más varianza que el
+                  compartido y la correlación bajaría. Es la condición del párrafo de abajo.</p>
+              </li>
+            </ol>
+            <div class="derivacion-resultado">
+              <p>En el simulador, con \\(v_m\\) medida en el propio campo \\(u\\):</p>
+              <ul>
+{AGREGAR_FILAS}
+              </ul>
+              <p style="margin-bottom:0;">La fórmula no se ajusta a nada: usa solo \\(s\\) y la \\(v_m\\) medida, y
+                aun así sigue a la \\(r\\) medida en todos los niveles. Lo poco que se separan es el azar del
+                montaje: en una sola realización, las covarianzas entre \\(u\\), \\(e_a\\) y \\(e_b\\) no son
+                exactamente cero, ni la varianza del ruido promediado es exactamente \\((1 - s^2)/m\\).</p>
+            </div>
+          </div>
+        </div>
         <p style="margin-bottom:0;"><strong>Y ahí está la condición del fenómeno:</strong>
           el efecto necesita que el ruido <em>no</em> tenga estructura espacial. Si el componente independiente
-          también fuera un campo suave, promediar se llevaría los dos por igual y no pasaría nada. {ag['mecanismo']}</p>
+          también fuera un campo suave, con la misma estructura que el compartido, promediar se llevaría los dos
+          por igual y no pasaría nada. {ag['mecanismo']}</p>
       </div>
 
       <div class="warning">

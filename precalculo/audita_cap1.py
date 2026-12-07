@@ -526,6 +526,26 @@ def main() -> int:
              f"{pub['tasa_media']:.5f} frente a {pub['tasa_global']:.5f} "
              f"({pub['diferencia_media_global_pct']:.2f} %)")
 
+    # --- C1-07: de qué depende la brecha (panel del módulo 2) ----------
+    # global − media = Cov(w, r)/media(w) = cor(w, r)·CV(w)·sd(r), con 1/n.
+    # Se recalcula todo desde el shapefile, no desde las otras cifras.
+    br = pub["brecha"]
+    w = nc["BIR74"].astype(float)
+    a.igual(1000 * nc["SID74"].sum() / w.sum() - tasa.mean(), br["global_menos_media"],
+            "la brecha, global menos media", 1e-8)
+    a.igual(((w - w.mean()) * (tasa - tasa.mean())).mean(), br["cov_nacimientos_tasa"],
+            "Cov(nacimientos, tasa), con 1/n", 1e-6)
+    a.igual(w.mean(), br["media_nacimientos"], "media de nacimientos", 1e-6)
+    a.igual(w.std(ddof=0) / w.mean(), br["cv_nacimientos"], "CV de los nacimientos, con 1/n", 1e-8)
+    a.igual(tasa.std(ddof=0), br["sd_tasa_n"], "sd de la tasa, con 1/n", 1e-8)
+    a.igual(np.corrcoef(w, tasa)[0, 1], br["cor_nacimientos_tasa"], "cor(nacimientos, tasa)", 1e-8)
+    a.igual(br["cov_nacimientos_tasa"] / br["media_nacimientos"], br["global_menos_media"],
+            "  y la identidad: Cov/media = brecha", 1e-8)
+    a.igual(br["cor_nacimientos_tasa"] * br["cv_nacimientos"] * br["sd_tasa_n"], br["global_menos_media"],
+            "  y su otra forma: cor · CV · sd = brecha", 1e-8)
+    a.igual(-br["global_menos_media"], pub["diferencia_media_global"],
+            "  la misma brecha que la diferencia publicada, con el signo cambiado", 1e-8)
+
     # --- El soporte: extensiva frente a intensiva ---------------------
     # El área se recalcula en la MISMA zona UTM que el generador (32617).
     # Si alguien cambiara allí la proyección y no aquí, esta correlación
@@ -2367,6 +2387,20 @@ def main() -> int:
     a.igual(corrs[0], ag["corr_base"], "corr_base es la del primer nivel")
     a.igual(corrs[-1], ag["corr_max"], "corr_max es la del último")
     a.igual(100 * (corrs[-1] / corrs[0] - 1), ag["subida_pct"], "la subida publicada", 1e-6)
+    # C1-28: la fórmula del panel, r_m = s²v_m / (s²v_m + (1 − s²)/m), con la
+    # v_m publicada; y que no se separe de la r medida, que es lo que el panel afirma.
+    s2 = ag["s"] ** 2
+    vs = [niv["v_compartido"] for niv in ag["niveles"]]
+    a.cierto(abs(vs[0] - 1) < 1e-9, "sin agregar, al compartido le queda toda su varianza", f"{vs[0]:.6f}")
+    a.cierto(all(0 < vs[i + 1] < vs[i] for i in range(len(vs) - 1)),
+             "y promediar se la va quitando poco a poco", " > ".join(f"{v:.4f}" for v in vs))
+    for niv in ag["niveles"]:
+        m_, v_ = niv["celdas_por_unidad"], niv["v_compartido"]
+        a.igual(s2 * v_ / (s2 * v_ + (1 - s2) / m_), niv["corr_formula"],
+                f"m = {m_}: la r de la fórmula", 1e-8)
+        a.cierto(abs(niv["corr_formula"] - niv["corr"]) < 0.02,
+                 f"m = {m_}: la fórmula se queda a menos de 0.02 de la r medida",
+                 f"{niv['corr_formula']:.4f} frente a {niv['corr']:.4f}")
 
     # =================================================================
     a.titulo("8 · La validación cruzada")
