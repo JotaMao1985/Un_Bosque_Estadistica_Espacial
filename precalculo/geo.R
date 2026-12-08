@@ -920,8 +920,15 @@ geo_tissot_autoprueba <- function(verbose = TRUE) {
 #'   NULL para no medirlas. `radio_km` fija el radio del círculo de
 #'   TERRENO que se dibuja: las elipses del mapa son ese círculo
 #'   proyectado, no una decoración de tamaño arbitrario.
+#' @param reticula,borde (R2 del capítulo 2, 2026-12-07) dos `sfc` de
+#'   LINESTRING en longitud y latitud —los meridianos y paralelos, y el borde
+#'   del dominio que se dibuja— o NULL. Se proyectan con cada vista, entran en
+#'   su CAJA (así las elipses del borde de Mollweide ya no quedan cortadas por
+#'   una caja ajustada a las tierras) y viajan cuantizadas en `reticula` y
+#'   `borde`. Sin ellas, el JSON es el de siempre: opción retrocompatible.
 geo_proyeccion <- function(x_ll, crs_lista, titulo = "", presupuesto = 4000L,
-                           verbose = TRUE, tissot = NULL, radio_km = 350) {
+                           verbose = TRUE, tissot = NULL, radio_km = 350,
+                           reticula = NULL, borde = NULL, reticula_paso = NULL) {
   stopifnot(inherits(x_ll, "sf"), sf::st_is_longlat(x_ll))
   x_ll <- geo_simplifica(x_ll, presupuesto, verbose)
 
@@ -946,6 +953,17 @@ geo_proyeccion <- function(x_ll, crs_lista, titulo = "", presupuesto = 4000L,
     ap <- as.numeric(sf::st_area(xp))
     razon <- ap / area_geo                        # 1 = área respetada
     caja <- geo_caja(xp)
+    # La retícula y el borde, proyectados con la vista; la caja los abarca.
+    # Una vista puede traer los SUYOS (`cc$reticula`, `cc$borde`): el borde de
+    # una azimutal no es el rectángulo lon/lat sino un anillo alrededor del
+    # antípoda, y su retícula necesita más puntos cerca de él (R2 del cap. 2).
+    lin <- lapply(list(reticula = if (!is.null(cc$reticula)) cc$reticula else reticula,
+                       borde = if (!is.null(cc$borde)) cc$borde else borde), function(l)
+      if (is.null(l)) NULL else sf::st_transform(l, cc$crs))
+    for (l in Filter(Negate(is.null), lin)) {
+      cl <- geo_caja(l)
+      caja <- c(min(caja[1], cl[1]), min(caja[2], cl[2]), max(caja[3], cl[3]), max(caja[4], cl[4]))
+    }
     v <- list(nombre = cc$nombre, crs = cc$crs, familia = cc$familia %||% "",
               caja = caja, q = QMAX,
               geom = unname(lapply(lapply(sf::st_geometry(xp), geo_partes, caja = caja), unname)),
@@ -955,6 +973,9 @@ geo_proyeccion <- function(x_ll, crs_lista, titulo = "", presupuesto = 4000L,
               # cuánto se estira el peor caso respecto del mejor
               estiramiento = max(razon) / min(razon))
 
+    for (k in names(lin)) if (!is.null(lin[[k]]))
+      v[[k]] <- unname(lapply(sf::st_geometry(lin[[k]]), function(g) geo_partes(g, caja = caja)[[1]]))
+    if (!is.null(reticula_paso) && !is.null(reticula)) v$reticula_paso <- reticula_paso
     if (!is.null(tissot)) {
       tt <- geo_tissot(cc$crs, tissot$lon, tissot$lat, crs_origen = sf::st_crs(x_ll))
       if (!is.null(tt) && nrow(tt) > 0) {

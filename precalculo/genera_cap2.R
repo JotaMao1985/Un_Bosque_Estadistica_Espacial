@@ -194,6 +194,13 @@ nombre_dep <- function(x) {
 
 D <- list()
 MAPAS <- list()
+# LO QUE SOLO SE DIBUJA (R2 del capítulo 2, 2026-12-07): las curvas densas y las
+# nubes de puntos de los gráficos, que la prosa no cita. Viajan en su propio
+# archivo, `cap2_graficos.json`, por la misma razón que el cap. 4 separó su
+# animación: cada número de `cap2_datos.json` entra en el índice del auditor de
+# prosa con todos sus redondeos, y mil cifras de una nube harían «conocida» casi
+# cualquier cifra de dos decimales. `audita_cap2.py` las recalcula por su cuenta.
+GRAF <- list()
 
 # =====================================================================
 # A. MÓDULO 1 — La Tierra no es plana ni una esfera
@@ -310,6 +317,16 @@ D$registro <- c(lapply(REG, publica_reg), list(
   # lo que separa a los dos elipsoides: el semieje menor, en milímetros
   dif_b_wgs84_grs80_mm = r10(1000 * (REG$e4326$b - REG$e9377$b))))
 
+# La curva del simulador del módulo 1, cada 5° (C2-07): con solo las cinco
+# latitudes de la tabla, en un eje de categorías y con `tension`, el gráfico
+# dibujaba entre 0° y 4.71° un valle que la fórmula no tiene.
+LAT_CURVA <- seq(0, 90, by = 5)
+w_c <- sqrt(1 - e2 * sin(LAT_CURVA * pi / 180)^2)
+GRAF$radios <- list(lat = LAT_CURVA, M_km = round(ea * (1 - e2) / w_c^3 / 1000, 4),
+                    N_km = round(ea / w_c / 1000, 4),
+                    # los dos sitios que el texto nombra, para rotularlos en la curva
+                    ciudades = list(nombre = c("Bogotá", "Oslo"), lat = c(BOG[2], OSL[2])))
+
 D$elipsoide <- list(
   a = r10(ea), b = r10(eb), a_menos_b = r10(ea - eb),
   aplanamiento_inv = r10(apl_inv), e2 = r10(e2),
@@ -382,6 +399,15 @@ d_real <- dist_elip(st_geometry(est)[pares[, 1]], st_geometry(est)[pares[, 2]])
 # metros/grado sería constante. Se mide cuánto varía.
 razon_km_grado <- (d_real / 1000) / d_grados
 
+# La curva densa del simulador del módulo 2 (C2-07, C2-08): cada 5° de 0 a 85,
+# medida sobre el elipsoide y sobre la esfera de s2 igual que la tabla.
+LAT_G_CURVA <- seq(0, 85, by = 5)
+Gc <- as.data.frame(t(vapply(LAT_G_CURVA, grado, numeric(4))))
+GRAF$grados <- list(lat = LAT_G_CURVA, lon_elip_m = round(Gc$lon_elip, 2),
+                    lat_elip_m = round(Gc$lat_elip, 2), lat_esf_m = round(Gc$lat_esf, 2))
+exige(all(diff(Gc$lat_elip) > 0) && diff(range(Gc$lat_esf)) < 1e-6,
+      "el grado de latitud ya no crece sobre el elipsoide, o ya no es constante sobre la esfera de s2")
+
 D$grados <- list(
   lat = G$lat,
   lon_m_elipsoide = r10(G$lon_elip), lat_m_elipsoide = r10(G$lat_elip),
@@ -413,7 +439,7 @@ PROY_MUNDO <- list(
   list(nombre = "Mercator", crs = "+proj=merc +ellps=WGS84 +units=m +no_defs",
        familia = "conforme"),
   list(nombre = "Web Mercator (3857)", crs = 3857,
-       familia = "ni conforme ni equivalente"),
+       familia = "ni conforme ni equivalente (es conforme sobre la esfera, no sobre el elipsoide)"),
   list(nombre = "Mollweide", crs = "+proj=moll +ellps=WGS84 +units=m +no_defs",
        familia = "equivalente sobre la esfera"),
   list(nombre = "Equal Earth", crs = "+proj=eqearth +ellps=WGS84 +units=m +no_defs",
@@ -455,12 +481,118 @@ razon_pais <- function(crs) {
 }
 rz_mundo <- lapply(PROY_MUNDO, function(p) razon_pais(p$crs))
 
-MAPAS$proyecciones_mundo <- geo_proyeccion(
-  continentes, PROY_MUNDO, titulo = "El mundo bajo seis proyecciones",
-  presupuesto = 450L, verbose = FALSE,
-  tissot = list(lon = REJ$lon, lat = REJ$lat), radio_km = 500)
+# LA PRIMERA VISTA DEL MAPA: LA LONGITUD Y LA LATITUD COMO SI FUERAN UN PLANO
+# (R2 del capítulo 2, 2026-12-07, C2-02). El módulo 3 decía «la primera vista
+# trata la longitud y la latitud como si fueran coordenadas planas» y la
+# primera era Mercator: ninguna de las seis lo hacía. Dibujar lon y lat tal
+# cual, como x e y, es la equirrectangular de paralelo estándar 0 (plate
+# carrée): x = a·λ, y = a·φ. Se dibuja con su nombre y se MIDE como las
+# demás. Va solo en el mapa: la tabla del módulo y la razón de área sobre
+# los 177 países siguen siendo las de las seis proyecciones de PROY_MUNDO.
+PROY_PLANO <- list(nombre = "Equirrectangular (lon/lat tal cual)",
+                   crs = "+proj=eqc +ellps=WGS84 +units=m +no_defs",
+                   familia = "ni conforme ni equivalente")
+# LA RETÍCULA Y EL BORDE (C2-17): meridianos y paralelos cada 30°, y el borde
+# del dominio que se dibuja (±180° y ±LAT_CORTE). Se densifican para que las
+# proyecciones de meridianos curvos los dibujen curvos: cada 6° de latitud en
+# los meridianos y cada 5° de longitud en los paralelos.
+PASO_RET <- 30
+linea_ll <- function(m) st_linestring(m)
+mer_lin <- lapply(seq(-180 + PASO_RET, 180 - PASO_RET, by = PASO_RET), function(lo)
+  linea_ll(cbind(lo, seq(-LAT_CORTE, LAT_CORTE, length.out = 29))))
+par_lin <- lapply(seq(-60, 60, by = PASO_RET), function(la)
+  linea_ll(cbind(seq(-180, 180, by = 5), la)))
+RETICULA <- st_sfc(c(mer_lin, par_lin), crs = 4326)
+BORDE <- st_sfc(list(
+  linea_ll(cbind(seq(-180, 180, by = 5), LAT_CORTE)),
+  linea_ll(cbind(seq(-180, 180, by = 5), -LAT_CORTE)),
+  linea_ll(cbind(-180, seq(-LAT_CORTE, LAT_CORTE, length.out = 29))),
+  linea_ll(cbind(180, seq(-LAT_CORTE, LAT_CORTE, length.out = 29)))), crs = 4326)
 
-vis <- MAPAS$proyecciones_mundo$vistas
+# LA AZIMUTAL, CON SU BORDE DE VERDAD (verificación de R2, V-11). El borde de una
+# azimutal equidistante es el ANTÍPODA de su centro: todo punto se dibuja a su
+# distancia de Bogotá, y el más lejano posible es el antípoda, que se abre en
+# el círculo exterior del disco. Se dibuja como el círculo de los puntos a
+# ANILLO_KM del antípoda, que en la proyección es una circunferencia exacta de
+# radio (distancia al antípoda − ANILLO_KM): se traza en el plano de la azimutal
+# y se queda en él (st_transform a su propio CRS no lo toca). ANILLO_KM es 20 y no
+# 50 porque hay tierra a 45 km del antípoda (la costa del sur de Sumatra), y un
+# anillo de 50 la dejaba fuera. Dos intentos fallidos: st_buffer de s2 daba un
+# anillo ondulado de ±15 km, y llevar el círculo a lon/lat y volver lo rompía en
+# cuerdas que cruzaban el disco: cerca del antípoda las geodésicas del elipsoide
+# desde Bogotá no son únicas, y la ida y vuelta cambia el acimut de algunos puntos.
+# Y la retícula se densifica cerca del antípoda: allí un tramo corto del globo
+# se estira a lo largo del borde, y con un punto cada 6° salían cuerdas rectas.
+i_azi <- which(startsWith(vapply(PROY_MUNDO, `[[`, "", "nombre"), "Azimutal"))
+crs_azi <- PROY_MUNDO[[i_azi]]$crs
+c_azi <- as.numeric(sub(".*\\+lon_0=([-0-9.]+).*", "\\1", crs_azi))
+c_azi <- c(c_azi, as.numeric(sub(".*\\+lat_0=([-0-9.]+).*", "\\1", crs_azi)))
+antipoda <- c(c_azi[1] + 180, -c_azi[2])
+ANILLO_KM <- 20
+d_antipoda_km <- dist_elip(pto(c_azi[1], c_azi[2]), pto(antipoda[1], antipoda[2])) / 1000
+ang_an <- seq(0, 2 * pi, length.out = 121)
+r_an_m <- (d_antipoda_km - ANILLO_KM) * 1000
+anillo <- st_sfc(st_linestring(cbind(r_an_m * cos(ang_an), r_an_m * sin(ang_an))), crs = crs_azi)
+# Lejos del antípoda basta un punto cada 6° (los meridianos de una azimutal son rectas
+# radiales); a menos de 20° de él, uno cada grado. Más fino pesaba 11 KB (V-13).
+denso <- function(fijo, centro, base = 6, fino = 1, cerca = 20, de = -LAT_CORTE, a = LAT_CORTE) {
+  v <- seq(de, a, by = base)
+  if (abs(fijo - centro[1]) <= cerca)
+    v <- c(v, seq(max(de, centro[2] - cerca), min(a, centro[2] + cerca), by = fino))
+  sort(unique(c(v, a)))
+}
+mer_az <- lapply(seq(-180 + PASO_RET, 180 - PASO_RET, by = PASO_RET), function(lo)
+  linea_ll(cbind(lo, denso(lo, c(antipoda[1], antipoda[2])))))
+par_az <- lapply(seq(-60, 60, by = PASO_RET), function(la)
+  linea_ll(cbind(denso(la, c(antipoda[2], antipoda[1]), de = -180, a = 180), la)))
+PROY_MUNDO[[i_azi]]$reticula <- st_sfc(c(mer_az, par_az), crs = 4326)
+PROY_MUNDO[[i_azi]]$borde <- anillo
+# Que el anillo sea el borde: proyectado, todos sus puntos quedan a la distancia
+# del antípoda menos ANILLO_KM, y ningún vértice de tierra ni de la retícula
+# queda más lejos del centro que él.
+r_proj <- function(g) {                    # geometría a geometría: la tierra mezcla tipos
+  gt <- st_transform(g, crs_azi)
+  xy <- do.call(rbind, lapply(seq_along(gt), function(i) st_coordinates(gt[i])[, 1:2, drop = FALSE]))
+  sqrt(xy[, 1]^2 + xy[, 2]^2)
+}
+r_anillo <- r_proj(anillo)
+# El anillo es un círculo exacto del plano; queda entre la tierra y el antípoda,
+# sus vértices consecutivos están cerca (ninguna cuerda) y nada se le sale.
+exige(max(abs(r_anillo / 1000 - (d_antipoda_km - ANILLO_KM))) < 0.01 &&
+        max(sqrt(rowSums(diff(st_coordinates(anillo)[, 1:2])^2))) < 2 * pi * r_an_m / 100 &&
+        max(r_proj(st_geometry(continentes))) < min(r_anillo) &&
+        max(r_proj(PROY_MUNDO[[i_azi]]$reticula)) < max(r_anillo),
+      "el anillo del antípoda ya no es el borde de la azimutal: algo de tierra o de retícula queda fuera de él")
+
+MAPAS$proyecciones_mundo <- geo_proyeccion(
+  continentes, c(list(PROY_PLANO), PROY_MUNDO),
+  titulo = "El mundo en equirrectangular y bajo seis proyecciones",
+  presupuesto = 450L, verbose = FALSE,
+  tissot = list(lon = REJ$lon, lat = REJ$lat), radio_km = 500,
+  reticula = RETICULA, borde = BORDE, reticula_paso = PASO_RET)
+# En la azimutal el borde del rectángulo lon/lat no es el borde del mapa: el
+# meridiano ±180° proyectado cruza el interior como un arco oscuro que parece una
+# costa. Su borde es el anillo del antípoda, de arriba (C2-17, y V-11 de la
+# verificación de R2): todas las vistas traen borde, y solo la azimutal el suyo.
+n_vis_borde <- sum(vapply(MAPAS$proyecciones_mundo$vistas, function(v) !is.null(v$borde), logical(1)))
+exige(n_vis_borde == length(PROY_MUNDO) + 1L,
+      "alguna vista del mundo se quedó sin borde")
+exige(length(MAPAS$proyecciones_mundo$vistas) == length(PROY_MUNDO) + 1L &&
+        MAPAS$proyecciones_mundo$vistas[[1]]$nombre == PROY_PLANO$nombre,
+      "el mapa del mundo ya no abre con la vista de la longitud y la latitud como plano")
+# Que esa vista sea lo que su nombre dice: las x de la rejilla son proporcionales a la
+# longitud y las y a la latitud, con la misma constante (el semieje mayor del WGS 84).
+xy_plano <- st_coordinates(st_transform(
+  st_sfc(lapply(seq_len(nrow(REJ)), function(i) st_point(c(REJ$lon[i], REJ$lat[i]))), crs = 4326),
+  PROY_PLANO$crs))
+exige(max(abs(xy_plano[, 1] - REJ$lon * pi / 180 * ea)) < 1e-3 &&
+        max(abs(xy_plano[, 2] - REJ$lat * pi / 180 * ea)) < 1e-3,
+      "la vista «longitud y latitud como plano» ya no dibuja x = a·lon, y = a·lat")
+v_plano <- MAPAS$proyecciones_mundo$vistas[[1]]
+exige(!v_plano$es_conforme && !v_plano$es_equivalente,
+      "la vista de la longitud y la latitud como plano ya no es ni conforme ni equivalente")
+
+vis <- MAPAS$proyecciones_mundo$vistas[-1]   # las seis de PROY_MUNDO, en su orden
 tab <- data.frame(
   nombre = vapply(vis, `[[`, character(1), "nombre"),
   familia = vapply(vis, `[[`, character(1), "familia"),
@@ -561,16 +693,15 @@ ancla(filas$e3116$razon_min, 1.0, "EPSG:3116 · razón de área mínima = k^2 = 
 # porque el argumento del módulo es que 3116 sirve en Bogotá y no en
 # Leticia, y eso hay que verlo en una tabla.
 cen <- st_coordinates(st_centroid(st_geometry(mun_ll)))
-dist_mc_3116 <- abs(cen[, 1] - (-74.0775079166667))
+LON_MC_3116 <- -74.0775079166667          # se ancla contra el CRS en el bloque de los meridianos
+LON_MC_9377 <- -73                        # ídem
+dist_mc_3116 <- abs(cen[, 1] - LON_MC_3116)
 rz_3116 <- as.numeric(st_area(st_transform(mun_ll, 3116))) / area_verdad
 rz_9377 <- as.numeric(st_area(st_transform(mun_ll, 9377))) / area_verdad
 bandas <- cut(dist_mc_3116, breaks = c(-Inf, 1, 2, 3, 4, 5, Inf),
               labels = c("<1°", "1-2°", "2-3°", "3-4°", "4-5°", ">5°"))
-por_banda <- data.frame(
-  banda = levels(bandas),
-  n = as.integer(table(bandas)),
-  err_3116_pct = r10(as.numeric(tapply(100 * abs(rz_3116 - 1), bandas, median))),
-  err_9377_pct = r10(as.numeric(tapply(100 * abs(rz_9377 - 1), bandas, median))))
+# Las medianas por banda (`por_banda`) se publicaban hasta la verificación de R2:
+# juntaban los dos lados del meridiano y fingían un cruce. Ver `lados`, abajo.
 
 # EL ARCHIPIÉLAGO MANDA, Y CASI PUBLICO LO CONTRARIO.
 #
@@ -626,12 +757,54 @@ err_total <- function(crs) 100 * (area_total(crs) / sum(area_verdad) - 1)
 rz_3857 <- as.numeric(st_area(st_transform(mun_ll, 3857))) / area_verdad
 err3857 <- 100 * abs(rz_3857 - 1)
 
-gana_9377_banda <- por_banda$err_9377_pct < por_banda$err_3116_pct
-cruce <- which(gana_9377_banda)[1]
-if (is.na(cruce) || !all(gana_9377_banda[cruce:length(gana_9377_banda)]) ||
-    any(gana_9377_banda[seq_len(cruce - 1L)]))
-  stop(sprintf("el cruce entre 3116 y 9377 ya no es uno solo (gana 9377 en las bandas %s): la prosa del módulo 4 lo cuenta como un «a partir de»",
-               paste(por_banda$banda[gana_9377_banda], collapse = ", ")))
+# QUIÉN GANA NO DEPENDE DE LA DISTANCIA, SINO DEL LADO (verificación de R2,
+# V-01, 2026-12-07). El módulo situaba «el cruce» en la banda de 4-5° por la
+# MEDIANA de cada banda, que junta los municipios del este y los del oeste del
+# meridiano de 3116. Contados por lado, municipio a municipio, no hay cruce: más
+# allá de 2° gana 9377 en TODOS los del este y 3116 en TODOS los del oeste, y la
+# mediana de 4-5° cambiaba de ganador solo porque en esa banda hay más
+# municipios al este. Lo que sí hay es una franja: la de 1-2° al oeste, donde
+# 9377 gana casi siempre porque por ella pasa la línea en que SU escala de área
+# vale 1 (su k < 1 encoge el centro y la escala sube hasta 1 a unos 2° de su
+# meridiano). Se publican las cuentas por lado y banda, y esa línea, medida con
+# geo_tissot sobre la latitud mediana de los municipios continentales.
+lado_este <- cen[, 1] > LON_MC_3116
+gana9377_mun <- err9377 < err3116
+cuenta_lado <- function(s) list(n = as.integer(table(bandas[s])),
+                                gana_9377 = as.integer(table(bandas[s & gana9377_mun])))
+LADOS <- list(este = cuenta_lado(lado_este), oeste = cuenta_lado(!lado_este))
+BANDA_LEJOS <- 3L                    # «más allá de 2°»: las bandas 2-3°, 3-4°, 4-5° y >5°
+lejos <- BANDA_LEJOS:nlevels(bandas)
+LAT_ESCALA1 <- median(cen[!insular, 2])
+s_9377 <- function(lon) geo_tissot(9377, lon, rep(LAT_ESCALA1, length(lon)))$s - 1
+lon_escala1 <- c(oeste = uniroot(s_9377, c(-78, -73))$root, este = uniroot(s_9377, c(-73, -68))$root)
+i_franja <- 2L                       # la banda 1-2°, al oeste
+d_esc1_oeste <- LON_MC_3116 - lon_escala1[["oeste"]]
+exige(all(LADOS$este$gana_9377[lejos] == LADOS$este$n[lejos]) &&
+        all(LADOS$oeste$gana_9377[lejos] == 0L) &&
+        all(LADOS$este$gana_9377[seq_len(BANDA_LEJOS - 1L)] == 0L) &&
+        LADOS$oeste$gana_9377[1] < LADOS$oeste$n[1] / 10 &&
+        LADOS$oeste$gana_9377[i_franja] > 0.9 * LADOS$oeste$n[i_franja] &&
+        d_esc1_oeste > 1 && d_esc1_oeste < 2 &&
+        sum(LADOS$este$n, LADOS$oeste$n) == nrow(mun),
+      paste("quién gana entre 3116 y 9377 ya no es lo que dice el módulo 4: más allá de 2°, 9377 en todos los",
+            "del este y 3116 en todos los del oeste; más cerca, 3116, salvo la franja occidental de 1-2°, donde",
+            "pasa la línea de escala 1 de 9377"))
+
+# LA NUBE QUE EL MÓDULO 4 PEDÍA Y NO TENÍA (C2-21): el error de área de cada
+# municipio en 3116 y en 9377 frente a la longitud de su centroide, con los dos
+# meridianos centrales. La tabla por bandas (distancia al meridiano de 3116)
+# resume esto; la nube deja ver la V de 3116, centrada en su meridiano, la W
+# poco profunda de 9377 —que baja de 1 en su meridiano (k = 0.9992)—, dónde se
+# cruzan y que el archipiélago son dos puntos sueltos al occidente. Se dibuja
+# en valor absoluto; la prosa cita las cuentas por lado (`D$epsg$lados`), y
+# `encoge_9377` deja al auditor recontar los municipios cuya área 9377 encoge
+# (V-10), que el valor absoluto ya no deja ver.
+GRAF$error_municipios <- list(
+  lon = round(cen[, 1], 3),
+  err_3116_pct = round(err3116, 4), err_9377_pct = round(err9377, 4),
+  insular = as.integer(which(insular) - 1L),       # índices desde 0, para el navegador
+  encoge_9377 = as.integer(which(rz_9377 < 1) - 1L))
 
 D$epsg <- list(
   n_municipios = nrow(mun),
@@ -678,23 +851,24 @@ D$epsg <- list(
                     err_3857_pct = r10(err_total(3857))),
   max_3857_continente_pct = r10(max(err3857[!insular])),
   filas = unname(lapply(filas, identity)),
-  # el gemelo de 4326: tratar grados como si fueran metros
-  bandas = list(banda = por_banda$banda, n = por_banda$n,
-                err_3116_pct = por_banda$err_3116_pct,
-                err_9377_pct = por_banda$err_9377_pct),
-  # cuál gana, RECALCULADO
-  gana_9377_lejos = as.logical(por_banda$err_9377_pct[6] < por_banda$err_3116_pct[6]),
-  gana_3116_cerca = as.logical(por_banda$err_3116_pct[1] < por_banda$err_9377_pct[1]),
-  # DÓNDE ESTÁ EL CRUCE, y no en qué banda nos gustaría que estuviera. Solo
-  # se anclaban la primera banda y la última, y la prosa escribía «más allá
-  # de los cinco grados pierde» mirando el extremo: pierde antes, y el
-  # factor es mayor justo en la banda que la frase dejaba fuera. Se publica
-  # la banda del cruce y el factor ahí, y se comprueba que el cruce sea uno
-  # solo: si 3116 volviera a ganar más lejos, «a partir de» sería falso.
-  banda_cruce = por_banda$banda[cruce],
-  factor_en_cruce = r10(por_banda$err_3116_pct[cruce] / por_banda$err_9377_pct[cruce]),
-  factor_en_ultima = r10(por_banda$err_3116_pct[nrow(por_banda)] /
-                         por_banda$err_9377_pct[nrow(por_banda)]))
+  # QUIÉN GANA, POR LADO Y POR BANDA (V-01). Sustituye a las medianas por banda
+  # y a la «banda del cruce», que juntaban los dos lados del meridiano.
+  lados = list(
+    meridiano_3116 = LON_MC_3116,
+    banda = levels(bandas),
+    este = LADOS$este, oeste = LADOS$oeste,
+    desde_grados = BANDA_LEJOS - 1L,
+    franja_oeste = list(banda = levels(bandas)[i_franja],
+                        n = LADOS$oeste$n[i_franja], gana_9377 = LADOS$oeste$gana_9377[i_franja]),
+    lejos = list(este_n = sum(LADOS$este$n[lejos]), oeste_n = sum(LADOS$oeste$n[lejos])),
+    cerca = list(este_n = sum(LADOS$este$n[seq_len(BANDA_LEJOS - 1L)]),
+                 oeste_primera_n = LADOS$oeste$n[1], oeste_primera_gana_9377 = LADOS$oeste$gana_9377[1]),
+    escala1_9377 = list(lat = r10(LAT_ESCALA1), lon = r10(unname(lon_escala1)),
+                        dist_3116_oeste_grados = r10(d_esc1_oeste),
+                        dist_9377_grados = r10(abs(unname(lon_escala1) - LON_MC_9377))),
+    # La nube dibuja el error en VALOR ABSOLUTO (V-10): 9377 encoge el área de
+    # estos municipios (razón < 1) y agranda la del resto.
+    n_9377_encoge = sum(rz_9377 < 1)))
 
 # El mapa: los departamentos coloreados por el error de área de 3116.
 dep <- st_read("datos/procesado/colombia_adm1.gpkg", quiet = TRUE)
@@ -719,7 +893,8 @@ REJ_CO <- list(lon = rep(c(-77, -74, -71, -68), each = 4),
                lat = rep(c(-3, 2, 7, 11), times = 4))
 MAPAS$proyecciones_colombia <- geo_proyeccion(
   contorno_co,
-  list(list(nombre = "Web Mercator (3857)", crs = 3857, familia = "conforme sobre la esfera"),
+  list(list(nombre = "Web Mercator (3857)", crs = 3857,
+            familia = "ni conforme ni equivalente (es conforme sobre la esfera, no sobre el elipsoide)"),
        list(nombre = "MAGNA-SIRGAS / Bogotá (3116)", crs = 3116, familia = "conforme"),
        list(nombre = "MAGNA-SIRGAS / Origen Nacional (9377)", crs = 9377, familia = "conforme")),
   titulo = "Colombia bajo tres sistemas", presupuesto = 500L, verbose = FALSE,
@@ -763,6 +938,22 @@ xy_bien <- st_coordinates(loc_bien)[, 1:2]
 xy_mal  <- st_coordinates(loc_mal)[, 1:2]
 xy_orig <- st_coordinates(loc)[, 1:2]
 
+# EL SITIO, NO SOLO LAS CIFRAS (R2 del capítulo 2, 2026-12-07, C2-04). El
+# gráfico del módulo ponía en un mismo eje un conteo y el logaritmo de una
+# resta entre metros y grados, y decía que reproyectar «desplaza» millones y
+# reetiquetar nada: lo contrario de la tesis. Lo que el módulo enseña son dos
+# preguntas por vértice, y las dos se miden aquí. ¿Cambian sus cifras? ¿Sigue
+# señalando su sitio del terreno? Para st_transform, deshaciéndola: cada
+# vértice vuelve a su coordenada original a menos de un milímetro. Para
+# st_set_crs, las cifras reetiquetadas no son una longitud ni una latitud
+# posibles: no señalan ningún sitio de la Tierra.
+xy_vuelta <- st_coordinates(st_transform(loc_bien, st_crs(loc)))[, 1:2]
+ida_vuelta_m <- sqrt(rowSums((xy_vuelta - xy_orig)^2))
+fuera_rango <- abs(xy_mal[, 1]) > 180 | abs(xy_mal[, 2]) > 90
+UMBRAL_SITIO_M <- 0.001
+exige(st_crs(loc)$IsGeographic == FALSE && max(ida_vuelta_m) < UMBRAL_SITIO_M && all(fuera_rango),
+      "st_transform ida y vuelta ya no devuelve cada vértice a menos de 1 mm, o las cifras reetiquetadas ya caben en una longitud y una latitud")
+
 D$etiquetar <- list(
   n_localidades = nrow(loc),
   crs_original = as.character(st_crs(loc)$input),
@@ -778,6 +969,15 @@ D$etiquetar <- list(
   lon_absurda = r10(max(abs(as.numeric(st_bbox(loc_mal))[c(1, 3)]))),
   area_bien_km2 = r10(sum(area_elip(loc_bien)) / 1e6),
   area_original_km2 = r10(sum(as.numeric(st_area(loc))) / 1e6),
+  # las dos preguntas del gráfico, vértice a vértice (C2-04)
+  sitio = list(umbral_m = UMBRAL_SITIO_M,
+               # ¿conservan sus cifras?, vértice a vértice
+               set_crs_mismas_cifras = sum(rowSums(abs(xy_mal - xy_orig)) == 0),
+               transform_mismas_cifras = sum(rowSums(abs(xy_bien - xy_orig)) == 0),
+               transform_siguen = sum(ida_vuelta_m < UMBRAL_SITIO_M),
+               set_crs_siguen = sum(!fuera_rango),
+               set_crs_fuera_de_rango = sum(fuera_rango),
+               ida_vuelta_max_m = signif(max(ida_vuelta_m), 3)),
   # LO QUE sf DICE, capturado: el aviso de reetiquetar, el error de medir lo
   # reetiquetado con s2 y el NaN de medirlo sin él.
   avisos = list(
@@ -873,6 +1073,13 @@ exige(n_caben < n_menores && sum(a_mun_orden[seq_len(n_caben)]) <= (a_esf - a_el
         sum(a_mun_orden[seq_len(n_caben + 1L)]) > (a_esf - a_eli),
       "la cuenta de los municipios que caben en la diferencia esfera–elipsoide")
 
+# LOS MUNICIPIOS UNO A UNO (C2-05): el módulo decía que el simulador recorría
+# las medidas «sobre el país y sobre los municipios», y solo traía el país. La
+# razón esfera/elipsoide de cada municipio frente a la latitud de su centroide
+# enseña lo que la prosa afirma —un sesgo con dirección, no un ruido—.
+GRAF$medir_municipios <- list(lat = round(cen[, 2], 3), exceso_pct = round(100 * (rz_area - 1), 4))
+exige(all(rz_area > 1), "la esfera de s2 ya no infla el área de todos los municipios")
+
 D$medir <- list(
   colombia = list(
     area_esfera_km2 = r10(a_esf / 1e6),
@@ -880,7 +1087,9 @@ D$medir <- list(
     area_9377_km2 = r10(a_9377 / 1e6),
     dif_esfera_km2 = r10((a_esf - a_eli) / 1e6),
     dif_esfera_pct = r10(100 * (a_esf - a_eli) / a_eli),
-    dif_9377_pct = r10(100 * (a_9377 - a_eli) / a_eli)),
+    dif_9377_pct = r10(100 * (a_9377 - a_eli) / a_eli),
+    # en km², para el gráfico que dibuja las DIFERENCIAS desde cero (C2-05)
+    dif_9377_km2 = r10((a_9377 - a_eli) / 1e6)),
   municipios = list(
     n = nrow(mun),
     razon_med = r10(median(rz_area)), razon_min = r10(min(rz_area)),
@@ -1090,6 +1299,9 @@ D$formatos <- list(
     bytes = as.numeric(file.size(file.path(tmp, "prueba.geojson")))),
   # el país entero, para que la comparación no dependa de una muestra
   pais = list(
+    # El país no está en Shapefile entre los datos del curso: por eso esa
+    # barra no existe, y la figura lo dice en vez de dejar el hueco mudo.
+    shapefile_en_datos = length(list.files("datos", pattern = "adm2.*[.]shp$", recursive = TRUE, ignore.case = TRUE)) > 0,
     gpkg_mb = r10(file.size("datos/procesado/colombia_adm2.gpkg") / 1024^2),
     geojson_mb = r10(file.size("datos/crudo/COL_ADM2.geojson") / 1024^2),
     razon = r10(file.size("datos/crudo/COL_ADM2.geojson") /
@@ -1432,36 +1644,174 @@ D$posicional$curva <- list(
 message(sprintf("  curva con %d réplicas por σ: %s %%", N_REP,
                 paste(sprintf("%.3f", D$posicional$curva$pct_medio), collapse = " / ")))
 
+# LA CURVA DENSA, para el dibujo (C2-12). Tres σ en un eje de categorías
+# hacían parecer que la tasa se acelera; en un eje lineal hacen falta más
+# puntos para ver la forma. Las tres de la curva se REUTILIZAN —mismas
+# realizaciones, misma cifra que la prosa—, y las demás tienen semilla
+# propia. Viaja en cap2_graficos.json: es para dibujar, no para la prosa.
+SIGMAS_DENSA <- c(10, 25, 50, 75, 100, 150, 200, 300, 400, 500)
+exige(all(SIGMAS_CURVA %in% SIGMAS_DENSA),
+      "la curva densa del simulador contiene las tres σ de la prosa")
+curva_densa <- lapply(seq_along(SIGMAS_DENSA), function(i) {
+  s <- SIGMAS_DENSA[i]
+  j <- match(s, SIGMAS_CURVA)
+  if (!is.na(j)) return(curva_rep[[j]])
+  tg <- tasa_rep_sigma(s, SEM_RUIDO + 100L + i)
+  list(pct = 100 * mean(tg), emc = 100 * sd(tg) / sqrt(N_REP))
+})
+
+# EL MECANISMO (C2-11, D10 del plan). El recuadro decía que la tasa
+# «escala con el perímetro por la desviación, repartido sobre el área», y lo
+# medía contra perímetro/área: correlación moderada. El mecanismo de verdad
+# es por sede: una sede cambia de localidad si el error la saca de la suya,
+# y con un error gaussiano isótropo de desviación σ la componente
+# perpendicular al borde más cercano es N(0, σ). Si el borde fuera recto, la
+# probabilidad de cruzarlo sería P = Φ(−d/σ), con d la distancia de la sede
+# a ese borde. El borde no es recto, así que es una aproximación, y lo que
+# vale es cuánto se parece a la simulación: se mide, no se supone.
+#
+# d se mide en el plano de las sedes (EPSG:9377), que es el mismo en el que
+# se suma el ruido: la distancia y el error están en la misma regla. Y se
+# mide al conjunto de TODOS los bordes, que para una sede dentro de una
+# localidad es el borde de la suya: para llegar a otro hay que cruzar antes
+# el propio. Cuenta también el borde exterior de Bogotá, porque salir de la
+# ciudad es cambiar de localidad para `reasigna()`.
+exige(identical(st_crs(cole), st_crs(loc)),
+      "las sedes y las localidades están en el mismo CRS, y es plano")
+exige(!isTRUE(st_is_longlat(cole)), "el CRS de las sedes es plano: el ruido se suma en metros")
+bordes_loc <- st_union(st_boundary(st_geometry(loc)))
+d_borde <- as.numeric(st_distance(st_geometry(cole), bordes_loc))
+P_sede <- function(s) pnorm(-d_borde / s)
+SIG_SESGO <- D$posicional$sesgo$sigma_m
+p_sede <- P_sede(SIG_SESGO)
+mec <- aggregate(data.frame(sim = tasa_sede, pred = p_sede),
+                 list(cod = verdad_loc), mean)
+mec <- merge(mec, agg[, c("cod", "localidad", "n", "compacidad")], by = "cod")
+mec <- mec[order(-mec$sim), ]
+mec_f <- mec[mec$n >= 30, ]
+corr_mec <- cor(mec_f$sim, mec_f$pred)
+corr_comp <- cor(mec_f$sim, mec_f$compacidad)
+exige(isTRUE(all.equal(sort(mec_f$localidad), sort(D$posicional$sesgo$localidad))),
+      "el mecanismo se mide sobre las mismas localidades que la correlación con perímetro/área")
+exige(corr_mec > corr_comp,
+      "la distancia al borde predice la tasa por localidad mejor que el cociente perímetro/área")
+dif_pp <- 100 * (mec_f$pred - mec_f$sim)
+i_dif <- which.max(abs(dif_pp))
+# LO QUE NO DEPENDE DE LA SEMILLA (verificación de R2, V-02). La predicción es
+# exacta, pero la tasa simulada de cada localidad lleva su error de Monte Carlo:
+# con otras semillas r variaba en la tercera cifra (0.995-0.997) y «la que más se
+# aparta» cambiaba de localidad. La prosa ya no da r con cuatro decimales ni nombra
+# esa localidad: dice que r pasa de CORR_SUPERA, y que la mayor diferencia supera
+# Z_SUPERA errores de Monte Carlo de su localidad —o sea, que no es solo ruido, sino
+# lo que la aproximación del borde recto deja fuera—. Las dos cosas se exigen aquí
+# y el auditor las rehace con su propio Monte Carlo y otra semilla.
+emc_loc <- vapply(mec_f$cod, function(cd) {
+  sd(colMeans(reps[which(verdad_loc == cd), , drop = FALSE])) / sqrt(N_REP)
+}, numeric(1))
+z_dif <- dif_pp / (100 * emc_loc)
+CORR_SUPERA <- 0.99
+Z_SUPERA <- 3
+exige(corr_mec > CORR_SUPERA && max(abs(z_dif)) > Z_SUPERA,
+      "el mecanismo ya no correlaciona por encima del umbral que dice la prosa, o su mayor diferencia ya no supera el ruido de Monte Carlo")
+D$posicional$mecanismo <- list(
+  sigma_m = SIG_SESGO, n_localidades = nrow(mec_f),
+  d_mediana_m = r10(median(d_borde)), d_min_m = r10(min(d_borde)),
+  tasa_pred_global_pct = r10(100 * mean(p_sede)),
+  tasa_sim_global_pct = D$posicional$sesgo$tasa_global_pct,
+  corr_localidades = r10(corr_mec),
+  corr_sedes = r10(cor(p_sede, tasa_sede)),
+  corr_compacidad = r10(corr_comp),
+  # La mayor diferencia y su localidad dependen de la semilla: no van a la prosa
+  # ni a la lectura del simulador; se publican para que el auditor compruebe que
+  # cuadran con la nube de `GRAF$localidades`.
+  dif_max_pp = r10(dif_pp[i_dif]), dif_max_localidad = mec_f$localidad[i_dif],
+  # lo que la prosa dice, sin la semilla
+  robusto = list(corr_supera = CORR_SUPERA, z_supera = Z_SUPERA,
+                 emc_localidad_pp = r10(range(100 * emc_loc))))
+message(sprintf("  mecanismo: r > %.2f y la mayor diferencia es %.1f errores de Monte Carlo (EMC por localidad %.2f-%.2f pp)",
+                CORR_SUPERA, max(abs(z_dif)), min(100 * emc_loc), max(100 * emc_loc)))
+message(sprintf("  mecanismo Φ(−d/σ): r = %.4f por localidad (perímetro/área: %.4f), %.3f %% frente a %.3f %%",
+                corr_mec, corr_comp, 100 * mean(p_sede), D$posicional$sesgo$tasa_global_pct))
+GRAF$degradar <- list(
+  sigma_m = SIGMAS_DENSA, n_replicas = N_REP,
+  pct_medio = round(vapply(curva_densa, `[[`, 0, "pct"), 5),
+  emc_pct = round(vapply(curva_densa, `[[`, 0, "emc"), 5),
+  pred_pct = round(vapply(SIGMAS_DENSA, function(s) 100 * mean(P_sede(s)), 0), 5))
+# Las 20 localidades, para la tabla del mapa y para la dispersión: la tasa
+# simulada, la que predice el mecanismo, las sedes y perímetro/área. Las de
+# menos de 30 sedes van marcadas: no entran en las correlaciones.
+GRAF$localidades <- list(
+  localidad = mec$localidad, n = mec$n,
+  tasa_pct = round(100 * mec$sim, 5), pred_pct = round(100 * mec$pred, 5),
+  compacidad = round(mec$compacidad, 5),
+  en_correlacion = as.integer(mec$n >= 30))
+
 # Mapas del módulo 9
+#
+# EL ENCUADRE ES LA CIUDAD, SIN SUMAPAZ (R-E, C2-09 y C2-10). Con Sumapaz
+# dentro, la caja iba de 3.7° a 4.8° de latitud y la ciudad —donde está la
+# lección— ocupaba el cuarto de arriba: las localidades que más pierden
+# cabían en 40 px. El encuadre es ahora la caja de las otras 19, ajustada
+# hacia fuera a la centésima de grado, que es la malla del redondeo. Lo que
+# queda fuera se cuenta y se publica.
+LOC_FUERA <- "Sumapaz"
+loc_19 <- loc[con_tildes(loc$localidad, NOMBRE_LOC, "una localidad") != LOC_FUERA, ]
+exige(nrow(loc_19) == nrow(loc) - 1L, "el encuadre urbano deja fuera una sola localidad")
+bb19 <- st_bbox(st_transform(loc_19, 4326))
+CAJA_URB <- c(floor(bb19[["xmin"]] * 100), floor(bb19[["ymin"]] * 100),
+              ceiling(bb19[["xmax"]] * 100), ceiling(bb19[["ymax"]] * 100)) / 100
+dentro_urb <- function(xy) xy[, 1] >= CAJA_URB[1] & xy[, 1] <= CAJA_URB[3] &
+                           xy[, 2] >= CAJA_URB[2] & xy[, 2] <= CAJA_URB[4]
+
 # Las posiciones redondeadas se guardan SIN REPETIR: son 360 distintas
-# para 2 209 sedes, y ese colapso es justo lo que el mapa enseña. Guardar
-# 2 209 copias de 360 posiciones costaría 15 KB para no dibujar ni un
-# píxel más.
+# para 2 209 sedes, y ese colapso es justo lo que el mapa enseña.
 xy_red <- unique(cbind(round(xy_col[, 1], 2), round(xy_col[, 2], 2)))
-# Y de las posiciones REALES viaja una muestra declarada, no las 2 209: a
-# la escala de la ciudad 2 209 rombos son una mancha, y costaban 15 KB de
-# los 120 del capítulo. La muestra es reproducible y el JSON dice cuántas
-# son, para que nadie tenga que deducirlo del dibujo.
+# Las posiciones REALES viajan en una muestra declarada, no las 2 209: a la
+# escala de la ciudad 2 209 puntos son una mancha. Se sortea entre las sedes
+# del encuadre, para que las 700 se vean.
 N_MUESTRA_MAPA <- 700L
+en_urb <- dentro_urb(xy_col)
 set.seed(SEMILLA)
-i_muestra <- sort(sample(nrow(xy_col), N_MUESTRA_MAPA))
+i_muestra <- sort(sample(which(en_urb), N_MUESTRA_MAPA))
+red_urb <- dentro_urb(xy_red)
+# LA MALLA DE 0.01°, en líneas: cada posición redondeada cae en un cruce, y
+# eso es lo que el mapa tiene que dejar ver. Antes los 700 rombos de las
+# posiciones reales iban ENCIMA de las 360 redondeadas y las tapaban.
+malla_x <- seq(CAJA_URB[1], CAJA_URB[3], by = 0.01)
+malla_y <- seq(CAJA_URB[2], CAJA_URB[4], by = 0.01)
+MALLA <- c(lapply(malla_x, function(x) cbind(c(x, x), CAJA_URB[c(2, 4)])),
+           lapply(malla_y, function(y) cbind(CAJA_URB[c(1, 3)], c(y, y))))
+exige(all(abs(xy_red[red_urb, ] * 100 - round(xy_red[red_urb, ] * 100)) < 1e-9),
+      "cada posición redondeada cae en un cruce de la malla de 0.01°")
 MAPAS$degradado <- geo_puntos(
-  xy_red,
-  ventana = st_bbox(cole_ll),
-  puntos2 = xy_col[i_muestra, ],
-  titulo = "Las 2 209 sedes con la coordenada redondeada a dos decimales",
-  leyenda = paste0("punto = una de las ", nrow(xy_red),
-                   " posiciones que quedan · rombo = ", N_MUESTRA_MAPA,
-                   " posiciones reales (muestra)"))
+  xy_col[i_muestra, ],
+  caja = CAJA_URB,
+  puntos2 = xy_red[red_urb, ],
+  titulo = sprintf("Bogotá sin %s: %d posiciones reales (muestra) y las %d posiciones que quedan al redondear a dos decimales",
+                   LOC_FUERA, N_MUESTRA_MAPA, sum(red_urb)),
+  leyenda = "rombo = posición redondeada · punto = posición real")
+# La malla viaja aparte de `lineas` (que es el fondo gris de los mapas de
+# puntos y no tiene entrada en la leyenda): el registro la da como capa con
+# nombre, debajo de los rombos y encima de los puntos.
+MAPAS$degradado$malla <- unname(lapply(MALLA, function(m) {
+  q <- geo_qxy(m[, 1], m[, 2], CAJA_URB); as.integer(rbind(q$x, q$y))
+}))
 D$posicional$n_muestra_mapa <- N_MUESTRA_MAPA
 D$posicional$n_posiciones_2dec <- nrow(xy_red)
-loc_tasa <- merge(loc, data.frame(cod_loca = agg$cod, tasa = 100 * agg$tasa),
+D$posicional$encuadre <- list(
+  localidad_fuera = LOC_FUERA, caja = CAJA_URB, malla_grados = 0.01,
+  n_lineas_malla = length(MALLA),
+  n_sedes_fuera = sum(!en_urb), n_posiciones_dentro = sum(red_urb),
+  n_posiciones_fuera = sum(!red_urb))
+loc_tasa <- merge(loc_19, data.frame(cod_loca = agg$cod, tasa = 100 * agg$tasa),
                   by = "cod_loca", all.x = TRUE)
+exige(!anyNA(loc_tasa$tasa), "las 19 localidades del encuadre tienen tasa")
 MAPAS$sesgo_localidades <- geo_poligonos(
-  loc_tasa, valor = ifelse(is.na(loc_tasa$tasa), 0, loc_tasa$tasa),
+  loc_tasa, valor = loc_tasa$tasa,
   n_clases = 5, estilo = "quantile",
   etiquetas = con_tildes(loc_tasa$localidad, NOMBRE_LOC, "una localidad"),
-  titulo = "Sedes que cambian de localidad con 150 m de error (200 réplicas)",
+  titulo = sprintf("Sedes que cambian de localidad con %d m de error (%d réplicas), sin %s",
+                   SIG_SESGO, N_REP, LOC_FUERA),
   leyenda = "% de las sedes de la localidad", presupuesto = 1000L, verbose = FALSE)
 
 # =====================================================================
@@ -1529,7 +1879,10 @@ CASOS <- list(
   tocan     = rbind(c(4, 0), c(6, 0), c(6, 4), c(4, 4), c(4, 0)),
   solapan   = rbind(c(2, 2), c(6, 2), c(6, 6), c(2, 6), c(2, 2)),
   contiene  = rbind(c(1, 1), c(3, 1), c(3, 3), c(1, 3), c(1, 1)),
-  iguales   = rbind(c(0, 0), c(4, 0), c(4, 4), c(0, 4), c(0, 0)))
+  iguales   = rbind(c(0, 0), c(4, 0), c(4, 4), c(0, 4), c(0, 0)),
+  # El sexto (C2-14): «dentro de» es «contiene» con A y B cambiados, y su
+  # matriz es la TRASPUESTA. Es lo que enseña que la matriz no es simétrica.
+  dentro    = rbind(c(-1, -1), c(5, -1), c(5, 5), c(-1, 5), c(-1, -1)))
 de9im <- vapply(CASOS, function(m)
   st_relate(A, st_sfc(st_polygon(list(m))))[1], character(1))
 # Las cinco matrices están publicadas en la especificación OGC Simple
@@ -1542,6 +1895,19 @@ for (nm in names(ESPERADO)) {
     stop(sprintf("ANCLA ROTA · DE-9IM de «%s»: sale %s y la OGC publica %s",
                  nm, de9im[[nm]], ESPERADO[[nm]]))
 }
+# La de «dentro» no se ancla a una cifra publicada: se exige que sea la
+# traspuesta de la de «contiene», que es lo que la figura afirma.
+traspuesta <- function(m) paste(matrix(strsplit(m, "")[[1]], 3, byrow = TRUE), collapse = "")
+exige(de9im[["dentro"]] == traspuesta(de9im[["contiene"]]) &&
+        de9im[["dentro"]] != de9im[["contiene"]],
+      "la matriz DE-9IM de «dentro» es la traspuesta de la de «contiene», y no es la misma")
+# Y cada predicado de sf dice TRUE en su caso: el nombre de la fila es el
+# de la función que la reconoce, comprobado y no supuesto.
+PRED_DE9IM <- c(disjuntos = "st_disjoint", tocan = "st_touches", solapan = "st_overlaps",
+                contiene = "st_contains", iguales = "st_equals", dentro = "st_within")
+exige(all(vapply(names(PRED_DE9IM), function(nm)
+  isTRUE(match.fun(PRED_DE9IM[[nm]])(A, st_sfc(st_polygon(list(CASOS[[nm]]))), sparse = FALSE)[1, 1]),
+  logical(1))), "cada predicado de sf reconoce su caso DE-9IM")
 
 # El buffer que cambia de tamaño según el CRS: mismo radio nominal,
 # distinta superficie real.
@@ -1574,6 +1940,12 @@ radios_reales <- function(b) {
        ns = d[which.max(abs(v[, 2] - BOG[2]))], eo = d[which.max(abs(v[, 1] - BOG[1]))])
 }
 R9 <- radios_reales(b_9377); R8 <- radios_reales(b_3857); RG <- radios_reales(b_ll)
+RS <- radios_reales(b_s2_1000)          # el de s2, para poner los cuatro en una regla
+# Lo que la figura del buffer dice de cada barra (C2-06, D6): 9377 queda justo
+# pasado el radio pedido, 3857 por debajo, s2 a los dos lados y 0.01° sin s2
+# por encima. Si GEOS, s2 o PROJ cambian, el guion para antes que el dibujo.
+exige(R9$min > 1000 && R8$max < 1000 && RS$min < 1000 && RS$max > 1000 && RG$min > 1000,
+      "los radios reales del buffer ya no quedan donde los describe la figura (9377 encima, 3857 debajo, s2 a los dos lados, 0.01° sin s2 encima)")
 n_lados <- nrow(st_coordinates(b_9377)) - 1L
 exige(area_elip(c_b_s2$valor) / (pi * 0.01^2) > 1.5 && abs(area_elip(b_s2_1000) / (pi * 1000^2) - 1) < 0.02,
       "el buffer de s2 ya no ocupa bastante más que el círculo a 1 cm y casi lo mismo a 1 000 m")
@@ -1604,8 +1976,11 @@ D$topologia <- list(
   municipios = list(n = nrow(mun), n_invalidos = sum(!valid_mun, na.rm = TRUE)),
   crudo = list(n = nrow(crudo_dep), n_invalidos = sum(!valid_crudo, na.rm = TRUE)),
   de9im = list(caso = names(de9im), matriz = unname(de9im),
-               predicado = c("st_disjoint", "st_touches", "st_overlaps",
-                             "st_contains", "st_equals")),
+               predicado = unname(PRED_DE9IM[names(de9im)]),
+               # Las cajas de A y de cada B (xmin, ymin, xmax, ymax), para que
+               # el dibujo no lleve una coordenada escrita a mano.
+               caja_a = as.numeric(st_bbox(A)),
+               caja_b = unname(lapply(CASOS[names(de9im)], function(m) as.numeric(st_bbox(st_polygon(list(m))))))),
   buffer = list(
     # Las cuatro de siempre, sueltas: el área PLANA en 9377 y en 3857 (la del
     # polígono de n lados), y el área y el radio medio reales del de 3857.
@@ -1629,9 +2004,11 @@ D$topologia <- list(
                                 # s2 arma el buffer con celdas: cuántas veces ocupa lo que el
                                 # círculo de ese radio, con 0.01 m y con 1 000 m
                                 veces_el_circulo = r10(c(area_elip(c_b_s2$valor) / (pi * 0.01^2),
-                                                         area_elip(b_s2_1000) / (pi * 1000^2)))),
+                                                         area_elip(b_s2_1000) / (pi * 1000^2))),
+                                radio_rango_1000_m = r10(c(RS$min, RS$max))),
                   sin_s2 = list(area_real_km2 = r10(area_elip(b_ll) / 1e6),
                                 radio_m = list(ns = r10(RG$ns), eo = r10(RG$eo)),
+                                radio_rango_m = r10(c(RG$min, RG$max)),
                                 avisos = c_b_geos$avisos))))
 
 # =====================================================================
@@ -1748,12 +2125,45 @@ cel_poly <- st_sfc(lapply(cel_unicas, function(s) {
   st_polygon(list(rbind(c(b[1], b[3]), c(b[2], b[3]), c(b[2], b[4]),
                         c(b[1], b[4]), c(b[1], b[3]))))
 }), crs = 4326)
+# EL MISMO ENCUADRE QUE EL REDONDEO DEL MÓDULO 9 (verificación de R2, V-12): con las
+# celdas de Sumapaz dentro, el mapa medía 166 × 420 px y la ciudad, donde están casi
+# todas las sedes, quedaba diminuta. Se dibujan las celdas que tocan la caja de la
+# ciudad sin Sumapaz (CAJA_URB, a la centésima de grado); las que quedan enteras fuera
+# se cuentan, con sus sedes, y se publican.
+caja_urb_ll <- st_as_sfc(st_bbox(c(xmin = CAJA_URB[1], ymin = CAJA_URB[2],
+                                   xmax = CAJA_URB[3], ymax = CAJA_URB[4]), crs = 4326))
+toca_urb <- con_s2(FALSE, lengths(st_intersects(cel_poly, caja_urb_ll)) > 0)
+GH_FUERA <- list(n_celdas = sum(!toca_urb), n_sedes = sum(g6 %in% cel_unicas[!toca_urb]),
+                 localidad_fuera = LOC_FUERA)
+exige(GH_FUERA$n_celdas > 0 && GH_FUERA$n_sedes < 0.05 * length(g6),
+      "el encuadre del geohash deja fuera celdas, y pocas sedes")
+cel_unicas <- cel_unicas[toca_urb]
+cel_poly <- cel_poly[toca_urb]
 cel_sf <- st_sf(celda = cel_unicas, n = as.integer(table(g6)[cel_unicas]),
                 geom = st_transform(cel_poly, 9377))
 MAPAS$geohash <- geo_poligonos(
   cel_sf, valor = cel_sf$n, n_clases = 5, estilo = "quantile",
   titulo = "Celdas de geohash de longitud 5 sobre las sedes de Bogotá",
   leyenda = "sedes por celda", presupuesto = 1500L, verbose = FALSE)
+# CORTES ENTEROS, NO CUANTILES (C2-16). Los cuantiles de un conteo con trece
+# celdas de una sede empataban en 1: la primera clase salía «1 – 1» y vacía,
+# y la última «84.2 – 218». Un conteo se clasifica en enteros. Las clases
+# son las de classInt —cerradas por la izquierda—: 1–2, 3–10, 11–50,
+# 51–100 y de 101 al máximo, y la plantilla las rotula así porque el mapa
+# declara `cortes_enteros`.
+CORTES_GH <- c(1, 3, 11, 51, 101, max(cel_sf$n))
+exige(min(cel_sf$n) >= CORTES_GH[1] && all(diff(CORTES_GH) > 0),
+      "los cortes enteros del geohash cubren todas las celdas")
+ci_gh <- classInt::classIntervals(cel_sf$n, style = "fixed", fixedBreaks = CORTES_GH)
+MAPAS$geohash$estilo <- "fixed"
+MAPAS$geohash$cortes <- as.numeric(CORTES_GH)
+MAPAS$geohash$clase <- as.integer(classInt::findCols(ci_gh))
+MAPAS$geohash$cortes_enteros <- TRUE
+MAPAS$geohash$tam <- as.integer(table(factor(MAPAS$geohash$clase, levels = seq_len(length(CORTES_GH) - 1L))))
+exige(all(MAPAS$geohash$tam > 0), "ninguna clase del mapa del geohash queda vacía")
+exige(identical(MAPAS$geohash$clase,
+                findInterval(cel_sf$n, CORTES_GH, rightmost.closed = TRUE)),
+      "classInt cierra las clases por la izquierda, como las rotula la plantilla")
 
 # =====================================================================
 # L. Lo que se ve en cada mapa
@@ -1794,16 +2204,21 @@ ordena_tabla <- function(x) {
 # se le pasó a geo_proyeccion(), en el mismo orden. La deformación angular
 # MÍNIMA no estaba publicada (la tabla trae la mediana y la máxima).
 CENTRO_AEQD <- c(-74.0721, 4.711)
+exige(isTRUE(all.equal(CENTRO_AEQD, c_azi)), "el centro de la azimutal leído del CRS no es el de las distancias")
 if (!grepl("lat_0=4.711 +lon_0=-74.0721", PROY_MUNDO[[6]]$crs, fixed = TRUE))
   stop("el centro de la azimutal equidistante ya no es el que se mide aquí")
 rej_sfc <- st_sfc(lapply(seq_len(nrow(REJ)), function(i) st_point(c(REJ$lon[i], REJ$lat[i]))),
                   crs = 4326)
 d_centro <- dist_elip(rej_sfc, rep(pto(CENTRO_AEQD[1], CENTRO_AEQD[2]), nrow(REJ))) / 1000
-om_min <- vapply(PROY_MUNDO, function(p) {
+om_ext <- vapply(c(list(PROY_PLANO), PROY_MUNDO), function(p) {
   tt <- geo_tissot(p$crs, REJ$lon, REJ$lat)
   if (nrow(tt) != nrow(REJ)) stop("geo_tissot perdió puntos de la rejilla en ", p$nombre)
-  min(tt$omega) * 180 / pi
-}, numeric(1))
+  range(tt$omega) * 180 / pi
+}, numeric(2))
+om_min <- om_ext[1, ]
+# El máximo en grados, para la vista equirrectangular, que no está en la tabla
+# de las seis proyecciones (de ahí sacan el suyo las otras descripciones).
+om_max <- om_ext[2, ]
 
 # --- Módulo 4: los meridianos centrales, leídos del CRS ----------------
 meridiano <- function(epsg) {
@@ -1813,6 +2228,12 @@ meridiano <- function(epsg) {
 MER_CO <- c(e3116 = meridiano(3116), e9377 = meridiano(9377))
 ancla(MER_CO[["e3116"]], -74.0775079166667, "EPSG:3116 · meridiano central", tol = 1e-9)
 ancla(MER_CO[["e9377"]], -73, "EPSG:9377 · meridiano central", tol = 1e-9)
+exige(abs(MER_CO[["e3116"]] - LON_MC_3116) < 1e-9 && abs(MER_CO[["e9377"]] - LON_MC_9377) < 1e-9 &&
+        MER_CO[["e9377"]] > lon_escala1[["oeste"]] &&
+        MER_CO[["e9377"]] < lon_escala1[["este"]],
+      "el meridiano de 3116 con que se cuentan los lados no es el del CRS, o la línea de escala 1 de 9377 no rodea su meridiano")
+# Los dos meridianos de la nube del módulo 4, leídos del CRS como los de aquí.
+GRAF$error_municipios$meridianos <- as.list(round(MER_CO, 6))
 
 # --- Módulo 4: el error de 3116, departamento a departamento ----------
 dep_nom <- nombre_dep(dep$shapeName)
@@ -1880,7 +2301,9 @@ D$visto <- list(
     lon = REJ$lon, lat = REJ$lat,
     centro_azimutal = CENTRO_AEQD,
     dist_centro_km = r10(d_centro),
-    omega_min_grados = r10(om_min)),
+    # el borde de la azimutal (V-11): el antípoda, y el anillo con que se dibuja
+    antipoda_km = r10(d_antipoda_km), anillo_km = ANILLO_KM,
+    omega_min_grados = r10(om_min), omega_max_grados = r10(om_max)),
   proyecciones_colombia = list(
     lon = REJ_CO$lon, lat = REJ_CO$lat,
     # El mapa trae la ω de cada vista en radianes; el texto la dice en grados.
@@ -1900,7 +2323,8 @@ D$visto <- list(
     mayores = lapply(celdas_gh[o_gh[1:3]], function(z) z[c("n", "localidad", "sedes_localidad")]),
     clase_clara = min(clase_gh), n_claras = sum(clara),
     claras_min = min(n_cel[clara]), claras_max = max(n_cel[clara]),
-    claras_localidad = names(tb_claras), claras_n = as.integer(tb_claras)))
+    claras_localidad = names(tb_claras), claras_n = as.integer(tb_claras),
+    fuera = GH_FUERA))
 message(sprintf(paste("  error de 3116: mayor %s (%s), menor %s (%s), Spearman con la distancia",
                       "al meridiano %.3f · sesgo: de %s a %s · geohash: %d celdas claras, de %d a %d sedes"),
                 dep_nom[o_err[1]], dep_zona[o_err[1]], dep_nom[rev(o_err)[1]],
@@ -1934,6 +2358,12 @@ if (abs(razon_nuestra / razon_men - 1) > 0.25)
 # N. Escritura
 # =====================================================================
 message("N · escritura")
+# QUÉ MIDE: el tamaño en disco de cap2_mapas.json, como lo escribe jsonlite (sin
+# espacios). No es la cifra del auditor: `audita_cap2.py` suma `json.dumps` de cada
+# mapa, con los espacios que pone Python tras «,» y «:», y da ~20 % más (200.3 KB
+# frente a 167.7 KB el 2026-12-07). Cada techo va a la medida de su medida más ~5 %
+# (verificación de R2, V-13: con 200 sobre 166.8 la guarda ya no mordía).
+PRESUPUESTO_MAPAS_KB <- 176L
 
 D$meta <- list(
   capitulo = 2L,
@@ -1979,17 +2409,30 @@ write_json(D, file.path(SALIDAS, "cap2_datos.json"),
            auto_unbox = TRUE, digits = 10, pretty = TRUE, na = "null")
 write_json(MAPAS, file.path(SALIDAS, "cap2_mapas.json"),
            auto_unbox = TRUE, digits = 8, na = "null")
+# Los vectores que solo dibujan las gráficas (las curvas densas de los
+# módulos 1, 2 y 9, los municipios de los módulos 4 y 6, las localidades
+# del 9). Van aparte del de la prosa porque `audita_texto_base` indexa cada
+# número de `cap2_datos.json` con todos sus redondeos: cien cifras de una
+# curva le abrirían un punto ciego en el que cualquier número de la prosa
+# encontraría pareja. `audita_cap2.py` los recalcula igual.
+write_json(GRAF, file.path(SALIDAS, "cap2_graficos.json"),
+           auto_unbox = TRUE, digits = 10, na = "null")
 
 kb_d <- file.size(file.path(SALIDAS, "cap2_datos.json")) / 1024
 kb_m <- file.size(file.path(SALIDAS, "cap2_mapas.json")) / 1024
 message(sprintf("\ncap2_datos.json  %.1f KB", kb_d))
-message(sprintf("cap2_mapas.json  %.1f KB   (presupuesto de geometría: 120 KB)", kb_m))
+# EL PRESUPUESTO SUBE DE 120 A PRESUPUESTO_MAPAS_KB (R2, 2026-12-07): la
+# retícula de meridianos y paralelos de las siete vistas del mundo (C2-02 y
+# C2-17), la vista equirrectangular y la malla de 0.01° del redondeo (C2-09).
+message(sprintf("cap2_mapas.json  %.1f KB   (presupuesto de geometría: %d KB)", kb_m, PRESUPUESTO_MAPAS_KB))
+message(sprintf("cap2_graficos.json  %.1f KB",
+                file.size(file.path(SALIDAS, "cap2_graficos.json")) / 1024))
 for (nm in names(MAPAS))
   message(sprintf("    %-22s %6.1f KB", nm,
                   nchar(toJSON(MAPAS[[nm]], auto_unbox = TRUE, digits = 8),
                         type = "bytes") / 1024))
-if (kb_m > 120) stop(sprintf(
-  "el conjunto de mapas pesa %.1f KB y el listón del capítulo es 120 KB", kb_m))
+if (kb_m > PRESUPUESTO_MAPAS_KB) stop(sprintf(
+  "el conjunto de mapas pesa %.1f KB y el listón del capítulo es %d KB", kb_m, PRESUPUESTO_MAPAS_KB))
 
 message("\nCifras que el capítulo va a citar:")
 message(sprintf("  datum:   reetiquetar Bogotá 1975 como WGS84 mueve %.2f m de media",

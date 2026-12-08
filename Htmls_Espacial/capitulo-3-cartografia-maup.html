@@ -3930,6 +3930,9 @@
       color: #012820;
       font-size: 0.95rem;
       margin: 0 0 0.5rem 0;
+      /* `html p` justifica, y un título de dos renglones justificado abre
+         huecos de varias letras a 375 px (C2-30 del capítulo 2). */
+      text-align: left;
     }
 
     .geomapa-marco {
@@ -3978,6 +3981,17 @@
       forced-color-adjust: none;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
+    }
+
+    /* Muestra de una LÍNEA (verificación de R2 del cap. 2, V-06): la retícula
+       y la malla son líneas, y una caja vacía con borde se leía como un
+       polígono sin relleno. El color y el grosor los pone el estilo en línea. */
+    .geomapa-muestra.geomapa-linea {
+      height: 0;
+      border: 0;
+      border-top: 2px solid #64748b;
+      border-radius: 0;
+      background: transparent;
     }
 
     /* «Sin dato o sin vecinos» en una capa CATEGÓRICA (T4.5, capítulo 7).
@@ -4033,6 +4047,7 @@
       font-size: 0.78rem;
       color: #6b7280;
       margin: 0.45rem 0 0 0;
+      text-align: left;
     }
 
     /* La lectura de la unidad señalada (R2 · T2.3): lo que dice el mapa de
@@ -10107,6 +10122,34 @@ for u in (0, 30, 300, 1000):
     function geomapaPintaProyeccion(ctx, d, aj, o) {
       const v = d.vistas[o.vista || 0];
       if (!v) return;
+      // LA RETÍCULA Y EL BORDE DEL MUNDO PROYECTADO (C2-17 del capítulo 2,
+      // 2026-12-07). Mollweide, Equal Earth y Robinson se distinguen sobre
+      // todo por la curvatura de sus meridianos y por la silueta del globo,
+      // y sin ellas el mapa enseñaba tres manchas de continentes parecidas.
+      // `v.reticula` son polilíneas cuantizadas en la caja de la vista, que
+      // R ya proyectó; va debajo de las tierras, fina y gris, porque es el
+      // marco y no el dato. El borde (`v.borde`), un poco más marcado.
+      const dprR = o.dpr || 1;
+      const trazaLineas = (lineas, color, ancho) => {
+        if (!Array.isArray(lineas) || !lineas.length) return;
+        ctx.save();
+        ctx.strokeStyle = geomapaTinta(color);
+        ctx.lineWidth = ancho * dprR;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        lineas.forEach(seg => {
+          for (let i = 0; i < seg.length; i += 2) {
+            const px = aj.x(seg[i]), py = aj.y(seg[i + 1]);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+        });
+        ctx.stroke();
+        ctx.restore();
+      };
+      if (o.reticula !== false) {
+        trazaLineas(v.reticula, 'rgba(100,116,139,.45)', 0.7);
+        trazaLineas(v.borde, 'rgba(1,40,32,.55)', 1.1);
+      }
       ctx.fillStyle = geomapaTinta('#7cc0aa'); ctx.strokeStyle = geomapaTinta('#012820'); ctx.lineWidth = 0.5;
       v.geom.forEach(rasgo => rasgo.forEach(parte => {
         const p = geomapaTrazo(ctx, aj, parte);
@@ -10123,8 +10166,26 @@ for u in (0, 30, 300, 1000):
       // nitidez en pantallas densas: el canvas se dimensiona en píxeles
       // reales y se escala por CSS.
       const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      const anchoCSS = rect.width || canvas.clientWidth || 300;
+      // EL ANCHO DISPONIBLE SE MIDE EN EL CONTENEDOR, NO EN EL LIENZO
+      // (R-A del capítulo 2, 2026-12-07). Más abajo este mismo pintor
+      // estrecha el lienzo (`style.width = anchoUsado`) cuando el dato es
+      // más alto que ancho, y medía el siguiente trazo en ese lienzo ya
+      // estrecho: el ancho solo podía bajar. En los mapas con vistas, la
+      // primera (Mercator, casi cuadrada) dejaba a las siguientes a 438 de
+      // 820 px, y un giro de pantalla de estrecho a ancho tampoco lo
+      // devolvía. El contenedor (`.geomapa-marco`) no depende del lienzo,
+      // así que su ancho, sin el relleno, es lo que hay. Un lienzo suelto,
+      // sin contenedor que medir, sigue midiéndose a sí mismo.
+      let anchoCSS = 0;
+      const marco = canvas.parentElement;
+      if (marco && marco.clientWidth > 0) {
+        const cs = typeof getComputedStyle === 'function' ? getComputedStyle(marco) : null;
+        anchoCSS = marco.clientWidth - (cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0);
+      }
+      if (!(anchoCSS > 0)) {
+        const rect = canvas.getBoundingClientRect();
+        anchoCSS = rect.width || canvas.clientWidth || 300;
+      }
       // Sin `alto` explícito, el lienzo toma la FORMA del dato: un mapa
       // ancho y plano no necesita un lienzo cuadrado, y forzárselo deja
       // media caja en blanco. Se acota para que ni un territorio muy
@@ -10134,7 +10195,10 @@ for u in (0, 30, 300, 1000):
         const fc = d.modo === 'proyeccion' ? (d.vistas[o.vista || 0] || {}) : d;
         const cq = geomapaCajaQ(fc.caja, fc.q || d.q || 4096);
         const razon = (cq.y1 - cq.y0) / (cq.x1 - cq.x0);   // alto / ancho
-        const MAXH = 420, MINH = 150;
+        // `altoMax` (registro): el techo de 420 px es para un territorio en
+        // una columna de texto; un mapa del mundo con seis vistas puede
+        // pedir otro, y lo pide el registro, no el dato.
+        const MAXH = o.altoMax > 0 ? o.altoMax : 420, MINH = 150;
         altoCSS = anchoCSS * razon;
         if (altoCSS > MAXH) {
           // Un territorio cuadrado o vertical (los pinos japoneses,
@@ -10394,6 +10458,16 @@ for u in (0, 30, 300, 1000):
         }
         if (d.puntos2 && o.puntos2 !== false) {
           const nRes = d.resaltado2 && d.etiquetas2 ? d.etiquetas2[d.resaltado2 - 1] : null;
+          // LA PRIMERA CAPA TAMBIÉN SE ROTULA (R-D del capítulo 2, 2026-12-07).
+          // Con dos capas la leyenda solo nombraba los rombos —«361 de la
+          // segunda capa»— y los puntos, que eran el dato del mapa, se
+          // quedaban sin entrada. Si los puntos no llevan marca (con marca ya
+          // tienen sus clases arriba) y el registro dice qué son (`nombre1`),
+          // van primero, con su color y en círculo, como en el lienzo.
+          if (o.nombre1 && !d.marcas) cajas.unshift(`<span class="geomapa-clase">
+          <span class="geomapa-muestra" style="background:${geomapaTinta(o.color || GEOMAPA_ACENTO)};border-radius:50%"></span>
+          <span>${d.n || ''} ${esc(o.nombre1)}</span>
+        </span>`);
           cajas.push(`<span class="geomapa-clase">
           <span class="geomapa-muestra geomapa-rombo" style="background:#012820"></span>
           <span>${d.n2 || ''} ${esc(o.nombre2 || 'de la segunda capa')}</span>
@@ -10407,7 +10481,11 @@ for u in (0, 30, 300, 1000):
         (Array.isArray(o.capasLineas) ? o.capasLineas : []).forEach(capa => {
           if (!capa || !capa.etiqueta) return;
           cajas.push(`<span class="geomapa-clase">
-          <span class="geomapa-muestra" style="background:${capa.relleno ? geomapaTinta(capa.relleno) : 'transparent'};border:${Math.max(1, Math.round(capa.ancho || 1))}px ${capa.trazo && capa.trazo.length ? 'dashed' : 'solid'} ${geomapaTinta(capa.color || 'rgba(1,40,32,.6)')}"></span>
+          ${capa.muestra === 'linea'
+            // una capa que es una RED de líneas (una malla), no el borde de un
+            // recinto: su muestra es un trazo, no una caja (V-06 de la R2 del cap. 2)
+            ? `<span class="geomapa-muestra geomapa-linea" style="border-top:2px ${capa.trazo && capa.trazo.length ? 'dashed' : 'solid'} ${geomapaTinta(capa.colorMuestra || capa.color || 'rgba(1,40,32,.6)')}"></span>`
+            : `<span class="geomapa-muestra" style="background:${capa.relleno ? geomapaTinta(capa.relleno) : 'transparent'};border:${Math.max(1, Math.round(capa.ancho || 1))}px ${capa.trazo && capa.trazo.length ? 'dashed' : 'solid'} ${geomapaTinta(capa.color || 'rgba(1,40,32,.6)')}"></span>`}
           <span>${esc(capa.etiqueta)}</span>
         </span>`);
         });
@@ -10437,6 +10515,10 @@ for u in (0, 30, 300, 1000):
           <span class="geomapa-muestra" style="background:rgba(255,102,0,.55)"></span>
           <span>círculos de <strong>${v.indicatrices.radio_km} km</strong> sobre el terreno</span>
         </span>`);
+        if (v.reticula && v.reticula_paso && o.reticula !== false) piezas.push(`<span class="geomapa-clase">
+          <span class="geomapa-muestra geomapa-linea" style="border-top:2px solid rgba(100,116,139,.7)"></span>
+          <span>meridianos y paralelos cada ${v.reticula_paso}°</span>
+        </span>`);
         return `<div class="geomapa-leyenda">${piezas.join('')}</div>` +
                (etiqueta ? `<p class="geomapa-pie">${etiqueta}</p>` : '');
       }
@@ -10456,11 +10538,19 @@ for u in (0, 30, 300, 1000):
       // sale de la misma función: `tClase(k)` es la posición en la rampa de
       // la clase k. Con `centro` deja de ser «por orden» (R-C, 2026-11-17).
       let tClase = k => geomapaTClase(cortes, k, null);
+      // CONTEOS CON CORTES ENTEROS (C2-16 del capítulo 2, 2026-12-07). Un
+      // mapa de «sedes por celda» con cuantiles salía «1.0 – 1.0» y
+      // «84.2 – 218.0»: una clase vacía y decimales en un conteo. Si R
+      // declara `cortes_enteros`, los cortes son enteros y las clases
+      // cerradas por la izquierda (las de classInt): cada caja dice qué
+      // enteros caben, «3 – 10», y la última incluye su extremo.
+      let enteros = false;
       if (d.modo === 'poligonos') {
         const cp = geomapaCapa(d, o);
         if (cp.tipo === 'categoria' && Array.isArray(cp.niveles)) cat = cp;
         else if (cp.cortes) {
           cortes = cp.cortes;
+          enteros = cp.cortes_enteros === true && cortes.every(v => Number.isInteger(v));
           const cPol = geomapaCentro(o.paleta, d, cp);
           tClase = k => geomapaTClase(cortes, k, cPol);
         }
@@ -10527,10 +10617,14 @@ for u in (0, 30, 300, 1000):
       }
       const n = cortes.length - 1;
       const fmt = fmtCon(decimales(cortes));
+      const rangoEntero = i => {
+        const lo = cortes[i], hi = i === n - 1 ? cortes[n] : cortes[i + 1] - 1;
+        return lo === hi ? String(lo) : `${lo} – ${hi}`;
+      };
       const cajas = [];
       for (let i = 0; i < n; i++) {
         cajas.push(muestra(geomapaColor(o.paleta, tClase(i + 1)),
-          `${fmt(cortes[i])} – ${fmt(cortes[i + 1])}`));
+          enteros ? rangoEntero(i) : `${fmt(cortes[i])} – ${fmt(cortes[i + 1])}`));
       }
       cajas.push(...extras);
       return `<div class="geomapa-leyenda">${cajas.join('')}</div>` + pie;

@@ -1129,6 +1129,19 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
          '"tipo": "transversa de Mercator, k = 0,9992"'),
         ("la coma deliberada del módulo 8 no exime a otra cifra",
          '"ejemplo_lon": "-69,94000"', '"ejemplo_lon": "-69,94001"'),
+        # --- RONDA 2 DE LA MEJORA (las gráficas, 2026-12-07) ----------
+        # Una afirmación nueva que desaparece, y una frase retirada que vuelve.
+        ("desaparece que «dentro» es «contiene» al revés porque la DE-9IM no es simétrica",
+         "porque la DE-9IM no es simétrica", "porque así sale", True),
+        ("vuelve «los puntos son las posiciones que quedan» al mapa del redondeo",
+         "Los rombos son las posiciones que quedan", "Los puntos son las posiciones que quedan"),
+        # --- EL PESO, con su tope propio desde la ronda 2 (2026-12-07) --
+        # Hasta entonces el capítulo usaba el tope de la casa (700 KB) y no
+        # inyectaba el ensamblado desbocado. Con el tope en 1150 KB hay que
+        # demostrar que sigue mordiendo: 858 + 312 = 1170 queda por encima.
+        # La cuenta, en el encabezado de `audita_texto_cap2.py`.
+        ("el capítulo se pasa de su propio tope de peso",
+         "</body>", "<!--" + "y" * 320_000 + "-->\n</body>"),
     ]
 
 

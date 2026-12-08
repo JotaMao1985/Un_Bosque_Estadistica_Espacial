@@ -62,7 +62,10 @@ MUTANTES = [
      '\nDESCRIPCIONES = {',
      "repite la etiqueta"),
     ("Mercator deja de ser redonda",
-     TRAS_LOS_DATOS, TRAS_LOS_DATOS + 'PT["omega_max_grados"][_IV["Mercator"]] = 0.5\n', "Mercator:"),
+     # La tabla no lleva la vista plana que abre el mapa (R2, C2-02): la fila de una
+     # proyección es su vista menos uno. Con el índice de la vista, el mutante tocaba
+     # Web Mercator y se colaba sin probar nada.
+     TRAS_LOS_DATOS, TRAS_LOS_DATOS + 'PT["omega_max_grados"][_IV["Mercator"] - 1] = 0.5\n', "Mercator:"),
     ("la rejilla del mundo, con la longitud corrida",
      TRAS_LOS_DATOS, TRAS_LOS_DATOS + '_RM["lon"] = _RM["lon"][1:] + _RM["lon"][:1]\n',
      "en las esquinas» ya no vale"),
@@ -77,12 +80,38 @@ MUTANTES = [
      TRAS_LOS_DATOS, TRAS_LOS_DATOS + 'cs["caja_mal"][0] = 1.5\n', "al sur del golfo de Guinea"),
     ("el sesgo nombra una tasa que el mapa no pinta",
      TRAS_LOS_DATOS, TRAS_LOS_DATOS + '_VI["sesgo"]["pct"][0] = 12.9\n', "sesgo:"),
+    # Adaptado en la segunda pasada de R2 (V-12): sin Sumapaz las claras son 6 (3 + 1 + 1 y una
+    # sin localidad) y subir la primera a 4 ya no rompe la mayoría; se rompe el orden, que la
+    # guarda exige ahora junto a la mayoría cuando el texto dice «sobre todo en».
     ("las celdas claras del geohash, repartidas",
-     TRAS_LOS_DATOS, TRAS_LOS_DATOS + '_VI["geohash"]["claras_n"][0] = 4\n', "geohash:"),
+     TRAS_LOS_DATOS, TRAS_LOS_DATOS + '_VI["geohash"]["claras_n"][0] = 0\n', "geohash:"),
+    ("el geohash pierde una celda de las que quedan fuera del encuadre",
+     TRAS_LOS_DATOS, TRAS_LOS_DATOS + '_VI["geohash"]["fuera"]["n_celdas"] -= 1\n', "geohash:"),
     ("los botones de las proyecciones, sin la llamada que los pone",
      '                    "        iniciarGeomapas();\\n        cablearCap2();\\n",',
      '                    "        iniciarGeomapas();\\n        cablearCap2 && 0;\\n",',
      "sin botones de vista"),
+    # --- Las guardas de la ronda 2 (las gráficas, 2026-12-07) ---------------
+    ("la curva densa pierde el punto de la prosa en 150 m",
+     '_GD = G["degradar"]\n', '_GD = G["degradar"]\n_GD["pct_medio"][5] = 3.1\n',
+     "la curva densa de `degradar`"),
+    ("el mecanismo deja de explicar mejor que perímetro/área",
+     '_mc9 = po["mecanismo"]\n', '_mc9 = po["mecanismo"]\n_mc9["corr_localidades"] = 0.5\n',
+     "el mecanismo ya no se mide"),
+    ("«dentro» deja de ser la traspuesta de «contiene»",
+     'if not (_de["caso"] == ["disjuntos"',
+     '_de["matriz"][5] = _de["matriz"][3]\nif not (_de["caso"] == ["disjuntos"',
+     "una sexta, dentro"),
+    # --- Segunda pasada de R2 (V-01): quién gana, por lados ----------------
+    ("9377 gana un municipio del oeste lejos del meridiano",
+     '_ld = ep["lados"]\n', '_ld = ep["lados"]\n_ld["oeste"]["gana_9377"][3] = 1\n',
+     "quien gana depende del lado"),
+    ("las cuentas por lado dejan de ser las de la nube",
+     '_ld = ep["lados"]\n', '_ld = ep["lados"]\n_ld["este"]["n"][0] -= 1; _ld["cerca"]["este_n"] -= 1; _ld["oeste"]["n"][0] += 1\n',
+     "quien gana depende del lado"),
+    ("la barra de s2 deja de rodear el radio pedido",
+     '_rs2 = _bl["con_s2"]["radio_rango_1000_m"]\n', '_rs2 = [1001.0, 1016.85]\n',
+     "los radios del buffer ya no quedan"),
 ]
 
 # La copia vive en un directorio temporal: sus dos rutas relativas a
