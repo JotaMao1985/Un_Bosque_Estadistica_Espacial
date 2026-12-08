@@ -168,6 +168,25 @@ def geohash(lon, lat, n=8):
     return "".join(out)
 
 
+def geohash_caja(g):
+    """(lon_min, lon_max, lat_min, lat_max) de la celda; el inverso de `geohash`."""
+    lo, la, par = [-180.0, 180.0], [-90.0, 90.0], True
+    for ch in g:
+        v = B32.index(ch)
+        for k in range(4, -1, -1):
+            b = (v >> k) & 1
+            if par:
+                mid = (lo[0] + lo[1]) / 2
+                if b: lo[0] = mid
+                else: lo[1] = mid
+            else:
+                mid = (la[0] + la[1]) / 2
+                if b: la[0] = mid
+                else: la[1] = mid
+            par = not par
+    return lo[0], lo[1], la[0], la[1]
+
+
 # =====================================================================
 def main() -> int:
     import numpy as np
@@ -181,6 +200,9 @@ def main() -> int:
     D, ruta_d = carga("CAP2_DATOS", "cap2_datos.json")
     M, ruta_m = carga("CAP2_MAPAS", "cap2_mapas.json")
     S, ruta_s = carga("CAP2_SOLUCIONES", "cap2_soluciones.json")
+    # Los vectores que solo se dibujan (R2 de la mejora del capítulo, 2026-12-07): viajan aparte
+    # de `cap2_datos.json` para que el auditor de la prosa no los indexe, y se auditan aquí igual.
+    GR, ruta_g = carga("CAP2_GRAFICOS", "cap2_graficos.json")
 
     print(f"\n=== audita_cap2.py · {ruta_d.name} + {ruta_m.name} + {ruta_s.name} ===")
     print(f"    Python {sys.version.split()[0]} · geopandas {gpd.__version__} "
@@ -388,6 +410,9 @@ def main() -> int:
         "Robinson": "+proj=robin +ellps=WGS84 +units=m +no_defs",
         "Azimutal equidistante (Bogotá)":
             "+proj=aeqd +lat_0=4.711 +lon_0=-74.0721 +ellps=WGS84 +units=m +no_defs",
+        # R2 (C2-01): la vista de partida del mapa, la longitud y la latitud tomadas como plano.
+        # No entra en la tabla del módulo; sí en el mapa y en lo que se ve en él.
+        "Equirrectangular (lon/lat tal cual)": "+proj=eqc +ellps=WGS84 +units=m +no_defs",
     }
     rejilla = [(lo, la) for la in (-60, -30, 0, 30, 60)
                for lo in (-150, -90, -30, 30, 90, 150)]
@@ -602,26 +627,72 @@ def main() -> int:
              ", ".join(f"{x:.2f}" for x in sorted(d_islas)))
     a.igual(min(I["dist_continente_km"]), I["dist_continente_min_km"], "y la menor de las dos", tol=1e-9)
 
-    # Las bandas de distancia al meridiano central
-    B = D["epsg"]["bandas"]
-    a.igual(sum(B["n"]), len(mun), "las bandas reparten los 1 122 municipios")
-    a.cierto(B["err_9377_pct"][-1] < B["err_3116_pct"][-1],
-             "más allá de 5° del meridiano de 3116, 9377 mide mejor",
-             f"{B['err_9377_pct'][-1]:.5f} % vs {B['err_3116_pct'][-1]:.5f} %")
-    # DÓNDE CRUZAN, banda a banda. El módulo solo anclaba la primera y la
-    # última, y la prosa situaba el cruce en la última: ocurre antes.
-    gana9377 = [B["err_9377_pct"][i] < B["err_3116_pct"][i]
-                for i in range(len(B["banda"]))]
-    i_cruce = gana9377.index(True)
-    a.igual(B["banda"].index(D["epsg"]["banda_cruce"]), i_cruce,
-            "la banda del cruce es la primera en que 9377 gana")
-    a.cierto(all(gana9377[i_cruce:]) and not any(gana9377[:i_cruce]),
-             "y el cruce es uno solo: 3116 no vuelve a ganar",
-             f"{[b for b, g in zip(B['banda'], gana9377) if g]}")
-    a.igual(B["err_3116_pct"][i_cruce] / B["err_9377_pct"][i_cruce],
-            D["epsg"]["factor_en_cruce"], "el factor en la banda del cruce")
-    a.igual(B["err_3116_pct"][-1] / B["err_9377_pct"][-1],
-            D["epsg"]["factor_en_ultima"], "y el factor en la última banda")
+    # QUIÉN GANA, POR LADO Y BANDA (verificación de R2, V-01). Hasta la segunda pasada se
+    # auditaban las medianas por banda —que juntaban los dos lados del meridiano y fingían un
+    # «cruce»— y el factor en la banda del cruce. Las mismas comprobaciones, sobre lo que las
+    # sustituye: que las bandas repartan los 1 122 municipios, que lejos del meridiano 9377 mida
+    # mejor (ahora: en todos los del este) y dónde cambia el ganador (ahora: la franja occidental,
+    # con la línea de escala 1 de 9377 medida con pyproj). Con los centroides que publica R
+    # (cap2_areas.csv) y las áreas de este archivo.
+    LD = D["epsg"]["lados"]
+    mc3116 = pyproj.CRS(3116).to_dict()["lon_0"]
+    a.igual(LD["meridiano_3116"], mc3116, "lados: el meridiano de 3116, según pyproj", tol=1e-9)
+    d_mc = np.abs(lonc - mc3116)
+    i_b = np.digitize(d_mc, [1, 2, 3, 4, 5], right=True)        # (−∞,1] (1,2] … como cut() de R
+    este = lonc > mc3116
+    g9 = e9377 < e3116
+    cuenta = lambda s: ([int(((i_b == k) & s).sum()) for k in range(6)],
+                        [int(((i_b == k) & s & g9).sum()) for k in range(6)])
+    (n_e, g_e), (n_o, g_o) = cuenta(este), cuenta(~este)
+    a.cierto(LD["banda"] == ["<1°", "1-2°", "2-3°", "3-4°", "4-5°", ">5°"]
+             and LD["este"]["n"] == n_e and LD["este"]["gana_9377"] == g_e
+             and LD["oeste"]["n"] == n_o and LD["oeste"]["gana_9377"] == g_o,
+             "lados: municipios y los que gana 9377, por lado y banda",
+             f"este {list(zip(n_e, g_e))} · oeste {list(zip(n_o, g_o))}")
+    a.igual(sum(n_e) + sum(n_o), len(mun), "las bandas de los dos lados reparten los 1 122 municipios")
+    k0 = LD["desde_grados"]                       # «más allá de 2°»: bandas 2..5
+    a.cierto(k0 == 2 and g_e[k0:] == n_e[k0:] and not any(g_o[k0:]),
+             f"más allá de {k0}° del meridiano de 3116, 9377 mide mejor en todos los del este "
+             "y en ninguno del oeste", f"este {sum(g_e[k0:])}/{sum(n_e[k0:])} · oeste {sum(g_o[k0:])}/{sum(n_o[k0:])}")
+    a.cierto(LD["lejos"] == {"este_n": sum(n_e[k0:]), "oeste_n": sum(n_o[k0:])}
+             and LD["cerca"] == {"este_n": sum(n_e[:k0]), "oeste_primera_n": n_o[0],
+                                 "oeste_primera_gana_9377": g_o[0]}
+             and not any(g_e[:k0]) and g_o[0] < n_o[0] / 10,
+             "lados: lejos y cerca, sumados, y cerca gana 3116", f"{LD['lejos']} · {LD['cerca']}")
+    # DÓNDE CAMBIA EL GANADOR: la franja occidental, y es la única banda del oeste que gana 9377
+    i_fr = LD["banda"].index(LD["franja_oeste"]["banda"])
+    a.cierto(LD["franja_oeste"]["n"] == n_o[i_fr] and LD["franja_oeste"]["gana_9377"] == g_o[i_fr]
+             and g_o[i_fr] > 0.9 * n_o[i_fr]
+             and all(g_o[k] < n_o[k] / 10 for k in range(6) if k != i_fr),
+             "lados: la franja occidental es la única del oeste que gana 9377",
+             f"{LD['franja_oeste']['banda']}: {g_o[i_fr]} de {n_o[i_fr]}")
+    # la línea de escala 1 de 9377, a la latitud mediana de los continentales, con pyproj
+    latc = ac["lat_centroide"].to_numpy()
+    lat_e1 = float(np.median(latc[~insular]))
+    p9 = pyproj.Proj(9377)
+    s1 = lambda lo: float(p9.get_factors(lo, lat_e1).areal_scale) - 1
+
+    def raiz(f, x0, x1):
+        for _ in range(80):
+            xm = (x0 + x1) / 2
+            if (f(x0) > 0) == (f(xm) > 0): x0 = xm
+            else: x1 = xm
+        return (x0 + x1) / 2
+    lon_e1 = [raiz(s1, -78.0, -73.0), raiz(s1, -73.0, -68.0)]
+    E1 = LD["escala1_9377"]
+    mc9377 = pyproj.CRS(9377).to_dict()["lon_0"]
+    a.cierto(abs(E1["lat"] - lat_e1) < 1e-9
+             and all(abs(x - y) < 1e-4 for x, y in zip(E1["lon"], lon_e1))
+             and abs(E1["dist_3116_oeste_grados"] - (mc3116 - lon_e1[0])) < 1e-4
+             and all(abs(x - abs(y - mc9377)) < 1e-4 for x, y in zip(E1["dist_9377_grados"], lon_e1)),
+             "lados: la línea de escala 1 de 9377 a cada lado, con pyproj",
+             f"{lon_e1[0]:.4f}° y {lon_e1[1]:.4f}° a {lat_e1:.4f}°")
+    lo_fr, hi_fr = mc3116 - (i_fr + 1), mc3116 - i_fr
+    a.cierto(lo_fr < lon_e1[0] < hi_fr,
+             "lados: y la del oeste cae dentro de la franja occidental",
+             f"{lo_fr:.3f} < {lon_e1[0]:.3f} < {hi_fr:.3f}")
+    rz9 = mun_ll.to_crs(9377).area.values / ver
+    a.igual(int((rz9 < 1).sum()), LD["n_9377_encoge"], "lados: municipios cuya área encoge 9377")
 
     # -----------------------------------------------------------------
     a.titulo("Módulo 5 · reetiquetar no es reproyectar")
@@ -1104,13 +1175,31 @@ def main() -> int:
         "solapan": Polygon([(2, 2), (6, 2), (6, 6), (2, 6)]),
         "contiene": Polygon([(1, 1), (3, 1), (3, 3), (1, 3)]),
         "iguales": Polygon([(0, 0), (4, 0), (4, 4), (0, 4)]),
+        # R2 (C2-14): la sexta, la traspuesta de «contiene», con A dentro de B.
+        "dentro": Polygon([(-1, -1), (5, -1), (5, 5), (-1, 5)]),
     }
-    for j, nm in enumerate(TP["de9im"]["caso"]):
-        a.cierto(A.relate(CASOS[nm]) == TP["de9im"]["matriz"][j],
+    PRED = {"st_disjoint": "disjoint", "st_touches": "touches", "st_overlaps": "overlaps",
+            "st_contains": "contains", "st_equals": "equals", "st_within": "within"}
+    DE = TP["de9im"]
+    a.igual(len(DE["caso"]), len(CASOS), "DE-9IM: seis casos (los cinco canónicos y «dentro»)")
+    for j, nm in enumerate(DE["caso"]):
+        a.cierto(A.relate(CASOS[nm]) == DE["matriz"][j],
                  f"DE-9IM de «{nm}» según shapely",
-                 f"{A.relate(CASOS[nm])} / {TP['de9im']['matriz'][j]}")
-    a.cierto(len(set(TP["de9im"]["matriz"])) == len(TP["de9im"]["matriz"]),
-             "las cinco matrices son distintas entre sí")
+                 f"{A.relate(CASOS[nm])} / {DE['matriz'][j]}")
+        # El predicado que la tabla nombra para cada caso es VERDADERO en shapely, y la caja con
+        # la que el simulador dibuja B es la del polígono (R2: las cajas viajan en el JSON).
+        pr = DE["predicado"][j]
+        a.cierto(pr in PRED and getattr(A, PRED[pr])(CASOS[nm]),
+                 f"DE-9IM de «{nm}»: su predicado, en shapely")
+        a.cierto(list(CASOS[nm].bounds) == DE["caja_b"][j], f"DE-9IM de «{nm}»: la caja de B",
+                 f"{list(CASOS[nm].bounds)} / {DE['caja_b'][j]}")
+    a.cierto(list(A.bounds) == DE["caja_a"], "DE-9IM: la caja de A", str(DE["caja_a"]))
+    a.cierto(len(set(DE["matriz"])) == len(DE["matriz"]),
+             "las seis matrices son distintas entre sí")
+    # «dentro» es «contiene» con A y B intercambiados: su matriz es la traspuesta.
+    _tr = lambda m: "".join(m[3 * c + f] for f in range(3) for c in range(3))
+    a.cierto(DE["matriz"][DE["caso"].index("dentro")] == _tr(DE["matriz"][DE["caso"].index("contiene")]),
+             "«dentro» es la traspuesta de «contiene»")
 
     # EL BUFFER, MEDIDO IGUAL EN LOS TRES SISTEMAS (ronda 1, 2026-12-03). Estaba mal rotulado por
     # tres sitios: el área de 9377 se publicaba como «real» y era la PLANA de un polígono de 120
@@ -1168,6 +1257,9 @@ def main() -> int:
     a.cierto(abs(bg["ns"] - SS2["radio_m"]["ns"]) < 1e-3 and abs(bg["eo"] - SS2["radio_m"]["eo"]) < 1e-3,
              "buffer de 0.01° sin s2: radios N-S y E-O (m)",
              f"{bg['ns']:.1f} · {bg['eo']:.1f}")
+    a.cierto(abs(bg["min"] - SS2["radio_rango_m"][0]) < 1e-3 and abs(bg["max"] - SS2["radio_rango_m"][1]) < 1e-3,
+             "buffer de 0.01° sin s2: radio mínimo y máximo (m)",
+             f"{bg['min']:.2f} a {bg['max']:.2f}")
     a.cierto(bool(SS2["avisos"]), "y sin s2 sf avisa de que buferea grados", str(SS2["avisos"]))
     a.cierto(CS2["area_m2"] < 1 and CS2["avisa"] is False,
              "con s2, ese 0.01 son METROS: menos de 1 m², y sin aviso",
@@ -1177,6 +1269,13 @@ def main() -> int:
     a.cierto(abs(VCI[0] - CS2["area_m2"] / (math.pi * BL["dist"] ** 2)) < 1e-6
              and abs(VCI[1] - CS2["area_real_1000_km2"] / math.pi) < 1e-6 and VCI[0] > 1.5 > VCI[1] > 1,
              "buffer de s2: veces el círculo, a 1 cm y a 1 000 m", f"{VCI[0]:.3f} · {VCI[1]:.5f}")
+    # La barra de s2 a 1 000 m (R2, C2-06): la teselación no se rehace, pero el rango tiene que
+    # rodear al radio pedido sin alejarse más que el 3857, y quedar dentro de lo que dice la prosa.
+    RS = CS2["radio_rango_1000_m"]
+    a.cierto(RS[0] < R_NOM < RS[1] and RS[1] - RS[0] > B9["radio_rango_m"][1] - B9["radio_rango_m"][0]
+             and abs(RS[0] - R_NOM) < R_NOM * 0.05 and abs(RS[1] - R_NOM) < R_NOM * 0.05,
+             "buffer de s2 a 1 000 m: rodea al pedido, más ancho",
+             f"{RS[0]:.2f} a {RS[1]:.2f}")
     a.salta("el área exacta del buffer de 1 cm con s2",
             "la teselación de s2 no se puede rehacer aquí: se comprueba el orden de magnitud")
 
@@ -1231,11 +1330,58 @@ def main() -> int:
     # sesgo ganaron el nombre de cada unidad (33 departamentos y 20
     # localidades): su tabla de respaldo numeraba las filas 1…33, y la
     # descripción larga necesita los nombres. 120.6 KB; el techo sube a 125.
-    a.cierto(kb_total <= 125, "el conjunto de mapas cabe en el presupuesto del capítulo",
-             f"{kb_total:.1f} KB de 125")
+    # 125 KB hasta la R2 de la mejora del capítulo (2026-12-07): el mapa del mundo ganó la
+    # retícula, el borde y una séptima vista (la longitud y la latitud como plano), y el del
+    # redondeo, la malla de 0.01°. Medido: de 120.6 KB a 199.1 KB (el del mundo solo pasa de
+    # 40.9 a 117.4 KB, bajo su techo propio de 120); el techo del conjunto sube a 205.
+    # QUÉ MIDE (verificación de R2, V-13): la suma de `json.dumps` de cada mapa, con los espacios
+    # de Python tras «,» y «:». No es la cifra de `genera_cap2.R`, que mide el archivo compacto de
+    # jsonlite (167.7 KB el mismo día) y lleva su propio techo, PRESUPUESTO_MAPAS_KB = 176. Tras la
+    # segunda pasada esta medida da 200.3 KB: el techo de 205 queda a +2.3 %, dentro del ~5 % que
+    # pidió la verificación, y no se sube.
+    a.cierto(kb_total <= 205, "el conjunto de mapas cabe en el presupuesto del capítulo",
+             f"{kb_total:.1f} KB de 205")
 
     pm = M["proyecciones_mundo"]
-    a.igual(len(pm["vistas"]), 6, "el mapa del mundo trae las seis vistas")
+    a.igual(len(pm["vistas"]), 7, "el mapa del mundo trae las siete vistas")
+    a.cierto(pm["vistas"][0]["nombre"] == "Equirrectangular (lon/lat tal cual)",
+             "y abre con la longitud y la latitud como plano", pm["vistas"][0]["nombre"])
+    # La retícula en todas; el borde del rectángulo lon/lat en todas MENOS la azimutal, donde
+    # el meridiano ±180° cruza el interior y el borde de verdad es el antípoda: desde la
+    # verificación de R2 (V-11) la azimutal trae el SUYO, un anillo alrededor del antípoda,
+    # que proyectado queda a la distancia del antípoda (menos el anillo) del centro.
+    sin_borde = [v["nombre"] for v in pm["vistas"] if not v.get("borde")]
+    a.cierto(all(v.get("reticula") for v in pm["vistas"]) and not sin_borde,
+             "retícula y borde en las siete vistas", f"sin borde: {sin_borde}")
+    vaz = next((v for v in pm["vistas"] if v["nombre"].startswith("Azimutal")), None)
+    # Sin la vista, o sin su anillo o su retícula, se informa y no se revienta (el mutante que
+    # quita una vista se llevaba la azimutal y el auditor moría en un StopIteration).
+    a.cierto(vaz is not None and bool(vaz.get("borde")) and bool(vaz.get("reticula")),
+             "azimutal: la vista está, con su anillo y su retícula")
+    if vaz is not None and vaz.get("borde") and vaz.get("reticula"):
+        cz, rz_, qz = vaz["caja"], max(vaz["caja"][2] - vaz["caja"][0], vaz["caja"][3] - vaz["caja"][1]), vaz["q"]
+        def _dq(f):
+            xs = np.array(f[0::2], float) / qz * rz_ + (cz[0] + cz[2]) / 2 - rz_ / 2
+            ys = np.array(f[1::2], float) / qz * rz_ + (cz[1] + cz[3]) / 2 - rz_ / 2
+            return np.hypot(xs, ys) / 1000
+        RMa = D["visto"]["proyecciones_mundo"]
+        cxa, cya = RMa["centro_azimutal"]
+        d_anti = GEOD.inv(cxa, cya, cxa + 180, -cya)[2] / 1000
+        a.igual(RMa["antipoda_km"], d_anti, "azimutal: la distancia al antípoda (pyproj)", tol=1e-3)
+        r_b = np.concatenate([_dq(f) for f in vaz["borde"]])
+        r_r = np.concatenate([_dq(f) for f in vaz["reticula"]])
+        paso_q = rz_ / qz / 1000
+        a.cierto(len(vaz["borde"]) == 1 and r_b.max() < d_anti + paso_q and r_b.min() > d_anti - 2 * RMa["anillo_km"] - paso_q
+                 and r_r.max() < r_b.max() + paso_q,
+                 "azimutal: su borde es el anillo del antípoda, y la retícula queda dentro",
+                 f"anillo {r_b.min():.0f}-{r_b.max():.0f} km; antípoda a {d_anti:.0f} km; retícula hasta {r_r.max():.0f}")
+        # Y es un anillo, no un manojo de cuerdas: la primera versión (ida y vuelta por lon/lat)
+        # tenía todos los vértices en el borde pero saltaba de un lado al otro del disco.
+        fb = np.array(vaz["borde"][0], float)
+        paso_b = float(np.max(np.hypot(np.diff(fb[0::2]), np.diff(fb[1::2])))) / qz * rz_ / 1000
+        a.cierto(paso_b < 2 * math.pi * d_anti / 60,
+                 "azimutal: el anillo del antípoda va de vecino en vecino, sin cuerdas",
+                 f"tramo más largo {paso_b:.0f} km")
     for v in pm["vistas"]:
         ind = v.get("indicatrices")
         a.cierto(ind is not None, f"{v['nombre']}: trae sus indicatrices")
@@ -1331,6 +1477,8 @@ def main() -> int:
                  f"peor dif s {ds:.1e}, ω {dw:.1e} rad")
         a.igual(math.degrees(min(w["omega"] for w in vals)), RM["omega_min_grados"][i],
                 f"visto/{etq}: ω mínima en grados", tol=2e-3)
+        a.igual(math.degrees(max(w["omega"] for w in vals)), RM["omega_max_grados"][i],
+                f"visto/{etq}: ω máxima en grados", tol=2e-3)
 
     RC = V["proyecciones_colombia"]
     CRS_CO = {"Web Mercator (3857)": "EPSG:3857", "MAGNA-SIRGAS / Bogotá (3116)": "EPSG:3116",
@@ -1395,9 +1543,13 @@ def main() -> int:
              "visto: el sesgo nombra lo que pinta el mapa", f"{len(mapa_s)} localidades")
     a.cierto(SS["pct"] == sorted(SS["pct"], reverse=True), "visto: el sesgo va de más a menos")
     nombres9 = list(loc9["localidad"])
-    a.cierto(sorted(_ascii(x) for x in SS["localidad"]) == sorted(nombres9)
-             and all(_ascii(x) in nombres9 for x in mapa_s),
-             "visto: los nombres son los de la capa, con tildes")
+    # R2 (R-E, C2-09): el mapa encuadra la ciudad y deja fuera una localidad, Sumapaz.
+    FUERA = PO["encuadre"]["localidad_fuera"]
+    a.cierto(sorted(_ascii(x) for x in SS["localidad"]) == sorted(x for x in nombres9 if x != _ascii(FUERA))
+             and all(_ascii(x) in nombres9 for x in mapa_s) and FUERA not in mapa_s
+             and len(mapa_s) == len(nombres9) - 1,
+             "visto: los nombres de la capa, con tildes, menos uno",
+             f"{len(mapa_s)} de {len(nombres9)}; fuera {FUERA}")
     rng2 = np.random.default_rng(SEMILLA_AUDITOR + 1)
     reps = np.array([_localidad(xs + rng2.normal(0, SG["sigma_m"], len(xs)),
                                 ys + rng2.normal(0, SG["sigma_m"], len(ys))) != verdad
@@ -1432,10 +1584,25 @@ def main() -> int:
     # Las celdas de geohash: el geohash de este archivo, sobre el CSV.
     GV, gm = V["geohash"], M["geohash"]
     g5 = [geohash(lo, la, 5) for lo, la in zip(sedes["lon"], sedes["lat"])]
-    celdas = list(dict.fromkeys(g5))
+    celdas_todas = list(dict.fromkeys(g5))
     n_c = Counter(g5)
+    # V-12: el mapa dibuja las celdas que tocan la caja del redondeo (la ciudad sin Sumapaz);
+    # las que quedan enteras fuera se cuentan, con sus sedes.
+    CJ = PO["encuadre"]["caja"]
+
+    def toca_caja(c):
+        x0, x1, y0, y1 = geohash_caja(c)
+        return x0 <= CJ[2] and x1 >= CJ[0] and y0 <= CJ[3] and y1 >= CJ[1]
+    celdas = [c for c in celdas_todas if toca_caja(c)]
+    fuera_gh = [c for c in celdas_todas if not toca_caja(c)]
     a.cierto([n_c[c] for c in celdas] == [int(v) for v in gm["valor"]],
              "visto: las celdas del mapa, en su orden", f"{len(celdas)} celdas")
+    GF = V["geohash"]["fuera"]
+    a.cierto(GF == {"n_celdas": len(fuera_gh), "n_sedes": sum(n_c[c] for c in fuera_gh),
+                    "localidad_fuera": PO["encuadre"]["localidad_fuera"]}
+             and len(celdas) + len(fuera_gh) == IN["geohash"]["niveles"][1]["n_celdas"],
+             "visto: geohash, las celdas que quedan fuera del encuadre y sus sedes",
+             f"{len(fuera_gh)} celdas, {sum(n_c[c] for c in fuera_gh)} sedes")
     loc_sede = [nombres9[j] if j >= 0 else None for j in verdad]
 
     def mayoritaria(c):
@@ -1459,6 +1626,224 @@ def main() -> int:
              f"{len(claras)} celdas: " + ", ".join(f"{x} {k}" for x, k in rep_cl))
 
     # -----------------------------------------------------------------
+    a.titulo("Las gráficas y los mapas de la ronda 2")
+    # R2 de la mejora del capítulo (2026-12-07). Las curvas densas, las nubes de municipios, el
+    # mecanismo Φ(−d/σ), el encuadre urbano y las clases enteras del geohash: lo que los
+    # simuladores y los mapas DIBUJAN también se rehace aquí, por otro camino.
+    GRR = GR["radios"]
+    la_r = np.radians(np.array(GRR["lat"], float))
+    w_r = np.sqrt(1 - E2 * np.sin(la_r) ** 2)
+    a.cierto(GRR["lat"] == list(range(0, 91, 5))
+             and np.max(np.abs(EA * (1 - E2) / w_r ** 3 / 1000 - np.array(GRR["M_km"]))) < 6e-5
+             and np.max(np.abs(EA / w_r / 1000 - np.array(GRR["N_km"]))) < 6e-5,
+             "gráfica de los radios: M y N cada 5°, por la fórmula", f"{len(GRR['lat'])} latitudes")
+    ER = D["elipsoide"]["radios"]
+    a.cierto(all(la in ER["lat"] for la in GRR["ciudades"]["lat"]) and GRR["ciudades"]["nombre"] == ["Bogotá", "Oslo"],
+             "gráfica de los radios: las ciudades son filas de la tabla",
+             str(GRR["ciudades"]))
+    GRG = GR["grados"]
+    ESF_G = pyproj.Geod(a=D["medir"]["esfera_local"]["radio_s2_m"], b=D["medir"]["esfera_local"]["radio_s2_m"])
+    peor_g = max(max(abs(GEOD.inv(0, la, 1, la)[2] - lo), abs(GEOD.inv(0, la, 0, la + 1)[2] - lt),
+                     abs(ESF_G.inv(0, la, 0, la + 1)[2] - le))
+                 for la, lo, lt, le in zip(GRG["lat"], GRG["lon_elip_m"], GRG["lat_elip_m"], GRG["lat_esf_m"]))
+    a.cierto(GRG["lat"] == list(range(0, 86, 5)) and peor_g < 6e-3,
+             "gráfica de los grados: elipsoide y esfera cada 5°", f"peor dif {peor_g:.1e} m")
+    GEM = GR["error_municipios"]
+    cen_ll = mun_ll.geometry.centroid
+    a.cierto(len(GEM["lon"]) == len(mun)
+             and float(np.max(np.abs(np.array(GEM["err_3116_pct"]) - e3116))) < 6e-5
+             and float(np.max(np.abs(np.array(GEM["err_9377_pct"]) - e9377))) < 6e-5,
+             "nube del módulo 4: el error de cada municipio",
+             f"{len(GEM['lon'])} municipios")
+    a.cierto(float(np.max(np.abs(np.array(GEM["lon"]) - cen_ll.x.to_numpy()))) < 2e-3
+             and GEM["insular"] == [int(i) for i in np.where(insular)[0]],
+             "nube del módulo 4: longitudes y los dos insulares",
+             f"insulares {GEM['insular']}")
+    a.cierto(all(abs(pyproj.CRS(e).to_dict().get("lon_0") - GEM["meridianos"][k]) < 1e-6
+                 for e, k in ((3116, "e3116"), (9377, "e9377"))),
+             "nube del módulo 4: los dos meridianos centrales", str(GEM["meridianos"]))
+    rz9g = mun_ll.to_crs(9377).area.values / ver
+    a.cierto(GEM["encoge_9377"] == [int(i) for i in np.where(rz9g < 1)[0]]
+             and len(GEM["encoge_9377"]) == D["epsg"]["lados"]["n_9377_encoge"],
+             "nube del módulo 4: los municipios cuya área encoge 9377 (V-10)",
+             f"{len(GEM['encoge_9377'])} de {len(mun)}")
+    GMM = GR["medir_municipios"]
+    esf_mun = np.array([abs(ESF_G.geometry_area_perimeter(g)[0]) for g in mun_ll.geometry])
+    exc = 100 * (esf_mun / ver - 1)
+    a.cierto(float(np.max(np.abs(np.array(GMM["exceso_pct"]) - exc))) < 2e-4
+             and float(np.max(np.abs(np.array(GMM["lat"]) - cen_ll.y.to_numpy()))) < 2e-3
+             and min(GMM["exceso_pct"]) > 0,
+             "nube del módulo 6: el exceso de la esfera, uno a uno",
+             f"de {min(GMM['exceso_pct'])} a {max(GMM['exceso_pct'])} %")
+
+    # EL MECANISMO (C2-11): la distancia de cada sede al conjunto de los bordes de las
+    # localidades, en el plano de 9377, y P = Φ(−d/σ). Con shapely, no con GEOS de sf.
+    from statistics import NormalDist
+    Phi = np.vectorize(NormalDist().cdf)
+    bordes = shapely.union_all(shapely.boundary(np.array(pol9, dtype=object)))
+    d_b = shapely.distance(bordes, shapely.points(xs, ys))
+    MEC = PO["mecanismo"]
+    a.cierto(abs(float(np.median(d_b)) - MEC["d_mediana_m"]) < 1e-3 and abs(float(d_b.min()) - MEC["d_min_m"]) < 1e-3,
+             "mecanismo: distancia al borde, mediana y mínima (m)",
+             f"{np.median(d_b):.3f} · {d_b.min():.4f}")
+    p150 = Phi(-d_b / MEC["sigma_m"])
+    a.igual(100 * float(p150.mean()), MEC["tasa_pred_global_pct"], "mecanismo: tasa global predicha", tol=1e-6)
+    a.igual(MEC["tasa_sim_global_pct"], SG["tasa_global_pct"], "mecanismo: la simulada es la del sesgo", tol=1e-12)
+    a.cierto(MEC["sigma_m"] == SG["sigma_m"], "mecanismo: a la σ del sesgo")
+    GL = GR["localidades"]
+    sg_t = dict(zip(SG["localidad"], SG["tasa_pct"])); sg_c = dict(zip(SG["localidad"], SG["compacidad"]))
+    mal = []
+    for lc, n_l, t_l, p_l, c_l, en in zip(GL["localidad"], GL["n"], GL["tasa_pct"], GL["pred_pct"],
+                                         GL["compacidad"], GL["en_correlacion"]):
+        j = nombres9.index(_ascii(lc)) if _ascii(lc) in nombres9 else -1
+        m = verdad == j
+        if j < 0 or int(m.sum()) != n_l or abs(100 * float(p150[m].mean()) - p_l) > 2e-5 \
+                or en != int(n_l >= 30) or (en and (abs(sg_t.get(lc, -1) - t_l) > 1e-5 or abs(sg_c.get(lc, -1) - c_l) > 1e-5)):
+            mal.append(lc)
+    a.cierto(not mal and len(GL["localidad"]) == len(nombres9) and sum(GL["en_correlacion"]) == MEC["n_localidades"] == SG["n_localidades_con_30"]
+             and GL["tasa_pct"] == sorted(GL["tasa_pct"], reverse=True),
+             "mecanismo: las 20 localidades, fila a fila",
+             ", ".join(mal) or f"{sum(GL['en_correlacion'])} en la correlación")
+    selc = [i for i, e in enumerate(GL["en_correlacion"]) if e]
+    t_c = np.array([GL["tasa_pct"][i] for i in selc]); p_c = np.array([GL["pred_pct"][i] for i in selc])
+    a.igual(float(np.corrcoef(t_c, p_c)[0, 1]), MEC["corr_localidades"], "mecanismo: r por localidad", tol=1e-4)
+    a.igual(MEC["corr_compacidad"], SG["corr_pearson"], "mecanismo: el r de perímetro/área es el del cuadro", tol=1e-12)
+    a.cierto(MEC["corr_localidades"] > MEC["corr_compacidad"],
+             "mecanismo: predice mejor que perímetro/área",
+             f"{MEC['corr_localidades']:.4f} > {MEC['corr_compacidad']:.4f}")
+    dif_c = p_c - t_c
+    k_d = int(np.argmax(np.abs(dif_c)))
+    a.cierto(abs(float(dif_c[k_d]) - MEC["dif_max_pp"]) < 1e-4 and GL["localidad"][selc[k_d]] == MEC["dif_max_localidad"],
+             "mecanismo: la localidad que más se aparta, y cuánto",
+             f"{GL['localidad'][selc[k_d]]} {dif_c[k_d]:.4f} pp")
+    # LO QUE NO DEPENDE DE LA SEMILLA (verificación de R2, V-02): la prosa no da r a cuatro
+    # decimales ni nombra la localidad que más se aparta; dice que r pasa de `corr_supera`, que
+    # cada tasa lleva un error de Monte Carlo en `emc_localidad_pp` y que la mayor diferencia
+    # pasa de `z_supera` veces ese error. Las tres cosas, con el Monte Carlo propio (`reps`,
+    # SEMILLA_AUDITOR + 1, otra semilla que la de R).
+    RB = MEC["robusto"]
+    t_py, emc_py = [], []
+    for i in selc:
+        j = nombres9.index(_ascii(GL["localidad"][i]))
+        tr = reps[:, verdad == j].mean(axis=1) * 100
+        t_py.append(float(tr.mean())); emc_py.append(float(tr.std(ddof=1) / math.sqrt(len(tr))))
+    t_py, emc_py = np.array(t_py), np.array(emc_py)
+    r_semilla = float(np.corrcoef(t_py, p_c)[0, 1])
+    z_semilla = float(np.max(np.abs(p_c - t_py) / emc_py))
+    a.cierto(r_semilla > RB["corr_supera"] and MEC["corr_localidades"] > RB["corr_supera"],
+             "mecanismo: r pasa del umbral publicado también con otra semilla",
+             f"{r_semilla:.4f} > {RB['corr_supera']}")
+    a.cierto(z_semilla > RB["z_supera"] and abs(MEC["dif_max_pp"]) > RB["z_supera"] * RB["emc_localidad_pp"][0],
+             "mecanismo: la mayor diferencia pasa de z_supera errores de Monte Carlo, también con otra semilla",
+             f"{z_semilla:.2f} > {RB['z_supera']}")
+    a.cierto(abs(emc_py.min() - RB["emc_localidad_pp"][0]) < 0.3 * RB["emc_localidad_pp"][0]
+             and abs(emc_py.max() - RB["emc_localidad_pp"][1]) < 0.3 * RB["emc_localidad_pp"][1],
+             "mecanismo: el error de Monte Carlo por localidad, con otra semilla (±30 %)",
+             f"{emc_py.min():.3f}–{emc_py.max():.3f} frente a {RB['emc_localidad_pp']}")
+    # Por sede, contra el Monte Carlo propio de arriba (`reps`, otra semilla): las dos tasas
+    # simuladas por sede llevan su ruido, así que la tolerancia es la de dos Monte Carlo.
+    t_sede = reps.mean(axis=0)
+    con = verdad >= 0
+    r_py = float(np.corrcoef(p150[con], t_sede[con])[0, 1])
+    a.igual(r_py, MEC["corr_sedes"], "mecanismo: r por sede (Monte Carlo propio)", tol=0.01)
+
+    # LA CURVA DENSA del simulador `degradar` (C2-12): contiene las tres σ de la prosa con SUS
+    # cifras; la predicha se rehace exacta, y las demás σ, con el Monte Carlo de este archivo.
+    GD = GR["degradar"]
+    a.cierto(all(sv in GD["sigma_m"] for sv in CV["sigma_m"]) and GD["sigma_m"] == sorted(GD["sigma_m"])
+             and GD["n_replicas"] == CV["n_replicas"],
+             "curva densa: las σ de la prosa, en orden y réplicas", str(GD["sigma_m"]))
+    for sv, pm_, em_ in zip(CV["sigma_m"], CV["pct_medio"], CV["emc_pct"]):
+        k = GD["sigma_m"].index(sv)
+        a.cierto(abs(GD["pct_medio"][k] - pm_) < 1e-5 and abs(GD["emc_pct"][k] - em_) < 1e-5,
+                 f"curva densa: σ = {sv} m es el punto de la prosa", f"{GD['pct_medio'][k]} / {pm_}")
+    peor_p = max(abs(100 * float(Phi(-d_b / sv).mean()) - pp) for sv, pp in zip(GD["sigma_m"], GD["pred_pct"]))
+    a.cierto(peor_p < 2e-5, "curva densa: la predicha Φ(−d/σ) en cada σ", f"peor dif {peor_p:.1e} pp")
+    rng3 = np.random.default_rng(SEMILLA_AUDITOR + 2)
+    fuera_c = []
+    for sv, pr_, er_ in zip(GD["sigma_m"], GD["pct_medio"], GD["emc_pct"]):
+        if sv in CV["sigma_m"]:
+            continue
+        tg = np.array([np.mean(_localidad(xs + rng3.normal(0, sv, len(xs)), ys + rng3.normal(0, sv, len(ys))) != verdad)
+                       for _ in range(GD["n_replicas"])]) * 100
+        ep = float(tg.std(ddof=1) / math.sqrt(len(tg)))
+        if abs(float(tg.mean()) - pr_) > 4 * math.hypot(er_, ep):
+            fuera_c.append(f"σ {sv}: R {pr_:.4f} · Python {tg.mean():.4f}")
+    a.cierto(not fuera_c and all(p < q for p, q in zip(GD["pct_medio"], GD["pct_medio"][1:]))
+             and all(p < q for p, q in zip(GD["pred_pct"], GD["pred_pct"][1:])),
+             "curva densa: las otras σ en Python, y las dos suben",
+             "; ".join(fuera_c) or f"{len(GD['sigma_m']) - len(CV['sigma_m'])} σ propias")
+
+    # EL ENCUADRE URBANO (R-E): la caja de las localidades salvo una, ajustada hacia fuera a la
+    # centésima, y lo que queda fuera de ella, contado.
+    EN = PO["encuadre"]
+    loc_ll = loc9.to_crs(4326)
+    bb = loc_ll[loc_ll["localidad"] != _ascii(EN["localidad_fuera"])].total_bounds
+    caja_py = [math.floor(bb[0] * 100) / 100, math.floor(bb[1] * 100) / 100,
+               math.ceil(bb[2] * 100) / 100, math.ceil(bb[3] * 100) / 100]
+    a.cierto(all(abs(x - y) < 1e-9 for x, y in zip(caja_py, EN["caja"])) and EN["malla_grados"] == 0.01,
+             "encuadre: la caja de la ciudad sin la localidad de fuera", f"{caja_py}")
+    lo_s, la_s = sedes["lon"].to_numpy(), sedes["lat"].to_numpy()
+    dentro_c = lambda x, y: (x >= EN["caja"][0]) & (x <= EN["caja"][2]) & (y >= EN["caja"][1]) & (y <= EN["caja"][3])
+    red = np.unique(np.column_stack([np.round(lo_s, 2), np.round(la_s, 2)]), axis=0)
+    n_lin = round((EN["caja"][2] - EN["caja"][0]) / 0.01) + 1 + round((EN["caja"][3] - EN["caja"][1]) / 0.01) + 1
+    a.cierto(int((~dentro_c(lo_s, la_s)).sum()) == EN["n_sedes_fuera"]
+             and int(dentro_c(red[:, 0], red[:, 1]).sum()) == EN["n_posiciones_dentro"]
+             and int((~dentro_c(red[:, 0], red[:, 1])).sum()) == EN["n_posiciones_fuera"]
+             and n_lin == EN["n_lineas_malla"],
+             "encuadre: lo de fuera, lo de dentro y la malla",
+             f"{EN['n_sedes_fuera']} · {EN['n_posiciones_dentro']} · {EN['n_posiciones_fuera']} · {n_lin}")
+    MD = M["degradado"]
+    a.cierto(MD["caja"] == EN["caja"] and MD["n"] == PO["n_muestra_mapa"] and MD["n2"] == EN["n_posiciones_dentro"]
+             and len(MD["malla"]) == EN["n_lineas_malla"] and len(MD["pts"]) == 2 * MD["n"] and len(MD["puntos2"]) == 2 * MD["n2"],
+             "mapa del redondeo: caja, muestra, posiciones y malla",
+             f"{MD['n']} + {MD['n2']}, {len(MD['malla'])} líneas")
+    # cada rombo cae en un cruce de la malla: sus coordenadas cuantizadas son las de una línea
+    xs_m = {seg[0] for seg in MD["malla"] if seg[0] == seg[2]}
+    ys_m = {seg[1] for seg in MD["malla"] if seg[1] == seg[3]}
+    a.cierto(all(MD["puntos2"][2 * i] in xs_m and MD["puntos2"][2 * i + 1] in ys_m for i in range(MD["n2"])),
+             "mapa del redondeo: cada rombo en un cruce de la malla")
+
+    # LAS CLASES DEL GEOHASH (C2-16): cortes fijos y enteros, y los conteos por clase.
+    gmh = M["geohash"]
+    vals = [int(v) for v in gmh["valor"]]
+    cort = gmh["cortes"]
+    cl_py = [next(k + 1 for k in range(len(cort) - 1) if v < cort[k + 1] or k == len(cort) - 2) for v in vals]
+    a.cierto(gmh.get("cortes_enteros") is True and all(float(c).is_integer() for c in cort)
+             and cort[0] == min(vals) and cort[-1] == max(vals) and gmh["estilo"] == "fixed"
+             and [int(c) for c in gmh["clase"]] == cl_py
+             and gmh["tam"] == [cl_py.count(k) for k in range(1, len(cort))],
+             "geohash: clases enteras fijas y sus conteos",
+             f"cortes {cort}, tam {gmh['tam']}")
+
+    # LA SEXTA RELACIÓN Y LO DEMÁS DEL TEXTO NUEVO
+    # Las dos preguntas del simulador `etiquetar` (C2-04), vértice a vértice y con pyproj: ¿cambian
+    # las cifras?, ¿siguen señalando su sitio? Reetiquetar deja todas las cifras y ninguna cabe en
+    # una longitud y una latitud; reproyectar las cambia todas y, deshecho, vuelve a su sitio.
+    ET = D["etiquetar"]["sitio"]
+    xy_v = shapely.get_coordinates(loc.geometry.values)
+    ida_v = pyproj.Transformer.from_crs(loc.crs, 4326, always_xy=True)
+    vue_v = pyproj.Transformer.from_crs(4326, loc.crs, always_xy=True)
+    lo_v, la_v = ida_v.transform(xy_v[:, 0], xy_v[:, 1])
+    xv, yv = vue_v.transform(lo_v, la_v)
+    iv = np.hypot(xv - xy_v[:, 0], yv - xy_v[:, 1])
+    fuera_v = int(((np.abs(xy_v[:, 0]) > 180) | (np.abs(xy_v[:, 1]) > 90)).sum())
+    a.cierto(len(xy_v) == D["etiquetar"]["n_vertices"] == ET["set_crs_mismas_cifras"] == ET["transform_siguen"]
+             == ET["set_crs_fuera_de_rango"] == fuera_v
+             and ET["transform_mismas_cifras"] == 0 and ET["set_crs_siguen"] == 0
+             and float(iv.max()) < ET["umbral_m"] and ET["ida_vuelta_max_m"] < ET["umbral_m"],
+             "etiquetar: cifras y sitio, vértice a vértice",
+             f"{len(xy_v)} vértices; ida y vuelta {iv.max():.1e} m")
+    a.igual(D["medir"]["colombia"]["area_9377_km2"] - D["medir"]["colombia"]["area_elipsoide_km2"],
+            D["medir"]["colombia"]["dif_9377_km2"], "medir: la diferencia de 9377 en km² sale de sus dos áreas", tol=1e-6)
+    a.cierto(D["formatos"]["pais"]["shapefile_en_datos"] is bool(list((RAIZ / "datos").rglob("*adm2*.shp"))
+                                                             + list((RAIZ / "datos").rglob("*adm2*.SHP"))),
+             "formatos: si el país está en shapefile en datos/", str(D["formatos"]["pais"]["shapefile_en_datos"]))
+    RMw = V["proyecciones_mundo"]
+    a.cierto(len(RMw["omega_min_grados"]) == len(RMw["omega_max_grados"]) == len(pm["vistas"]),
+             "visto: ω mínima y máxima, una por vista", f"{len(RMw['omega_max_grados'])}")
+
+    # -----------------------------------------------------------------
     a.titulo("Formato y coherencia general")
     txt = json.dumps(D, ensure_ascii=False)
     for cad in ("Bogotá", "Colombia", "área"):
@@ -1469,7 +1854,7 @@ def main() -> int:
     # inyección corrompía UNA aparición de «Bogotá» de las muchas que
     # hay, y `"Bogotá" in txt` seguía siendo cierto. Buscar `<c3>` sí
     # falla, porque esa secuencia no puede estar en un texto sano.
-    for archivo, obj in (("datos", D), ("soluciones", S), ("mapas", M)):
+    for archivo, obj in (("datos", D), ("soluciones", S), ("mapas", M), ("graficos", GR)):
         crudo = json.dumps(obj, ensure_ascii=False)
         malas = [h for h in ("<c3>", "<c2>", "Ã", "â€", "\ufffd") if h in crudo]
         a.cierto(not malas, f"{archivo}: ni una tilde convertida en bytes crudos",

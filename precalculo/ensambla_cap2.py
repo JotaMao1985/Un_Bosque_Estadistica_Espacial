@@ -60,6 +60,9 @@ DESTINO = pathlib.Path(os.environ.get("CAP2_DESTINO") or PUBLICADO)
 D = json.loads((SALIDAS / "cap2_datos.json").read_text(encoding="utf-8"))
 M = json.loads((SALIDAS / "cap2_mapas.json").read_text(encoding="utf-8"))
 S = json.loads((SALIDAS / "cap2_soluciones.json").read_text(encoding="utf-8"))
+# Los vectores que solo dibujan las gráficas (R2 del capítulo 2): van aparte de
+# `cap2_datos.json` para no ensanchar el índice de cifras del auditor de la prosa.
+G = json.loads((SALIDAS / "cap2_graficos.json").read_text(encoding="utf-8"))
 
 el, gr, pr = D["elipsoide"], D["grados"], D["proyecciones"]
 ep, et, md = D["epsg"], D["etiquetar"], D["medir"]
@@ -71,6 +74,11 @@ PT = pr["tabla"]
 def n(x, d=5):
     """Cinco decimales por defecto: la regla de publicación de T0.5."""
     return f"{float(x):.{d}f}"
+
+
+def n_signo(x, d=5):
+    """Como `n`, con el signo menos tipográfico (U+2212): una longitud oeste en la prosa."""
+    return n(x, d).replace("-", "\u2212")
 
 
 def ent(x):
@@ -210,7 +218,7 @@ def quiz_html(ident, titulo, bajada):
 """
 
 
-def mapa_html(ident, titulo, controles=False):
+def mapa_html(ident, titulo=None, controles=False):
     """El div de un `.geomapa`, y sus botones FUERA de él.
 
     Hasta el 2026-11-02 este div llevaba dentro un `.geomapa-controles`, y
@@ -221,6 +229,9 @@ def mapa_html(ident, titulo, controles=False):
     consola. Van como HERMANO del mapa, como en el capítulo 3, y los pone
     `cablearCap2()`.
     """
+    titulo = titulo or TITULOS_MAPA[ident]
+    if titulo != TITULOS_MAPA[ident]:
+        sys.exit(f"PARADO: {ident} · el título del marcado no es el del registro, y el motor pinta el del registro")
     ctrl = (f'      <div class="geomapa-controles" id="ctrl-{ident}" role="group" '
             f'aria-label="Elige la proyección del mapa"></div>\n' if controles else "")
     return ctrl + f"""      <div class="geomapa" data-geomapa="{ident}">
@@ -230,6 +241,34 @@ def mapa_html(ident, titulo, controles=False):
         </div>
       </div>
 """
+
+
+# LOS TÍTULOS DE LOS MAPAS, UNA SOLA VEZ (C2-29, 2026-12-07). El del marcado lo
+# sustituía el motor al pintar por el `titulo` que trae el JSON de R, así que
+# el título que se leía no era el que escribía el ensamblador. Ahora el
+# registro lleva el mismo (`titulo` manda sobre el del dato) y las cifras que
+# llevan salen del JSON.
+_EN0, _N5G = po["encuadre"], ig["geohash"]["niveles"][1]
+# El geohash usa el encuadre del redondeo (V-12): la misma localidad fuera, y
+# lo que queda fuera, contado por R.
+_GHF = D["visto"]["geohash"]["fuera"]
+if _GHF["localidad_fuera"] != _EN0["localidad_fuera"] or not 0 < _GHF["n_celdas"] < _N5G["n_celdas"]:
+    sys.exit("PARADO: el mapa del geohash ya no deja fuera lo mismo que el del redondeo")
+if not (len(M["proyecciones_mundo"]["vistas"]) == 7 and len(M["proyecciones_colombia"]["vistas"]) == 3
+        and M["proyecciones_mundo"]["vistas"][0]["nombre"] == "Equirrectangular (lon/lat tal cual)"):
+    sys.exit("PARADO: los títulos dicen «la equirrectangular y seis proyecciones» y «tres sistemas», y ya no son")
+TITULOS_MAPA = {
+    "cap2-proyecciones": ("El mundo con la longitud y la latitud tal cual (equirrectangular) y bajo seis "
+                          "proyecciones, con la distorsión medida"),
+    "cap2-proyecciones-co": "Colombia bajo tres sistemas de referencia",
+    "cap2-error-3116": "Exceso de área de EPSG:3116, por departamento",
+    "cap2-invertidos": "Las estaciones del IDEAM con la longitud y la latitud intercambiadas",
+    "cap2-degradado": (f"Bogotá sin {_EN0['localidad_fuera']}: {ent(po['n_muestra_mapa'])} posiciones reales y "
+                       f"las {ent(_EN0['n_posiciones_dentro'])} que quedan al redondear a dos decimales"),
+    "cap2-sesgo": (f"Sedes que cambian de localidad con {ent(po['sesgo']['sigma_m'])} m de error posicional, "
+                   f"sin {_EN0['localidad_fuera']}"),
+    "cap2-geohash": f"Celdas de geohash de longitud {ent(_N5G['longitud'])} sobre las sedes de Bogotá, sin {_EN0['localidad_fuera']}",
+}
 
 
 # =====================================================================
@@ -270,21 +309,31 @@ if not (_d3["n"] == 2 and _d3["otra"] not in _OPS_DATUM and _d3["otra"] != _t3["
 # la lectura. Las cifras salen del JSON, como las de la prosa, y tampoco aquí
 # se calcula ninguna: `sin_aritmetica.py` lee también estos formateadores.
 _r = el["radios"]
+_GR = G["radios"]
+if not (all(b > a for a, b in zip(_GR["N_km"], _GR["N_km"][1:])) and all(b > a for a, b in zip(_GR["M_km"], _GR["M_km"][1:]))
+        and all(m < nn for m, nn in zip(_GR["M_km"][:-1], _GR["N_km"][:-1]))):
+    sys.exit("PARADO: módulo 1 · «los dos crecen hacia el polo y N va por encima de M» ya no vale en la curva")
 _ARIA_RADIOS = (
-    f"Gráfico de línea: los dos radios de curvatura del elipsoide, en km, en {len(_r['lat'])} latitudes "
-    f"de {n(_r['lat'][0], 0)}° a {n(_r['lat'][-1], 0)}°, puestas a la misma distancia en el eje aunque no "
-    "lo estén. N, el del primer vertical, va en verde, y M, el del meridiano, en naranja. Los dos crecen "
+    f"Gráfico de línea: los dos radios de curvatura del elipsoide, en km, de {ent(_GR['lat'][0])}° a "
+    f"{ent(_GR['lat'][-1])}° de latitud, sobre un eje de latitud proporcional. "
+    f"N, el del primer vertical, va en verde, y M, el del meridiano, en naranja; {enumera(_GR['ciudades']['nombre'])} "
+    "van marcadas sobre las dos curvas, con su nombre junto al punto de N. Los dos crecen "
     f"hacia el polo y M más deprisa, así que su razón N/M baja de {n(_r['razon_N_M'][0])} en el ecuador a "
     f"{n(_r['razon_N_M'][-1])} a {n(_r['lat'][-1], 0)}°. La lectura da cuánto le saca N a M en el ecuador y "
     "esas dos razones.")
+_GG = G["grados"]
 _ARIA_GRADOS = (
-    f"Gráfico de línea: cuántos metros mide un grado sobre el elipsoide WGS84 en {len(gr['lat'])} "
-    f"latitudes de {n(gr['lat'][0], 0)}° a {n(gr['lat'][-1], 0)}°, con el eje vertical desde cero. El grado "
+    f"Gráfico de línea: cuántos metros mide un grado sobre el elipsoide WGS84, de {ent(_GG['lat'][0])}° a "
+    f"{ent(_GG['lat'][-1])}° de latitud, sobre un eje de latitud proporcional. Hay dos "
+    "botones. Con «Los dos grados», el eje vertical va desde cero; el grado "
     f"de longitud, en naranja, cae de {ent(gr['lon_m_elipsoide'][0])} m en el ecuador a "
     f"{ent(gr['lon_m_elipsoide'][-1])} m a {n(gr['lat'][-1], 0)}°; el de latitud, en verde, apenas se mueve "
     f"—crece {ent(gr['lat_elipsoide_recorrido_m'])} m en todo el tramo—, y en marrón discontinuo va el de "
-    "latitud sobre la esfera, que es constante. La lectura da el grado de longitud en el ecuador y en el "
-    "extremo, cuántas veces mide el de Bogotá el de Oslo y lo que recorre el de latitud.")
+    f"latitud sobre la esfera, que es constante; {enumera(G['radios']['ciudades']['nombre'])} van marcadas sobre la "
+    "curva de longitud. Con «El de latitud, de cerca», solo los dos grados de latitud, con un eje vertical "
+    "ajustado a ellos: el del elipsoide sube y el de la esfera es una recta horizontal. La lectura da, en la "
+    "primera vista, el grado de longitud en el ecuador y en el extremo y cuántas veces mide el de Bogotá el de "
+    "Oslo; en la segunda, el de latitud en el ecuador y en el extremo, lo que recorre y lo que mide sobre la esfera.")
 
 MOD1 = cabecera(
     1, "La Tierra no es plana ni una esfera", "Geoid, ellipsoid, datum",
@@ -486,11 +535,12 @@ MOD2 = cabecera(
       <p>El grado de <em>longitud</em> es un arco sobre un paralelo, y los paralelos se
       encogen hacia los polos: su longitud va con el coseno de la latitud. El grado de
       <em>latitud</em> es un arco sobre el meridiano y sería constante sobre una esfera; sobre
-      el elipsoide crece un poco hacia el polo, porque allí la curvatura es menor. Las dos
-      cosas se ven a la vez en el simulador.</p>
+      el elipsoide crece un poco hacia el polo, porque allí la curvatura es menor. El
+      simulador enseña las dos: la primera en su vista inicial, y la segunda con el botón «El de
+      latitud, de cerca», que pone los dos grados de latitud en su propia escala.</p>
 
 {sim('grados', 'Cuánto mide un grado, según la latitud',
-     'Distancias geodésicas sobre el elipsoide WGS84.', mandos=False, aria=_ARIA_GRADOS)}
+     'Distancias geodésicas sobre el elipsoide WGS84.', aria=_ARIA_GRADOS)}
       <p>En el ecuador un grado de longitud mide {firma(n(gr['lon_m_elipsoide'][0], 2), ' m')}
       y uno de latitud {firma(n(gr['lat_m_elipsoide'][0], 2), ' m')}; a 80° el de longitud ha
       caído a {firma(n(gr['lon_m_elipsoide'][-1], 2), ' m')}, un
@@ -597,12 +647,17 @@ MOD3 = cabecera(
       proyección con los botones y mira dos cosas a la vez: si las elipses siguen siendo
       redondas y si cambian de tamaño de un sitio a otro. La primera vista trata la longitud y
       la latitud como si fueran coordenadas planas, que es lo que hace cualquier programa al
-      que no se le dice nada.</p>
+      que no se le dice nada. Eso ya es una proyección, la <strong>equirrectangular</strong>
+      (o <em>plate carrée</em>): no hay mapa plano sin proyección, y esta se mide como las
+      demás.</p>
 
-{mapa_html('cap2-proyecciones', 'El mundo bajo seis proyecciones, con la distorsión medida', controles=True)}
+{mapa_html('cap2-proyecciones', controles=True)}
       <p>Mercator mantiene todas las elipses redondas y las hincha hacia los polos; Mollweide
       y Equal Earth las mantienen del mismo tamaño y las aplastan; Robinson no hace ni una
-      cosa ni la otra. Eso que se ve, medido sobre las {ent(pr['n_indicatrices'])}
+      cosa ni la otra. La azimutal equidistante, centrada en Bogotá, dibuja cada punto a su
+      distancia de Bogotá: el círculo exterior es el antípoda de Bogotá, a
+      {firma(ent(D['visto']['proyecciones_mundo']['antipoda_km']), ' km')}, y lo que queda cerca de él se
+      estira a lo largo del borde, en cuñas. Eso que se ve, medido sobre las {ent(pr['n_indicatrices'])}
       indicatrices de la rejilla y sobre los {ent(pr['n_paises'])} países de
       <code>spData::world</code>, es esta tabla.</p>
 
@@ -682,6 +737,49 @@ if not (abs(_pt["err_9377_pct"]) < abs(_pt["err_3116_pct"]) and _z3["dentro"]["m
     _m4.append("«9377 gana en el área total del país y 3116 dentro de su franja» ya no vale")
 if _m4:
     sys.exit("PARADO: módulo 4 · " + "; ".join(_m4))
+_GE = G["error_municipios"]
+if not (len(_GE["lon"]) == ep["n_municipios"] == len(_GE["err_3116_pct"]) == len(_GE["err_9377_pct"])
+        and len(_GE["insular"]) == _ar["n"] == len(_ar["municipios"])
+        and all(_GE["lon"][i] < min(_zm["lon_min"]) for i in _GE["insular"])):
+    sys.exit("PARADO: módulo 4 · la nube de municipios no es la del módulo, o el archipiélago no son sus puntos sueltos")
+# QUIÉN GANA, POR LADOS (verificación de R2, V-01). La prosa situaba «el cruce» en una banda de
+# distancia por la mediana de la banda, que junta el este y el oeste del meridiano de 3116. Lo que
+# dice ahora —más allá de N°, todos para 9377 al este y todos para 3116 al oeste; más cerca, 3116,
+# salvo la franja occidental de 1-2°— se comprueba contra las cuentas por lado que publica R, y
+# contra la nube que el lector tiene delante.
+_ld = ep["lados"]
+_lj = list(range(_ld["desde_grados"], len(_ld["banda"])))
+_mc3 = _ld["meridiano_3116"]
+_gana_nube = lambda este, b: sum(1 for x, a3, a9 in zip(_GE["lon"], _GE["err_3116_pct"], _GE["err_9377_pct"])
+                                 if (x > _mc3) == este and min(int(abs(x - _mc3)), len(_ld["banda"]) - 1) == b and a9 < a3)
+_n_nube = lambda este, b: sum(1 for x in _GE["lon"]
+                              if (x > _mc3) == este and min(int(abs(x - _mc3)), len(_ld["banda"]) - 1) == b)
+if not (all(_ld["este"]["gana_9377"][i] == _ld["este"]["n"][i] for i in _lj)
+        and all(_ld["oeste"]["gana_9377"][i] == 0 for i in _lj)
+        and all(_ld["este"]["gana_9377"][i] == 0 for i in range(_ld["desde_grados"]))
+        and _ld["lejos"]["este_n"] == sum(_ld["este"]["n"][i] for i in _lj)
+        and _ld["lejos"]["oeste_n"] == sum(_ld["oeste"]["n"][i] for i in _lj)
+        and _ld["cerca"]["este_n"] == sum(_ld["este"]["n"][:_ld["desde_grados"]])
+        and _ld["franja_oeste"]["gana_9377"] > 0.9 * _ld["franja_oeste"]["n"]
+        and _ld["cerca"]["oeste_primera_gana_9377"] < 0.1 * _ld["cerca"]["oeste_primera_n"]
+        and 1 < _ld["escala1_9377"]["dist_3116_oeste_grados"] < 2
+        and _ld["escala1_9377"]["lon"][1] - _mc3 > _ld["desde_grados"]
+        and sum(_ld["este"]["n"]) + sum(_ld["oeste"]["n"]) == ep["n_municipios"]
+        and all(_gana_nube(True, b) == _ld["este"]["gana_9377"][b] and _gana_nube(False, b) == _ld["oeste"]["gana_9377"][b]
+                and _n_nube(True, b) == _ld["este"]["n"][b] and _n_nube(False, b) == _ld["oeste"]["n"][b]
+                for b in range(len(_ld["banda"])))):
+    sys.exit("PARADO: módulo 4 · «quien gana depende del lado y no de la distancia» ya no vale, o las cuentas "
+             "por lado no son las de la nube")
+_ARIA_ERRMUN = (
+    f"Gráfico de dispersión: los {ent(ep['n_municipios'])} municipios, dos veces cada uno —en círculos "
+    "naranjas el error de área en EPSG:3116 y en cuadrados verdes el de EPSG:9377, en % y en valor absoluto: "
+    f"9377 encoge el área de {ent(_ld['n_9377_encoge'])} y agranda la de los demás— frente a la "
+    "longitud de su centroide, con dos líneas verticales discontinuas en los meridianos centrales, "
+    f"{n(_GE['meridianos']['e3116'], 2)}° el de 3116 y {n(_GE['meridianos']['e9377'], 0)}° el de 9377. Hay dos "
+    f"botones. «El continente» deja fuera los {ent(_ar['n'])} municipios del archipiélago, y «Con el "
+    "archipiélago» los añade: son los dos puntos sueltos al occidente, que estiran el eje vertical. La lectura "
+    "da, en el continente, la mediana y el peor caso de cada sistema y, con el archipiélago, el error de "
+    "cada sistema en sus dos municipios.")
 MOD4 = cabecera(
     4, "EPSG en la práctica: 4326, 3857, 3116 y 9377", "Picking a CRS for Colombia",
     "Comparar EPSG:3116 y EPSG:9377 con una cifra y no con una costumbre, y fijar el sistema en que trabaja el curso."
@@ -728,29 +826,47 @@ MOD4 = cabecera(
       el segundo colorea los departamentos por el error de área que comete 3116. Mira el
       contraste entre el centro del país y los extremos oriental y occidental.</p>
 
-{mapa_html('cap2-proyecciones-co', 'Colombia bajo tres sistemas de referencia', controles=True)}
-{mapa_html('cap2-error-3116', 'Exceso de área de EPSG:3116, por departamento')}
+{mapa_html('cap2-proyecciones-co', controles=True)}
+{mapa_html('cap2-error-3116')}
       <p>El patrón es el que la teoría anuncia: el error de una transversa de Mercator crece
       al alejarse de su meridiano central, y crece rápido. Repartiendo los municipios por su
-      distancia al meridiano de 3116 se ve dónde cada sistema gana.</p>
+      distancia al meridiano de 3116, y separando los que quedan al este de los que quedan al
+      oeste, se ve dónde gana cada sistema.</p>
 
       <div class="tabla-caja">
         <table>
-          <caption>Error mediano de área, en %, por distancia del centroide municipal al
-            meridiano central de EPSG:3116.</caption>
-          <thead><tr><th scope="col">Distancia</th><th scope="col">Municipios</th>
-            <th scope="col">EPSG:3116</th><th scope="col">EPSG:9377</th></tr></thead>
+          <caption>Municipios en los que EPSG:9377 mide el área mejor que EPSG:3116, por distancia
+            del centroide municipal al meridiano central de EPSG:3116 y por lado.</caption>
+          <thead><tr><th scope="col">Distancia</th><th scope="col">Al este</th>
+            <th scope="col">Al oeste</th></tr></thead>
           <tbody>
-{''.join(f'            <tr><th scope="row">{b}</th><td>{ent(k)}</td><td>{n(a)}</td><td>{n(c)}</td></tr>' + chr(10) for b, k, a, c in zip(ep['bandas']['banda'], ep['bandas']['n'], ep['bandas']['err_3116_pct'], ep['bandas']['err_9377_pct']))}          </tbody>
+{''.join(f'            <tr><th scope="row">{b}</th><td>{ent(ge)} de {ent(ne)}</td><td>{ent(go)} de {ent(no)}</td></tr>' + chr(10) for b, ne, ge, no, go in zip(_ld['banda'], _ld['este']['n'], _ld['este']['gana_9377'], _ld['oeste']['n'], _ld['oeste']['gana_9377']))}          </tbody>
         </table>
       </div>
 
-      <p>Cerca del meridiano 3116 es imbatible —vale cero por construcción— y el cruce está en
-      la banda de {firma(ep['banda_cruce'])}: ahí su error ya es
-      {firma(n(ep['factor_en_cruce'], 2), ' veces')} el de 9377, y en la última banda,
-      {n(ep['factor_en_ultima'], 2)} veces. Conviene leer la tabla fila a fila y no por los
-      extremos: el cruce no está donde acaba la tabla, sino una banda antes. Con eso podríamos cerrar el módulo
-      recomendando 9377 y quedarnos tranquilos. <strong>El dato no deja.</strong></p>
+      <p>La misma comparación sin bandas, municipio a municipio: cada uno aparece dos veces, con
+      su error en 3116 y en 9377, frente a la longitud de su centroide, y las dos líneas
+      verticales son los dos meridianos centrales.</p>
+
+{sim('error-municipios', 'El error de área de cada municipio, en los dos sistemas',
+     'Error de área frente al área geodésica, en % y en valor absoluto, de los ' + ent(ep['n_municipios']) + ' municipios.',
+     aria=_ARIA_ERRMUN)}
+      <p>No hay una distancia a partir de la cual convenga 9377: <strong>quien gana depende del
+      lado, no de la distancia</strong>. Más allá de {ent(_ld['desde_grados'])}° del meridiano de 3116,
+      9377 gana en los {firma(ent(_ld['lejos']['este_n']), ' municipios del este')} y 3116 en los
+      {firma(ent(_ld['lejos']['oeste_n']), ' del oeste')}. Más cerca, gana 3116 —vale cero en su
+      meridiano por construcción—: en los {ent(_ld['cerca']['este_n'])} del este y en los
+      {ent(_ld['cerca']['oeste_primera_n'])} del oeste a menos de un grado, salvo
+      {ent(_ld['cerca']['oeste_primera_gana_9377'])}. La excepción es la franja
+      occidental de {_ld['franja_oeste']['banda']}, donde 9377 gana en
+      {firma(ent(_ld['franja_oeste']['gana_9377']) + ' de ' + ent(_ld['franja_oeste']['n']))}: por ella pasa
+      la línea en que la escala de área de 9377 vale exactamente 1, a
+      {n_signo(_ld['escala1_9377']['lon'][0], 2)}° de longitud. Su \\(k\\) menor que uno encoge el centro, la
+      escala sube al alejarse del meridiano y vale 1 a unos {n(_ld['escala1_9377']['dist_9377_grados'][0], 1)}°
+      de él, a cada lado; al este esa línea cae en {n_signo(_ld['escala1_9377']['lon'][1], 2)}°, donde 9377 ya gana
+      de todos modos. Mezclando los dos lados en una sola cifra por banda parecería que hay un cruce a cierta
+      distancia; no lo hay. Con eso podríamos cerrar el módulo con una regla por lados y quedarnos
+      tranquilos. <strong>El dato no deja.</strong></p>
 
       <div class="warning-box">
         <h3>El archipiélago da la vuelta a la recomendación</h3>
@@ -830,13 +946,20 @@ if not (_av["set_crs_avisa"] is True and _av["set_crs_sin_crs_avisa"] is False a
         and _av["area_avisa_con_s2"] is True and _av["area_avisa_sin_s2"] is True and _av["area_aviso_caja"]):
     sys.exit("PARADO: módulo 5 · el aviso de st_set_crs, el error de st_area con s2, el NaN sin s2 o la "
              "transformación nula de 4686 a 4326 ya no son los que la prosa cuenta")
+_st = et["sitio"]
+if not (_st["set_crs_mismas_cifras"] == _st["transform_siguen"] == et["n_vertices"]
+        and _st["transform_mismas_cifras"] == _st["set_crs_siguen"] == 0):
+    sys.exit("PARADO: módulo 5 · «reetiquetar conserva las cifras y pierde el sitio; reproyectar, al revés» "
+             "ya no vale vértice a vértice")
 _ARIA_ETIQUETAR = (
-    "Gráfico de barras agrupadas en dos categorías: cuántos vértices de la capa cambian de cifras y "
-    "el mayor cambio en la cifra de una coordenada, en logaritmo decimal. Las barras de st_set_crs, que "
-    "reetiqueta, van en marrón y valen cero en las dos; las de st_transform, que reproyecta, van en verde: "
-    f"cambia las cifras de {ent(et['transform_n_movidas'])} vértices, y el mayor cambio, en logaritmo, comparte eje "
-    "con ese conteo y apenas asoma. La lectura da los vértices de la capa, los que cambia cada operación y la «longitud» "
-    f"de {ent(et['lon_absurda'])}° que sale de reetiquetar.")
+    f"Gráfico de barras agrupadas: los {ent(et['n_vertices'])} vértices de la capa, con dos preguntas. "
+    "¿Conservan sus cifras? ¿Siguen en su sitio del terreno, a menos de "
+    f"{n(_st['umbral_m'], 3)} m? Las barras de st_set_crs, que reetiqueta, van en naranja y con su nombre encima: conserva las "
+    "cifras de todos y no deja ninguno en su sitio, porque esas cifras no son una longitud ni una latitud "
+    "posibles. Las de st_transform, que reproyecta, van en verde oscuro y con su nombre encima: cambia las cifras de todos y los deja a todos en "
+    "su sitio, porque al deshacerla cada vértice vuelve a su coordenada. El eje va de cero al total. La lectura "
+    f"da los vértices de la capa, las dos respuestas de cada operación y la «longitud» de "
+    f"{ent(et['lon_absurda'])}° que sale de reetiquetar.")
 MOD5 = cabecera(
     5, "Reproyectar no es reetiquetar", "st_transform vs st_set_crs",
     "Separar las dos operaciones que todo el mundo confunde, y medir qué hace cada una."
@@ -949,13 +1072,19 @@ if not (_el_b["ns_pct"] > 0 > _el_b["eo_pct"] and _el_o["ns_pct"] < 0 and _el_o[
         and _mm["razon_min"] > 1):
     sys.exit("PARADO: módulo 6 · el signo de los errores de la esfera en Bogotá y en Oslo, o las dos cuentas "
              "de municipios, ya no son los que la prosa cuenta")
+_GM = G["medir_municipios"]
+if not (len(_GM["lat"]) == _mm["n"] and min(_GM["exceso_pct"]) > 0 and _mc["dif_9377_km2"] > 0
+        and _mc["dif_esfera_km2"] > _mc["dif_9377_km2"]):
+    sys.exit("PARADO: módulo 6 · la vista de municipios ya no es la de los municipios, alguno no queda por encima "
+             "de cero, o la proyectada ya no se pasa menos que la esfera")
 _ARIA_MEDIR = (
-    "Gráfico de barras: el área de Colombia, en km², medida de tres formas —sobre el elipsoide con "
-    "lwgeom, en verde; sobre la esfera con s2, en naranja, y proyectada en EPSG:9377, en verde claro—. "
-    f"El eje vertical no empieza en cero, así que una diferencia de {ent(_mc['dif_esfera_km2'])} km² sobre "
-    f"{ent(_mc['area_elipsoide_km2'])} se ve grande. La lectura da cuánto infla la esfera, en km² y en "
-    "tanto por ciento, cuántos de los municipios más pequeños caben sumados en esa diferencia y cuánto "
-    "se aparta la proyectada.")
+    "Gráfico con dos botones. «El país»: dos barras horizontales desde cero con lo que el área de Colombia "
+    f"medida sobre la esfera de s2, en naranja, y proyectada en EPSG:9377, en verde, se pasa del área sobre "
+    f"el elipsoide: {ent(_mc['dif_esfera_km2'])} y {ent(_mc['dif_9377_km2'])} km². «Los {ent(_mm['n'])} "
+    "municipios»: un punto por municipio, con el porcentaje de área de más que le da la esfera frente a la "
+    "latitud de su centroide, con el eje vertical desde cero; todos quedan por encima. La lectura da, en el "
+    "país, el área sobre el elipsoide y las dos diferencias, y cuántos municipios pequeños caben en la de la "
+    "esfera; en los municipios, la razón esfera/elipsoide mínima, mediana y máxima.")
 MOD6 = cabecera(
     6, "Medir sobre la Tierra", "s2, GEOS and the ellipsoid",
     "Saber sobre qué superficie mide cada función, y cuánto separa a unas de otras."
@@ -994,12 +1123,13 @@ MOD6 = cabecera(
 
       <p>Este es el tipo de discrepancia que hay que <em>declarar</em>, no esconder. Un
       capítulo que publicara el área de Colombia sin decir sobre qué superficie la midió
-      estaría publicando un número sin unidades. El simulador deja recorrer las tres medidas
-      sobre el país y sobre los municipios.</p>
+      estaría publicando un número sin unidades. El simulador pone las diferencias del país
+      sobre una regla que empieza en cero, y el botón de los municipios enseña el exceso de la
+      esfera en cada uno.</p>
 
 {sim('medir', 'La misma geometría, medida de tres formas',
      'Sobre los ' + ent(_mm['n']) + ' municipios; la referencia es el elipsoide '
-     + _rg['e4326']['elipsoide'] + ', el de EPSG:4326.', mandos=False, aria=_ARIA_MEDIR)}
+     + _rg['e4326']['elipsoide'] + ', el de EPSG:4326.', aria=_ARIA_MEDIR)}
       <p>Sobre los municipios uno a uno la razón esfera/elipsoide va de
       {firma(n(_mm['razon_min'], 5))} a {firma(n(_mm['razon_max'], 5))}, con mediana
       {firma(n(_mm['razon_med'], 5))}. Es un sesgo, no un ruido: en las áreas la esfera se
@@ -1082,13 +1212,16 @@ _TABLA_NOMBRES = "".join(
     '            <tr><th scope="row"><code>' + a + '</code></th><td><code>' + b + '</code></td><td><code>'
     + c + '</code></td></tr>\n'
     for a, b, c in zip(_sh["nombres_antes"], _sh["nombres_sf"], _sh["nombres_gdal"]))
+if fo["pais"]["shapefile_en_datos"]:
+    sys.exit("PARADO: módulo 7 · la figura dice que el país no está en Shapefile entre los datos, y ahora está")
 _ARIA_FORMATOS = (
-    "Gráfico de barras: lo que pesa en KB el mismo dato guardado como Shapefile, en marrón; GeoPackage, "
+    "Gráfico de barras: lo que pesa el mismo dato guardado como Shapefile, en marrón; GeoPackage, "
     "en verde, y GeoJSON, en naranja, con el eje desde cero. Los botones cambian el dato: los "
-    f"{ent(fo['n_rasgos'])} municipios de la muestra, o el país entero, donde el Shapefile se queda sin "
-    "barra y van solo los otros dos. La lectura da, en la muestra, cuántos archivos forman el Shapefile, "
-    "cuántos nombres de campo cambia sf al escribirlo y cuántas veces pesa el GeoJSON lo que él; en el país, los "
-    "megabytes de los otros dos y su razón.")
+    f"{ent(fo['n_rasgos'])} municipios de la muestra, en KB, o el país entero, en MB, donde el Shapefile se "
+    "queda sin barra porque los datos del curso no traen el país en ese formato. La lectura da, en la "
+    "muestra, cuántos archivos forman el Shapefile, cuántos nombres de campo cambia sf al escribirlo y "
+    "cuántas veces pesa el GeoJSON lo que él; en el país, por qué falta el Shapefile, los megabytes de los "
+    "otros dos y su razón.")
 MOD7 = cabecera(
     7, "Formatos vectoriales: shapefile, GeoPackage y GeoJSON", "Where the data lives",
     "Medir las limitaciones del shapefile en vez de citarlas, y saber cuándo importan."
@@ -1260,7 +1393,7 @@ MOD8 = cabecera(
       son sus posiciones correctas y los puntos, las mismas estaciones con las dos columnas
       cambiadas de sitio.</p>
 
-{mapa_html('cap2-invertidos', 'Las estaciones del IDEAM con la longitud y la latitud intercambiadas')}
+{mapa_html('cap2-invertidos')}
       <p>Las estaciones están entre las longitudes {n(cs['caja_bien'][0], 2)} y
       {n(cs['caja_bien'][2], 2)} y las latitudes {n(cs['caja_bien'][1], 2)} y
       {n(cs['caja_bien'][3], 2)}. Al intercambiarlas, las estaciones aterrizan en
@@ -1366,17 +1499,56 @@ if _pc[_i150] != _sg["tasa_global_pct"] or _cv["n_replicas"] != _sg["n_replicas"
 if not all(a < b for a, b in zip(_pc, _pc[1:])):
     sys.exit("PARADO: la descripción de `degradar` dice que la curva sube con σ, y no sube")
 _obj5 = S["e5"]["solucion"]["objetivo_pct"]
+# LA CURVA DENSA DEL DIBUJO (C2-12) contiene los tres puntos de la prosa con su misma cifra, y sube.
+_GD = G["degradar"]
+if not (all(_GD["pct_medio"][_GD["sigma_m"].index(s_)] == round(p_, 5) for s_, p_ in zip(_cv["sigma_m"], _pc))
+        and _GD["n_replicas"] == _cv["n_replicas"]
+        and all(a < b for a, b in zip(_GD["pct_medio"], _GD["pct_medio"][1:]))
+        and all(a < b for a, b in zip(_GD["pred_pct"], _GD["pred_pct"][1:]))):
+    sys.exit("PARADO: la curva densa de `degradar` no contiene los puntos de la prosa, o no sube")
+_mc9 = po["mecanismo"]
 _PIE_DEGRADAR = (
-    f"Cada punto es la media de {ent(_cv['n_replicas'])} realizaciones del ruido, y el de "
-    f"{ent(_sg['sigma_m'])} m es la tasa global de la lectura. La línea discontinua es el requisito del "
-    f"ejercicio 5: el {ent(_obj5)} %.")
+    f"Cada punto es la media de {ent(_GD['n_replicas'])} realizaciones del ruido, con su banda de dos errores "
+    f"de Monte Carlo, y el de {ent(_sg['sigma_m'])}&nbsp;m es la tasa global de la lectura. La discontinua oscura "
+    "es lo que predice, sin simular, la distancia de cada sede a su borde; la gris, el requisito del "
+    f"ejercicio 5: el {ent(_obj5)}&nbsp;%.")
 _ARIA_DEGRADAR = (
-    "Gráfico de línea con el área rellena, en naranja: el porcentaje de sedes que cambian de localidad, "
-    "con el eje vertical desde cero, contra la desviación del ruido que se añade a su posición, σ = "
-    f"{enumera(ent(s_) for s_ in _cv['sigma_m'])} m. Cada punto es la media de {ent(_cv['n_replicas'])} "
-    f"realizaciones; sube de {n(_pc[0], 2)} % a {n(_pc[-1], 2)} %. Una línea gris discontinua marca el "
-    f"{ent(_obj5)} % que exige el ejercicio 5. La lectura da la tasa global a {ent(_sg['sigma_m'])} m, que es "
+    "Gráfico de línea: el porcentaje de sedes que cambian de localidad, con el eje vertical desde cero, "
+    "contra la desviación del ruido que se añade a su posición, σ, en un eje proporcional de "
+    f"{ent(_GD['sigma_m'][0])} a {ent(_GD['sigma_m'][-1])} m. La línea naranja con puntos es la simulación: "
+    f"{ent(len(_GD['sigma_m']))} valores de σ, cada uno la media de {ent(_GD['n_replicas'])} realizaciones, "
+    f"con una banda de dos errores de Monte Carlo demasiado estrecha para verse; sube de "
+    f"{n(_GD['pct_medio'][0], 2)} % a {n(_GD['pct_medio'][-1], 2)} %. La discontinua verde oscura es lo que "
+    f"predice Φ(−d/σ) sede a sede, de {n(_GD['pred_pct'][0], 2)} % a {n(_GD['pred_pct'][-1], 2)} %. Una línea "
+    f"gris discontinua marca el {ent(_obj5)} % que exige el ejercicio 5. La lectura da la tasa global a "
+    f"{ent(_sg['sigma_m'])} m, que es "
     "el punto del medio, su error de Monte Carlo y la tasa de la mejor y la peor localidad.")
+_EN = po["encuadre"]
+_GL = G["localidades"]
+_dentro = [i for i, k in enumerate(_GL["en_correlacion"]) if k == 1]
+if not (abs(_mc9["corr_compacidad"] - _sg["corr_pearson"]) < 1e-9
+        and _mc9["corr_localidades"] > _mc9["corr_compacidad"]
+        and _mc9["corr_localidades"] > _mc9["robusto"]["corr_supera"] > _mc9["corr_compacidad"]
+        and 0 < _mc9["robusto"]["emc_localidad_pp"][0] <= _mc9["robusto"]["emc_localidad_pp"][1]
+        and len(_dentro) == _mc9["n_localidades"] == _sg["n_localidades_con_30"]
+        and sorted(_GL["localidad"][i] for i in _dentro) == sorted(_sg["localidad"])
+        and len(_GL["localidad"]) == po["n_localidades"]
+        and _mc9["tasa_sim_global_pct"] == _sg["tasa_global_pct"]
+        and all(_GL["n"][i] >= D["visto"]["sesgo"]["umbral_cuadro"] for i in _dentro)
+        and all(_GL["n"][i] < D["visto"]["sesgo"]["umbral_cuadro"] for i in range(len(_GL["n"])) if i not in _dentro)):
+    sys.exit("PARADO: módulo 9 · el mecanismo ya no se mide sobre las localidades de la correlación, o ya no "
+             "explica la tasa mejor que perímetro/área («sube a»)")
+_ARIA_MECANISMO = (
+    f"Gráfico de dispersión: una marca por localidad, {ent(po['n_localidades'])} en total. El eje vertical, "
+    "desde cero, es el porcentaje de sus sedes que cambian de localidad en la simulación. Hay dos botones. "
+    "«Frente a Φ(−d/σ)» pone en el eje horizontal la tasa que predice la distancia de cada sede a su borde, "
+    "promediada sobre las sedes de la localidad, con una diagonal discontinua donde las dos coinciden; las "
+    f"localidades se pegan a ella (r por encima de {n(_mc9['robusto']['corr_supera'], 2)}). «Frente a perímetro / área» pone el "
+    f"cociente de la localidad, en km⁻¹, y la nube se abre (r = {n(_mc9['corr_compacidad'], 2)}). Las "
+    f"{ent(_mc9['n_localidades'])} localidades con {ent(D['visto']['sesgo']['umbral_cuadro'])} sedes o más van "
+    "en círculos naranjas; las demás, en triángulos huecos, se ven pero no entran en las correlaciones. La "
+    "lectura da cuántas localidades entran y la correlación de cada vista; en la primera, además, el error de "
+    "Monte Carlo de las tasas simuladas.")
 MOD9 = cabecera(
     9, "Error posicional, y quién lo paga", "Geocoding error is not uniform",
     "Medir qué rompe un error de posición pequeño, y comprobar que no lo rompe igual en todas partes."
@@ -1420,10 +1592,14 @@ MOD9 = cabecera(
         simulación y la fuente real cuentan lo mismo.</p>
       </div>
 
-      <p>El mapa deja ver el colapso: los puntos son las posiciones que quedan y los rombos,
-      una muestra de las reales.</p>
+      <p>El mapa deja ver el colapso. Los rombos son las posiciones que quedan, y caen en los
+      cruces de la malla de {n(_EN['malla_grados'], 2)}°, que va dibujada; los puntos, debajo, son
+      {ent(po['n_muestra_mapa'])} posiciones reales tomadas al azar. El encuadre es la ciudad sin
+      {_EN['localidad_fuera']}, que con su extensión ocuparía casi todo el lienzo: deja fuera
+      {firma(ent(_EN['n_sedes_fuera']), ' sedes')} y {ent(_EN['n_posiciones_fuera'])} de las
+      {ent(_r2['n_posiciones'])} posiciones redondeadas.</p>
 
-{mapa_html('cap2-degradado', 'Las sedes de Bogotá con la coordenada redondeada a dos decimales')}
+{mapa_html('cap2-degradado')}
       <p>El redondeo es un caso extremo y fácil de detectar. El ruido en metros no se detecta:
       con {firma(ent(_ru[1]['sigma_m']), ' m')} de desviación —una precisión que cualquier
       geocodificador anunciaría como buena— el desplazamiento medio es de
@@ -1439,7 +1615,11 @@ MOD9 = cabecera(
       {firma(n(_sg['tasa_global_pct']) + ' %')} con un error de Monte Carlo de
       {n(_sg['emc_global_pct'])} puntos.</p>
 
-{mapa_html('cap2-sesgo', 'Sedes que cambian de localidad con 150 m de error posicional')}
+      <p>El mapa usa el mismo encuadre, sin {_EN['localidad_fuera']}; las tasas de las
+      {ent(po['n_localidades'])} localidades, con sus sedes y su cociente perímetro/área, están en «Ver
+      los datos en una tabla».</p>
+
+{mapa_html('cap2-sesgo')}
       <p>Ese {n(_sg['tasa_global_pct'])} %&nbsp;global va de
       {firma(n(_sg['tasa_min_pct']) + ' %')} en {_sg['mejor']} a
       {firma(n(_sg['tasa_max_pct']) + ' %')} en {_sg['peor']}: un factor de
@@ -1458,6 +1638,25 @@ MOD9 = cabecera(
         lector esperaría encontrar.</p>
       </div>
 
+      <p>El cociente perímetro/área resume la localidad entera, y el mecanismo es de cada sede:
+      una sede cambia de localidad si el error la saca de la suya, y eso depende de lo cerca
+      que esté de su borde. Si el borde fuera recto, la parte del error perpendicular a él
+      sería normal de desviación \(\sigma\), y la sede lo cruzaría con probabilidad
+      \(\Phi(-d/\sigma)\), con \(d\) su distancia al borde. Promediando esa probabilidad
+      sobre las sedes de cada localidad se predice su tasa sin simular nada, y sobre las mismas
+      {ent(_mc9['n_localidades'])} localidades la correlación con la tasa simulada pasa de
+      {firma(n(_mc9['robusto']['corr_supera'], 2))}; la tasa global predicha es
+      {n(_mc9['tasa_pred_global_pct'], 2)} % frente a los {n(_mc9['tasa_sim_global_pct'], 2)} % de la
+      simulación. No cuadra del todo, y no todo lo que falta es ruido: cada tasa simulada lleva
+      un error de Monte Carlo de entre {n(_mc9['robusto']['emc_localidad_pp'][0], 2)} y
+      {n(_mc9['robusto']['emc_localidad_pp'][1], 2)} puntos, y la mayor diferencia entre la
+      predicha y la simulada pasa de {ent(_mc9['robusto']['z_supera'])} veces ese error. Ese resto es
+      lo que deja fuera suponer el borde recto. Cuál es la localidad que más se aparta, en cambio,
+      depende de la semilla de la simulación, y por eso no se nombra.</p>
+
+{sim('mecanismo', 'La tasa de cada localidad, frente a sus dos explicaciones',
+     'Tasa simulada con ' + ent(_sg['sigma_m']) + '&nbsp;m de error y ' + ent(_sg['n_replicas'])
+     + ' realizaciones. Al pasar el cursor por un punto se lee su localidad.', aria=_ARIA_MECANISMO)}
       <p>La consecuencia para el trabajo aplicado es incómoda y hay que decirla entera: un
       estudio que agregue por unidad geográfica un dato geocodificado tiene un error de
       medición que <em>no es aleatorio ni homogéneo</em>, y su geografía es la de las unidades
@@ -1507,19 +1706,35 @@ if not (_b9["radio_rango_m"][0] > _R_NOM > _b8["radio_rango_m"][1]
     _m10.append("los radios y las áreas del buffer en 9377, 3857 y 4326 (con s2 y sin él) ya no son los que la prosa cuenta")
 if _m10:
     sys.exit("PARADO: módulo 10 · " + "; ".join(_m10))
+if not (_de["caso"] == ["disjuntos", "tocan", "solapan", "contiene", "iguales", "dentro"]
+        and _de["matriz"][5] == "".join(_de["matriz"][3][3 * c + r] for r in range(3) for c in range(3))
+        and _de["matriz"][5] != _de["matriz"][3]):
+    sys.exit("PARADO: módulo 10 · ya no son «las cinco canónicas y una sexta, dentro», o la matriz de «dentro» "
+             "ya no es la traspuesta de la de «contiene»")
 _ARIA_DE9IM = (
-    "Dibujo de dos polígonos, sin ejes: un cuadrado fijo en verde y un segundo polígono en naranja que "
-    f"los {len(_de['caso'])} botones —{enumera(_de['caso'])}— colocan fuera del primero, tocándolo por un "
-    "lado, solapándolo, dentro de él o encima. La lectura da la relación, su matriz DE-9IM de nueve "
-    "caracteres y el predicado de sf que la nombra.")
+    "Dibujo de dos cuadrados, sin ejes: A, fijo, en verde con borde continuo, y B, en naranja con borde "
+    f"discontinuo, que los {ent(len(_de['caso']))} botones —{enumera(_de['caso'])}— colocan fuera de A, "
+    "tocándolo por un lado, solapándolo, dentro de él, encima o envolviéndolo. Cada uno lleva su letra. "
+    "Debajo, una tabla de tres por tres con la matriz DE-9IM del caso: las filas son el interior, la frontera "
+    "y el exterior de A; las columnas, los de B; cada celda, la dimensión de la intersección, más oscura "
+    "cuanto mayor. La lectura da la relación, la matriz en nueve caracteres y el predicado de sf que la "
+    "reconoce.")
+_rs2 = _bl["con_s2"]["radio_rango_1000_m"]
+if not (_b9["radio_rango_m"][0] > _R_NOM and _b8["radio_rango_m"][1] < _R_NOM
+        and _bl["sin_s2"]["radio_rango_m"][0] > _R_NOM and _rs2[0] < _R_NOM < _rs2[1]):
+    sys.exit("PARADO: módulo 10 · los radios del buffer ya no quedan donde los describe la figura")
 _ARIA_BUFFER = (
-    "Gráfico de barras: el área real, en km² y medida sobre el elipsoide, de tres buffers pedidos sobre el "
-    f"mismo punto de Bogotá —{ent(_R_NOM)} m en EPSG:9377, en verde; {ent(_R_NOM)} m "
-    f"en EPSG:3857, Web Mercator, en naranja, y {n(_bl['dist'], 2)} en EPSG:4326 con s2 apagado, que son "
-    f"grados, en marrón—, con el eje desde cero. Las dos primeras rondan π, {n(_b9['area_real_km2'], 2)} "
-    f"y {n(_bf['m3857_area_real_km2'], 2)}, y la tercera llega a {n(_bl['sin_s2']['area_real_km2'], 2)}. La lectura "
-    "da el radio real de cada buffer, medido del centro a sus vértices, y lo que mide ese mismo "
-    f"{n(_bl['dist'], 2)} en EPSG:4326 con s2 encendido, donde son metros.")
+    "Gráfico de barras horizontales: el radio real, en metros y medido sobre el elipsoide del centro a cada "
+    f"vértice, de cuatro buffers pedidos sobre el mismo punto de Bogotá. Cada barra va del radio más corto al "
+    f"más largo, y una línea vertical discontinua marca el radio pedido, {ent(_R_NOM)} m. {ent(_R_NOM)} m en "
+    f"EPSG:9377, en verde: una barra finísima justo pasado el radio pedido, de {n(_b9['radio_rango_m'][0], 2)} "
+    f"a {n(_b9['radio_rango_m'][1], 2)} m. {ent(_R_NOM)} m en EPSG:3857, en naranja: por debajo, de "
+    f"{n(_b8['radio_rango_m'][0], 2)} a {n(_b8['radio_rango_m'][1], 2)} m. {ent(_R_NOM)} m en EPSG:4326 con s2, "
+    f"en verde claro: a los dos lados, de {n(_rs2[0], 2)} a {n(_rs2[1], 2)} m. Y {n(_bl['dist'], 2)} en "
+    f"EPSG:4326 sin s2, que son grados, en marrón: de {n(_bl['sin_s2']['radio_rango_m'][0], 1)} a "
+    f"{n(_bl['sin_s2']['radio_rango_m'][1], 1)} m. Hay dos botones: «Los cuatro», con el eje desde cero, y "
+    "«De cerca», solo los tres pedidos en metros, con el eje ajustado a ellos. La lectura da los cuatro "
+    f"recorridos y el área del buffer de {n(_bl['dist'], 2)} en EPSG:4326 con s2 encendido, donde son metros.")
 MOD10 = cabecera(
     10, "Validación topológica y predicados espaciales", "st_is_valid and DE-9IM",
     "Detectar geometría inválida antes de que devuelva un número, y leer la matriz DE-9IM."
@@ -1595,10 +1810,12 @@ MOD10 = cabecera(
       geometría y anota la dimensión de cada intersección. Los predicados con nombre
       —<code>st_touches</code>, <code>st_overlaps</code>, <code>st_within</code>— son atajos
       para patrones concretos de esa matriz. El simulador recorre las cinco relaciones
-      canónicas.</p>
+      canónicas y una sexta, «dentro», que es «contiene» con A y B cambiados: su matriz es la
+      traspuesta de la de «contiene», porque la DE-9IM no es simétrica. Las filas son de A y las
+      columnas de B.</p>
 
-{sim('de9im', 'Las cinco relaciones canónicas y su matriz DE-9IM',
-     'Cada celda cruza interior (I), frontera (B) y exterior (E) de las dos geometrías.',
+{sim('de9im', 'Seis relaciones entre dos polígonos y su matriz DE-9IM',
+     'Cada celda cruza interior (I), frontera (∂) y exterior (E) de las dos geometrías.',
      aria=_ARIA_DE9IM)}
       <p>Leer la matriz directamente sirve para los casos que ningún predicado con nombre
       cubre, que en trabajo real aparecen más de lo que parece: «polígonos que se tocan por
@@ -1607,8 +1824,8 @@ MOD10 = cabecera(
 
       <div class="tabla-caja">
         <table>
-          <caption>Las cinco relaciones canónicas entre dos polígonos, con su matriz DE-9IM
-            y el predicado que las nombra.</caption>
+          <caption>Seis relaciones entre dos polígonos —las cinco canónicas y «dentro»—, con
+            su matriz DE-9IM y el predicado que las nombra.</caption>
           <thead><tr><th scope="col">Relación</th><th scope="col">DE-9IM</th>
             <th scope="col">Predicado</th></tr></thead>
           <tbody>
@@ -1616,8 +1833,8 @@ MOD10 = cabecera(
         </table>
       </div>
 
-{sim('buffer', 'Un buffer sobre el mismo punto, pedido en tres sistemas',
-     'Las tres áreas se miden igual: sobre el elipsoide, tras deshacer la proyección.', mandos=False, aria=_ARIA_BUFFER)}
+{sim('buffer', 'Un buffer sobre el mismo punto, pedido de cuatro maneras',
+     'Cada radio se mide igual: sobre el elipsoide, del centro a cada vértice del buffer.', aria=_ARIA_BUFFER)}
       <p>Y una operación que junta todo lo del capítulo en una línea: el <em>buffer</em>. Un
       radio de mil metros pedido sobre EPSG:9377 es, en el plano, un polígono de
       {ent(_bf['pedido']['n_lados'])} lados de {n(_bf['m9377_area_km2'], 5)}&nbsp;km² —algo menos que
@@ -1737,10 +1954,12 @@ MOD11 = cabecera(
 {sim('geohash', 'La celda de geohash, según cuántos caracteres',
      'Medido sobre las ' + ent(po['n_sedes']) + ' sedes de Bogotá.', mandos=False, aria=_ARIA_GEOHASH)}
       <p>El mapa siguiente pinta las celdas de longitud 5 sobre Bogotá, coloreadas por cuántas
-      sedes cae en cada una. Fíjate en que son rectángulos alineados con los meridianos y
+      sedes cae en cada una, con el mismo encuadre que el mapa del redondeo: la ciudad sin
+      {_GHF['localidad_fuera']}. Las {ent(_GHF['n_celdas'])} celdas que quedan enteras fuera, con
+      {ent(_GHF['n_sedes'])} sedes entre todas, no se dibujan. Fíjate en que son rectángulos alineados con los meridianos y
       paralelos, no unidades administrativas: el geohash no sabe nada de la ciudad.</p>
 
-{mapa_html('cap2-geohash', 'Celdas de geohash de longitud 5 sobre las sedes de Bogotá')}
+{mapa_html('cap2-geohash')}
       <p>Y aquí está el precio, que es la razón de que exista H3 y otros esquemas
       alternativos. <strong>La proximidad en el texto no es la proximidad en el
       espacio.</strong> Dos puntos vecinos pueden caer a lados distintos de un corte y no
@@ -1930,6 +2149,11 @@ COURSE_DATA = (
     + "    // El JavaScript no lleva ninguna escrita: las saca de aquí.\n"
     + "    const DATOS_CAP2 = " + json.dumps(D, ensure_ascii=False) + ";\n"
     + "    const SOL_CAP2 = " + json.dumps(S, ensure_ascii=False) + ";\n"
+    + "    // Las curvas densas y los vectores por municipio y por localidad que\n"
+    + "    // solo dibujan las gráficas (cap2_graficos.json). Con el separador de\n"
+    + "    // siempre, «, »: compacto, «0.0246,0.0463» es lo que la guarda de la coma\n"
+    + "    // decimal busca, y la guarda tiene razón en no distinguirlo.\n"
+    + "    const GRAF_CAP2 = " + json.dumps(G, ensure_ascii=False) + ";\n"
 )
 
 
@@ -1944,10 +2168,17 @@ def geomapa(ident, clave, paleta=None, etiqueta=None, extra="", *, descripcion, 
     cuando el mapa cambia de vista. `vista` es entonces la variable de
     estado que eligen los botones, y el registro la lee con un getter.
     """
-    partes = [f"      fuente: {json.dumps(M[clave], ensure_ascii=False)}"]
+    partes = [f"      fuente: {json.dumps(M[clave], ensure_ascii=False)}",
+              f"      titulo: {json.dumps(TITULOS_MAPA[ident], ensure_ascii=False)}"]
     if paleta:
         partes.append(f"      paleta: '{paleta}'")
     if etiqueta:
+        # La `etiqueta` es también el `aria-label` del lienzo (`geomapaAlt` la
+        # prefiere al título): tiene que DESCRIBIR el mapa, no dar una orden.
+        # La del mundo decía «Cambia de proyección y compara…» y eso oía quien
+        # no lo ve (verificación de R2, V-07).
+        if re.match(r"(Cambia|Pulsa|Mira|Compara|Elige|Mueve|Usa|Pasa)\b", etiqueta):
+            sys.exit(f"PARADO: la etiqueta de {ident} es una instrucción y es el aria-label del lienzo: «{etiqueta}»")
         partes.append(f"      etiqueta: '{etiqueta}'")
     if vista:
         partes.append(f"      get vista() {{ return {vista}; }}")
@@ -1997,6 +2228,13 @@ def _ind(vistas, i, que):
     return vistas[i]["indicatrices"][que]
 
 
+# La tabla de las seis proyecciones, alineada con las VISTAS del mapa, que
+# llevan delante la vista equirrectangular (C2-02): la fila k de la tabla es la
+# vista k + 1. Las descripciones la indexan por vista.
+if PT["nombre"] != [v["nombre"] for v in _PMV[1:]]:
+    sys.exit("PARADO: las vistas 2 a 7 del mapa del mundo ya no son las filas de la tabla de proyecciones")
+PTM = {k: [None] + v for k, v in PT.items() if isinstance(v, list)}
+
 # --- Módulo 3: el mundo, una descripción por proyección ----------------
 _n_ind = len(_RM["lon"])
 _r_km = ent(pr["radio_km"])
@@ -2004,17 +2242,17 @@ _i = _IV["Mercator"]
 _mer = (_empates(_ind(_PMV, _i, "s"), False), _empates(_ind(_PMV, _i, "s"), True))
 _D_MERC = (
     f"Con Mercator las {ent(_n_ind)} elipses salen redondas —la deformación angular no pasa de "
-    f"{n(PT['omega_max_grados'][_i], 3)}°— y crecen con la latitud: en el ecuador un círculo de "
-    f"{_r_km} km conserva su área ({n(PT['s_min'][_i], 2)}), y a {ent(max(_en(_RM, _mer[1], 'lat')))}° "
-    f"de latitud, al norte y al sur, ocupa {n(PT['s_max'][_i], 2)} veces la suya. Por eso el mapa se "
+    f"{n(PTM['omega_max_grados'][_i], 3)}°— y crecen con la latitud: en el ecuador un círculo de "
+    f"{_r_km} km conserva su área ({n(PTM['s_min'][_i], 2)}), y a {ent(max(_en(_RM, _mer[1], 'lat')))}° "
+    f"de latitud, al norte y al sur, ocupa {n(PTM['s_max'][_i], 2)} veces la suya. Por eso el mapa se "
     f"corta en los {ent(pr['lat_corte'])}°: hacia el polo el área crece sin límite.")
 _i = _IV["Web Mercator (3857)"]
 _web = _empates(_ind(_PMV, _i, "s"), True)
 _D_WEB = (
     f"Con Web Mercator el mapa es, a la vista, el mismo que con Mercator: las elipses crecen igual "
-    f"hacia los polos, hasta {n(PT['s_max'][_i], 2)} veces el área a {ent(max(_en(_RM, _web, 'lat')))}° "
+    f"hacia los polos, hasta {n(PTM['s_max'][_i], 2)} veces el área a {ent(max(_en(_RM, _web, 'lat')))}° "
     f"de latitud. La diferencia no se ve: ya no son círculos exactos —la deformación angular llega a "
-    f"{n(PT['omega_max_grados'][_i], 2)}°—, porque 3857 aplica el Mercator de la esfera a "
+    f"{n(PTM['omega_max_grados'][_i], 2)}°—, porque 3857 aplica el Mercator de la esfera a "
     f"coordenadas del elipsoide.")
 
 
@@ -2028,42 +2266,56 @@ _i = _IV["Mollweide"]
 _mol = _formas(_i)
 _D_MOLL = (
     f"Con Mollweide todas las elipses ocupan casi la misma área —la escala va de "
-    f"{n(PT['s_min'][_i], 3)} a {n(PT['s_max'][_i], 3)}—, pero no tienen la misma forma: donde menos "
+    f"{n(PTM['s_min'][_i], 3)} a {n(PTM['s_max'][_i], 3)}—, pero no tienen la misma forma: donde menos "
     f"se deforman es a {ent(max(_en(_RM, _mol[0], 'lat')))}° de latitud cerca del meridiano central "
     f"({n(_RM['omega_min_grados'][_i], 1)}°), y hacia los bordes se aplastan y se inclinan, hasta "
-    f"{n(PT['omega_max_grados'][_i], 1)}° en las esquinas del mapa, a "
+    f"{n(PTM['omega_max_grados'][_i], 1)}° en las esquinas del mapa, a "
     f"{ent(max(_en(_RM, _mol[1], 'lat')))}° de latitud y {ent(max(_en(_RM, _mol[1], 'lon')))}° de "
     f"longitud.")
 _i = _IV["Equal Earth"]
 _ee = _formas(_i)
 _D_EE = (
-    f"Con Equal Earth la escala de área vale {n(PT['s_med'][_i], 3)} en las {ent(_n_ind)} elipses: "
+    f"Con Equal Earth la escala de área vale {n(PTM['s_med'][_i], 3)} en las {ent(_n_ind)} elipses: "
     f"el área se conserva exacta. La forma no: las elipses menos deformadas, a "
     f"{ent(max(_en(_RM, _ee[0], 'lat')))}° de latitud cerca del meridiano central, ya se tuercen "
     f"{n(_RM['omega_min_grados'][_i], 1)}°, y las de las esquinas, a "
     f"{ent(max(_en(_RM, _ee[1], 'lat')))}° de latitud y {ent(max(_en(_RM, _ee[1], 'lon')))}° de "
-    f"longitud, {n(PT['omega_max_grados'][_i], 1)}°.")
+    f"longitud, {n(PTM['omega_max_grados'][_i], 1)}°.")
 _i = _IV["Robinson"]
 _rob_s = (_empates(_ind(_PMV, _i, "s"), False), _empates(_ind(_PMV, _i, "s"), True))
 _rob = _formas(_i)
 _D_ROB = (
     f"Con Robinson no se conservan ni el área ni la forma, pero ninguna se rompe mucho: las elipses "
-    f"del ecuador salen más pequeñas que las demás ({n(PT['s_min'][_i], 2)} del área) y las de "
-    f"{ent(max(_en(_RM, _rob_s[1], 'lat')))}° de latitud, más grandes ({n(PT['s_max'][_i], 2)}), y "
+    f"del ecuador salen más pequeñas que las demás ({n(PTM['s_min'][_i], 2)} del área) y las de "
+    f"{ent(max(_en(_RM, _rob_s[1], 'lat')))}° de latitud, más grandes ({n(PTM['s_max'][_i], 2)}), y "
     f"la deformación angular va de {n(_RM['omega_min_grados'][_i], 1)}°, a "
     f"{ent(max(_en(_RM, _rob[0], 'lat')))}° de latitud cerca del meridiano central, a "
-    f"{n(PT['omega_max_grados'][_i], 1)}° en las esquinas.")
+    f"{n(PTM['omega_max_grados'][_i], 1)}° en las esquinas.")
 _i = _IV["Azimutal equidistante (Bogotá)"]
 _az_s = (_empates(_ind(_PMV, _i, "s"), False), _empates(_ind(_PMV, _i, "s"), True))
 _az = _formas(_i)
 _dc = _RM["dist_centro_km"]
 _D_AZ = (
     f"La azimutal equidistante está centrada en Bogotá. La elipse más cercana, a "
-    f"{ent(_dc[_az_s[0][0]])} km, es casi un círculo de su mismo tamaño ({n(PT['s_min'][_i], 2)} del "
+    f"{ent(_dc[_az_s[0][0]])} km, es casi un círculo de su mismo tamaño ({n(PTM['s_min'][_i], 2)} del "
     f"área y {n(_RM['omega_min_grados'][_i], 1)}° de deformación angular); al alejarse crecen y se "
     f"estiran, y la más lejana, a {ent(_dc[_az_s[1][0]])} km —casi al otro lado de la Tierra—, ocupa "
-    f"{n(PT['s_max'][_i], 2)} veces su área y se deforma {n(PT['omega_max_grados'][_i], 1)}°.")
-DESC_MUNDO = [{"Mercator": _D_MERC, "Web Mercator (3857)": _D_WEB, "Mollweide": _D_MOLL,
+    f"{n(PTM['s_max'][_i], 2)} veces su área y se deforma {n(PTM['omega_max_grados'][_i], 1)}°. "
+    f"El círculo exterior es el antípoda de Bogotá, a {ent(_RM['antipoda_km'])} km: cada punto se dibuja a su "
+    "distancia del centro, y el antípoda, el punto más lejano, se abre en todo el borde. Por eso las tierras "
+    "que le quedan cerca se estiran a lo largo del círculo, como cuñas.")
+_i = _IV["Equirrectangular (lon/lat tal cual)"]
+_pl_s = (_empates(_ind(_PMV, _i, "s"), False), _empates(_ind(_PMV, _i, "s"), True))
+_pl = _formas(_i)
+_D_PLANO = (
+    f"En la equirrectangular la longitud se dibuja tal cual como x y la latitud como y: es una proyección, "
+    f"aunque no lo parezca, y los meridianos y los paralelos, cada "
+    f"{ent(_PMV[_i]['reticula_paso'])}°, forman una cuadrícula de cuadrados iguales. Las {ent(_n_ind)} elipses "
+    f"se estiran de oriente a occidente al alejarse del ecuador. En el ecuador casi conservan forma y área "
+    f"({n(_PMV[_i]['s_min'], 3)} del área y {n(_RM['omega_min_grados'][_i], 2)}° de deformación angular); a "
+    f"{ent(max(_en(_RM, _pl_s[1], 'lat')))}° de latitud, al norte y al sur, ocupan {n(_PMV[_i]['s_max'], 2)} "
+    f"veces su área y se deforman {n(_RM['omega_max_grados'][_i], 1)}°. No es conforme ni equivalente.")
+DESC_MUNDO = [{"Equirrectangular (lon/lat tal cual)": _D_PLANO, "Mercator": _D_MERC, "Web Mercator (3857)": _D_WEB, "Mollweide": _D_MOLL,
                "Equal Earth": _D_EE, "Robinson": _D_ROB,
                "Azimutal equidistante (Bogotá)": _D_AZ}[v["nombre"]] for v in _PMV]
 
@@ -2102,6 +2354,10 @@ DESC_COLOMBIA = [{"Web Mercator (3857)": _D_CO_WEB, "MAGNA-SIRGAS / Bogotá (311
 # --- Módulo 4: el error de área de 3116 --------------------------------
 _E3 = _VI["error_3116"]
 _may, _men = _E3["mayores"], _E3["menores"]
+# LA PALETA ES SECUENCIAL (C2-03): el exceso de área es siempre positivo, y con
+# la divergente el error MÍNIMO salía marrón oscuro y la descripción —«lo más
+# claro en la franja central»— decía lo contrario de lo que se veía.
+PALETA_ERROR_3116 = "naranja"
 DESC_ERROR = (
     f"El color crece del centro del país hacia los lados, como la distancia al meridiano de Bogotá. "
     f"Lo más claro está en la franja central, de norte a sur: {_men[0]['departamento']} "
@@ -2125,13 +2381,16 @@ DESC_INVERTIDOS = (
 # --- Módulo 9: el redondeo y el sesgo ------------------------------------
 _DG = _VI["degradado"]
 _r2 = po["redondeos"][2]
+_EN = po["encuadre"]
 DESC_DEGRADADO = (
-    f"Los puntos forman una cuadrícula: filas y columnas separadas {n(_DG['paso_grados'], 2)}°, unos "
-    f"{ent(_DG['paso_lat_m'])} m de norte a sur y {ent(_DG['paso_lon_m'])} m de oriente a occidente, "
-    f"y las {ent(po['n_sedes'])} sedes quedan en {ent(_r2['n_posiciones'])} de sus cruces, hasta "
-    f"{ent(_DG['max_sedes_posicion'])} en uno solo. Los rombos, {ent(po['n_muestra_mapa'])} posiciones "
-    f"reales tomadas al azar, no tienen esa regularidad: se reparten como las sedes, cada una a menos "
-    f"de {ent(_r2['desplaz_max_m'])} m de su punto.")
+    f"Los rombos forman una cuadrícula: están en los cruces de la malla dibujada, con filas y columnas "
+    f"separadas {n(_DG['paso_grados'], 2)}°, unos {ent(_DG['paso_lat_m'])} m de norte a sur y "
+    f"{ent(_DG['paso_lon_m'])} m de oriente a occidente. Las {ent(po['n_sedes'])} sedes quedan en "
+    f"{ent(_r2['n_posiciones'])} de esos cruces, hasta {ent(_DG['max_sedes_posicion'])} en uno solo, y "
+    f"{ent(_EN['n_posiciones_dentro'])} caen dentro del encuadre, que es la ciudad sin "
+    f"{_EN['localidad_fuera']}. Los puntos, debajo, son {ent(po['n_muestra_mapa'])} posiciones reales "
+    f"tomadas al azar entre las sedes del encuadre, y no tienen esa regularidad: se reparten como las "
+    f"sedes, cada una a menos de {ent(_r2['desplaz_max_m'])} m de su rombo.")
 _SS = _VI["sesgo"]
 _ses = list(zip(_SS["localidad"], _SS["pct"], _SS["n_sedes"]))
 _oscuras, _claras = _ses[:3], _ses[::-1][:3]
@@ -2140,23 +2399,32 @@ DESC_SESGO = (
     "Los colores no se reparten parejo. El naranja más oscuro está en "
     + lista_y([f"{loc} ({n(p, 2)} %)" for loc, p, _ in _oscuras])
     + "; el más claro, en " + lista_y([f"{loc} ({n(p, 2)} %)" for loc, p, _ in _claras]) + "."
-    + "".join(f" {loc} tiene solo {ent(k)} sedes, así que su color sale de pocas." for loc, k in _pocas))
+    + "".join(f" {loc} tiene solo {ent(k)} sedes, así que su color sale de pocas." for loc, k in _pocas)
+    + f" {_EN['localidad_fuera']}, al sur, queda fuera del encuadre; su tasa está en la tabla.")
 
 # --- Módulo 11: las celdas de geohash ------------------------------------
 _GH = _VI["geohash"]
 _n5 = ig["geohash"]["niveles"][1]
 _sin_loc = _GH["n_claras"] - sum(_GH["claras_n"])
+# «Sobre todo en» solo si la primera localidad tiene la mayoría de las claras;
+# si no, se nombran todas por igual (V-12: sin Sumapaz, la mayoría puede caer).
+_SOBRE_TODO = _GH["claras_n"][0] * 2 > _GH["n_claras"]
 DESC_GEOHASH = (
-    f"Son {ent(_n5['n_celdas'])} rectángulos iguales, de unos {n(_n5['celda_ancho_km'], 1)} × "
+    f"Se dibujan {ent(len(M['geohash']['valor']))} de las {ent(_n5['n_celdas'])} celdas que tienen "
+    f"alguna sede: rectángulos iguales, de unos {n(_n5['celda_ancho_km'], 1)} × "
     f"{n(_n5['celda_alto_km'], 1)} km, en filas y columnas alineadas con los meridianos y los "
-    f"paralelos; solo se pintan las celdas que tienen alguna sede. Las más oscuras tienen "
+    f"paralelos. Las otras {ent(_GH['fuera']['n_celdas'])}, con {ent(_GH['fuera']['n_sedes'])} sedes, "
+    f"quedan enteras fuera del encuadre, que es la ciudad sin {_GH['fuera']['localidad_fuera']}. "
+    f"Las más oscuras tienen "
     + lista_y([ent(c["n"]) for c in _GH["mayores"]]) + " sedes, y la localidad con más sedes en "
     + "cada una es, por orden, "
     + lista_y([f"{c['localidad']} ({ent(c['sedes_localidad'])} de {ent(c['n'])})" for c in _GH["mayores"]])
     + f". Las {ent(_GH['n_claras'])} más claras, de {ent(_GH['claras_min'])} o "
-    f"{ent(_GH['claras_max'])} sedes, caen sobre todo en {_GH['claras_localidad'][0]} "
-    f"({ent(_GH['claras_n'][0])}), y las demás en "
-    + lista_y([f"{loc} ({ent(k)})" for loc, k in zip(_GH["claras_localidad"][1:], _GH["claras_n"][1:])])
+    f"{ent(_GH['claras_max'])} sedes, caen "
+    + (f"sobre todo en {_GH['claras_localidad'][0]} ({ent(_GH['claras_n'][0])}), y las demás en "
+       + lista_y([f"{loc} ({ent(k)})" for loc, k in zip(_GH["claras_localidad"][1:], _GH["claras_n"][1:])])
+       if _SOBRE_TODO else
+       "en " + lista_y([f"{loc} ({ent(k)})" for loc, k in zip(_GH["claras_localidad"], _GH["claras_n"])]))
     + (f", más {ent(_sin_loc)} cuya sede no cae en ninguna localidad" if _sin_loc else "") + ".")
 
 DESCRIPCIONES = {
@@ -2177,17 +2445,25 @@ def guardas_de_las_descripciones() -> list[str]:
     lat_g, lon_g = _RM["lat"], _RM["lon"]
     lat_ext = [min(lat_g), max(lat_g)]
     abs_lon_min = min(abs(x) for x in lon_g)
-    exige(set(_IV) == {"Mercator", "Web Mercator (3857)", "Mollweide", "Equal Earth", "Robinson",
-                       "Azimutal equidistante (Bogotá)"} and len(_IV) == len(_PMV),
-          "proyecciones: las vistas del mapa ya no son las seis que tienen texto")
+    exige(set(_IV) == {"Equirrectangular (lon/lat tal cual)", "Mercator", "Web Mercator (3857)", "Mollweide",
+                       "Equal Earth", "Robinson", "Azimutal equidistante (Bogotá)"} and len(_IV) == len(_PMV)
+          and _IV["Equirrectangular (lon/lat tal cual)"] == 0,
+          "proyecciones: las vistas del mapa ya no son las siete que tienen texto, o la primera no es la equirrectangular")
+    # Sin proyectar: área y forma, lo mínimo en el ecuador y lo máximo en las filas extremas.
+    i = _IV["Equirrectangular (lon/lat tal cual)"]
+    exige(_en(_RM, _pl_s[0], "lat") == [0] and _en(_RM, _pl_s[1], "lat") == lat_ext
+          and _en(_RM, _pl[0], "lat") == [0] and _en(_RM, _pl[1], "lat") == lat_ext
+          and not _PMV[i]["es_conforme"] and not _PMV[i]["es_equivalente"]
+          and _PMV[i]["reticula_paso"] > 0,
+          "equirrectangular: «lo mínimo en el ecuador, lo máximo en las filas extremas, ni conforme ni equivalente» ya no vale")
     exige(len(lat_g) == len(_ind(_PMV, 0, "s")), "proyecciones: la rejilla no es la de las indicatrices")
     # Mercator: redondas, el ecuador conserva el área y el máximo está en las dos filas extremas.
     i = _IV["Mercator"]
-    exige(PT["omega_max_grados"][i] < 1e-3 and _en(_RM, _mer[0], "lat") == [0]
+    exige(PTM["omega_max_grados"][i] < 1e-3 and _en(_RM, _mer[0], "lat") == [0]
           and _en(_RM, _mer[1], "lat") == lat_ext,
           "Mercator: «redondas, conservan el área en el ecuador y crecen hasta las filas extremas» ya no vale")
     i = _IV["Web Mercator (3857)"]
-    exige(0.01 < PT["omega_max_grados"][i] < 1 and _en(_RM, _web, "lat") == lat_ext,
+    exige(0.01 < PTM["omega_max_grados"][i] < 1 and _en(_RM, _web, "lat") == lat_ext,
           "Web Mercator: «crecen igual hacia los polos y la deformación no se ve» ya no vale")
     # Mollweide, Equal Earth y Robinson: lo menos deformado cerca del meridiano central, lo más en las esquinas.
     for nom, (mn, mx) in (("Mollweide", _mol), ("Equal Earth", _ee), ("Robinson", _rob)):
@@ -2200,7 +2476,7 @@ def guardas_de_las_descripciones() -> list[str]:
     i = _IV["Equal Earth"]
     exige(all(abs(s - 1) < 1e-3 for s in _ind(_PMV, i, "s")), "Equal Earth: «el área se conserva exacta» ya no vale")
     exige(_en(_RM, _rob_s[0], "lat") == [0] and _en(_RM, _rob_s[1], "lat") == lat_ext
-          and PT["s_min"][_IV["Robinson"]] < 1 < PT["s_max"][_IV["Robinson"]],
+          and PTM["s_min"][_IV["Robinson"]] < 1 < PTM["s_max"][_IV["Robinson"]],
           "Robinson: «el ecuador más pequeño y las filas extremas más grandes» ya no vale")
     # La azimutal: lo mínimo y lo máximo de área y de forma, en la más cercana y en la más lejana de Bogotá.
     cerca = min(range(len(_dc)), key=lambda k: _dc[k])
@@ -2238,6 +2514,8 @@ def guardas_de_las_descripciones() -> list[str]:
     exige(all(f["zona"] in centro for f in _men), "error de 3116: lo más claro ya no está en la franja central")
     exige(all(f["zona"] not in centro for f in _may) and _may[1]["zona"] == _may[2]["zona"],
           "error de 3116: lo más oscuro ya no está en los extremos, o el segundo y el tercero no comparten zona")
+    exige(PALETA_ERROR_3116 in ("naranja", "verde") and min(M["error_3116"]["valor"]) > 0,
+          "error de 3116: «lo más claro / lo más oscuro» supone una paleta secuencial y un valor siempre positivo")
     exige(_may[0]["departamento"].startswith("Archipiélago"),
           "error de 3116: el texto dice «el …» delante del primero, que era el archipiélago")
     # Las invertidas.
@@ -2247,11 +2525,16 @@ def guardas_de_las_descripciones() -> list[str]:
           "invertidas: o alguna cae en Colombia, o el reparto entre tierra y mar no suma")
     exige(_cb[2] < -60 and _cb[1] < 0 < _cb[3], "invertidas: la caja de los rombos ya no es la de Colombia")
     # El redondeo.
-    exige(_DG["max_sedes_posicion"] >= 2 and _r2["n_posiciones"] == M["degradado"]["n"]
-          and po["n_muestra_mapa"] == M["degradado"]["n2"] and round(_r2["desplaz_max_m"]) > _r2["desplaz_max_m"],
-          "redondeo: la cuadrícula, la muestra o «a menos de N m» ya no cuadran con el mapa")
+    exige(_DG["max_sedes_posicion"] >= 2 and _EN["n_posiciones_dentro"] == M["degradado"]["n2"]
+          and _EN["n_posiciones_dentro"] + _EN["n_posiciones_fuera"] == _r2["n_posiciones"]
+          and po["n_muestra_mapa"] == M["degradado"]["n"] and round(_r2["desplaz_max_m"]) > _r2["desplaz_max_m"]
+          and len(M["degradado"]["malla"]) == _EN["n_lineas_malla"] and _DG["paso_grados"] == _EN["malla_grados"],
+          "redondeo: la cuadrícula, la muestra, la malla o «a menos de N m» ya no cuadran con el mapa")
     # El sesgo: lo que se nombra es lo que pinta el mapa.
     _mapa = dict(zip(M["sesgo_localidades"].get("etiquetas", []), M["sesgo_localidades"]["valor"]))
+    exige(_EN["localidad_fuera"] not in _mapa and _EN["localidad_fuera"] in G["localidades"]["localidad"]
+          and len(_mapa) + 1 == len(G["localidades"]["localidad"]),
+          "sesgo: «queda fuera del encuadre; su tasa está en la tabla» ya no vale")
     exige(len(_mapa) == len(_SS["localidad"]) and all(abs(_mapa.get(loc, -1) - p) < 1e-6
                                                      for loc, p in zip(_SS["localidad"], _SS["pct"]))
           and _SS["pct"] == sorted(_SS["pct"], reverse=True),
@@ -2262,7 +2545,9 @@ def guardas_de_las_descripciones() -> list[str]:
     exige(all(gh["clase"][gh["valor"].index(c["n"])] == cl for c in _GH["mayores"])
           and _GH["clase_clara"] == min(gh["clase"])
           and sum(1 for c in gh["clase"] if c == _GH["clase_clara"]) == _GH["n_claras"]
-          and _GH["claras_n"][0] * 2 > _GH["n_claras"],
+          and ("sobre todo en" not in DESC_GEOHASH or _GH["claras_n"][0] * 2 > _GH["n_claras"])
+          and _GH["claras_n"] == sorted(_GH["claras_n"], reverse=True)
+          and len(gh["valor"]) + _GH["fuera"]["n_celdas"] == _n5["n_celdas"],
           "geohash: «las más oscuras», «las más claras» o «sobre todo en …» ya no cuadran con el mapa")
     return malos
 
@@ -2278,12 +2563,13 @@ GEOMAPAS_JS = (
     + "    // La vista que eligen los botones de los dos mapas de proyecciones.\n"
     + "    let vistaMundo2 = 0, vistaCo2 = 0;\n"
     + geomapa("cap2-proyecciones", "proyecciones_mundo",
-              etiqueta="Cambia de proyección y compara las elipses: redondas = sin deformación angular; grandes = área inflada.",
+              etiqueta=("El mundo con indicatrices de Tissot en siete vistas: elipses redondas, sin deformación "
+                        "angular; elipses grandes, área inflada."),
               vista="vistaMundo2", descripcion=DESC_MUNDO)
     + geomapa("cap2-proyecciones-co", "proyecciones_colombia",
               etiqueta="Colombia bajo Web Mercator, la zona de Bogotá (3116) y el origen nacional (9377).",
               vista="vistaCo2", descripcion=DESC_COLOMBIA)
-    + geomapa("cap2-error-3116", "error_3116", paleta="divergente",
+    + geomapa("cap2-error-3116", "error_3116", paleta=PALETA_ERROR_3116,
               etiqueta="Exceso de área de EPSG:3116 frente al área geodésica, por departamento.",
               descripcion=DESC_ERROR,
               extra="""      tabla: function (d) {
@@ -2292,19 +2578,48 @@ GEOMAPAS_JS = (
         return `<table><caption>${d.titulo}: valor y clase de cada unidad.</caption><thead><tr>`
           + `<th scope="col">Unidad</th><th scope="col">${d.leyenda}</th>`
           + `<th scope="col">Clase</th></tr></thead><tbody>${filas}</tbody></table>`;
-      }""")
+      },
+      lectura: (i, d) => `${(d.etiquetas || [])[i]}: ${n5(d.valor[i], 4)} % de área de más en EPSG:3116.`""")
     + geomapa("cap2-invertidos", "invertidos",
-              etiqueta="Rombos: las 361 estaciones donde están. Puntos: las mismas con lon y lat intercambiadas.",
-              descripcion=DESC_INVERTIDOS)
+              etiqueta=f"Rombos: las {ent(cs['n'])} estaciones donde están. Puntos: las mismas con lon y lat intercambiadas.",
+              descripcion=DESC_INVERTIDOS,
+              extra="      nombre1: 'con la longitud y la latitud intercambiadas',\n"
+                    "      nombre2: 'estaciones donde están'")
     + geomapa("cap2-degradado", "degradado",
               etiqueta="El redondeo a dos decimales convierte un patrón puntual en una retícula.",
-              descripcion=DESC_DEGRADADO)
+              descripcion=DESC_DEGRADADO,
+              # Las dos capas con nombre en la leyenda (R-D), los puntos reales
+              # translúcidos y pequeños DEBAJO, los rombos de las posiciones
+              # redondeadas encima, y la malla entre unos y otros (C2-09).
+              extra=f"""      nombre1: 'posiciones reales (muestra)',
+      nombre2: 'posiciones que quedan al redondear',
+      color: '#FF6600', radio: 2.2, opacidadPuntos: .55, radio2: 3.4, altoMax: 560,
+      get capasLineas() {{
+        return [{{ lineas: this.fuente.malla, color: 'rgba(1,40,32,.28)', ancho: .7,
+                  muestra: 'linea', colorMuestra: 'rgba(1,40,32,.45)',
+                  etiqueta: 'malla de {n(_EN['malla_grados'], 2)}°: cada rombo cae en un cruce' }}];
+      }}""")
     + geomapa("cap2-sesgo", "sesgo_localidades", paleta="naranja",
-              etiqueta="Promedio sobre 200 realizaciones de un error posicional de 150 m.",
-              descripcion=DESC_SESGO)
+              etiqueta=(f"Promedio sobre {ent(_sg['n_replicas'])} realizaciones de un error posicional de "
+                        f"{ent(_sg['sigma_m'])} m. {_EN['localidad_fuera']} queda fuera del encuadre."),
+              descripcion=DESC_SESGO,
+              extra="""      altoMax: 560,
+      lectura: (i, d) => `${(d.etiquetas || [])[i]}: cambian de localidad el ${n5(d.valor[i], 2)} % de sus sedes.`,
+      tabla: function () {
+        const L = GRAF_CAP2.localidades;
+        const filas = L.localidad.map((nom, i) => `<tr><th scope="row">${nom}</th><td>${L.n[i]}</td>`
+          + `<td>${n5(L.tasa_pct[i], 2)}</td><td>${n5(L.pred_pct[i], 2)}</td><td>${n5(L.compacidad[i], 2)}</td></tr>`).join('');
+        return `<table><caption>Las ${L.localidad.length} localidades, de más a menos sedes reasignadas; las de menos de `
+          + `${DATOS_CAP2.visto.sesgo.umbral_cuadro} sedes no entran en las correlaciones.</caption><thead><tr>`
+          + '<th scope="col">Localidad</th><th scope="col">Sedes</th><th scope="col">% que cambian</th>'
+          + '<th scope="col">% que predice Φ(−d/σ)</th><th scope="col">Perímetro / área (km⁻¹)</th>'
+          + `</tr></thead><tbody>${filas}</tbody></table>`;
+      }""")
     + geomapa("cap2-geohash", "geohash", paleta="verde",
               etiqueta="Las celdas son rectángulos de la rejilla del geohash, no unidades administrativas.",
-              descripcion=DESC_GEOHASH)
+              descripcion=DESC_GEOHASH,
+              # el mismo techo de alto que el mapa del redondeo, con el mismo encuadre (V-12)
+              extra="      altoMax: 560,\n      lectura: (i, d) => `Celda ${i + 1} de ${d.n}: ${d.valor[i]} sedes.`")
     + r"""
     // --- Los botones de las dos proyecciones (2026-11-02) ---------------
     // El módulo 3 decía «cambia de proyección con los botones» desde el
@@ -2358,9 +2673,12 @@ SIMULADORES_JS = r"""
     // ReferenceError que se llevó por delante `iniciarSimuladores()`
     // entero —y con él todos los simuladores del módulo, no solo el que
     // fallaba—. Es el mismo modo de fallo del defecto nº 2 de A.12.
-    const D2 = DATOS_CAP2;
+    const D2 = DATOS_CAP2, G2 = GRAF_CAP2;
     const n5 = (x, d) => Number(x).toFixed(d == null ? 5 : d);
-    const miles = x => Math.round(Number(x)).toLocaleString('es-ES').replace(/\./g, '\u202f');
+    // Los miles, agrupados SIEMPRE con U+202F, como `ent()` en la prosa (C2-23):
+    // `toLocaleString('es-ES')` no agrupa los números de cuatro cifras, y las
+    // lecturas decían «4991 km²» con la prosa diciendo «4 991».
+    const miles = x => String(Math.round(Number(x))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
 
     function lectura(raiz, filas) {
       const caja = raiz.querySelector('.simulador-lectura');
@@ -2393,114 +2711,284 @@ SIMULADORES_JS = r"""
       });
     }
 
+    // --- Rótulos junto a puntos concretos (R2, C2-07) -----------------
+    // Chart.js no los trae sin un complemento, y uno de quince líneas no
+    // merece una dependencia. Un conjunto de datos con `rotulos: [...]`
+    // escribe cada texto junto a su punto; el lado se elige para que no se
+    // salga por la derecha del área del gráfico.
+    const ROTULOS2 = { id: 'rotulosCap2', afterDatasetsDraw(c) {
+      const cx = c.ctx;
+      c.data.datasets.forEach((ds, i) => {
+        if (!ds.rotulos || !c.isDatasetVisible(i)) return;
+        c.getDatasetMeta(i).data.forEach((el, k) => {
+          const t = ds.rotulos[k];
+          if (!t) return;
+          cx.save();
+          cx.font = '600 12px Montserrat, sans-serif';
+          // `rotulosLado: 'izquierda'` para las curvas que SUBEN: arriba a la
+          // derecha el rótulo montaba sobre la curva («Oslo» sobre N a 375 px,
+          // verificación de R2, V-04). Si a la izquierda no cabe, va a la derecha.
+          const w = cx.measureText(t).width;
+          const derecha = ds.rotulosLado === 'izquierda'
+            ? el.x - 7 - w < c.chartArea.left
+            : el.x < c.chartArea.left + 0.7 * (c.chartArea.right - c.chartArea.left);
+          cx.fillStyle = '#012820';
+          cx.textBaseline = 'bottom';
+          cx.textAlign = derecha ? 'left' : 'right';
+          cx.fillText(t, el.x + (derecha ? 7 : -7), el.y - 4);
+          cx.restore();
+        });
+      });
+    } };
+    // Una línea vertical de referencia, con su rótulo arriba (R2, C2-06 y
+    // C2-21): el radio pedido del buffer, los meridianos centrales.
+    // El rótulo va al lado donde CABE, medido; si no cabe a ninguno, se prueba
+    // la siguiente de sus `alternativas` (más corta o en más líneas) en vez de
+    // cortarlo contra el borde, que es lo que pasaba a 375 px con «meridiano
+    // de 9377» (verificación de R2, V-04). `lado` fija la preferencia; las
+    // líneas de cada rótulo se apilan debajo de las del anterior, sin pisarse.
+    // Con `arriba`, el rótulo va encima del área del gráfico, en el margen que
+    // el gráfico reserva (`layout.padding.top`), y no tapa la primera barra.
+    const verticales2 = (lista, opc = {}) => ({ id: 'verticalesCap2', afterDatasetsDraw(c) {
+      const cx = c.ctx, x = c.scales.x, a = c.chartArea;
+      let fila = 0;
+      lista().forEach(v => {
+        const px = x.getPixelForValue(v.x);
+        if (!(px >= a.left - 1 && px <= a.right + 1)) return;
+        cx.save();
+        cx.strokeStyle = v.color || '#475569';
+        cx.lineWidth = 1.5;
+        cx.setLineDash([5, 4]);
+        cx.beginPath(); cx.moveTo(px, a.top); cx.lineTo(px, a.bottom); cx.stroke();
+        cx.setLineDash([]);
+        cx.font = '600 11px Montserrat, sans-serif';
+        cx.fillStyle = v.color || '#334155';
+        const cands = [v.texto].concat(v.alternativas || []).map(t => Array.isArray(t) ? t : [t]);
+        const ancho = ls => Math.max(...ls.map(t => cx.measureText(t).width));
+        const cabe = (ls, der) => der ? px + 4 + ancho(ls) <= a.right : px - 4 - ancho(ls) >= a.left;
+        const pref = v.lado === 'izquierda' ? [false, true] : v.lado === 'derecha' ? [true, false]
+                   : px < a.left + 0.6 * (a.right - a.left) ? [true, false] : [false, true];
+        // Primero el lado preferido con cada alternativa, y solo después el otro: a 375 px
+        // «meridiano de 3116» cabía a la derecha y pisaba la línea de 9377; «3116», a su izquierda.
+        let lineas = null, derecha = true;
+        busca: for (const dd of pref) for (const ls of cands)
+          if (cabe(ls, dd)) { lineas = ls; derecha = dd; break busca; }
+        if (!lineas) { lineas = cands[cands.length - 1]; derecha = a.right - px >= px - a.left; }
+        cx.textAlign = derecha ? 'left' : 'right';
+        const xt = px + (derecha ? 4 : -4);
+        if (opc.arriba) {
+          cx.textBaseline = 'bottom';
+          lineas.forEach((t, j) => cx.fillText(t, xt, a.top - 3 - 13 * (lineas.length - 1 - j)));
+        } else {
+          cx.textBaseline = 'top';
+          lineas.forEach((t, j) => cx.fillText(t, xt, a.top + 2 + 14 * (fila + j)));
+          fila += lineas.length;
+        }
+        cx.restore();
+      });
+    } });
+    // El índice de una latitud publicada dentro de una tabla: se busca, no se supone.
+    const indiceDe = (lista, v) => {
+      const i = lista.findIndex(x => Math.abs(x - v) < 1e-9);
+      if (i < 0) throw new Error('la latitud ' + v + ' no está en la tabla publicada');
+      return i;
+    };
+    // Un simulador que REHACE su gráfico al pulsar devuelve un envoltorio que
+    // destruye el que esté vivo (ver `formatos`).
+    // `pon` recibe una FUNCIÓN que crea el gráfico, y destruye el anterior antes
+    // de llamarla: Chart.js no deja crear uno sobre un lienzo que sigue en uso.
+    const vivo = () => { let g = null; return { pon: f => { if (g) g.destroy(); g = null; g = f(); },
+                                                 fin: [{ destroy: () => { if (g) g.destroy(); } }] }; };
+
     // --- Módulo 1 · los dos radios de curvatura ----------------------
+    // Eje de latitud LINEAL y sin `tension` (C2-07): con las cinco latitudes
+    // de la tabla en un eje de categorías la spline dibujaba entre 0° y
+    // 4.71° un valle que la fórmula no tiene. La curva es la de R cada 5°;
+    // los dos sitios del texto van rotulados con su nombre.
     SIMULADORES['radios'] = function (raiz) {
-      const r = D2.elipsoide.radios;
+      const r = D2.elipsoide.radios, c = G2.radios, ci = c.ciudades;
       const ctx = raiz.querySelector('canvas').getContext('2d');
+      const curva = k => c.lat.map((la, i) => ({ x: la, y: c[k][i] }));
+      const sitios = k => ci.lat.map(la => ({ x: la, y: r[k][indiceDe(r.lat, la)] / 1000 }));
       const g = new Chart(ctx, {
         type: 'line',
-        data: {
-          labels: r.lat.map(v => n5(v, 2) + '\u00b0'),
-          datasets: [
-            { label: 'N (primer vertical), km', data: r.N.map(v => v / 1000),
-              borderColor: '#1a7358', backgroundColor: 'rgba(26,115,88,.1)', tension: .3 },
-            { label: 'M (meridiano), km', data: r.M.map(v => v / 1000),
-              borderColor: '#FF6600', backgroundColor: 'rgba(255,102,0,.1)', tension: .3 }
-          ]
-        },
+        data: { datasets: [
+          { label: 'N (primer vertical), km', data: curva('N_km'),
+            borderColor: '#1a7358', backgroundColor: '#1a7358', tension: 0, pointRadius: 0 },
+          { label: 'M (meridiano), km', data: curva('M_km'),
+            borderColor: '#FF6600', backgroundColor: '#FF6600', tension: 0, pointRadius: 0 },
+          { type: 'scatter', label: ci.nombre.join(' y '), data: sitios('N'), rotulos: ci.nombre, rotulosLado: 'izquierda',
+            backgroundColor: '#ffffff', borderColor: '#012820', borderWidth: 2, pointRadius: 5 },
+          { type: 'scatter', label: ci.nombre.join(' y ') + ' (M)', data: sitios('M'),
+            backgroundColor: '#ffffff', borderColor: '#012820', borderWidth: 2, pointRadius: 5 }
+        ] },
+        plugins: [ROTULOS2],
         options: { responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { filter: it => !/\(M\)$/.test(it.text) } } },
           scales: { y: { title: { display: true, text: 'radio de curvatura (km)' } },
-                    x: { title: { display: true, text: 'latitud' } } } }
+                    x: { type: 'linear', min: c.lat[0], max: c.lat[c.lat.length - 1],
+                         title: { display: true, text: 'latitud (°)' } } } }
       });
       lectura(raiz, [
-        ['N − M en el ecuador', n5((r.N[0] - r.M[0]) / 1000, 3) + ' km'],
+        ['N − M en el ecuador', n5(r.n_menos_m_km[0], 3) + ' km'],
         ['N / M en el ecuador', n5(r.razon_N_M[0])],
-        ['N / M a 80\u00b0', n5(r.razon_N_M[r.razon_N_M.length - 1])]
+        ['N / M a ' + n5(r.lat[r.lat.length - 1], 0) + '°', n5(r.razon_N_M[r.razon_N_M.length - 1])]
       ]);
       return [g];
     };
 
     // --- Módulo 2 · cuánto mide un grado -----------------------------
+    // Dos vistas (C2-08): los dos grados desde cero, donde el de longitud se
+    // hunde hacia el polo, y el de latitud de cerca, donde se ve que sobre el
+    // elipsoide crece y sobre la esfera es plano. Con un solo eje de 0 a
+    // 120 000 m las dos líneas de latitud se montaban una sobre otra.
     SIMULADORES['grados'] = function (raiz) {
-      const g0 = D2.grados;
+      const g0 = D2.grados, c = G2.grados, ci = G2.radios.ciudades;
       const ctx = raiz.querySelector('canvas').getContext('2d');
-      const g = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: g0.lat.map(v => n5(v, 2) + '\u00b0'),
-          datasets: [
-            { label: 'un grado de longitud (m)', data: g0.lon_m_elipsoide,
-              borderColor: '#FF6600', backgroundColor: 'rgba(255,102,0,.1)', tension: .3 },
-            { label: 'un grado de latitud (m)', data: g0.lat_m_elipsoide,
-              borderColor: '#1a7358', backgroundColor: 'rgba(26,115,88,.1)', tension: .3 },
-            { label: 'un grado de latitud SOBRE LA ESFERA (m)', data: g0.lat_m_esfera,
-              borderColor: '#8a3d00', borderDash: [6, 4], tension: .3, pointRadius: 0 }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, title: { display: true, text: 'metros' } },
-                    x: { title: { display: true, text: 'latitud' } } } }
-      });
-      lectura(raiz, [
-        ['longitud, ecuador', n5(g0.lon_m_elipsoide[0], 2) + ' m'],
-        ['longitud, 80\u00b0', n5(g0.lon_m_elipsoide[g0.lon_m_elipsoide.length - 1], 2) + ' m'],
-        ['Bogot\u00e1 / Oslo', n5(g0.bogota_vs_oslo, 4) + '\u00d7'],
-        ['recorrido de la latitud', n5(g0.lat_elipsoide_recorrido_m, 2) + ' m']
-      ]);
-      return [g];
+      const v = vivo();
+      let modo = 'ambos';
+      const curva = k => c.lat.map((la, i) => ({ x: la, y: c[k][i] }));
+      function pinta() {
+        const ds = [];
+        if (modo === 'ambos') ds.push(
+          { label: 'un grado de longitud (m)', data: curva('lon_elip_m'),
+            borderColor: '#FF6600', backgroundColor: '#FF6600', tension: 0, pointRadius: 0 },
+          { type: 'scatter', label: ci.nombre.join(' y '), rotulos: ci.nombre,
+            data: ci.lat.map(la => ({ x: la, y: g0.lon_m_elipsoide[indiceDe(g0.lat, la)] })),
+            backgroundColor: '#ffffff', borderColor: '#012820', borderWidth: 2, pointRadius: 5 });
+        ds.push(
+          { label: 'un grado de latitud, sobre el elipsoide (m)', data: curva('lat_elip_m'),
+            borderColor: '#1a7358', backgroundColor: '#1a7358', tension: 0, pointRadius: 0 },
+          { label: 'un grado de latitud, sobre la esfera (m)', data: curva('lat_esf_m'),
+            borderColor: '#8a3d00', backgroundColor: '#8a3d00', borderDash: [6, 4], tension: 0, pointRadius: 0 });
+        v.pon(() => new Chart(ctx, {
+          type: 'line', data: { datasets: ds }, plugins: [ROTULOS2],
+          options: { responsive: true, maintainAspectRatio: false,
+            scales: { y: { beginAtZero: modo === 'ambos', title: { display: true, text: 'metros' } },
+                      x: { type: 'linear', min: c.lat[0], max: c.lat[c.lat.length - 1],
+                           title: { display: true, text: 'latitud (°)' } } } }
+        }));
+        lectura(raiz, modo === 'ambos' ? [
+          ['longitud, ecuador', n5(g0.lon_m_elipsoide[0], 2) + ' m'],
+          ['longitud, ' + n5(g0.lat[g0.lat.length - 1], 0) + '°', n5(g0.lon_m_elipsoide[g0.lon_m_elipsoide.length - 1], 2) + ' m'],
+          [ci.nombre.join(' / '), n5(g0.bogota_vs_oslo, 4) + '×']
+        ] : [
+          ['latitud sobre el elipsoide, ecuador', n5(g0.lat_m_elipsoide[0], 2) + ' m'],
+          ['a ' + n5(g0.lat[g0.lat.length - 1], 0) + '°', n5(g0.lat_m_elipsoide[g0.lat_m_elipsoide.length - 1], 2) + ' m'],
+          ['recorrido sobre el elipsoide', n5(g0.lat_elipsoide_recorrido_m, 2) + ' m'],
+          ['sobre la esfera', n5(g0.lat_m_esfera[0], 2) + ' m en todas']
+        ]);
+      }
+      botonera(raiz, [{ etiqueta: 'Los dos grados', valor: 'ambos' },
+                      { etiqueta: 'El de latitud, de cerca', valor: 'cerca' }],
+               m => { modo = m; pinta(); });
+      pinta();
+      return v.fin;
     };
 
     // --- Módulo 5 · reetiquetar contra reproyectar -------------------
+    // Las dos preguntas del módulo, vértice a vértice (C2-04): ¿conserva sus
+    // cifras?, ¿sigue en su sitio? st_set_crs conserva las cifras y pierde el
+    // sitio; st_transform cambia las cifras y conserva el sitio. Antes el eje
+    // mezclaba un conteo con el logaritmo de una resta de metros y grados.
     SIMULADORES['etiquetar'] = function (raiz) {
-      const e = D2.etiquetar;
+      const e = D2.etiquetar, s = e.sitio;
       const ctx = raiz.querySelector('canvas').getContext('2d');
       const g = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['vértices con otras cifras', 'mayor cambio en una cifra (log\u2081\u2080)'],
+          labels: ['con las mismas cifras', 'en el mismo sitio (a menos de ' + n5(s.umbral_m, 3) + ' m)'],
           datasets: [
-            { label: 'st_set_crs (reetiquetar)',
-              data: [0, 0], backgroundColor: '#8a3d00' },
-            { label: 'st_transform (reproyectar)',
-              data: [e.transform_n_movidas, Math.log10(Math.max(e.transform_max_delta, 1))],
-              backgroundColor: '#1a7358' }
+            { label: 'st_set_crs (reetiquetar)', corto: 'st_set_crs', data: [s.set_crs_mismas_cifras, s.set_crs_siguen],
+              backgroundColor: '#FF6600' },
+            { label: 'st_transform (reproyectar)', corto: 'st_transform', data: [s.transform_mismas_cifras, s.transform_siguen],
+              backgroundColor: '#012820' }
           ]
         },
-        options: { responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true } } }
+        // Cada barra lleva su función escrita encima (verificación de R2, V-05): en
+        // cada grupo solo hay una barra, y con deuteranopía el marrón y el verde
+        // de antes daban el mismo gris. Naranja claro y verde casi negro se
+        // distinguen también por la luminosidad.
+        plugins: [{ id: 'rotulaBarrasEtiquetar', afterDatasetsDraw(c) {
+          const cx = c.ctx;
+          c.data.datasets.forEach((ds, i) => c.getDatasetMeta(i).data.forEach((el, k) => {
+            if (!ds.data[k]) return;
+            cx.save();
+            cx.font = '600 11px Fira Code, monospace';
+            cx.fillStyle = '#012820';
+            cx.textBaseline = 'bottom';
+            // centrado sobre la barra, pero sin salirse del lienzo: a 375 px «st_transform»
+            // sobre la barra de la derecha se cortaba contra el borde
+            const w = cx.measureText(ds.corto).width;
+            const xc = Math.min(Math.max(el.x, w / 2 + 2), c.width / (c.currentDevicePixelRatio || 1) - w / 2 - 2);
+            cx.textAlign = 'center';
+            cx.fillText(ds.corto, xc, el.y - 3);
+            cx.restore();
+          }));
+        } }],
+        options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 16 } },
+          scales: { y: { beginAtZero: true, max: e.n_vertices,
+                         title: { display: true, text: 'vértices, de ' + miles(e.n_vertices) } } } }
       });
       lectura(raiz, [
         ['vértices de la capa', miles(e.n_vertices)],
-        ['cambiados por set_crs', '0'],
-        ['cambiados por transform', miles(e.transform_n_movidas)],
-        ['«longitud» tras reetiquetar', miles(e.lon_absurda) + '\u00b0']
+        ['set_crs: mismas cifras / en su sitio', miles(s.set_crs_mismas_cifras) + ' / ' + miles(s.set_crs_siguen)],
+        ['transform: mismas cifras / en su sitio', miles(s.transform_mismas_cifras) + ' / ' + miles(s.transform_siguen)],
+        ['«longitud» tras reetiquetar', miles(e.lon_absurda) + '°']
       ]);
       return [g];
     };
 
     // --- Módulo 6 · la misma geometría, tres medidas -----------------
+    // Las DIFERENCIAS con el elipsoide, desde cero (C2-05): con el eje de
+    // las áreas arrancando en 1 138 000 km², un 0.44 % parecía ocho veces lo
+    // otro. Y los municipios, que el texto prometía: el exceso de la esfera
+    // en cada uno, todos por encima de cero, frente a su latitud.
     SIMULADORES['medir'] = function (raiz) {
-      const m = D2.medir.colombia;
+      const m = D2.medir.colombia, mu = D2.medir.municipios, gm = G2.medir_municipios;
       const ctx = raiz.querySelector('canvas').getContext('2d');
-      const g = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: ['elipsoide (lwgeom)', 'esfera (s2)', 'proyectada (9377)'],
-          datasets: [{ label: 'área de Colombia (km\u00b2)',
-            data: [m.area_elipsoide_km2, m.area_esfera_km2, m.area_9377_km2],
-            backgroundColor: ['#1a7358', '#FF6600', '#7cc0aa'] }]
-        },
-        options: { responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: false, title: { display: true, text: 'km\u00b2' } } } }
-      });
-      lectura(raiz, [
-        ['la esfera infla', miles(m.dif_esfera_km2) + ' km\u00b2'],
-        ['en porcentaje', n5(m.dif_esfera_pct) + ' %'],
-        ['caben, sumados, los', miles(D2.medir.municipios.equivalente_a_municipios) + ' municipios más pequeños'],
-        ['9377 se queda a', n5(Math.abs(m.dif_9377_pct)) + ' %']
-      ]);
-      return [g];
+      const v = vivo();
+      let modo = 'pais';
+      function pinta() {
+        if (modo === 'pais') {
+          v.pon(() => new Chart(ctx, {
+            type: 'bar',
+            data: { labels: ['esfera (s2)', 'proyectada (9377)'],
+              datasets: [{ label: 'km² de más sobre el área del elipsoide',
+                data: [m.dif_esfera_km2, m.dif_9377_km2], backgroundColor: ['#FF6600', '#1a7358'] }] },
+            options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+              plugins: { legend: { display: false } },
+              scales: { x: { beginAtZero: true, title: { display: true, text: 'km² de más sobre el área del elipsoide' } } } }
+          }));
+          lectura(raiz, [
+            ['área sobre el elipsoide', miles(m.area_elipsoide_km2) + ' km²'],
+            ['la esfera infla', miles(m.dif_esfera_km2) + ' km² (' + n5(m.dif_esfera_pct) + ' %)'],
+            ['9377 se pasa', miles(m.dif_9377_km2) + ' km² (' + n5(m.dif_9377_pct) + ' %)'],
+            ['caben, sumados, los', miles(mu.equivalente_a_municipios) + ' municipios más pequeños']
+          ]);
+        } else {
+          v.pon(() => new Chart(ctx, {
+            type: 'scatter',
+            data: { datasets: [{ label: 'cada municipio: % de área de más en la esfera',
+              data: gm.lat.map((la, i) => ({ x: la, y: gm.exceso_pct[i] })),
+              backgroundColor: 'rgba(255,102,0,.55)', borderColor: '#8a3d00', borderWidth: .5, pointRadius: 2.5 }] },
+            options: { responsive: true, maintainAspectRatio: false,
+              scales: { y: { beginAtZero: true, title: { display: true, text: '% de área de más (esfera frente a elipsoide)' } },
+                        x: { title: { display: true, text: 'latitud del centroide (°)' } } } }
+          }));
+          lectura(raiz, [
+            ['municipios', miles(mu.n)],
+            ['razón esfera / elipsoide, mínima', n5(mu.razon_min)],
+            ['mediana', n5(mu.razon_med)],
+            ['máxima', n5(mu.razon_max)]
+          ]);
+        }
+      }
+      botonera(raiz, [{ etiqueta: 'El país', valor: 'pais' },
+                      { etiqueta: 'Los ' + miles(mu.n) + ' municipios', valor: 'municipios' }],
+               x => { modo = x; pinta(); });
+      pinta();
+      return v.fin;
     };
 
     // --- Módulo 7 · los tres formatos --------------------------------
@@ -2509,31 +2997,36 @@ SIMULADORES_JS = r"""
       const ctx = raiz.querySelector('canvas').getContext('2d');
       let modo = 'muestra';
       let g = null;
+      const muestra = miles(f.n_rasgos) + ' municipios';
       function pinta() {
         if (g) { g.destroy(); }
+        // El país en MB, no en KB (C2-26): la lectura hablaba en MB y el eje
+        // llegaba a 200 000 KB.
         const datos = modo === 'muestra'
           ? [f.shapefile.bytes / 1024, f.gpkg.bytes / 1024, f.geojson.bytes / 1024]
-          : [null, f.pais.gpkg_mb * 1024, f.pais.geojson_mb * 1024];
+          : [null, f.pais.gpkg_mb, f.pais.geojson_mb];
+        const unidad = modo === 'muestra' ? 'KB' : 'MB';
         g = new Chart(ctx, {
           type: 'bar',
           data: { labels: ['Shapefile', 'GeoPackage', 'GeoJSON'],
-            datasets: [{ label: modo === 'muestra' ? 'KB (60 municipios)' : 'KB (país entero)',
+            datasets: [{ label: unidad + (modo === 'muestra' ? ' (' + muestra + ')' : ' (el país entero)'),
               data: datos, backgroundColor: ['#8a3d00', '#1a7358', '#FF6600'] }] },
           options: { responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, title: { display: true, text: 'KB' } } } }
+            scales: { y: { beginAtZero: true, title: { display: true, text: unidad } } } }
         });
         lectura(raiz, modo === 'muestra' ? [
           ['archivos del shapefile', String(f.shapefile.n_archivos)],
           ['nombres que cambia sf', f.shapefile.n_cambiados_sf + ' de ' + f.shapefile.n_campos],
-          ['GeoJSON / Shapefile', n5(f.geojson.razon_sobre_shp, 3) + '\u00d7']
+          ['GeoJSON / Shapefile', n5(f.geojson.razon_sobre_shp, 3) + '×']
         ] : [
+          ['Shapefile', f.pais.shapefile_en_datos ? 'sin medir' : 'sin barra: los datos del curso no traen el país en Shapefile'],
           ['GeoPackage', n5(f.pais.gpkg_mb, 1) + ' MB'],
           ['GeoJSON', n5(f.pais.geojson_mb, 1) + ' MB'],
-          ['razón', n5(f.pais.razon, 3) + '\u00d7']
+          ['razón', n5(f.pais.razon, 3) + '×']
         ]);
       }
-      botonera(raiz, [{ etiqueta: '60 municipios', valor: 'muestra' },
+      botonera(raiz, [{ etiqueta: muestra, valor: 'muestra' },
                       { etiqueta: 'el país entero', valor: 'pais' }],
                v => { modo = v; pinta(); });
       pinta();
@@ -2542,6 +3035,57 @@ SIMULADORES_JS = r"""
       // que esté viva en ese momento. Sin él, `graficosActivos` guardaría
       // el primero y los siguientes se acumularían.
       return [{ destroy: () => { if (g) g.destroy(); } }];
+    };
+
+    // --- Módulo 4 · el error de cada municipio, 3116 frente a 9377 ----
+    // La nube que la tabla por bandas resume (C2-21): cada municipio dos
+    // veces, con su error de área en 3116 y en 9377, frente a la longitud de
+    // su centroide, y los dos meridianos centrales. El archipiélago va
+    // aparte: con él dentro, el eje vertical aplasta todo el continente.
+    SIMULADORES['error-municipios'] = function (raiz) {
+      const e = G2.error_municipios, ep = D2.epsg, isla = new Set(e.insular);
+      const ctx = raiz.querySelector('canvas').getContext('2d');
+      const v = vivo();
+      let modo = 'continente';
+      const nube = k => e.lon.map((x, i) => (modo === 'todo' || !isla.has(i)) ? { x, y: e[k][i] } : null)
+                             .filter(p => p);
+      const meridianos = () => [
+        { x: e.meridianos.e3116, texto: 'meridiano de 3116', color: '#8a3d00', lado: 'izquierda',
+          alternativas: [['meridiano', 'de 3116'], '3116'] },
+        { x: e.meridianos.e9377, texto: 'meridiano de 9377', color: '#012820', lado: 'derecha',
+          alternativas: [['meridiano', 'de 9377'], '9377'] }];
+      function pinta() {
+        v.pon(() => new Chart(ctx, {
+          type: 'scatter',
+          data: { datasets: [
+            { label: 'EPSG:3116 (círculos)', data: nube('err_3116_pct'), pointStyle: 'circle',
+              backgroundColor: 'rgba(255,102,0,.55)', borderColor: '#8a3d00', borderWidth: .5, pointRadius: 2.5 },
+            { label: 'EPSG:9377 (cuadrados)', data: nube('err_9377_pct'), pointStyle: 'rect',
+              backgroundColor: 'rgba(26,115,88,.55)', borderColor: '#012820', borderWidth: .5, pointRadius: 2.5 }
+          ] },
+          plugins: [verticales2(meridianos)],
+          options: { responsive: true, maintainAspectRatio: false,
+            scales: {
+              // en valor absoluto (V-10): 9377 encoge el área cerca de su meridiano
+              y: { title: { display: true, text: '|error de área| del municipio (%)' },
+                   grid: { color: c => c.tick && c.tick.value === 0 ? '#334155' : 'rgba(0,0,0,.08)' } },
+              x: { title: { display: true, text: 'longitud del centroide (°)' } } } }
+        }));
+        lectura(raiz, modo === 'continente' ? [
+          ['municipios del continente', miles(ep.continente.n)],
+          ['mediana, 3116 / 9377', n5(ep.continente.med_3116_pct) + ' % / ' + n5(ep.continente.med_9377_pct) + ' %'],
+          ['peor caso, 3116 / 9377', n5(ep.continente.max_3116_pct) + ' % / ' + n5(ep.continente.max_9377_pct) + ' %']
+        ] : [
+          ['municipios del archipiélago', miles(ep.archipielago.n)],
+          ['3116 allí', ep.archipielago.err_3116_pct.map(x => n5(x)).join(' y ') + ' %'],
+          ['9377 allí', ep.archipielago.err_9377_pct.map(x => n5(x)).join(' y ') + ' %']
+        ]);
+      }
+      botonera(raiz, [{ etiqueta: 'El continente', valor: 'continente' },
+                      { etiqueta: 'Con el archipiélago', valor: 'todo' }],
+               x => { modo = x; pinta(); });
+      pinta();
+      return v.fin;
     };
 
     // --- Módulo 8 · el intercambio de columnas -----------------------
@@ -2567,114 +3111,231 @@ SIMULADORES_JS = r"""
     };
 
     // --- Módulo 9 · degradar la posición -----------------------------
+    // σ en un eje LINEAL (C2-12): con 50, 150 y 500 m equiespaciados la curva
+    // parecía acelerar, y es casi proporcional. Diez σ desde R, con la banda
+    // de ± dos errores de Monte Carlo, y la tasa que predice sede a sede
+    // P = Φ(−d/σ), con d la distancia de cada sede al borde de su localidad.
+    // Las σ de la prosa (50, 150 y 500 m) son las mismas realizaciones.
     SIMULADORES['degradar'] = function (raiz) {
-      const p = D2.posicional, cv = p.curva;
+      const p = D2.posicional, c = G2.degradar, mc = p.mecanismo;
       const obj = SOL_CAP2.e5.solucion.objetivo_pct;
       const ctx = raiz.querySelector('canvas').getContext('2d');
-      // La curva es la de las réplicas (`curva`), no la realización única de `ruidos`, que es la que usa
-      // la prosa: así el punto de 150 m y la tasa global de la lectura son la misma cifra.
+      const xy = ys => c.sigma_m.map((s, i) => ({ x: s, y: ys[i] }));
+      const sMax = c.sigma_m[c.sigma_m.length - 1];
       const g = new Chart(ctx, {
         type: 'line',
-        data: {
-          labels: cv.sigma_m.map(s => '\u03c3 = ' + s + ' m'),
-          datasets: [{ label: '% de sedes que cambian de localidad (media de ' + cv.n_replicas + ' réplicas)',
-            data: cv.pct_medio,
-            borderColor: '#FF6600', backgroundColor: 'rgba(255,102,0,.15)',
-            fill: true, tension: .25 },
-            { label: 'requisito del ejercicio 5 (' + obj + ' %)', data: cv.sigma_m.map(() => obj),
-              borderColor: '#8a8a8a', borderDash: [6, 4], pointRadius: 0, fill: false }]
-        },
+        data: { datasets: [
+          { label: 'media + 2 EMC', data: xy(c.pct_medio.map((v, i) => v + 2 * c.emc_pct[i])),
+            borderColor: 'rgba(255,102,0,0)', pointRadius: 0, tension: 0, fill: false },
+          { label: 'media − 2 EMC', data: xy(c.pct_medio.map((v, i) => v - 2 * c.emc_pct[i])),
+            borderColor: 'rgba(255,102,0,0)', backgroundColor: 'rgba(255,102,0,.25)', pointRadius: 0,
+            tension: 0, fill: '-1' },
+          { label: 'simulado: % de sedes que cambian de localidad (media de ' + c.n_replicas + ' réplicas)',
+            data: xy(c.pct_medio), borderColor: '#FF6600', backgroundColor: '#FF6600', tension: 0, pointRadius: 3.5 },
+          { label: 'lo que predice Φ(−d/σ), sede a sede', data: xy(c.pred_pct),
+            borderColor: '#012820', backgroundColor: '#012820', borderDash: [6, 4], tension: 0, pointRadius: 0 },
+          { label: 'requisito del ejercicio 5 (' + obj + ' %)', data: [{ x: 0, y: obj }, { x: sMax, y: obj }],
+            borderColor: '#8a8a8a', borderDash: [2, 3], pointRadius: 0, tension: 0 }
+        ] },
         options: { responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, title: { display: true, text: '%' } } } }
+          plugins: { legend: { labels: { filter: it => !/EMC$/.test(it.text) } } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: '% de sedes que cambian de localidad' } },
+                    x: { type: 'linear', min: 0, max: sMax, title: { display: true, text: 'σ del error de posición (m)' } } } }
       });
       lectura(raiz, [
-        ['réplicas por punto', cv.n_replicas],
-        ['tasa global a ' + p.sesgo.sigma_m + ' m', n5(p.sesgo.tasa_global_pct) + ' %'],
-        ['error de Monte Carlo', '\u00b1 ' + n5(p.sesgo.emc_global_pct)],
+        ['réplicas por punto', c.n_replicas],
+        ['tasa global a ' + p.sesgo.sigma_m + ' m', n5(p.sesgo.tasa_global_pct) + ' % ± ' + n5(p.sesgo.emc_global_pct)],
+        ['lo que predice Φ(−d/σ)', n5(mc.tasa_pred_global_pct) + ' %'],
         ['la mejor localidad', n5(p.sesgo.tasa_min_pct) + ' %'],
         ['la peor', n5(p.sesgo.tasa_max_pct) + ' %']
       ]);
       return [g];
     };
 
-    // --- Módulo 10 · las cinco relaciones DE-9IM ---------------------
+    // --- Módulo 9 · el mecanismo, localidad a localidad ---------------
+    // Lo que el recuadro afirma, dibujado (C2-11): la tasa de cada localidad
+    // frente a perímetro/área, que la explica a medias, y frente a la media de
+    // Φ(−d/σ) de sus sedes, que la explica casi entera. Las localidades de
+    // menos de 30 sedes se ven, huecas, pero no entran en las correlaciones.
+    SIMULADORES['mecanismo'] = function (raiz) {
+      const L = G2.localidades, mc = D2.posicional.mecanismo, sg = D2.posicional.sesgo;
+      const ctx = raiz.querySelector('canvas').getContext('2d');
+      const v = vivo();
+      let modo = 'mecanismo';
+      const puntos = (dentro, kx) => L.localidad.map((nom, i) =>
+        (L.en_correlacion[i] === 1) === dentro ? { x: L[kx][i], y: L.tasa_pct[i], nombre: nom, n: L.n[i] } : null)
+        .filter(p => p);
+      function pinta() {
+        const kx = modo === 'mecanismo' ? 'pred_pct' : 'compacidad';
+        const ds = [
+          { label: 'localidades con ' + D2.visto.sesgo.umbral_cuadro + ' sedes o más', data: puntos(true, kx),
+            backgroundColor: '#FF6600', borderColor: '#8a3d00', borderWidth: 1, pointRadius: 5 },
+          { label: 'con menos (fuera de la correlación)', data: puntos(false, kx), pointStyle: 'triangle',
+            backgroundColor: '#ffffff', borderColor: '#475569', borderWidth: 1.5, pointRadius: 6 }];
+        if (modo === 'mecanismo') {
+          const hi = Math.max(...L.tasa_pct, ...L.pred_pct);
+          ds.push({ type: 'line', label: 'simulado = predicho', data: [{ x: 0, y: 0 }, { x: hi, y: hi }],
+                    borderColor: '#012820', borderDash: [6, 4], pointRadius: 0, tension: 0,
+                    pointStyle: 'line' });   // en la leyenda, una raya y no un círculo
+        }
+        v.pon(() => new Chart(ctx, {
+          type: 'scatter', data: { datasets: ds },
+          options: { responsive: true, maintainAspectRatio: false,
+            // la muestra de la leyenda con la forma del punto (V-06): sin
+            // `usePointStyle` salían cuadrados para círculos y triángulos
+            plugins: { legend: { labels: { usePointStyle: true } },
+                       tooltip: { callbacks: { label: t => t.raw.nombre
+              ? `${t.raw.nombre} (${t.raw.n} sedes): ${n5(t.raw.y, 2)} % frente a ${n5(t.raw.x, 2)}` : '' } } },
+            scales: {
+              y: { beginAtZero: true, title: { display: true, text: '% de sedes que cambian (simulado, ' + sg.sigma_m + ' m)' } },
+              x: { beginAtZero: true, title: { display: true, text: modo === 'mecanismo'
+                ? '% que predice Φ(−d/σ), media de sus sedes' : 'perímetro / área (km⁻¹)' } } } }
+        }));
+        // Cada vista lee lo suyo (V-06), y solo lo que no depende de la semilla
+        // de la simulación (V-02): r por encima del umbral, no con cuatro
+        // decimales, y el error de Monte Carlo de cada tasa en lugar de la
+        // localidad que más se aparta, que cambia de una semilla a otra.
+        const rb = mc.robusto;
+        lectura(raiz, modo === 'mecanismo' ? [
+          ['localidades en la correlación', mc.n_localidades],
+          ['r con Φ(−d/σ)', 'más de ' + n5(rb.corr_supera, 2)],
+          ['error de Monte Carlo de cada tasa', n5(rb.emc_localidad_pp[0], 2) + ' a ' + n5(rb.emc_localidad_pp[1], 2) + ' puntos']
+        ] : [
+          ['localidades en la correlación', mc.n_localidades],
+          ['r con perímetro / área', n5(mc.corr_compacidad, 2)],
+          ['r con Φ(−d/σ), para comparar', 'más de ' + n5(rb.corr_supera, 2)]
+        ]);
+      }
+      botonera(raiz, [{ etiqueta: 'Frente a Φ(−d/σ)', valor: 'mecanismo' },
+                      { etiqueta: 'Frente a perímetro / área', valor: 'compacidad' }],
+               x => { modo = x; pinta(); });
+      pinta();
+      return v.fin;
+    };
+
+    // --- Módulo 10 · las relaciones DE-9IM ---------------------------
+    // La matriz como REJILLA 3×3 (C2-14), con A y B rotulados en el dibujo:
+    // la cadena de nueve caracteres no decía qué fila era de quién, y la
+    // matriz no es simétrica («contiene» y «dentro» son traspuestas). Las
+    // cajas de A y de B vienen de R, las mismas con que calculó la matriz.
+    // El lienzo se repinta con un ResizeObserver que se DESCONECTA al
+    // cambiar de módulo (C2-13): antes se dimensionaba una vez y al girar la
+    // tableta los polígonos se salían del recuadro.
     SIMULADORES['de9im'] = function (raiz) {
       const t = D2.topologia.de9im;
       const canvas = raiz.querySelector('canvas');
       const ctx = canvas.getContext('2d');
-      // Las figuras son las MISMAS que midió R; se declaran aquí porque
-      // son geometría de demostración, no dato: el número que importa
-      // —la matriz— sí viene del precálculo.
-      const FIG = {
-        disjuntos: [[6, 6], [8, 6], [8, 8], [6, 8]],
-        tocan: [[4, 0], [6, 0], [6, 4], [4, 4]],
-        solapan: [[2, 2], [6, 2], [6, 6], [2, 6]],
-        contiene: [[1, 1], [3, 1], [3, 3], [1, 3]],
-        iguales: [[0, 0], [4, 0], [4, 4], [0, 4]]
-      };
-      const A = [[0, 0], [4, 0], [4, 4], [0, 4]];
+      const marco = canvas.parentElement;
+      let rejilla = raiz.querySelector('.de9im-rejilla');
+      if (!rejilla) {
+        rejilla = document.createElement('div');
+        rejilla.className = 'de9im-rejilla tabla-caja';
+        marco.insertAdjacentElement('afterend', rejilla);
+      }
+      const todas = [t.caja_a, ...t.caja_b];
+      const lo = Math.min(...todas.map(c => Math.min(c[0], c[1]))) - 0.5;
+      const hi = Math.max(...todas.map(c => Math.max(c[2], c[3]))) + 0.5;
+      // La frontera es ∂ y no B (verificación de R2, V-09): con «B» por
+      // frontera, la cabecera de la frontera de B repetía la letra y se leía como una errata.
+      const ETQ = ['I', '∂', 'E'];
+      const TONO = { F: ['#ffffff', '#012820'], 0: ['#d9efe6', '#012820'], 1: ['#7cc0aa', '#012820'], 2: ['#1a7358', '#ffffff'] };
       let cual = t.caso[0];
       function pinta() {
         const dpr = window.devicePixelRatio || 1;
-        const w = canvas.parentElement.clientWidth || 400;
-        canvas.width = w * dpr; canvas.height = 260 * dpr;
-        canvas.style.height = '260px';
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const s = Math.min((canvas.width - 20 * dpr) / 9, (canvas.height - 20 * dpr) / 9);
-        const ox = (canvas.width - 9 * s) / 2, oy = canvas.height - 10 * dpr;
-        const px = v => ox + v * s, py = v => oy - v * s;
-        const poli = (pts, relleno, borde) => {
+        const w = marco.clientWidth || 300, h = marco.clientHeight || 260;
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        const s = Math.min((w - 20) / (hi - lo), (h - 20) / (hi - lo));
+        const ox = (w - s * (hi - lo)) / 2, oy = (h + s * (hi - lo)) / 2;
+        const px = v => ox + (v - lo) * s, py = v => oy - (v - lo) * s;
+        const i = t.caso.indexOf(cual), b = t.caja_b[i], a = t.caja_a;
+        const caja = (c, relleno, borde, trazo) => {
           ctx.beginPath();
-          pts.forEach((p, i) => i ? ctx.lineTo(px(p[0]), py(p[1])) : ctx.moveTo(px(p[0]), py(p[1])));
-          ctx.closePath();
+          ctx.rect(px(c[0]), py(c[3]), (c[2] - c[0]) * s, (c[3] - c[1]) * s);
           ctx.fillStyle = relleno; ctx.fill();
-          ctx.strokeStyle = borde; ctx.lineWidth = 2 * dpr; ctx.stroke();
+          ctx.setLineDash(trazo); ctx.strokeStyle = borde; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.setLineDash([]);
         };
-        poli(A, 'rgba(26,115,88,.35)', '#012820');
-        poli(FIG[cual], 'rgba(255,102,0,.35)', '#8a3d00');
-        const i = t.caso.indexOf(cual);
+        caja(a, 'rgba(26,115,88,.35)', '#012820', []);
+        caja(b, 'rgba(255,102,0,.35)', '#8a3d00', [7, 4]);
+        ctx.font = '700 15px Montserrat, sans-serif';
+        ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#012820';
+        ctx.fillText('A', px(a[0]) + 6, py(a[3]) + 5);
+        ctx.textBaseline = 'bottom'; ctx.textAlign = 'right';
+        ctx.fillStyle = '#8a3d00';
+        ctx.fillText('B', px(b[2]) - 6, py(b[1]) - 5);
+        const m = t.matriz[i];
+        const celda = (r, c) => { const x = m[3 * r + c], tn = TONO[x];
+          return `<td style="background:${tn[0]};color:${tn[1]};text-align:center;font-weight:700">${x}</td>`; };
+        rejilla.innerHTML = `<table><caption>Matriz DE-9IM de «${cual}»: la dimensión de la intersección entre el `
+          + `interior (I), la frontera (∂) y el exterior (E) de A, en las filas, y de B, en las columnas. `
+          + `F = vacía, 0 = puntos, 1 = líneas, 2 = área; cuanto más oscura la celda, mayor la dimensión.</caption>`
+          + `<thead><tr><th scope="col"></th>${ETQ.map(e => `<th scope="col">${e + '(B)'}</th>`).join('')}</tr></thead><tbody>`
+          + ETQ.map((e, r) => `<tr><th scope="row">${e + '(A)'}</th>${[0, 1, 2].map(c => celda(r, c)).join('')}</tr>`).join('')
+          + '</tbody></table>';
         lectura(raiz, [
           ['relación', cual],
-          ['DE-9IM', t.matriz[i]],
-          ['predicado', t.predicado[i] + '()']
+          ['DE-9IM', m],
+          ['predicado', t.predicado[i] + '(A, B)']
         ]);
       }
       botonera(raiz, t.caso.map(c => ({ etiqueta: c, valor: c })),
                v => { cual = v; pinta(); });
       pinta();
-      // Sin ResizeObserver a propósito: el motor no tiene dónde
-      // registrarlo y un observador que sobrevive al cambio de módulo es
-      // una fuga — T0.3 midió esa fuga y la dejó en cero, y no se
-      // reintroduce por una comodidad.
-      return [];
+      const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => pinta()) : null;
+      if (ro) ro.observe(marco);
+      return [{ destroy: () => { if (ro) ro.disconnect(); } }];
     };
 
     // --- Módulo 10 · el buffer según el CRS --------------------------
+    // El RADIO REAL, sobre el elipsoide, del centro a cada vértice (C2-06):
+    // una barra va del radio más corto al más largo, y la línea es el radio
+    // pedido. Las áreas en barras desde cero no dejaban ver nada; el radio
+    // sí: 9377 clava los 1 000 m, 3857 se queda corto y no es un círculo, y
+    // 4326 sin s2 toma 0.01 como grados.
     SIMULADORES['buffer'] = function (raiz) {
-      const b = D2.topologia.buffer;
+      const b = D2.topologia.buffer, nom = b.pedido.radio_nominal_m, s2 = b.lonlat.con_s2;
       const ctx = raiz.querySelector('canvas').getContext('2d');
-      const g = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: ['EPSG:9377, ' + miles(b.pedido.radio_nominal_m) + ' m',
-                   'EPSG:3857, ' + miles(b.pedido.radio_nominal_m) + ' m',
-                   'EPSG:4326 sin s2, ' + n5(b.lonlat.dist, 2) + '\u00b0'],
-          datasets: [{ label: 'área real del buffer, sobre el elipsoide (km\u00b2)',
-            data: [b.e9377.area_real_km2, b.m3857_area_real_km2, b.lonlat.sin_s2.area_real_km2],
-            backgroundColor: ['#1a7358', '#FF6600', '#8a3d00'] }]
-        },
-        options: { responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, title: { display: true, text: 'km\u00b2' } } } }
-      });
-      lectura(raiz, [
-        ['9377, radio real', n5(b.e9377.radio_real_m, 2) + ' m'],
-        ['3857, radio real', n5(b.e3857.radio_rango_m[0], 2) + ' a ' + n5(b.e3857.radio_rango_m[1], 2) + ' m'],
-        ['4326 sin s2 (grados), radio real', n5(b.lonlat.sin_s2.radio_m.ns, 1) + ' a ' + n5(b.lonlat.sin_s2.radio_m.eo, 1) + ' m'],
-        ['4326 con s2 (metros), área', n5(b.lonlat.con_s2.area_m2, 5) + ' m\u00b2']
-      ]);
-      return [g];
+      const v = vivo();
+      // Rótulos en dos líneas: en una sola, a 375 px el eje se comía el gráfico
+      // y aun así los cortaba.
+      const CASOS = [
+        [['EPSG:9377', miles(nom) + ' m'], b.e9377.radio_rango_m, '#1a7358', true],
+        [['EPSG:3857', miles(nom) + ' m'], b.e3857.radio_rango_m, '#FF6600', true],
+        [['EPSG:4326 con s2', miles(nom) + ' m'], s2.radio_rango_1000_m, '#7cc0aa', true],
+        [['EPSG:4326 sin s2', n5(b.lonlat.dist, 2) + '°'], b.lonlat.sin_s2.radio_rango_m, '#8a3d00', false]];
+      let modo = 'todos';
+      function pinta() {
+        const cs = CASOS.filter(c => modo === 'todos' || c[3]);
+        v.pon(() => new Chart(ctx, {
+          type: 'bar',
+          data: { labels: cs.map(c => c[0]),
+            datasets: [{ label: 'radio real, del más corto al más largo (m)', data: cs.map(c => c[1]),
+              backgroundColor: cs.map(c => c[2]), minBarLength: 4, barPercentage: .6 }] },
+          plugins: [verticales2(() => [{ x: nom, texto: ['radio pedido', miles(nom) + ' m'] }], { arriba: true })],
+          options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+            layout: { padding: { top: 30 } },
+            plugins: { legend: { display: false },
+              tooltip: { callbacks: { title: it => cs[it[0].dataIndex][0].join(', '),
+                                      label: t => n5(t.raw[0], 2) + ' a ' + n5(t.raw[1], 2) + ' m' } } },
+            scales: { x: { beginAtZero: modo === 'todos', title: { display: true, text: 'radio real sobre el elipsoide (m)' } } } }
+        }));
+        lectura(raiz, [
+          ['9377', n5(b.e9377.radio_rango_m[0], 2) + ' a ' + n5(b.e9377.radio_rango_m[1], 2) + ' m'],
+          ['3857', n5(b.e3857.radio_rango_m[0], 2) + ' a ' + n5(b.e3857.radio_rango_m[1], 2) + ' m'],
+          ['4326 con s2', n5(s2.radio_rango_1000_m[0], 2) + ' a ' + n5(s2.radio_rango_1000_m[1], 2) + ' m'],
+          ['4326 sin s2 (' + n5(b.lonlat.dist, 2) + ' en grados)', n5(b.lonlat.sin_s2.radio_rango_m[0], 1) + ' a ' + n5(b.lonlat.sin_s2.radio_rango_m[1], 1) + ' m'],
+          ['4326 con s2 y dist = ' + n5(b.lonlat.dist, 2) + ' (en metros), área', n5(s2.area_m2, 5) + ' m²']
+        ]);
+      }
+      botonera(raiz, [{ etiqueta: 'Los cuatro', valor: 'todos' },
+                      { etiqueta: 'De cerca, los de ' + miles(nom) + ' m', valor: 'cerca' }],
+               x => { modo = x; pinta(); });
+      pinta();
+      return v.fin;
     };
 
     // --- Módulo 11 · la celda del geohash ----------------------------
@@ -2687,26 +3348,29 @@ SIMULADORES_JS = r"""
         data: {
           labels: gh.niveles.map(v => v.longitud + ' caracteres'),
           datasets: [
-            { type: 'bar', label: 'lado de la celda (km)',
+            { type: 'bar', label: 'ancho de la celda (km)',
               data: gh.niveles.map(v => v.celda_ancho_km),
               backgroundColor: '#7cc0aa', yAxisID: 'y' },
-            { type: 'line', label: '% con el vecino en otra celda',
+            { type: 'line', label: '% de sedes con su vecino más próximo en otra celda',
               data: gh.niveles.map(v => fr[v.longitud]),
-              borderColor: '#FF6600', yAxisID: 'y2', tension: .25 }
+              borderColor: '#FF6600', backgroundColor: '#FF6600', yAxisID: 'y2', tension: 0 }
           ]
         },
         options: { responsive: true, maintainAspectRatio: false,
           scales: {
-            y: { type: 'logarithmic', title: { display: true, text: 'km (log)' } },
+            y: { type: 'logarithmic', title: { display: true, text: 'km (escala logarítmica)' } },
             y2: { position: 'right', beginAtZero: true, max: 100,
                   grid: { drawOnChartArea: false },
                   title: { display: true, text: '%' } } } }
       });
+      // Las lecturas en castellano y con sus cifras agrupadas (C2-25).
       lectura(raiz, [
-        ['round-trip', gh.round_trip.n_dentro + ' de ' + gh.round_trip.n_puntos],
-        ['vecino al lado más próximo', n5(gh.d_vecino_mediana_m, 1) + ' m'],
-        ['con 6 caracteres', n5(fr[6]) + ' % partidos'],
-        ['con 7', n5(fr[7]) + ' % partidos']
+        ['vuelven a su celda al codificar y decodificar',
+         miles(gh.round_trip.n_dentro) + ' de ' + miles(gh.round_trip.n_puntos)
+           + ' (' + gh.niveles.length + ' longitudes × ' + miles(D2.posicional.n_sedes) + ' sedes)'],
+        ['distancia mediana al vecino más próximo', n5(gh.d_vecino_mediana_m, 1) + ' m'],
+        ['con 6 caracteres, vecino en otra celda', n5(fr[6]) + ' %'],
+        ['con 7', n5(fr[7]) + ' %']
       ]);
       return [g];
     };

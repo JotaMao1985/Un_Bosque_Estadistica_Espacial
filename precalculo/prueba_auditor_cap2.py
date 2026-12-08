@@ -35,6 +35,10 @@ en este proyecto o que este capítulo puede sufrir:
   16. lo que destapó la verificación de esa ronda: el aviso de la caja, las
       dos de tres parámetros, la página de códigos, la capa vacía y el
       archivo mezclado, el lazo sin s2, el buffer de s2 que no es un círculo
+  17. las gráficas y los mapas de la ronda 2 (2026-12-07): las curvas densas,
+      las nubes de municipios, el mecanismo Φ(−d/σ), el encuadre sin
+      Sumapaz y su malla, las clases enteras del geohash, la sexta relación
+      DE-9IM, las barras del buffer y la vista plana del mundo
 
 Uso:  python3 precalculo/prueba_auditor_cap2.py
 Devuelve 1 si algún defecto se cuela.
@@ -57,6 +61,8 @@ ARCHIVOS = {
     "datos": ("CAP2_DATOS", "cap2_datos.json"),
     "mapas": ("CAP2_MAPAS", "cap2_mapas.json"),
     "soluciones": ("CAP2_SOLUCIONES", "cap2_soluciones.json"),
+    # R2 (2026-12-07): los vectores que solo se dibujan
+    "graficos": ("CAP2_GRAFICOS", "cap2_graficos.json"),
 }
 
 PY = json.loads((PRECALCULO / "versiones_py.json").read_text(
@@ -135,14 +141,32 @@ def defectos():
             "pct_distinto", 94.1732))
     add("el archipiélago deja de ser el peor caso de 3116", "datos",
         lambda o: o["epsg"]["archipielago"].__setitem__("max_3116_pct", 0.0041))
-    add("3857 deja de perder frente a 9377 lejos del meridiano", "datos",
-        lambda o: o["epsg"]["bandas"]["err_9377_pct"].__setitem__(5, 9.41732))
-    add("el cruce entre 3116 y 9377 se declara una banda tarde", "datos",
-        lambda o: o["epsg"].__setitem__("banda_cruce", ">5°"))
-    add("3116 vuelve a ganar después del cruce", "datos",
-        lambda o: o["epsg"]["bandas"]["err_9377_pct"].__setitem__(5, 1.7131313131))
-    add("el factor en la banda del cruce no sale de sus dos errores", "datos",
-        lambda o: o["epsg"].__setitem__("factor_en_cruce", 4.1313131313))
+    # Los cuatro de las bandas (la «banda del cruce») se adaptan a las cuentas por
+    # lado que la sustituyen (verificación de R2, V-01): el mismo defecto —quién gana
+    # lejos del meridiano, dónde está la franja, la cifra que sale de otras— sobre
+    # el campo que la prosa cita ahora.
+    add("9377 deja de ganar un municipio del este lejos del meridiano", "datos",
+        lambda o: o["epsg"]["lados"]["este"]["gana_9377"].__setitem__(5, 5))
+    add("la franja occidental de 9377 se declara una banda tarde", "datos",
+        lambda o: o["epsg"]["lados"]["franja_oeste"].__setitem__("banda", "2-3°"))
+    add("9377 vuelve a ganar al oeste lejos del meridiano", "datos",
+        lambda o: o["epsg"]["lados"]["oeste"]["gana_9377"].__setitem__(3, 1))
+    add("la línea de escala 1 de 9377 se corre medio grado", "datos",
+        lambda o: o["epsg"]["lados"]["escala1_9377"]["lon"].__setitem__(0, -74.8131313))
+    add("los municipios lejanos del este no suman sus bandas", "datos",
+        lambda o: o["epsg"]["lados"]["lejos"].__setitem__("este_n", 45))
+    add("los del oeste a menos de un grado que gana 9377 cambian", "datos",
+        lambda o: o["epsg"]["lados"]["cerca"].__setitem__("oeste_primera_gana_9377", 0))
+    add("la distancia de la línea de escala 1 a su meridiano cambia", "datos",
+        lambda o: o["epsg"]["lados"]["escala1_9377"]["dist_9377_grados"].__setitem__(1, 1.9131313))
+    add("el meridiano de 3116 de las cuentas por lado se corre", "datos",
+        lambda o: o["epsg"]["lados"].__setitem__("meridiano_3116", -74.5))
+    add("los municipios cuya área encoge 9377 cambian", "datos",
+        lambda o: o["epsg"]["lados"].__setitem__("n_9377_encoge", o["epsg"]["lados"]["n_9377_encoge"] + 7))
+    add("un municipio más en la lista de los que 9377 encoge", "graficos",
+        lambda o: o["error_municipios"]["encoge_9377"].append(
+            next(i for i in range(len(o["error_municipios"]["lon"]))
+                 if i not in set(o["error_municipios"]["encoge_9377"]))))
 
     # --- 4. Una BANDERA que deja de coincidir con su hecho --------------
     add("Web Mercator se declara conforme", "datos",
@@ -510,6 +534,122 @@ def defectos():
         lambda o: o["topologia"]["buffer"]["lonlat"]["con_s2"]["veces_el_circulo"].__setitem__(0, 1.0))
     add("E2: el grado de longitud en el ecuador deja de ser 111.32", "soluciones",
         lambda o: o["e2"]["solucion"]["km_por_grado"].__setitem__("longitud_ecuador", 110.5744))
+
+    # --- 17. Las gráficas y los mapas de la ronda 2 (2026-12-07) ---
+    add("la curva de M se aparta de la fórmula a 15°", "graficos",
+        lambda o: o["radios"]["M_km"].__setitem__(3, 6339.8033))
+    add("Bogotá se rotula en una latitud que no está en la tabla", "graficos",
+        lambda o: o["radios"]["ciudades"]["lat"].__setitem__(0, 4.7))
+    add("el grado de latitud de la esfera deja de ser el de s2", "graficos",
+        lambda o: o["grados"]["lat_esf_m"].__setitem__(2, 111095.1))
+    add("un municipio de la nube del módulo 4 cambia de error", "graficos",
+        lambda o: o["error_municipios"]["err_3116_pct"].__setitem__(10, o["error_municipios"]["err_3116_pct"][10] + 0.01))
+    add("la nube marca como insular un municipio del continente", "graficos",
+        lambda o: o["error_municipios"]["insular"].__setitem__(1, 1103))
+    add("el meridiano de 9377 se dibuja en el de 3116", "graficos",
+        lambda o: o["error_municipios"]["meridianos"].__setitem__("e9377", -74.077508))
+    add("un municipio sale con la esfera por debajo del elipsoide", "graficos",
+        lambda o: o["medir_municipios"]["exceso_pct"].__setitem__(0, -0.1))
+    add("la predicha de la curva densa se aparta de Φ(−d/σ)", "graficos",
+        lambda o: o["degradar"]["pred_pct"].__setitem__(0, 0.25))
+    add("el punto de 150 m de la curva densa deja de ser el de la prosa", "graficos",
+        lambda o: o["degradar"]["pct_medio"].__setitem__(5, 3.1))
+    add("una σ propia de la curva densa sale de otro modelo", "graficos",
+        lambda o: o["degradar"]["pct_medio"].__setitem__(3, 1.2))
+    add("la predicha de una localidad cambia", "graficos",
+        lambda o: o["localidades"]["pred_pct"].__setitem__(2, 9.5))
+    add("una localidad de menos de 30 sedes entra en la correlación", "graficos",
+        lambda o: o["localidades"]["en_correlacion"].__setitem__(o["localidades"]["en_correlacion"].index(0), 1))
+    add("la simulada de una localidad deja de ser la del cuadro", "graficos",
+        lambda o: o["localidades"]["tasa_pct"].__setitem__(1, 10.5))
+    add("el r del mecanismo por localidad cambia", "datos",
+        lambda o: o["posicional"]["mecanismo"].__setitem__("corr_localidades", 0.95))
+    add("el r del mecanismo por sede cambia", "datos",
+        lambda o: o["posicional"]["mecanismo"].__setitem__("corr_sedes", 0.93))
+    add("la distancia mediana al borde cambia", "datos",
+        lambda o: o["posicional"]["mecanismo"].__setitem__("d_mediana_m", 900.0))
+    add("la tasa global predicha cambia", "datos",
+        lambda o: o["posicional"]["mecanismo"].__setitem__("tasa_pred_global_pct", 3.2))
+    add("la localidad que más se aparta pasa a ser otra", "datos",
+        lambda o: o["posicional"]["mecanismo"].__setitem__("dif_max_localidad", "Santa Fe"))
+    add("el r de perímetro/área del mecanismo deja de ser el del cuadro", "datos",
+        lambda o: o["posicional"]["mecanismo"].__setitem__("corr_compacidad", 0.7))
+    add("perímetro/área pasa a predecir mejor que el mecanismo", "datos",
+        lambda o: o["posicional"]["mecanismo"].update(corr_compacidad=0.999, corr_localidades=0.99))
+    add("la caja del encuadre deja de ajustarse a la centésima", "datos",
+        lambda o: o["posicional"]["encuadre"]["caja"].__setitem__(0, -74.22))
+    add("las sedes de fuera del encuadre se cuentan mal", "datos",
+        lambda o: o["posicional"]["encuadre"].__setitem__("n_sedes_fuera", 23))
+    add("la malla pierde una línea", "datos",
+        lambda o: o["posicional"]["encuadre"].__setitem__("n_lineas_malla", 84))
+    add("el encuadre deja fuera otra localidad", "datos",
+        lambda o: o["posicional"]["encuadre"].__setitem__("localidad_fuera", "Usme"))
+    add("el mapa del redondeo pierde una posición de dentro", "mapas",
+        lambda o: o["degradado"].__setitem__("n2", 335))
+    add("el mapa del redondeo pierde una línea de la malla", "mapas",
+        lambda o: o["degradado"]["malla"].pop())
+    add("un rombo del redondeo cae fuera de los cruces", "mapas",
+        lambda o: o["degradado"]["puntos2"].__setitem__(0, o["degradado"]["puntos2"][0] + 1))
+    add("el geohash vuelve a cortes con decimales", "mapas",
+        lambda o: o["geohash"].__setitem__("cortes_enteros", False))
+    add("un conteo de clase del geohash cambia", "mapas",
+        lambda o: o["geohash"]["tam"].__setitem__(0, 16))
+    add("la azimutal vuelve a traer el borde del rectángulo", "mapas",
+        lambda o: o["proyecciones_mundo"]["vistas"][6].__setitem__("borde", o["proyecciones_mundo"]["vistas"][1]["borde"]))
+    add("el mapa del mundo pierde la vista plana", "mapas",
+        lambda o: o["proyecciones_mundo"]["vistas"].pop(0))
+    add("Sumapaz vuelve al mapa del sesgo", "mapas",
+        lambda o: o["sesgo_localidades"]["etiquetas"].__setitem__(0, "Sumapaz"))
+    add("«dentro» pasa a tener la matriz de «contiene»", "datos",
+        lambda o: o["topologia"]["de9im"]["matriz"].__setitem__(5, "212FF1FF2"))
+    add("el predicado de «dentro» pasa a ser st_contains", "datos",
+        lambda o: o["topologia"]["de9im"]["predicado"].__setitem__(5, "st_contains"))
+    add("la caja de B en «dentro» cambia", "datos",
+        lambda o: o["topologia"]["de9im"]["caja_b"].__setitem__(5, [-1, -1, 4, 5]))
+    add("la barra del buffer sin s2 cambia de rango", "datos",
+        lambda o: o["topologia"]["buffer"]["lonlat"]["sin_s2"]["radio_rango_m"].__setitem__(0, 1100.0))
+    add("la barra de s2 a 1 000 m deja de rodear el radio pedido", "datos",
+        lambda o: o["topologia"]["buffer"]["lonlat"]["con_s2"].__setitem__("radio_rango_1000_m", [1001.0, 1016.85]))
+    add("reproyectar pasa a dejar cifras sin cambiar", "datos",
+        lambda o: o["etiquetar"]["sitio"].__setitem__("transform_mismas_cifras", 5))
+    add("lo reetiquetado pasa a señalar sitios", "datos",
+        lambda o: o["etiquetar"]["sitio"].__setitem__("set_crs_siguen", 3))
+    add("la diferencia de 9377 en km² deja de salir de sus áreas", "datos",
+        lambda o: o["medir"]["colombia"].__setitem__("dif_9377_km2", 500.0))
+    add("el país pasa a estar en shapefile en datos/", "datos",
+        lambda o: o["formatos"]["pais"].__setitem__("shapefile_en_datos", True))
+    add("la ω máxima de la vista plana cambia", "datos",
+        lambda o: o["visto"]["proyecciones_mundo"]["omega_max_grados"].__setitem__(0, 30.0))
+
+    # --- 18. Segunda pasada de la ronda 2 (R2_verificacion.md, 2026-12-07) ---
+    # V-01 va arriba, en la familia 3, en lugar de los mutantes de la banda del cruce.
+    # V-02: lo que se publica sin depender de la semilla, contra un Monte Carlo propio.
+    add("el umbral de r del mecanismo sube por encima de lo que da otra semilla", "datos",
+        lambda o: o["posicional"]["mecanismo"]["robusto"].__setitem__("corr_supera", 0.999))
+    add("la diferencia máxima pasa a superar treinta veces el error de Monte Carlo", "datos",
+        lambda o: o["posicional"]["mecanismo"]["robusto"].__setitem__("z_supera", 30))
+    add("el error de Monte Carlo por localidad se publica el doble", "datos",
+        lambda o: o["posicional"]["mecanismo"]["robusto"].__setitem__(
+            "emc_localidad_pp", [2 * x for x in o["posicional"]["mecanismo"]["robusto"]["emc_localidad_pp"]]))
+    # V-11: el círculo del antípoda.
+    add("el antípoda de Bogotá se publica 500 km más cerca", "datos",
+        lambda o: o["visto"]["proyecciones_mundo"].__setitem__(
+            "antipoda_km", o["visto"]["proyecciones_mundo"]["antipoda_km"] - 500))
+    add("el anillo del antípoda salta de un lado al otro del disco", "mapas",
+        lambda o: o["proyecciones_mundo"]["vistas"][6]["borde"][0].__setitem__(
+            slice(2, 4), [o["proyecciones_mundo"]["vistas"][6]["q"] - o["proyecciones_mundo"]["vistas"][6]["borde"][0][2],
+                          o["proyecciones_mundo"]["vistas"][6]["q"] - o["proyecciones_mundo"]["vistas"][6]["borde"][0][3]]))
+    add("la azimutal se queda sin el círculo del antípoda", "mapas",
+        lambda o: o["proyecciones_mundo"]["vistas"][6].__setitem__("borde", None))
+    # V-12: el geohash con el encuadre del redondeo.
+    add("el geohash deja fuera una celda menos de las que faltan", "datos",
+        lambda o: o["visto"]["geohash"]["fuera"].__setitem__(
+            "n_celdas", o["visto"]["geohash"]["fuera"]["n_celdas"] - 1))
+    add("las sedes de las celdas de fuera del geohash se cuentan mal", "datos",
+        lambda o: o["visto"]["geohash"]["fuera"].__setitem__(
+            "n_sedes", o["visto"]["geohash"]["fuera"]["n_sedes"] + 5))
+    add("el geohash deja fuera otra localidad que el redondeo", "datos",
+        lambda o: o["visto"]["geohash"]["fuera"].__setitem__("localidad_fuera", "Usme"))
 
     return D
 

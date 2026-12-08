@@ -21,6 +21,23 @@ Qué comprueba, por encima:
   · que la codificación no se haya roto (las tildes son el canario);
   · que los enlaces relativos existan.
 
+EL TOPE DE PESO ES 1150 KB, no los 700 de la casa, desde la ronda 2 de la mejora del
+capítulo (las gráficas, 2026-12-07). La cuenta:
+
+  · el documento pasó de **698 KB** (715 122 bytes, justo bajo el tope de la casa) a
+    **858 KB**: la plantilla de la ronda (ancho y techo de los mapas, la leyenda de la
+    primera capa, la retícula, las clases enteras) se lleva poco; lo demás son dos
+    gráficas nuevas —la nube de los municipios del módulo 4 y el mecanismo Φ(−d/σ) del
+    9—, las curvas densas de los módulos 1, 2 y 9, la nube del módulo 6, la séptima vista
+    del mundo con su retícula y la malla del redondeo. Los vectores que solo se dibujan
+    viajan en `cap2_graficos.json` (`GRAF_CAP2`, unos 40 KB), fuera del índice de cifras;
+  · la cota que ata esta comprobación a su arnés es **por encima del tamaño y por
+    debajo de tamaño + 312 KB**, porque `prueba_texto.py` la tumba inyectando 320 000
+    bytes de comentario: 858 < 1150 < 1170;
+  · se sube de una vez hasta cerca de esa cota, como manda el criterio del curso (el
+    peso no es razón para recortar explicación), y no a una marca de agua justa.
+    Si el documento baja de 838 KB, la inyección deja de tumbarla: bajar el tope.
+
 Uso:  python3 precalculo/audita_texto_cap2.py
 Devuelve 1 si algo falla.
 """
@@ -30,6 +47,9 @@ import re
 import sys
 
 from audita_texto_base import Auditor
+
+# El tope de peso de ESTE capítulo. La aritmética, en el encabezado.
+TOPE_CAP2_KB = 1150.0
 
 # Cifras que NO son resultados: identificadores, años, códigos, versiones y
 # referencias bibliográficas. Se declaran para que el auditor no denuncie
@@ -206,6 +226,54 @@ AFIRMACIONES = [
      "el sistema de trabajo del curso: epsg:9377"),
     ("T1.5 · dice que cualquiera de los dos municipios bastaría",
      "cualquiera de los dos bastaría él solo"),
+    # --- Ronda 2 de la mejora del capítulo (las gráficas, 2026-12-07): lo que cada figura nueva
+    # o rehecha dice ahora, con el hallazgo de `diagnostico_cap2/graficas.md` que la pidió.
+    ("R2 · C2-08 · dice cómo enseña el simulador las dos cosas del grado",
+     "el simulador enseña las dos: la primera en su vista inicial"),
+    ("R2 · C2-05 · dice que el botón de los municipios enseña el exceso de cada uno",
+     "el botón de los municipios enseña el exceso de la esfera en cada uno"),
+    ("R2 · C2-21 · presenta la nube de los municipios del módulo 4",
+     "la misma comparación sin bandas, municipio a municipio"),
+    ("R2 · C2-09 · dice que el mapa encuadra la ciudad sin Sumapaz",
+     "el encuadre es la ciudad sin sumapaz"),
+    ("R2 · C2-09 · dice que las posiciones redondeadas caen en la malla dibujada",
+     "caen en los cruces de la malla de 0.01°"),
+    ("R2 · C2-11 · dice que el mecanismo es la distancia de cada sede a su borde",
+     "y eso depende de lo cerca que esté de su borde"),
+    ("R2 · C2-11 · dice que la predicción por Φ(−d/σ) no necesita simular",
+     "se predice su tasa sin simular nada"),
+    # Adaptada en la segunda pasada (V-02): la frase decía que TODO el resto era el borde no
+    # recto, y parte es ruido de Monte Carlo. Lo que se sigue exigiendo es que lo diga del resto
+    # que pasa de ese ruido.
+    ("R2 · C2-11 · dice que el resto que pasa del ruido es suponer el borde recto",
+     "ese resto es lo que deja fuera suponer el borde recto"),
+    ("R2 · C2-14 · dice que «dentro» es la traspuesta de «contiene»",
+     "su matriz es la traspuesta de la de «contiene»"),
+    ("R2 · C2-14 · dice que la DE-9IM no es simétrica",
+     "porque la de-9im no es simétrica"),
+    ("R2 · C2-14 · dice de quién son las filas y las columnas",
+     "las filas son de a y las columnas de b"),
+    ("R2 · C2-06 · dice cómo se miden los radios del buffer",
+     "cada radio se mide igual: sobre el elipsoide, del centro a cada vértice"),
+    # --- Segunda pasada de la ronda 2 (R2_verificacion.md, 2026-12-07)
+    ("R2 · V-01 · dice que quien gana depende del lado y no de la distancia",
+     "quien gana depende del lado, no de la distancia"),
+    ("R2 · V-01 · dice que no hay una distancia a partir de la cual convenga 9377",
+     "no hay una distancia a partir de la cual convenga 9377"),
+    ("R2 · V-01 · nombra la franja occidental donde la escala de 9377 vale 1",
+     "la escala de área de 9377 vale exactamente 1"),
+    ("R2 · V-02 · da el error de Monte Carlo de cada tasa simulada",
+     "cada tasa simulada lleva un error de monte carlo"),
+    ("R2 · V-02 · dice por qué no se nombra la localidad que más se aparta",
+     "depende de la semilla de la simulación, y por eso no se nombra"),
+    ("R2 · V-03 · dice que no hay mapa plano sin proyección",
+     "no hay mapa plano sin proyección"),
+    ("R2 · V-03 · nombra la equirrectangular",
+     "equirrectangular"),
+    ("R2 · V-11 · explica el círculo exterior de la azimutal",
+     "el círculo exterior es el antípoda de bogotá"),
+    ("R2 · V-12 · dice qué deja fuera el mapa del geohash",
+     "no se dibujan"),
 ]
 
 # LO QUE EL CAPÍTULO NO PUEDE VOLVER A DECIR (ronda 1, 2026-12-03). Cada entrada es una frase
@@ -264,6 +332,29 @@ PROHIBIDAS = [
     ("V-13 · «no porque alguien haya medido que coinciden»", r"alguien\s+haya\s+medido"),
     ("V-14 · E4: dnearneigh no divide por 111.32", r"que\s+es\s+lo\s+que\s+hace\s*(?:<code>)?`?spdep"),
     ("T1.5 · el motivo del IGAC no está en ninguna fuente leída (fue:C2-06)", r"el\s+igac\s+lo\s+adoptó|que\s+el\s+igac\s+adoptó"),
+    # --- Ronda 2 (las gráficas, 2026-12-07): las frases que prometían lo que la figura no
+    # enseñaba, con su hallazgo de `graficas.md`.
+    ("R2 · el simulador no enseñaba «las dos cosas a la vez» (gra:C2-08)",
+     r"cosas\s+se\s+ven\s+a\s+la\s+vez\s+en\s+el\s+simulador"),
+    ("R2 · no «recorría las tres medidas sobre los municipios» (gra:C2-05)", r"recorrer\s+las\s+tres\s+medidas"),
+    ("R2 · los puntos no son las posiciones que quedan (gra:C2-09)",
+     r"los\s+puntos\s+son\s+las\s+posiciones\s+que\s+quedan"),
+    ("R2 · el simulador ya no recorre solo cinco relaciones (gra:C2-14)",
+     r"recorre\s+las\s+cinco\s+relaciones\s+canónicas\s*\.|cinco\s+relaciones\s+canónicas\s+y\s+su\s+matriz"),
+    ("R2 · el buffer no se pide «en tres sistemas» (gra:C2-06)", r"pedido\s+en\s+tres\s+sistemas"),
+    ("R2 · el simulador no mide «las tres áreas» (gra:C2-06)", r"tres\s+áreas\s+se\s+miden\s+igual"),
+    # --- Segunda pasada de la ronda 2 (R2_verificacion.md, 2026-12-07)
+    ("R2 · V-01 · no hay un cruce «una banda antes» de donde acaba la tabla",
+     r"el\s+cruce\s+no\s+está\s+donde\s+acaba|una\s+banda\s+antes"),
+    ("R2 · V-01 · no hay una banda donde «está el cruce»", r"el\s+cruce\s+está\s+en\s+la\s+banda"),
+    ("R2 · V-02 · la localidad que más se aparta depende de la semilla",
+     r"la\s+que\s+más\s+se\s+aparta\s+es"),
+    ("R2 · V-02 · r no lleva cuatro decimales que la simulación no tiene", r"sube\s+a\s+0\.99\d\d"),
+    ("R2 · V-03 · el mundo en lon/lat no está «sin proyectar»",
+     r"(?:el\s+mundo|mundo)\s+sin\s+proyectar|sin\s+proyectar,\s+la\s+longitud"),
+    ("R2 · V-08 · Sumapaz no «ocupaba» el lienzo: no hubo versión anterior para el estudiante",
+     r"ocupaba\s+casi\s+todo\s+el\s+lienzo"),
+    ("R2 · V-09 · la frontera no se escribe B(B)", r"b\(b\)|b\(a\)"),
 ]
 
 
@@ -315,7 +406,13 @@ def main() -> int:
         # localidades): la tabla de respaldo del primero numeraba las filas
         # 1…33, y la descripción larga de los dos necesita los nombres.
         # 120.6 KB, y el techo sube a 125, el mismo que `audita_cap2.py`.
-        presupuesto_geomapa_kb=125.0,
+        # R2 de la mejora (2026-12-07): la retícula, el borde y la séptima vista
+        # del mundo y la malla del redondeo la llevan a 199.1 KB; el techo sube a
+        # 205, otra vez el mismo que `audita_cap2.py`.
+        # QUÉ MIDE (V-13): `json.dumps` de cada mapa incrustado, con los espacios de Python,
+        # como `audita_cap2.py`, y no el archivo compacto que mide R (PRESUPUESTO_MAPAS_KB). Tras
+        # la segunda pasada da 200.3 KB: 205 queda a +2.3 %, y no se sube.
+        presupuesto_geomapa_kb=205.0,
         # Los cortes de clase que el HTML incrusta salen de AQUÍ, no del
         # JSON de cifras. Va por su propio parámetro para que sus decenas de
         # miles de coordenadas no entren en el índice de la prosa.
@@ -335,7 +432,7 @@ def main() -> int:
     a.codificacion()
     a.enlaces()
     a.coherencia(CADENAS, ORDENES)
-    a.peso()
+    a.peso(TOPE_CAP2_KB)
     return a.cierre()
 
 

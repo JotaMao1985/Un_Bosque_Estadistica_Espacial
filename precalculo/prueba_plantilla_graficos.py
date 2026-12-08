@@ -1199,6 +1199,72 @@ seccion('T2.3', () => {
   pide(avisos.some(t => /no-existe/.test(t)), 'T2.3: un mando que controla un id que no está en la página no avisa');
 });
 
+// ================= G2 · los mapas del capítulo 2 (R2, 2026-12-07) =================
+// R-A: el ancho se mide en el contenedor, y un mapa que estrechó su lienzo para
+// una vista alta vuelve a ensancharlo para la siguiente vista, ancha. R-D: con dos
+// capas de puntos la primera también tiene entrada. C2-17: la retícula de las
+// proyecciones se pinta.
+seccion('G2', () => {
+  DPR = 1;
+  const q = 4096;
+  // un lienzo cuyo rectángulo es el ancho que el pintor le puso, dentro de un marco de 820 px
+  const lienzoEnMarco = anchoMarco => {
+    const l = lienzoMapa(0);
+    l.cv.parentElement = { clientWidth: anchoMarco };
+    l.cv.getBoundingClientRect = () => ({ width: parseFloat(l.cv.style.width) || anchoMarco });
+    return l;
+  };
+  const conCaja = caja => ({ modo: 'puntos', caja, q, n: 2, pts: [10, 10, 20, 20] });
+  const l = lienzoEnMarco(820);
+  pintarGeomapa(l.cv, conCaja([0, 0, 1, 1]), {});
+  pide(l.cv.style.width === '420px' && l.cv.style.height === '420px',
+       'G2: un dato cuadrado no estrecha el lienzo a 420 × 420 (' + l.cv.style.width + ' × ' + l.cv.style.height + ')');
+  pintarGeomapa(l.cv, conCaja([0, 0, 2, 1]), {});
+  pide(l.cv.style.width === '820px',
+       'G2: tras una vista alta, una ancha no recupera el ancho del contenedor (' + l.cv.style.width + ')');
+  // el techo de alto lo puede pedir el registro
+  const l2 = lienzoEnMarco(820);
+  pintarGeomapa(l2.cv, conCaja([0, 0, 1, 1]), { altoMax: 600 });
+  pide(l2.cv.style.height === '600px' && l2.cv.style.width === '600px',
+       'G2: `altoMax` del registro no sube el techo de 420 px (' + l2.cv.style.width + ' × ' + l2.cv.style.height + ')');
+  // la leyenda nombra las dos capas
+  const dos = { modo: 'puntos', caja: [0, 0, 1, 1], q, n: 3, pts: [1, 1, 2, 2, 3, 3], puntos2: [5, 5, 6, 6], n2: 2 };
+  const ley = geomapaLeyenda(dos, { nombre1: 'posiciones reales', nombre2: 'redondeadas' });
+  pide(ley.includes('3 posiciones reales') && ley.includes('2 redondeadas') && ley.indexOf('posiciones reales') < ley.indexOf('redondeadas'),
+       'G2: con dos capas de puntos la leyenda no nombra la primera, o no la pone delante');
+  pide(!geomapaLeyenda(dos, {}).includes('posiciones reales'), 'G2: (control) la primera capa sale sin que el registro la nombre');
+  // la retícula de una proyección se traza, y debajo de las tierras
+  const vista = { nombre: 'x', caja: [0, 0, 1, 1], q, geom: [[[0, 0, 100, 0, 100, 100]]],
+                  reticula: [[0, 0, 4096, 0], [0, 0, 0, 4096]], reticula_paso: 30, borde: [[0, 0, 4096, 4096]] };
+  const ctx = lienzoFalso(400, 400);
+  geomapaPintaProyeccion(ctx, { modo: 'proyeccion', vistas: [vista] }, identidad, { dpr: 1, indicatrices: false });
+  const trazos = ctx.log.filter(x => x[0] === 'stroke' || x[0] === 'fill').map(x => x[0] + ' ' + x[1]);
+  const iRet = trazos.findIndex(s => /stroke rgba\(100, ?116, ?139/.test(s));
+  const iTierra = trazos.findIndex(s => /^fill/.test(s));
+  pide(iRet >= 0 && iTierra > iRet, 'G2: la retícula de la proyección no se traza, o se traza encima de las tierras');
+  pide(geomapaLeyenda({ modo: 'proyeccion', vistas: [vista] }, {}).includes('cada 30°'),
+       'G2: la leyenda de la proyección no dice cada cuántos grados va la retícula');
+  // V-06: la retícula y una malla son líneas, y su muestra es un trazo, no una caja
+  pide(/geomapa-linea[^>]*><\/span>\s*<span>meridianos y paralelos/.test(geomapaLeyenda({ modo: 'proyeccion', vistas: [vista] }, {})),
+       'G2: la muestra de la retícula en la leyenda no es una línea');
+  const conMalla = o => geomapaLeyenda({ modo: 'puntos', caja: [0, 0, 1, 1], q, n: 1, pts: [1, 1] },
+                                       { capasLineas: [Object.assign({ lineas: [], etiqueta: 'malla' }, o)] });
+  pide(/geomapa-linea[^>]*><\/span>\s*<span>malla/.test(conMalla({ muestra: 'linea' })),
+       'G2: una capa de líneas con `muestra: \'linea\'` no lleva un trazo en la leyenda');
+  pide(!/geomapa-linea/.test(conMalla({})),
+       'G2: (control) una capa de líneas sin `muestra` deja de ser una caja (el borde de los recintos del cap. 1)');
+  // C2-16: un conteo con cortes enteros dice qué enteros caben en cada clase
+  const conteo = enteros => ({ modo: 'poligonos', caja: [0, 0, 1, 1], q, geom: [],
+                               cortes: [1, 3, 11, 51], clase: [], cortes_enteros: enteros });
+  const leyC = geomapaLeyenda(conteo(true), {});
+  pide(/>1 – 2</.test(leyC) && />3 – 10</.test(leyC) && />11 – 51</.test(leyC),
+       'G2: con `cortes_enteros` la leyenda no da las clases como enteros cerrados (' + leyC.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') + ')');
+  const unaClase = geomapaLeyenda({ ...conteo(true), cortes: [1, 2, 5] }, {});
+  pide(/>1</.test(unaClase) && !/>1 – 1</.test(unaClase), 'G2: una clase de un solo entero no sale como ese entero');
+  pide(!/>3 – 10</.test(geomapaLeyenda(conteo(false), {})),
+       'G2: (control) sin `cortes_enteros` la leyenda también da rangos enteros');
+});
+
 // =========================== R-B · la tabla ordenable ===========================
 seccion('R-B', () => {
   // `formatea` es interna de pintarTablaRanking: se le pide una tabla y se lee.
@@ -1257,6 +1323,11 @@ def css_ok(texto: str) -> list[str]:
     lec = re.search(r"\.geomapa-lectura \{([^}]*)\}", texto)
     if not lec or not re.search(r"text-align:\s*left", lec.group(1)):
         return ["T2.3: la lectura del mapa hereda el `text-align: justify` de los párrafos"]
+    # G2 (C2-30 del capítulo 2): el título y el pie de un mapa tampoco.
+    for clase in ("geomapa-titulo", "geomapa-pie"):
+        b = re.search(r"\." + clase + r" \{([^}]*)\}", texto)
+        if not b or not re.search(r"text-align:\s*left", b.group(1)):
+            return [f"G2: `.{clase}` hereda el `text-align: justify` de los párrafos"]
     return []
 
 
@@ -1718,6 +1789,28 @@ INYECCIONES = [
     ('pulsar un mando no repinta',
      '            g.alPulsar(g.opciones.length === 1 ? !ahora : g.opciones[+b.dataset.opcion][0]);\n            dibuja();',
      '            g.alPulsar(g.opciones.length === 1 ? !ahora : g.opciones[+b.dataset.opcion][0]);', "T2.3"),
+    # ------------------------------------------------------------------- G2
+    ("el ancho del mapa se vuelve a medir en el lienzo, que él mismo estrechó",
+     "      const marco = canvas.parentElement;\n", "      const marco = null;\n", "G2"),
+    ("el registro ya no puede subir el techo de alto",
+     "const MAXH = o.altoMax > 0 ? o.altoMax : 420, MINH = 150;", "const MAXH = 420, MINH = 150;", "G2"),
+    ("la primera capa de puntos vuelve a quedarse sin entrada en la leyenda",
+     "if (o.nombre1 && !d.marcas) cajas.unshift(", "if (false) cajas.unshift(", "G2"),
+    ("la retícula de las proyecciones no se traza",
+     "        trazaLineas(v.reticula, 'rgba(100,116,139,.45)', 0.7);\n", "", "G2"),
+    ("la leyenda no dice el paso de la retícula",
+     "<span>meridianos y paralelos cada ${v.reticula_paso}°</span>", "<span>retícula</span>", "G2"),
+    ("la leyenda de conteos vuelve a dar rangos decimales",
+     "enteros = cp.cortes_enteros === true && cortes.every(", "enteros = false && cortes.every(", "G2"),
+    ("la última clase entera pierde su extremo",
+     "hi = i === n - 1 ? cortes[n] : cortes[i + 1] - 1;", "hi = cortes[i + 1] - 1;", "G2"),
+    ("la muestra de la retícula vuelve a ser una caja vacía",
+     '<span class="geomapa-muestra geomapa-linea" style="border-top:2px solid rgba(100,116,139,.7)"></span>\n          <span>meridianos',
+     '<span class="geomapa-muestra" style="background:transparent;border:1px solid rgba(100,116,139,.7)"></span>\n          <span>meridianos', "G2"),
+    ("una malla con `muestra: 'linea'` vuelve a una caja",
+     "${capa.muestra === 'linea'", "${false", "G2"),
+    ("el título del mapa vuelve a justificarse",
+     "(C2-30 del capítulo 2). */\n      text-align: left;", "(C2-30 del capítulo 2). */\n      text-align: justify;", "G2"),
     # ------------------------------------------------------------------ R-B
     ("la rúbrica deja de leer el nombre que le pasan los talleres",
      "spec.rotuloAnula ||", "spec.letreroAnula ||", "R-B"),
