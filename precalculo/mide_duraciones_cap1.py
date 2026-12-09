@@ -72,6 +72,13 @@ todas las duraciones a la vez, y por eso están aquí arriba y en un solo sitio.
 
 Uso:  python3 precalculo/mide_duraciones_cap1.py [ruta.html]
       (por defecto, Htmls_Espacial/capitulo-1-datos-espaciales.html)
+
+TAMBIÉN EL CAPÍTULO 2 (R3 de su mejora, T3.1). El medidor no sabe de qué
+capítulo es: lee los `<template id="module-N">`, los paneles y la barra de
+cualquier documento de la plantilla. `ensambla_cap2.py` lo importa con las
+mismas tasas y la misma tolerancia, y sus duraciones se miden así:
+
+      python3 precalculo/mide_duraciones_cap1.py Htmls_Espacial/capitulo-2-crs-georreferenciacion.html
 """
 from __future__ import annotations
 

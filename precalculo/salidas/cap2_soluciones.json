@@ -1,11 +1,11 @@
 {
   "e1": {
     "titulo": "Tres municipios, cuatro sistemas y una decisión que cambia",
-    "enunciado": "Carga la capa municipal con `carga_municipios()` y quédate con los municipios CONTINENTALES cuyos centroides estén: (a) sobre el meridiano central de EPSG:3116, (b) a la distancia mediana de él y (c) lo más lejos posible. Calcula el área de los tres en EPSG:3116, EPSG:9377 y EPSG:3857, y compárala con el área geodésica sobre el elipsoide (`sf_use_s2(FALSE)` y `st_area` sobre lon/lat). ¿Qué sistema elegirías para un informe nacional si el criterio es el PEOR error? Ahora añade San Andrés a los tres. ¿Cambia tu respuesta? ¿Y si el criterio fuera el error MEDIANO en lugar del peor?",
+    "enunciado": "Carga la capa municipal `cap2_municipios.gpkg` (el extracto que enlaza este módulo, con los polígonos simplificados) y quédate con los municipios CONTINENTALES cuyos centroides estén: (a) sobre el meridiano central de EPSG:3116, (b) a la distancia mediana de él y (c) lo más lejos posible. Calcula el área de los tres en EPSG:3116, EPSG:9377 y EPSG:3857, y compárala con el área geodésica sobre el elipsoide (`sf_use_s2(FALSE)` y `st_area` sobre lon/lat). ¿Qué sistema elegirías para un informe nacional si el criterio es el PEOR error? Ahora añade San Andrés a los tres. ¿Cambia tu respuesta? ¿Y si el criterio fuera el error MEDIANO en lugar del peor?",
     "pasos": [
       {
         "paso": "Municipio sobre el meridiano central",
-        "valor": "Cubarral (Meta), a 0.0022°"
+        "valor": "Cubarral (Meta), a 0.0023°"
       },
       {
         "paso": "Municipio a la distancia mediana",
@@ -17,35 +17,35 @@
       },
       {
         "paso": "Área geodésica de los tres (km²)",
-        "valor": [1157.8557429563, 376.7927022046, 1160.8733270854]
+        "valor": [1157.7373027037, 376.6182221041, 1161.1184381658]
       },
       {
         "paso": "Error de EPSG:3116 en los tres (%)",
-        "valor": [0.0008407179, 0.0442740249, 1.5501213573]
+        "valor": [0.0008398833, 0.0442745434, 1.5498414876]
       },
       {
         "paso": "Error de EPSG:9377 en los tres (%)",
-        "valor": [-0.1238430554, -0.0014428516, 0.9490068395]
+        "valor": [-0.1238464946, -0.0014417303, 0.948771488]
       },
       {
         "paso": "Error de EPSG:3857 en los tres (%)",
-        "valor": [1.1187766634, 1.5081163598, 0.7344668664]
+        "valor": [1.118760939, 1.508125663, 0.7346280277]
       },
       {
         "paso": "Peor error de cada uno, sin la isla (%)",
-        "valor": [1.5501213573, 0.9490068395, 1.5081163598]
+        "valor": [1.5498414876, 0.948771488, 1.508125663]
       },
       {
         "paso": "Error mediano de cada uno, sin la isla (%)",
-        "valor": [0.0442740249, 0.1238430554, 1.1187766634]
+        "valor": [0.0442745434, 0.1238464946, 1.118760939]
       },
       {
         "paso": "Error de 3116, 9377 y 3857 en San Andrés (%)",
-        "valor": [1.7242388367, 2.0889537731, 5.5905552918]
+        "valor": [1.724245898, 2.0889618695, 5.5905661396]
       },
       {
         "paso": "Peor error de 3116 y 9377 añadiendo San Andrés (%)",
-        "valor": [1.7242388367, 2.0889537731]
+        "valor": [1.724245898, 2.0889618695]
       },
       {
         "paso": "¿Cambia la elección por el peor error al añadir San Andrés?",
@@ -55,22 +55,22 @@
     "solucion": {
       "municipios": ["Cubarral", "Marulanda", "La Guadalupe"],
       "departamentos": ["Meta", "Caldas", "Guainía"],
-      "grados_al_meridiano": [0.0022140208, 1.2056600694, 7.075991167],
-      "area_elipsoide_km2": [1157.8557429563, 376.7927022046, 1160.8733270854],
-      "area_3116_km2": [1157.8654772574, 376.9595234994, 1178.8682724596],
-      "area_9377_km2": [1156.421819027, 376.7872656451, 1171.8900943569],
-      "area_3857_km2": [1170.8095628041, 382.475174589, 1169.3995570342],
-      "err_3116_pct": [0.0008407179, 0.0442740249, 1.5501213573],
-      "err_9377_pct": [-0.1238430554, -0.0014428516, 0.9490068395],
-      "err_3857_pct": [1.1187766634, 1.5081163598, 0.7344668664],
-      "peor_3116_pct": 1.5501213573,
-      "peor_9377_pct": 0.9490068395,
-      "peor_3857_pct": 1.5081163598,
-      "mediano_3116_pct": 0.0442740249,
-      "mediano_9377_pct": 0.1238430554,
+      "grados_al_meridiano": [0.0022576562, 1.2056727477, 7.0759656398],
+      "area_elipsoide_km2": [1157.7373027037, 376.6182221041, 1161.1184381658],
+      "area_3116_km2": [1157.7470263459, 376.7849681024, 1179.1139334403],
+      "area_9377_km2": [1156.3034856378, 376.6127922849, 1172.1347988488],
+      "area_3857_km2": [1170.6896154228, 382.298098163, 1169.6483396469],
+      "err_3116_pct": [0.0008398833, 0.0442745434, 1.5498414876],
+      "err_9377_pct": [-0.1238464946, -0.0014417303, 0.948771488],
+      "err_3857_pct": [1.118760939, 1.508125663, 0.7346280277],
+      "peor_3116_pct": 1.5498414876,
+      "peor_9377_pct": 0.948771488,
+      "peor_3857_pct": 1.508125663,
+      "mediano_3116_pct": 0.0442745434,
+      "mediano_9377_pct": 0.1238464946,
       "web_mercator": {
-        "mediano_pct": 1.1187766634,
-        "err_isla_pct": 5.5905552918,
+        "mediano_pct": 1.118760939,
+        "err_isla_pct": 5.5905661396,
         "pierde_frente_a_9377": true,
         "gana_a_3116_en_el_peor": true
       },
@@ -78,19 +78,25 @@
         "nombre": "MAGNA-SIRGAS / Colombia Bogota zone",
         "lon": [-75.59, -72.58],
         "isla_dentro": false,
-        "isla_dist_continente_km": 635.1806140695
+        "isla_dist_continente_km": 635.2147360174
       },
       "elegido_continente": "EPSG:9377",
       "isla": "San Andrés",
-      "isla_grados_al_meridiano": 7.6401168232,
-      "err_3116_isla_pct": 1.7242388367,
-      "err_9377_isla_pct": 2.0889537731,
-      "peor_3116_con_isla_pct": 1.7242388367,
-      "peor_9377_con_isla_pct": 2.0889537731,
+      "isla_grados_al_meridiano": 7.6400625741,
+      "err_3116_isla_pct": 1.724245898,
+      "err_9377_isla_pct": 2.0889618695,
+      "peor_3116_con_isla_pct": 1.724245898,
+      "peor_9377_con_isla_pct": 2.0889618695,
       "elegido_con_isla": "EPSG:3116",
-      "la_isla_cambia_la_respuesta": true
+      "la_isla_cambia_la_respuesta": true,
+      "extracto": {
+        "dif_area_max_km2": 0.3585079475,
+        "dif_area_max_pct": 1.3461427209,
+        "dif_err_max_pp": 0.0002798697,
+        "elige_igual": true
+      }
     },
-    "lectura": "EPSG:3116 es exacto donde se definió —sobre su meridiano central el error de área es cero por construcción, porque k = 1— y se degrada al alejarse. No es un sistema nacional: el registro EPSG lo llama «MAGNA-SIRGAS / Colombia Bogota zone», una de las cinco zonas de MAGNA-SIRGAS, y su área de uso va de la longitud -75.59 a la -72.58. El municipio más lejano del ejercicio está fuera de ella, así que lo que se mide ahí es qué pasa al usar una zona lejos de su franja. EPSG:9377 renuncia al cero del meridiano, con k = 0.9992: encoge un poco el centro y a cambio el exceso de los lados tarda más en aparecer. Por eso gana cuando el criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO de estos tres municipios, porque paga el factor de escala en todas partes; y pierde también, del revés, en cuanto entra San Andrés: la isla está a 635 km del continente, fuera del área de uso de 3116, y aun así le queda más cerca el meridiano de 3116 que el de 9377. Basta ese municipio para dar la vuelta a la recomendación, y con Providencia, el otro del archipiélago, pasa lo mismo (módulo 4). Ese es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. El curso trabaja en EPSG:9377 por la extensión: de los dos, es el único cuya área de uso es el país entero. Y fíjate en 3857: queda por detrás de 9377 con los tres criterios. Es un sistema para teselas de mapa web, no para medir."
+    "lectura": "EPSG:3116 es exacto donde se definió —sobre su meridiano central el error de área es cero por construcción, porque k = 1— y se degrada al alejarse. No es un sistema nacional: el registro EPSG lo llama «MAGNA-SIRGAS / Colombia Bogota zone», una de las cinco zonas de MAGNA-SIRGAS, y su área de uso va de la longitud -75.59 a la -72.58. El municipio más lejano del ejercicio está fuera de ella, así que lo que se mide ahí es qué pasa al usar una zona lejos de su franja. EPSG:9377 renuncia al cero del meridiano, con k₀ = 0.9992 (leído del registro): encoge un poco el centro y a cambio el exceso de los lados tarda más en aparecer. Por eso gana cuando el criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO de estos tres municipios, porque paga el factor de escala en todas partes; y pierde también, del revés, en cuanto entra San Andrés: la isla está a 635 km del continente, fuera del área de uso de 3116, y aun así le queda más cerca el meridiano de 3116 que el de 9377. Basta ese municipio para dar la vuelta a la recomendación, y con Providencia, el otro del archipiélago, pasa lo mismo (módulo 4). Ese es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. El curso trabaja en EPSG:9377 por la extensión: de los dos, es el único cuya área de uso es el país entero. Y 3857 queda por detrás de 9377 con los tres criterios. Es un sistema para teselas de mapa web, no para medir. Una nota sobre las cifras: salen del extracto, con los polígonos simplificados. Frente al polígono completo, el área de estos cuatro municipios se mueve como mucho 0.35851 km² (un 1.34614 %) y cada error de sistema, como mucho 0.00028 puntos porcentuales; ninguna elección cambia."
   },
   "e2": {
     "titulo": "Un buffer de 500 metros que no mide 500 metros",
@@ -423,7 +429,7 @@
     "capitulo": 2,
     "semilla": 2026,
     "n_ejercicios": 5,
-    "generado": "2026-12-03",
+    "generado": "2026-12-08",
     "r": "R version 4.4.1 (2024-06-14)"
   }
 }

@@ -427,6 +427,27 @@ D$grados <- list(
     recorrido_pct = r10(100 * (max(razon_km_grado) / min(razon_km_grado) - 1)),
     corr = r10(cor(d_grados, d_real))))
 
+# R3 · T3.2 (par:C2-31): QUÉ ES «UN GRADO DE LONGITUD» EN LA TABLA. Lo que se
+# publica es la GEODÉSICA entre (0, φ) y (1, φ), que no sigue el paralelo: el
+# arco de paralelo, (π/180)·N(φ)·cos φ, es un poco más largo, salvo en el
+# ecuador, donde el paralelo es una geodésica. Y el de latitud se toma de φ a
+# φ + 1, no centrado en φ. Se publican el arco y la diferencia en el ecuador y
+# en Oslo, que es donde la prosa los nombra.
+N_de <- function(la) ea / sqrt(1 - e2 * sin(la * pi / 180)^2)      # ea y e2: los del WGS84, sección A
+arco_par <- function(la) (pi / 180) * N_de(la) * cos(la * pi / 180)
+i_par <- c(which(G$lat == 0), which(G$lat == 59.9139))
+# R3, segunda pasada (V-12): la prosa ya no imprime «varía 0.00000000 m»; dice que
+# sobre la esfera el grado de latitud no varía. Lo que lo respalda: su recorrido,
+# entre el ecuador y la última latitud de la tabla, no llega a un micrómetro, que
+# es el redondeo de r10() sobre metros.
+exige(diff(range(G$lat_esf)) < 1e-6,
+      "sobre la esfera el grado de latitud ya no es constante a la precisión con que se publica")
+D$grados$paralelo <- list(
+  lat = G$lat[i_par], arco_m = r10(arco_par(G$lat[i_par])),
+  dif_m = r10(arco_par(G$lat[i_par]) - G$lon_elip[i_par]))
+exige(abs(D$grados$paralelo$dif_m[1]) < 1e-3 && D$grados$paralelo$dif_m[2] > 0,
+      "el arco de paralelo ya no coincide con la geodésica en el ecuador, o ya no es más largo que ella en Oslo")
+
 # =====================================================================
 # C. MÓDULO 3 — Proyectar es elegir qué destruir (Tissot)
 # =====================================================================
@@ -625,7 +646,34 @@ if (!any(tab$conforme) || !any(tab$equivalente))
 t_merc <- geo_tissot(PROY_MUNDO[[1]]$crs, rep(0, 4), c(0, 30, 45, 60))
 ancla(t_merc$a[1], 1, "Mercator: escala 1 en el ecuador", tol = 1e-6)
 ancla(t_merc$s[3] / t_merc$a[3]^2, 1, "Mercator: s = k^2 (es conforme)", tol = 1e-6)
+# R3 · T3.2 (par:C2-29): el bloque del módulo 3 CALCULA la escala de Mercator a
+# 45° con la fórmula del elipsoide, k = √(1 − e² sin² φ) / cos φ, leyendo e² del
+# propio CRS, y la eleva al cuadrado. Antes imprimía un literal. Lo que imprime
+# tiene que ser, a cinco cifras, lo que el capítulo mide sobre la proyección.
+cr4326 <- st_crs(4326)
+e2_bloque <- 1 - (as.numeric(cr4326$SemiMinor) / as.numeric(cr4326$SemiMajor))^2
+k_merc45 <- sqrt(1 - e2_bloque * sin(pi / 4)^2) / cos(pi / 4)
+exige(round(k_merc45^2, 5) == round(t_merc$s[3], 5),
+      "la escala de área de Mercator a 45° calculada con la fórmula ya no es la medida sobre la proyección")
+# R3 · T3.2 (lec:C2-14): la tabla del módulo 3 explica por qué 3857 no es conforme
+# sobre el elipsoide: PROJ lo define como un Mercator sobre una ESFERA de radio
+# igual al semieje mayor, y se aplica a coordenadas del elipsoide WGS84.
+p4_3857 <- st_crs(3857)$proj4string
+exige(grepl("+proj=merc", p4_3857, fixed = TRUE) && grepl("+a=6378137 +b=6378137", p4_3857, fixed = TRUE),
+      "EPSG:3857 ya no es, para PROJ, un Mercator sobre una esfera de radio 6 378 137 m")
 
+# R3, segunda pasada (V-01): Mollweide, en PROJ, va sobre una ESFERA de radio a =
+# semieje mayor (no la de s2, de radio medio, que usa el módulo 6). Sobre esa esfera
+# es equivalente, así que medida contra el elipsoide su escala de área es el cociente
+# de los dos elementos de área, a² cos φ / (M N cos φ) = a² / (M N) = w⁴ / (1 − e²),
+# con w² = 1 − e² sin² φ: máxima en el ecuador y mínima en la latitud más alta de la
+# rejilla. La prosa dice «una esfera del radio del ecuador»; esto lo comprueba.
+s_moll_esfera_a <- function(phi_g) (1 - e2 * sin(phi_g * pi / 180)^2)^2 / (1 - e2)
+i_moll <- which(vapply(PROY_MUNDO, `[[`, "", "nombre") == "Mollweide")
+lat_rej_max <- max(abs(REJ$lat))
+exige(abs(tab$s_max[i_moll] - s_moll_esfera_a(0)) < 1e-5 &&
+        abs(tab$s_min[i_moll] - s_moll_esfera_a(lat_rej_max)) < 1e-5,
+      "la escala de área de Mollweide ya no es la de una esfera de radio a medida contra el elipsoide, a²/(MN)")
 D$proyecciones <- list(
   n_paises = nrow(mundo),
   n_dibujados = as.integer(MAPAS$proyecciones_mundo$n),
@@ -791,6 +839,52 @@ exige(all(LADOS$este$gana_9377[lejos] == LADOS$este$n[lejos]) &&
             "del este y 3116 en todos los del oeste; más cerca, 3116, salvo la franja occidental de 1-2°, donde",
             "pasa la línea de escala 1 de 9377"))
 
+# R3 · T3.2 (par:C2-22, C2-30): EL PANEL DEL ERROR DE LA TRANSVERSA DE MERCATOR.
+# La prosa decía que el error «crece al alejarse del meridiano, y crece rápido» y
+# que un k₀ < 1 «reparte el error», sin deducir ninguna de las dos cosas ni decir
+# dónde está el error nulo de 9377. El panel lo deduce sobre la ESFERA (Mercator
+# girado 90°: k = k₀ / cos θ, con θ la distancia angular al meridiano central y
+# sin θ = cos φ · sin Δλ), lo aproxima por su serie (s = k² ≈ k₀² (1 + θ²)) y aquí
+# se mide cuánto se aleja esa aproximación de lo que PROJ calcula sobre el
+# elipsoide, a la latitud mediana de los municipios continentales. El factor de
+# escala k₀ se LEE del registro de cada CRS, no se escribe.
+k0_de <- function(codigo) as.numeric(sub(".*\\+k=([0-9.]+) .*", "\\1", st_crs(codigo)$proj4string))
+K0 <- c(e3116 = k0_de(3116), e9377 = k0_de(9377))
+exige(K0[["e3116"]] == 1 && K0[["e9377"]] < 1,
+      "el registro ya no da k₀ = 1 para 3116 y k₀ < 1 para 9377")
+phi_tm <- LAT_ESCALA1 * pi / 180
+w_tm <- sqrt(1 - e2 * sin(phi_tm)^2)
+R_TM <- ea * sqrt(1 - e2) / w_tm^2                 # √(M N): el radio medio local
+DLON_TM <- c(1, 2, 3)
+theta_de <- function(dl) asin(cos(phi_tm) * sin(dl * pi / 180))
+th_tm <- theta_de(DLON_TM)
+s_proj_3116 <- geo_tissot(3116, LON_MC_3116 + DLON_TM, rep(LAT_ESCALA1, length(DLON_TM)))$s
+s_aprox_3116 <- K0[["e3116"]]^2 * (1 + th_tm^2)
+s_esfera_3116 <- K0[["e3116"]]^2 / cos(th_tm)^2
+# La línea de escala 1 de 9377, despejada de la aproximación: k₀² (1 + θ²) = 1.
+th_lin <- sqrt(1 / K0[["e9377"]]^2 - 1)
+dl_lin <- asin(sin(th_lin) / cos(phi_tm)) * 180 / pi
+d_medida <- abs(unname(lon_escala1) - LON_MC_9377)
+s_mc_9377 <- geo_tissot(9377, LON_MC_9377, LAT_ESCALA1)$s
+exige(all(diff(s_proj_3116) > 0) && all(abs(s_aprox_3116 / s_proj_3116 - 1) < 1e-3) &&
+        abs(dl_lin - mean(d_medida)) < 0.1 && abs(s_mc_9377 - K0[["e9377"]]^2) < 1e-6,
+      paste("el panel de la transversa de Mercator ya no cuadra: la serie k₀²(1 + θ²) se aleja más de",
+            "una milésima de PROJ, la línea de escala 1 despejada de ella más de 0.1° de la medida, o la",
+            "escala de área en el meridiano de 9377 ya no es k₀²"))
+PANEL_TM <- list(
+  lat = r10(LAT_ESCALA1), radio_km = r10(R_TM / 1000),
+  k0 = list(e3116 = K0[["e3116"]], e9377 = K0[["e9377"]], e9377_al_cuadrado = r10(K0[["e9377"]]^2)),
+  e3116 = list(dlon_grados = DLON_TM, theta_grados = r10(th_tm * 180 / pi),
+               x_km = r10(R_TM * th_tm / 1000),
+               err_aprox_pct = r10(100 * (s_aprox_3116 - 1)),
+               err_esfera_pct = r10(100 * (s_esfera_3116 - 1)),
+               err_proj_pct = r10(100 * (s_proj_3116 - 1)),
+               dif_aprox_proj_pp = r10(100 * (s_aprox_3116 - s_proj_3116))),
+  e9377 = list(err_meridiano_pct = r10(100 * (s_mc_9377 - 1)),
+               linea_theta_grados = r10(th_lin * 180 / pi), linea_x_km = r10(R_TM * th_lin / 1000),
+               linea_dlon_aprox_grados = r10(dl_lin), linea_dlon_medida_grados = r10(d_medida),
+               dif_grados = r10(abs(dl_lin - d_medida))))
+
 # LA NUBE QUE EL MÓDULO 4 PEDÍA Y NO TENÍA (C2-21): el error de área de cada
 # municipio en 3116 y en 9377 frente a la longitud de su centroide, con los dos
 # meridianos centrales. La tabla por bandas (distancia al meridiano de 3116)
@@ -869,6 +963,7 @@ D$epsg <- list(
     # La nube dibuja el error en VALOR ABSOLUTO (V-10): 9377 encoge el área de
     # estos municipios (razón < 1) y agranda la del resto.
     n_9377_encoge = sum(rz_9377 < 1)))
+D$epsg$panel_tm <- PANEL_TM      # R3 · T3.2: el panel de la transversa de Mercator
 
 # El mapa: los departamentos coloreados por el error de área de 3116.
 dep <- st_read("datos/procesado/colombia_adm1.gpkg", quiet = TRUE)
@@ -1018,8 +1113,26 @@ D$etiquetar$silencioso <- list(
 message("F · medir: la esfera y el elipsoide no dan lo mismo")
 
 col_union <- st_union(st_geometry(mun_ll))
+
+# R3 · T3.3 (lec:C2-27): EL CAPÍTULO PIDE INSTALAR `lwgeom`, y lo dice porque sf
+# lo necesita: con s2 apagado, `st_area` y `st_distance` sobre longitud y latitud
+# miden con `lwgeom::st_geod_area` y `lwgeom::st_geod_distance`, y sin el paquete
+# `st_area` se detiene pidiéndolo. Se lee en el código de sf, no se supone.
+cuerpo_de <- function(f) paste(deparse(body(f)), collapse = " ")
+exige(grepl("lwgeom::st_geod_area", cuerpo_de(sf:::st_area.sfc), fixed = TRUE) &&
+        grepl("package lwgeom required", cuerpo_de(sf:::st_area.sfc), fixed = TRUE) &&
+        grepl("lwgeom::st_geod_distance", cuerpo_de(sf::st_distance), fixed = TRUE) &&
+        !"lwgeom" %in% c(tools::package_dependencies("sf", db = installed.packages(),
+                                                    which = c("Depends", "Imports"))[[1]]),
+      "sf ya no mide con lwgeom en lon/lat sin s2, o ya lo instala él solo (Depends/Imports)")
 a_esf <- area_esf(col_union); a_eli <- area_elip(col_union)
 a_9377 <- as.numeric(st_area(st_transform(col_union, 9377)))
+# R3 · T3.3: «sobre coordenadas proyectadas no interviene ninguna de las dos»
+# (módulo 6). Con el CRS proyectado, st_area da lo mismo con s2 encendido que
+# apagado.
+exige(identical(con_s2(TRUE, as.numeric(st_area(st_transform(col_union, 9377)))),
+                con_s2(FALSE, as.numeric(st_area(st_transform(col_union, 9377))))),
+      "st_area sobre EPSG:9377 ya no da lo mismo con s2 encendido y apagado")
 rz_area <- area_esf(mun_ll) / area_elip(mun_ll)
 
 # distancias: los mismos pares de estaciones del módulo 2, esfera contra elipsoide
@@ -1136,12 +1249,12 @@ D$discrepancias <- list(
        motivo = paste("PROJ implementa Mollweide sobre la ESFERA. Medida contra el",
                       "elipsoide, su escala de área se desvía hasta",
                       sprintf("%.5f", max(abs(tab$s_max[3] - 1), abs(tab$s_min[3] - 1))),
-                      "· es la misma brecha esfera/elipsoide del módulo 6, no un",
-                      "defecto de la proyección. Equal Earth, que PROJ sí resuelve",
-                      "sobre el elipsoide, da s = 1 exacto."),
+                      "· es la brecha entre una esfera de radio a (el semieje mayor) y el",
+                      "elipsoide, a²/(MN), no un defecto de la proyección. Equal Earth,",
+                      "que PROJ sí resuelve sobre el elipsoide, da s = 1 exacto."),
        r = r10(tab$s_med[3]), python = r10(tab$s_med[4]),
        donde = "capítulo 2, módulo 3",
-       como_recuperar = "comparar contra la esfera autálica en vez de contra el elipsoide"))
+       como_recuperar = "comparar contra la esfera de radio a en vez de contra el elipsoide"))
 
 # =====================================================================
 # G. MÓDULO 7 — Formatos vectoriales, medidos y no citados
@@ -1302,10 +1415,20 @@ D$formatos <- list(
     # El país no está en Shapefile entre los datos del curso: por eso esa
     # barra no existe, y la figura lo dice en vez de dejar el hueco mudo.
     shapefile_en_datos = length(list.files("datos", pattern = "adm2.*[.]shp$", recursive = TRUE, ignore.case = TRUE)) > 0,
-    gpkg_mb = r10(file.size("datos/procesado/colombia_adm2.gpkg") / 1024^2),
-    geojson_mb = r10(file.size("datos/crudo/COL_ADM2.geojson") / 1024^2),
+    # R3, segunda pasada (V-08): MB decimales (10⁶ bytes), la unidad de todo el
+    # capítulo y del extracto (`tam_archivo()`); antes eran MiB (2²⁰) y el mismo
+    # archivo salía con dos pesos distintos en los módulos 4 y 7.
+    gpkg_mb = r10(file.size("datos/procesado/colombia_adm2.gpkg") / 1e6),
+    geojson_mb = r10(file.size("datos/crudo/COL_ADM2.geojson") / 1e6),
     razon = r10(file.size("datos/crudo/COL_ADM2.geojson") /
-                file.size("datos/procesado/colombia_adm2.gpkg"))))
+                file.size("datos/procesado/colombia_adm2.gpkg")),
+    # R3 · T3.2 (par:C2-42): la razón no compara solo el formato. El GeoPackage
+    # del país guarda las coordenadas en un CRS proyectado (metros) y el GeoJSON
+    # crudo en longitud y latitud (grados): se lee de cada archivo, no se supone.
+    crs_gpkg_epsg = st_crs(st_layers("datos/procesado/colombia_adm2.gpkg")$crs[[1]])$epsg,
+    geojson_lonlat = isTRUE(st_is_longlat(st_layers("datos/crudo/COL_ADM2.geojson")$crs[[1]]))))
+exige(D$formatos$pais$crs_gpkg_epsg == 9377 && D$formatos$pais$geojson_lonlat,
+      "el GeoPackage del país ya no está en EPSG:9377, o el GeoJSON crudo ya no está en longitud y latitud")
 D$formatos$geojson$razon_sobre_shp <-
   r10(D$formatos$geojson$bytes / D$formatos$shapefile$bytes)
 # La del GeoPackage faltaba, y el ensamblador la dividía a mano en la prosa
@@ -1577,6 +1700,50 @@ agg_e <- aggregate(tasa_sede, list(e = est_col), function(z) c(n = length(z), p 
 agg_e <- data.frame(estrato = agg_e$e, n = as.integer(agg_e$x[, 1]),
                     pct = r10(agg_e$x[, 2]))
 
+# R3, segunda pasada (V-03): EL ERROR DE MONTE CARLO DEL «PRIMER PASO». r, ρ, el
+# factor máx/mín, las dos tasas extremas y las seis del estrato son funciones de
+# las N_REP réplicas. Su error se mide remuestreando las réplicas (bootstrap sobre
+# las columnas de `reps`): la desviación de cada cifra entre remuestras es su
+# error de Monte Carlo. La prosa publica cada una con los decimales que ese error
+# sostiene (uno menos que la cifra donde cae 2·emc), y el factor como el rango
+# central del 95 % de las remuestras. Y la conclusión tiene que valer en todas.
+B_MC <- 500L
+set.seed(SEM_RUIDO + 2L)
+idx_loc_f <- lapply(agg_f$cod, function(cd) which(verdad_loc == cd))
+niv_e <- sort(unique(stats::na.omit(est_col)))
+boot_sesgo <- t(vapply(seq_len(B_MC), function(b) {
+  ts <- rowMeans(reps[, sample.int(N_REP, N_REP, replace = TRUE), drop = FALSE])
+  tl <- vapply(idx_loc_f, function(i) mean(ts[i]), numeric(1))
+  te <- vapply(niv_e, function(e) mean(ts[which(est_col == e)]), numeric(1))
+  c(r = cor(tl, agg_f$compacidad), rho = cor(tl, agg_f$compacidad, method = "spearman"),
+    factor = max(tl) / min(tl), tmin = 100 * min(tl), tmax = 100 * max(tl),
+    peor = which.max(tl), mejor = which.min(tl),
+    mono = as.numeric(all(diff(te) >= 0) || all(diff(te) <= 0)), 100 * te)
+}, numeric(8 + length(niv_e))))
+decimales_mc <- function(emc) as.integer(max(0, floor(-log10(2 * emc))))
+emc_b <- function(k) sd(boot_sesgo[, k])
+MC_SESGO <- list(
+  n_remuestras = B_MC,
+  emc_corr_pearson = r10(emc_b("r")), emc_corr_spearman = r10(emc_b("rho")),
+  dec_corr = decimales_mc(max(emc_b("r"), emc_b("rho"))),
+  emc_tasa_min_pct = r10(emc_b("tmin")), emc_tasa_max_pct = r10(emc_b("tmax")),
+  dec_tasa_min = decimales_mc(emc_b("tmin")), dec_tasa_max = decimales_mc(emc_b("tmax")),
+  factor_rango = r10(unname(quantile(boot_sesgo[, "factor"], c(0.025, 0.975)))),
+  emc_estrato_pct = r10(apply(boot_sesgo[, -(1:8), drop = FALSE], 2, sd)),
+  dec_estrato = decimales_mc(max(apply(boot_sesgo[, -(1:8), drop = FALSE], 2, sd))),
+  pct_peor_igual = r10(100 * mean(boot_sesgo[, "peor"] == 1)),
+  pct_mejor_igual = r10(100 * mean(boot_sesgo[, "mejor"] == nrow(agg_f))),
+  pct_estrato_monotono = r10(100 * mean(boot_sesgo[, "mono"] == 1)),
+  corr_rango = r10(unname(quantile(boot_sesgo[, "r"], c(0.025, 0.975)))))
+message(sprintf("  sesgo · emc r %.4f, rho %.4f; factor %.1f-%.1f; tmin ±%.3f, tmax ±%.3f; peor %.0f %%, mejor %.0f %%, monótono %.1f %%",
+                MC_SESGO$emc_corr_pearson, MC_SESGO$emc_corr_spearman, MC_SESGO$factor_rango[1],
+                MC_SESGO$factor_rango[2], MC_SESGO$emc_tasa_min_pct, MC_SESGO$emc_tasa_max_pct,
+                MC_SESGO$pct_peor_igual, MC_SESGO$pct_mejor_igual, MC_SESGO$pct_estrato_monotono))
+exige(all(boot_sesgo[, "r"] > 0) && all(boot_sesgo[, "rho"] > 0) &&
+        MC_SESGO$pct_estrato_monotono < 5 && min(boot_sesgo[, "factor"]) > 10,
+      paste("el primer paso del módulo 9 ya no sale igual en todas las remuestras de Monte Carlo: r o ρ",
+            "dejan de ser positivas, el estrato sale monótono en más del 5 %, o el factor baja de 10"))
+
 D$posicional <- list(
   n_sedes = nrow(cole), n_localidades = nrow(loc),
   semilla_ruido = SEM_RUIDO,
@@ -1602,7 +1769,8 @@ D$posicional <- list(
     corr_spearman = r10(cor(agg_f$tasa, agg_f$compacidad, method = "spearman")),
     tasa_min_pct = r10(100 * min(agg_f$tasa)), tasa_max_pct = r10(100 * max(agg_f$tasa)),
     razon_max_min = r10(max(agg_f$tasa) / min(agg_f$tasa)),
-    peor = agg_f$localidad[1], mejor = agg_f$localidad[nrow(agg_f)]),
+    peor = agg_f$localidad[1], mejor = agg_f$localidad[nrow(agg_f)],
+    mc = MC_SESGO),
   por_estrato = list(estrato = agg_e$estrato, n = agg_e$n, pct = agg_e$pct,
                      monotono_en_estrato = as.logical(
                        all(diff(agg_e$pct) >= 0) || all(diff(agg_e$pct) <= 0))))
@@ -1727,7 +1895,14 @@ D$posicional$mecanismo <- list(
   dif_max_pp = r10(dif_pp[i_dif]), dif_max_localidad = mec_f$localidad[i_dif],
   # lo que la prosa dice, sin la semilla
   robusto = list(corr_supera = CORR_SUPERA, z_supera = Z_SUPERA,
-                 emc_localidad_pp = r10(range(100 * emc_loc))))
+                 emc_localidad_pp = r10(range(100 * emc_loc))),
+  # R3 · T3.2 (D10, par:C2-12): las cifras del panel que deduce Φ(−d/σ). Cuánto
+  # vale la probabilidad a una y a dos desviaciones del borde, a qué distancia
+  # baja del 1 %, y cuántas sedes quedan más cerca que eso.
+  ejemplo = list(p_d_sigma_pct = r10(100 * pnorm(-1)), p_d_2sigma_pct = r10(100 * pnorm(-2)),
+                 d_1pct_m = r10(SIG_SESGO * qnorm(0.99)),
+                 pct_sedes_bajo_d_1pct = r10(100 * mean(d_borde < SIG_SESGO * qnorm(0.99))),
+                 p_d_mediana = r10(pnorm(-median(d_borde) / SIG_SESGO))))
 message(sprintf("  mecanismo: r > %.2f y la mayor diferencia es %.1f errores de Monte Carlo (EMC por localidad %.2f-%.2f pp)",
                 CORR_SUPERA, max(abs(z_dif)), min(100 * emc_loc), max(100 * emc_loc)))
 message(sprintf("  mecanismo Φ(−d/σ): r = %.4f por localidad (perímetro/área: %.4f), %.3f %% frente a %.3f %%",
@@ -1909,6 +2084,53 @@ exige(all(vapply(names(PRED_DE9IM), function(nm)
   isTRUE(match.fun(PRED_DE9IM[[nm]])(A, st_sfc(st_polygon(list(CASOS[[nm]]))), sparse = FALSE)[1, 1]),
   logical(1))), "cada predicado de sf reconoce su caso DE-9IM")
 
+# R3 · T3.2 (lec:C2-11): LA MATRIZ LEÍDA CELDA A CELDA, sobre el par «solapan».
+# El módulo daba las seis cadenas sin enseñar a leerlas. El panel recorre las
+# nueve celdas de 212101212 con la geometría de cada intersección, y aquí se
+# CONSTRUYE cada una por su cuenta —sin st_relate— y se exige que su dimensión
+# sea la que la cadena dice: 2 un área, 1 una línea, 0 puntos, F nada.
+B_sol <- st_sfc(st_polygon(list(CASOS$solapan)))
+fA <- st_boundary(A); fB <- st_boundary(B_sol)
+c_ii <- st_intersection(A, B_sol)                                   # interior con interior
+c_ie <- st_difference(A, B_sol)                                     # interior de A fuera de B
+c_ei <- st_difference(B_sol, A)                                     # interior de B fuera de A
+c_ib <- st_difference(st_intersection(fB, A), fA)                   # frontera de B dentro de A
+c_bi <- st_difference(st_intersection(fA, B_sol), fB)               # frontera de A dentro de B
+c_bb <- st_intersection(fA, fB)                                     # frontera con frontera
+c_be <- st_difference(fA, B_sol)                                    # frontera de A fuera de B
+c_eb <- st_difference(fB, A)                                        # frontera de B fuera de A
+dim_de <- function(g) {
+  if (length(g) == 0 || all(st_is_empty(g))) return("F")
+  as.character(max(st_dimension(g), na.rm = TRUE))
+}
+celdas_sol <- strsplit(de9im[["solapan"]], "")[[1]]
+celdas_hechas <- c(dim_de(c_ii), dim_de(c_ib), dim_de(c_ie), dim_de(c_bi), dim_de(c_bb),
+                   dim_de(c_be), dim_de(c_ei), dim_de(c_eb), "2")        # E ∩ E: el plano sin las dos
+pts_bb <- st_coordinates(st_cast(c_bb, "POINT"))
+exige(identical(celdas_hechas, celdas_sol),
+      "las nueve intersecciones construidas a mano ya no dan la cadena DE-9IM del par «solapan»")
+# El patrón que el texto escribe a mano, «se tocan por una línea», distingue lo
+# que st_touches no distingue: dos cuadrados que comparten un lado y dos que
+# solo comparten una esquina.
+C_esq <- st_sfc(st_polygon(list(rbind(c(4, 4), c(6, 4), c(6, 6), c(4, 6), c(4, 4)))))
+B_toc <- st_sfc(st_polygon(list(CASOS$tocan)))
+PATRON_LINEA <- "F***1****"
+lado <- st_relate(A, B_toc, pattern = PATRON_LINEA, sparse = FALSE)[1, 1]
+esquina <- st_relate(A, C_esq, pattern = PATRON_LINEA, sparse = FALSE)[1, 1]
+exige(isTRUE(lado) && isFALSE(esquina) &&
+        isTRUE(st_touches(A, B_toc, sparse = FALSE)[1, 1]) && isTRUE(st_touches(A, C_esq, sparse = FALSE)[1, 1]),
+      "el patrón F***1**** ya no separa «comparten un lado» de «comparten una esquina», o st_touches ya no da TRUE en los dos")
+DE9IM_PANEL <- list(
+  caso = "solapan", matriz = de9im[["solapan"]], celdas = celdas_sol,
+  medidas = list(area_ii = r10(as.numeric(st_area(c_ii))), area_ie = r10(as.numeric(st_area(c_ie))),
+                 area_ei = r10(as.numeric(st_area(c_ei))),
+                 long_ib = r10(sum(as.numeric(st_length(c_ib)))), long_bi = r10(sum(as.numeric(st_length(c_bi)))),
+                 long_be = r10(sum(as.numeric(st_length(c_be)))), long_eb = r10(sum(as.numeric(st_length(c_eb)))),
+                 n_bb = nrow(pts_bb), puntos_bb = unname(lapply(seq_len(nrow(pts_bb)), function(i) unname(pts_bb[i, 1:2])))),
+  patron_linea = list(patron = PATRON_LINEA, lado = lado, esquina = esquina,
+                      caja_esquina = as.numeric(st_bbox(C_esq)),
+                      matriz_esquina = st_relate(A, C_esq)[1]))
+
 # El buffer que cambia de tamaño según el CRS: mismo radio nominal,
 # distinta superficie real.
 #
@@ -1975,6 +2197,7 @@ D$topologia <- list(
   vertice_repetido = CI_rep,
   municipios = list(n = nrow(mun), n_invalidos = sum(!valid_mun, na.rm = TRUE)),
   crudo = list(n = nrow(crudo_dep), n_invalidos = sum(!valid_crudo, na.rm = TRUE)),
+  de9im_panel = DE9IM_PANEL,      # R3 · T3.2: la matriz leída celda a celda
   de9im = list(caso = names(de9im), matriz = unname(de9im),
                predicado = unname(PRED_DE9IM[names(de9im)]),
                # Las cajas de A y de cada B (xmin, ymin, xmax, ymax), para que
@@ -2404,6 +2627,16 @@ write.csv(data.frame(
   area_3857_km2 = r10(as.numeric(st_area(st_transform(mun_ll, 3857))) / 1e6),
   lon_centroide = r10(cen[, 1]), lat_centroide = r10(cen[, 2])),
   file.path(SALIDAS, "cap2_areas.csv"), row.names = FALSE, fileEncoding = "UTF-8")
+
+# R3 · T3.3 (D3, lec:C2-04): EL EXTRACTO QUE LEEN LOS BLOQUES DE CÓDIGO. Los
+# bloques leían datos/procesado/ y precalculo/salidas/, que no viajan al sitio.
+# `genera_datos_cap2.R` escribe en entrega/datos/ los municipios simplificados y
+# los dos CSV, comprueba que los archivos de talleres que se reutilizan siguen
+# siendo los de datos/procesado/, y calcula las cifras de los bloques de los
+# módulos 4 y 6 sobre el extracto y sobre el completo. Va DESPUÉS de los CSV,
+# que copia byte a byte.
+source(file.path(AQUI, "genera_datos_cap2.R"))
+D$extracto <- extracto_cap2(D, salidas = SALIDAS)
 
 write_json(D, file.path(SALIDAS, "cap2_datos.json"),
            auto_unbox = TRUE, digits = 10, pretty = TRUE, na = "null")

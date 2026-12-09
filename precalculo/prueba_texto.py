@@ -1040,8 +1040,9 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
 
     return [
         # --- 1. Dentro de una fórmula de KaTeX. El punto ciego. --------
+        # R3 de la mejora del capítulo (2026-12-08): la fórmula escribe ahora k₀, con subíndice.
         ("una cifra inventada DENTRO de una fórmula de KaTeX",
-         r"k^2 = 0.998401", r"k^2 = 0.998411"),
+         r"k_0^2 = 0.998401", r"k_0^2 = 0.998411"),
         # --- 2. En el texto corrido -----------------------------------
         ("el desplazamiento medio del datum, cambiado en la prosa",
          f"<strong>{f(el['datum']['desp_medio_m'], 2)}</strong>",
@@ -1052,12 +1053,26 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
         ("la razón mínima de 9377, que es k al cuadrado, cambiada",
          f"<strong>{f(ep['filas'][1]['razon_min'], 6)}</strong>",
          f"<strong>{perturba(ep['filas'][1]['razon_min'], 6)}</strong>"),
+        # R3, segunda pasada (V-03): estas cifras van ahora con los decimales que sostiene su error
+        # de Monte Carlo (`sesgo.mc`), y con tan pocos el índice de cifras no las distingue: las
+        # caza `primer_paso()` de audita_texto_cap2.py, que las rehace desde el JSON.
         ("la tasa máxima del sesgo posicional, cambiada",
-         f"<strong>{f(po['sesgo']['tasa_max_pct'])} %</strong>",
-         f"<strong>{perturba(po['sesgo']['tasa_max_pct'])} %</strong>"),
+         f"<strong>{f(po['sesgo']['tasa_max_pct'], po['sesgo']['mc']['dec_tasa_max'])} %</strong>",
+         f"<strong>{perturba(po['sesgo']['tasa_max_pct'], po['sesgo']['mc']['dec_tasa_max'])} %</strong>"),
         ("la correlación del sesgo con perímetro/área, cambiada",
-         f"<strong>{f(po['sesgo']['corr_pearson'])}</strong>",
-         f"<strong>{perturba(po['sesgo']['corr_pearson'])}</strong>"),
+         f"<strong>{f(po['sesgo']['corr_pearson'], po['sesgo']['mc']['dec_corr'])}</strong> (Pearson)",
+         f"<strong>{perturba(po['sesgo']['corr_pearson'], po['sesgo']['mc']['dec_corr'])}</strong> (Pearson)"),
+        ("el rango del factor máx/mín del sesgo, cambiado",
+         f"<strong>{f(po['sesgo']['mc']['factor_rango'][1], 0)}</strong> en el 95 %",
+         f"<strong>{perturba(po['sesgo']['mc']['factor_rango'][1], 0)}</strong> en el 95 %"),
+        ("la tasa del estrato 5, cambiada",
+         f"{f(po['por_estrato']['pct'][4], po['sesgo']['mc']['dec_estrato'])} % y "
+         f"{f(po['por_estrato']['pct'][5], po['sesgo']['mc']['dec_estrato'])} %, y en ninguna",
+         f"{perturba(po['por_estrato']['pct'][4], po['sesgo']['mc']['dec_estrato'])} % y "
+         f"{f(po['por_estrato']['pct'][5], po['sesgo']['mc']['dec_estrato'])} %, y en ninguna"),
+        ("la tasa máxima de la tabla de costes, cambiada",
+         f"hasta {f(po['sesgo']['tasa_max_pct'], po['sesgo']['mc']['dec_tasa_max'])} % en",
+         f"hasta {perturba(po['sesgo']['tasa_max_pct'], po['sesgo']['mc']['dec_tasa_max'])} % en"),
         ("un grado de longitud en el ecuador, cambiado",
          f"<strong>{f(gr['lon_m_elipsoide'][0], 2)}", 
          f"<strong>{perturba(gr['lon_m_elipsoide'][0], 2)}"),
@@ -1120,10 +1135,14 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
         # del capítulo 5 no ve: un decimal seguido de una coma de
         # puntuación. La última prueba que la coma DELIBERADA del módulo 8
         # se exime por su literal y no por su sitio.
+        # R3 (2026-12-08): el «0.38 y 0.72» salió del módulo 9 y el quiz lee k₀ del precálculo;
+        # los dos defectos se inyectan en lo que los sustituye, con la misma forma.
+        # R3, segunda pasada (V-01): la frase de Mollweide ya no lleva coma tras 1.00674.
         ("vuelve una coma decimal seguida de una coma de puntuación",
-         "y 0.72, así que no era una medida", "y 0,72, así que no era una medida"),
-        ("el quiz vuelve a escribir el factor de escala con coma",
-         "factor de escala k = 0.9992. '", "factor de escala k = 0,9992. '"),
+         "0.9984009, apenas", "0,9984009, apenas"),
+        ("el quiz vuelve a escribir el factor de escala con coma, a mano",
+         "factor de escala k₀ = '\n          + DATOS_CAP2.epsg.panel_tm.k0.e9377 + '. '",
+         "factor de escala k₀ = 0,9992. '"),
         ("el JSON del precálculo vuelve a traer una coma decimal",
          '"tipo": "transversa de Mercator, k = 0.9992"',
          '"tipo": "transversa de Mercator, k = 0,9992"'),
@@ -1135,6 +1154,15 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
          "porque la DE-9IM no es simétrica", "porque así sale", True),
         ("vuelve «los puntos son las posiciones que quedan» al mapa del redondeo",
          "Los rombos son las posiciones que quedan", "Los puntos son las posiciones que quedan"),
+        # --- RONDA 3 DE LA MEJORA (arco, notación, código, crónica, 2026-12-08) ----
+        ("desaparece que el geohash «es pariente del MAUP»",
+         "Es pariente del MAUP", "Se parece a otra cosa", True),
+        ("vuelve la crónica de producción a la prosa del módulo 9",
+         "El segundo paso baja de la localidad a la sede.",
+         "En la fase 0 se descubrió que el segundo paso baja de la localidad a la sede."),
+        ("vuelve el tuteo a la lectura del ejercicio 1",
+         "Y 3857 queda por detrás de 9377 con los tres criterios",
+         "Y fíjate en 3857: queda por detrás de 9377 con los tres criterios", True),
         # --- EL PESO, con su tope propio desde la ronda 2 (2026-12-07) --
         # Hasta entonces el capítulo usaba el tope de la casa (700 KB) y no
         # inyectaba el ensamblado desbocado. Con el tope en 1150 KB hay que

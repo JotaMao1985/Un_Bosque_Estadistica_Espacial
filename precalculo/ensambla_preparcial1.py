@@ -248,9 +248,13 @@ PRESENTA = {
     "form_logico":          (0, ""),
     "form_gpkg_razon":      (5, ""),
     "form_geojson_razon":   (5, ""),
-    "pos_tasa_global":      (5, "%"),
-    "pos_razon_max_min":    (5, ""),
-    "pos_corr":             (5, ""),
+    # R3 del cap. 2 (V-03): las cifras de la simulación del módulo 9 van con los decimales que
+    # sostiene su error de Monte Carlo (`posicional.sesgo.mc`): la tasa global con dos (error
+    # 0.02 puntos), la correlación con uno (0.012) y el factor peor/mejor como su rango del
+    # 95 %, porque el puntual se mueve ±7 de una simulación a otra.
+    "pos_tasa_global":      (2, "%"),
+    "pos_factor_rango":     (0, ""),
+    "pos_corr":             (1, ""),
     "topo_area_antes":      (0, ""),
     "topo_area_despues":    (0, ""),
     "ing_pares_bruta":      (0, ""),
@@ -976,7 +980,8 @@ BLOQUE_B = [
     preg("opcion", "cap2", 9,
          f"Geocodificando las sedes educativas de Bogotá, la tasa global de asignación "
          f"errónea de localidad es del {c('pos_tasa_global')}. Pero entre la localidad peor "
-         f"y la mejor hay un factor de {c('pos_razon_max_min')}, y la tasa correlaciona "
+         f"y la mejor hay un factor de entre {c('pos_factor_rango', val('pos_factor_rango')[0])} y "
+         f"{c('pos_factor_rango', val('pos_factor_rango')[1])}, y la tasa correlaciona "
          f"{c('pos_corr')} con lo poco compacta que es la localidad. ¿Qué añade el desglose "
          f"que la cifra global escondía?",
          "Una tasa global es una media. ¿Sobre qué se está promediando?",
