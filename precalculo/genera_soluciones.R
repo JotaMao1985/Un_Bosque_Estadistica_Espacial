@@ -1932,7 +1932,19 @@ solucion_cap2 <- function() {
   # municipios concretos y poner una cifra al coste de la elección.
   # -------------------------------------------------------------------
   message("  E1 · elegir el CRS para medir un área")
-  muni <- carga_municipios()
+  # R3 · T3.3 (D3): el ejercicio lee el EXTRACTO que el estudiante descarga,
+  # `entrega/datos/cap2_municipios.gpkg` (polígonos simplificados con
+  # rmapshaper, tres columnas, el orden de la MGN; lo escribe
+  # genera_datos_cap2.R). Antes leía `carga_municipios()`, que no viaja. Lo que
+  # la simplificación mueve se mide aquí, contra el polígono completo, y la
+  # lectura lo declara con las cifras que mide: cuánto se mueve el área de cada
+  # municipio (en km² y en %), cuánto cada error de sistema (en puntos), y que
+  # ninguna elección cambia. El orden de magnitud no se escribe aquí: sale en
+  # la lectura y depende de la simplificación.
+  muni <- st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
+  muni_completo <- carga_municipios()
+  if (!identical(muni$divipola, muni_completo$divipola))
+    stop("E1: el extracto no tiene los municipios de la capa completa en su orden")
   muni_ll <- st_transform(muni, 4326)
   cen <- st_coordinates(st_centroid(st_geometry(muni_ll)))
   d_mc <- abs(cen[, 1] - (-74.0775079166667))     # al meridiano central de 3116
@@ -1956,6 +1968,18 @@ solucion_cap2 <- function() {
   }
   A <- areas(sel); Ai <- areas(i_isla)
   err <- function(a, v) 100 * (a / v - 1)
+  # Lo mismo sobre el polígono completo, para declarar cuánto mueve el extracto.
+  muni_ll_c <- st_transform(muni_completo, 4326)
+  areas_c <- function(idx) {
+    ver <- area_elip(muni_ll_c[idx, ]) / 1e6
+    list(ver = ver,
+         a3116 = as.numeric(st_area(st_transform(muni_ll_c[idx, ], 3116))) / 1e6,
+         a9377 = as.numeric(st_area(st_transform(muni_ll_c[idx, ], 9377))) / 1e6,
+         a3857 = as.numeric(st_area(st_transform(muni_ll_c[idx, ], 3857))) / 1e6)
+  }
+  Ac <- areas_c(c(sel, i_isla)); Ae <- areas(c(sel, i_isla))
+  errs <- function(Z) c(err(Z$a3116, Z$ver), err(Z$a9377, Z$ver), err(Z$a3857, Z$ver))
+  dif_area <- abs(Ae$ver - Ac$ver)
   e3 <- err(A$a3116, A$ver); e9 <- err(A$a9377, A$ver); e8 <- err(A$a3857, A$ver)
   # y los mismos cuatro, añadiendo la isla
   e3i <- c(e3, err(Ai$a3116, Ai$ver)); e9i <- c(e9, err(Ai$a9377, Ai$ver))
@@ -2001,7 +2025,8 @@ solucion_cap2 <- function() {
   E$e1 <- list(
     titulo = "Tres municipios, cuatro sistemas y una decisión que cambia",
     enunciado = paste(
-      "Carga la capa municipal con `carga_municipios()` y quédate con los",
+      "Carga la capa municipal `cap2_municipios.gpkg` (el extracto que enlaza",
+      "este módulo, con los polígonos simplificados) y quédate con los",
       "municipios CONTINENTALES cuyos centroides estén: (a) sobre el",
       "meridiano central de EPSG:3116, (b) a la distancia mediana de él y",
       "(c) lo más lejos posible. Calcula el área de los tres en EPSG:3116,",
@@ -2071,7 +2096,15 @@ solucion_cap2 <- function() {
       elegido_con_isla = elige(e3i, e9i),
       # LA CIFRA QUE HACE EL EJERCICIO: ¿cambia la respuesta al añadir un
       # solo municipio? Se recalcula, no se afirma.
-      la_isla_cambia_la_respuesta = as.logical(elige(e3, e9) != elige(e3i, e9i))
+      la_isla_cambia_la_respuesta = as.logical(elige(e3, e9) != elige(e3i, e9i)),
+      # R3 · T3.3 (D3): lo que la simplificación del extracto mueve, en los
+      # cuatro municipios del ejercicio, frente al polígono completo.
+      extracto = list(dif_area_max_km2 = r10(max(dif_area)),
+                      dif_area_max_pct = r10(100 * max(dif_area / Ac$ver)),
+                      dif_err_max_pp = r10(max(abs(errs(Ae) - errs(Ac)))),
+                      elige_igual = as.logical(
+                        elige(e3, e9) == elige(err(Ac$a3116[1:3], Ac$ver[1:3]), err(Ac$a9377[1:3], Ac$ver[1:3])) &&
+                        elige(e3i, e9i) == elige(err(Ac$a3116, Ac$ver), err(Ac$a9377, Ac$ver))))
     ),
     lectura = paste(
       "EPSG:3116 es exacto donde se definió —sobre su meridiano central el",
@@ -2081,7 +2114,8 @@ solucion_cap2 <- function() {
       sprintf("va de la longitud %.2f a la %.2f. El municipio más lejano del", caja_3116[2], caja_3116[4]),
       "ejercicio está fuera de ella, así que lo que se mide ahí es qué pasa",
       "al usar una zona lejos de su franja. EPSG:9377 renuncia al cero del",
-      "meridiano, con k = 0.9992: encoge un poco el centro y a cambio el",
+      sprintf("meridiano, con k₀ = %s (leído del registro): encoge un poco el centro y a cambio el",
+              format(as.numeric(sub(".*\\+k=([0-9.]+) .*", "\\1", st_crs(9377)$proj4string)))),
       "exceso de los lados tarda más en aparecer. Por eso gana cuando el",
       "criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO de",
       "estos tres municipios, porque paga el factor de escala en todas",
@@ -2094,9 +2128,16 @@ solucion_cap2 <- function() {
       "es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene",
       "respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO.",
       "El curso trabaja en EPSG:9377 por la extensión: de los dos, es el",
-      "único cuya área de uso es el país entero. Y fíjate en 3857: queda",
-      "por detrás de 9377 con los tres criterios. Es un sistema para",
-      "teselas de mapa web, no para medir.")
+      "único cuya área de uso es el país entero. Y 3857 queda por detrás",
+      "de 9377 con los tres criterios. Es un sistema para",
+      "teselas de mapa web, no para medir.",
+      sprintf(paste("Una nota sobre las cifras: salen del extracto, con los polígonos",
+                    "simplificados. Frente al polígono completo, el área de estos cuatro",
+                    "municipios se mueve como mucho %s km² (un %s %%) y cada error de",
+                    "sistema, como mucho %s puntos porcentuales; ninguna elección cambia."),
+              formatC(max(dif_area), format = "f", digits = 5),
+              formatC(100 * max(dif_area / Ac$ver), format = "f", digits = 5),
+              formatC(max(abs(errs(Ae) - errs(Ac))), format = "f", digits = 5)))
   )
 
   # -------------------------------------------------------------------
@@ -2111,7 +2152,7 @@ solucion_cap2 <- function() {
   # se convierte en la última pregunta del enunciado.
   # -------------------------------------------------------------------
   message("  E2 · el buffer que no mide lo que dice")
-  cole2 <- st_read("datos/procesado/bogota_colegios.gpkg", quiet = TRUE)
+  cole2 <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)     # = bogota_colegios.gpkg (R3 · T3.3)
   cole2_ll <- st_transform(cole2, 4326)
   cole2_m <- st_transform(cole2, 9377)
   lat2 <- st_coordinates(cole2_ll)[, 2]
@@ -2277,7 +2318,7 @@ solucion_cap2 <- function() {
   # -------------------------------------------------------------------
   message("  E3 · cazar las coordenadas invertidas")
   # Las estaciones del IDEAM las usan E3 y E4; se cargan una vez aquí.
-  est <- st_transform(st_read("datos/procesado/colombia_estaciones_clima.gpkg",
+  est <- st_transform(st_read("entrega/datos/taller1_estaciones.gpkg",     # = colombia_estaciones_clima.gpkg (R3 · T3.3)
                               quiet = TRUE), 4326)
   xy <- st_coordinates(est)
   n <- nrow(xy)
@@ -2514,8 +2555,8 @@ solucion_cap2 <- function() {
   # tolerancia. Es la forma en que la pregunta aparece en el trabajo real.
   # -------------------------------------------------------------------
   message("  E5 · la tolerancia posicional")
-  cole <- st_read("datos/procesado/bogota_colegios.gpkg", quiet = TRUE)
-  loc <- st_read("datos/procesado/bogota_localidades.gpkg", quiet = TRUE)
+  cole <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)          # R3 · T3.3: lo que descarga
+  loc <- st_read("entrega/datos/taller2_localidades.gpkg", quiet = TRUE)     # el estudiante
   xyc <- st_coordinates(cole)
   verdad_loc <- st_join(cole["dane_sede"], loc["cod_loca"], join = st_within)$cod_loca
   tasa_para <- function(sigma, nrep = 40L) {

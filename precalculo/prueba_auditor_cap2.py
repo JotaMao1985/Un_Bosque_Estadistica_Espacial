@@ -39,6 +39,10 @@ en este proyecto o que este capítulo puede sufrir:
       las nubes de municipios, el mecanismo Φ(−d/σ), el encuadre sin
       Sumapaz y su malla, las clases enteras del geohash, la sexta relación
       DE-9IM, las barras del buffer y la vista plana del mundo
+  18. la segunda pasada de la ronda 2
+  19. la ronda 3 (2026-12-08): los paneles de la transversa de Mercator y de
+      la matriz DE-9IM, el ejemplo Φ(−d/σ), el arco de paralelo, el CRS de los
+      dos archivos del país y el extracto de entrega/datos
 
 Uso:  python3 precalculo/prueba_auditor_cap2.py
 Devuelve 1 si algún defecto se cuela.
@@ -650,6 +654,162 @@ def defectos():
             "n_sedes", o["visto"]["geohash"]["fuera"]["n_sedes"] + 5))
     add("el geohash deja fuera otra localidad que el redondeo", "datos",
         lambda o: o["visto"]["geohash"]["fuera"].__setitem__("localidad_fuera", "Usme"))
+
+    # --- 19. La ronda 3 (2026-12-08): los tres paneles, el ejemplo del mecanismo, el arco de
+    # paralelo, el CRS de los dos archivos del país y el extracto de entrega/datos ---
+    tm = lambda o: o["epsg"]["panel_tm"]
+    add("el panel TM da k₀ = 0,9996 a 3116", "datos",
+        lambda o: tm(o)["k0"].__setitem__("e3116", 0.9996))
+    add("el panel TM redondea k₀² de 9377 a 0,9984", "datos",
+        lambda o: tm(o)["k0"].__setitem__("e9377_al_cuadrado", 0.9984))
+    add("el panel TM se calcula a otra latitud", "datos",
+        lambda o: tm(o).__setitem__("lat", 4.711))
+    add("el panel TM usa el radio medio de la Tierra", "datos",
+        lambda o: tm(o).__setitem__("radio_km", 6371.0088))
+    add("el panel TM confunde θ con Δλ", "datos",
+        lambda o: tm(o)["e3116"]["theta_grados"].__setitem__(1, 2.0))
+    add("el panel TM da otra distancia x a 1°", "datos",
+        lambda o: tm(o)["e3116"]["x_km"].__setitem__(0, 111.32))
+    add("la serie del panel TM se calcula con θ en grados", "datos",
+        lambda o: tm(o)["e3116"]["err_aprox_pct"].__setitem__(2, 0.28))
+    add("la esfera del panel TM pasa a k₀/cos θ", "datos",
+        lambda o: tm(o)["e3116"]["err_esfera_pct"].__setitem__(0, 0.0150911))
+    add("PROJ en el panel TM se publica con otra cifra", "datos",
+        lambda o: tm(o)["e3116"]["err_proj_pct"].__setitem__(1, 0.1230))
+    add("la diferencia serie − PROJ cambia de signo", "datos",
+        lambda o: tm(o)["e3116"]["dif_aprox_proj_pp"].__setitem__(2, 0.0023162793))
+    add("el error de PROJ deja de crecer con θ", "datos",
+        lambda o: tm(o)["e3116"].update(err_proj_pct=[0.0304, 0.0303, 0.2739],
+                                        dif_aprox_proj_pp=[-0.0002, 0.0904, -0.0023]))
+    add("9377 en su meridiano pasa a error nulo", "datos",
+        lambda o: tm(o)["e9377"].__setitem__("err_meridiano_pct", 0.0))
+    add("la línea de escala 1 del panel se despeja con k₀ y no k₀²", "datos",
+        lambda o: tm(o)["e9377"].__setitem__("linea_theta_grados", 2.2925))
+    add("la línea de escala 1 del panel a otra x", "datos",
+        lambda o: tm(o)["e9377"].__setitem__("linea_x_km", 260.0))
+    add("la Δλ despejada de la serie cambia", "datos",
+        lambda o: tm(o)["e9377"].__setitem__("linea_dlon_aprox_grados", 2.31))
+    add("la línea medida por PROJ se publica en otro sitio", "datos",
+        lambda o: tm(o)["e9377"]["linea_dlon_medida_grados"].__setitem__(0, 2.2))
+    add("la distancia serie − medida cambia", "datos",
+        lambda o: tm(o)["e9377"]["dif_grados"].__setitem__(1, 0.05))
+    dp = lambda o: o["topologia"]["de9im_panel"]
+    add("el panel DE-9IM lee la celda central como línea", "datos",
+        lambda o: dp(o)["celdas"].__setitem__(4, "1"))
+    add("el panel DE-9IM cambia de cadena", "datos",
+        lambda o: dp(o).__setitem__("matriz", "212111212"))
+    add("el panel DE-9IM da otra área a interior con interior", "datos",
+        lambda o: dp(o)["medidas"].__setitem__("area_ii", 5))
+    add("el panel DE-9IM da otra longitud a frontera de A fuera", "datos",
+        lambda o: dp(o)["medidas"].__setitem__("long_be", 10))
+    add("el panel DE-9IM mueve un punto frontera con frontera", "datos",
+        lambda o: dp(o)["medidas"]["puntos_bb"].__setitem__(0, [2, 3]))
+    add("el panel DE-9IM cuenta tres puntos frontera con frontera", "datos",
+        lambda o: dp(o)["medidas"].__setitem__("n_bb", 3))
+    add("el patrón F***1**** deja de cumplirse en «tocan»", "datos",
+        lambda o: dp(o)["patron_linea"].__setitem__("lado", False))
+    add("el patrón F***1**** pasa a cumplirse en la esquina", "datos",
+        lambda o: dp(o)["patron_linea"].__setitem__("esquina", True))
+    add("el patrón de la línea se escribe con un 2", "datos",
+        lambda o: dp(o)["patron_linea"].__setitem__("patron", "F***2****"))
+    add("el cuadrado de esquina cambia de caja", "datos",
+        lambda o: dp(o)["patron_linea"].__setitem__("caja_esquina", [4, 4, 6, 7]))
+    add("la matriz del cuadrado de esquina cambia", "datos",
+        lambda o: dp(o)["patron_linea"].__setitem__("matriz_esquina", "FF2F11212"))
+    ej = lambda o: o["posicional"]["mecanismo"]["ejemplo"]
+    add("el ejemplo da P(d = σ) = 16 %", "datos", lambda o: ej(o).__setitem__("p_d_sigma_pct", 16.0))
+    add("el ejemplo da P(d = 2σ) = 2,5 %", "datos", lambda o: ej(o).__setitem__("p_d_2sigma_pct", 2.5))
+    add("el ejemplo redondea la distancia del 1 % a 350 m", "datos", lambda o: ej(o).__setitem__("d_1pct_m", 350.0))
+    add("el ejemplo cuenta mal las sedes cerca del borde", "datos",
+        lambda o: ej(o).__setitem__("pct_sedes_bajo_d_1pct", 20.0))
+    add("el ejemplo da otra P a la distancia mediana", "datos", lambda o: ej(o).__setitem__("p_d_mediana", 1e-6))
+    add("el arco de paralelo en Oslo cambia", "datos",
+        lambda o: o["grados"]["paralelo"]["arco_m"].__setitem__(1, 55945.5))
+    add("el arco de paralelo deja de ser geodésica en el ecuador", "datos",
+        lambda o: o["grados"]["paralelo"]["dif_m"].__setitem__(0, 0.5))
+    add("el GPKG del país pasa a estar en grados", "datos",
+        lambda o: o["formatos"]["pais"].__setitem__("crs_gpkg_epsg", 4326))
+    add("el GeoJSON del país pasa a estar en metros", "datos",
+        lambda o: o["formatos"]["pais"].__setitem__("geojson_lonlat", False))
+    ex = lambda o: o["extracto"]
+    add("el extracto publica otro tamaño para los municipios", "datos",
+        lambda o: ex(o)["municipios"].__setitem__("bytes", 4345000))
+    add("el extracto redondea mal los MB de las sedes", "datos",
+        lambda o: ex(o)["sedes_csv"].__setitem__("mb", 0.3))
+    add("el CSV de sedes del extracto apunta al de estaciones", "datos",
+        lambda o: ex(o)["sedes_csv"].update(ruta="entrega/datos/cap2_estaciones.csv"))
+    add("el CSV de estaciones del extracto pierde una fila", "datos",
+        lambda o: ex(o)["estaciones_csv"].__setitem__("filas", 360))
+    add("el CSV de estaciones del extracto cambia de columnas", "datos",
+        lambda o: ex(o)["estaciones_csv"].__setitem__("columnas", ["estacion", "lat", "lon"]))
+    add("un archivo de taller del extracto cambia de filas", "datos",
+        lambda o: ex(o)["localidades"].__setitem__("filas", 19))
+    add("el extracto de municipios se declara en 4326", "datos",
+        lambda o: ex(o)["municipios"].__setitem__("crs_epsg", 4326))
+    add("el extracto de municipios declara otra columna", "datos",
+        lambda o: ex(o)["municipios"]["columnas"].append("area_km2"))
+    add("el extracto cuenta mal sus vértices", "datos",
+        lambda o: ex(o)["simplificacion"].__setitem__("extracto_vertices", 207000))
+    add("el completo cuenta mal sus vértices", "datos",
+        lambda o: ex(o)["cifras"]["completo"].__setitem__("n_vertices", 5031000))
+    add("el porcentaje de vértices que quedan cambia", "datos",
+        lambda o: ex(o)["simplificacion"].__setitem__("pct_vertices", 4.0))
+    add("el completo pesa otra cosa", "datos",
+        lambda o: ex(o)["simplificacion"].__setitem__("completo_mb", 77.9))
+    add("los MB nuevos del extracto cambian", "datos", lambda o: ex(o).__setitem__("mb_nuevos", 4.4))
+    add("la razón mínima del extracto pasa a la del completo", "datos",
+        lambda o: ex(o)["cifras"]["extracto"].__setitem__("razon_min_9377", 0.9984008547))
+    add("la suma en 9377 del extracto cambia", "datos",
+        lambda o: ex(o)["cifras"]["extracto"].__setitem__("suma_9377_km2", 1138792.34))
+    add("el área del extracto sobre el elipsoide cambia", "datos",
+        lambda o: ex(o)["cifras"]["extracto"].__setitem__("area_elipsoide_km2", 1138265.64))
+    add("la unión plana del extracto cambia", "datos",
+        lambda o: ex(o)["cifras"]["extracto"].__setitem__("area_elipsoide_union_plana_km2", 1138300.0))
+    add("el área de la esfera del completo cambia", "datos",
+        lambda o: ex(o)["cifras"]["completo"].__setitem__("area_esfera_km2", 1143300.0))
+    add("esfera − elipsoide del extracto deja de salir de sus áreas", "datos",
+        lambda o: ex(o)["cifras"]["extracto"].__setitem__("dif_esfera_km2", 4991.35))
+    add("la razón mínima del completo deja de ser la publicada", "datos",
+        lambda o: ex(o)["cifras"]["completo"].__setitem__("razon_min_9377", 0.99840070))
+    add("el exceso en % del extracto pasa a otro redondeo", "datos",
+        lambda o: ex(o)["cifras"].__setitem__("dif_esfera_pct", [0.44, 0.43]))
+    add("la razón mínima del completo baja de k₀²", "datos",
+        lambda o: ex(o)["cifras"]["completo"].__setitem__("razon_min_9377", 0.9984006))
+
+    # --- 20. Segunda pasada de la ronda 3 (R3_verificacion.md, 2026-12-08) ---
+    moll = lambda o: o["proyecciones"]["tabla"]["nombre"].index("Mollweide")
+    add("V-01 · la escala de área máxima de Mollweide se aparta de a²/(MN) en el ecuador", "datos",
+        lambda o: o["proyecciones"]["tabla"]["s_max"].__setitem__(moll(o), 1.00669))
+    add("V-01 · la mínima de Mollweide pasa a la de la esfera autálica", "datos",
+        lambda o: o["proyecciones"]["tabla"]["s_min"].__setitem__(moll(o), 0.99670))
+    add("V-08 · el GeoPackage del país vuelve a MiB (2²⁰ bytes)", "datos",
+        lambda o: o["formatos"]["pais"].update(gpkg_mb=o["formatos"]["pais"]["gpkg_mb"] * 1e6 / 1024 ** 2,
+                                               geojson_mb=o["formatos"]["pais"]["geojson_mb"] * 1e6 / 1024 ** 2))
+    mc1 = lambda o: o["posicional"]["sesgo"]["mc"]
+    add("V-03 · el error de Monte Carlo de r se publica tres veces mayor", "datos",
+        lambda o: mc1(o).__setitem__("emc_corr_pearson", 3 * mc1(o)["emc_corr_pearson"]))
+    add("V-03 · el error de Monte Carlo de la tasa máxima se publica diez veces menor", "datos",
+        lambda o: mc1(o).__setitem__("emc_tasa_max_pct", mc1(o)["emc_tasa_max_pct"] / 10))
+    add("V-03 · r se publica con tres decimales que su error no sostiene", "datos",
+        lambda o: mc1(o).__setitem__("dec_corr", 3))
+    add("V-03 · la tasa máxima con dos decimales", "datos",
+        lambda o: mc1(o).__setitem__("dec_tasa_max", 2))
+    add("V-03 · el estrato con dos decimales", "datos",
+        lambda o: mc1(o).__setitem__("dec_estrato", 2))
+    add("V-03 · el rango del factor deja fuera el de R", "datos",
+        lambda o: mc1(o).__setitem__("factor_rango", [60.0, 82.0]))
+    add("V-03 · el rango de r deja fuera el de R", "datos",
+        lambda o: mc1(o).__setitem__("corr_rango", [0.64, 0.70]))
+    add("V-03 · el estrato sale monótono en la mitad de las remuestras", "datos",
+        lambda o: mc1(o).__setitem__("pct_estrato_monotono", 50.0))
+    add("V-03 · la peor localidad cambia en la mitad de las remuestras", "datos",
+        lambda o: mc1(o).__setitem__("pct_peor_igual", 50.0))
+    add("V-03 · Spearman se aparta de otra semilla", "datos",
+        lambda o: o["posicional"]["sesgo"].__setitem__("corr_spearman", 0.78))
+    add("V-03 · la tasa del estrato 6 se aparta de otra semilla", "datos",
+        lambda o: o["posicional"]["por_estrato"]["pct"].__setitem__(5, 1.0))
+    add("V-03 · la tasa mínima se aparta de otra semilla", "datos",
+        lambda o: o["posicional"]["sesgo"].__setitem__("tasa_min_pct", 0.5))
 
     return D
 

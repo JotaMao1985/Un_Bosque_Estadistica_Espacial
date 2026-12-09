@@ -104,6 +104,14 @@
 !/entrega/datos/cap1_municipios.gpkg
 !/entrega/datos/cap1_nc.gpkg
 
+# El extracto del capítulo 2 (R3 · T3.3, decisión D3): la capa municipal con los
+# polígonos simplificados (keep 0,04 de mapshaper, 4,4 MB) que leen sus bloques
+# y el ejercicio E1 desde fuera de este equipo. Lo escribe
+# `precalculo/genera_datos_cap2.R`, al que llama `genera_cap2.R`. Los dos CSV no
+# caen en ninguna regla de arriba; las sedes, las localidades y las estaciones
+# son las de los Talleres 1 y 2, que el capítulo reutiliza sin reescribir.
+!/entrega/datos/cap2_municipios.gpkg
+
 # El caché de cómputo del capítulo 3: 33 MB de .rds que `genera_cap3.R` rehace
 # solo si faltan. Cae DENTRO de `!/precalculo/`, así que hay que excluirlo aparte.
 precalculo/cache/

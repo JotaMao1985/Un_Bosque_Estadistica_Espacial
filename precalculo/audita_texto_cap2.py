@@ -43,6 +43,8 @@ Devuelve 1 si algo falla.
 """
 from __future__ import annotations
 
+import json
+import pathlib
 import re
 import sys
 
@@ -169,8 +171,13 @@ AFIRMACIONES = [
      "valor plausible en vez de fallar"),
     ("dice que la proximidad en geohash no es la del espacio",
      "no es la proximidad en el"),
+    # Reescrita en R3 (T3.1): el módulo 11 decía «Es el MAUP otra vez» y ahora dice que el geohash
+    # «es pariente del MAUP», con la remisión al capítulo 1 (que lo presentó) y al 3 (que lo
+    # desarrolla). Lo que se exige sigue siendo que remita el MAUP al capítulo 3.
     ("remite el MAUP al capítulo 3",
-     "es el maup otra vez"),
+     "el capítulo 3 desarrolla: una partición arbitraria"),
+    ("R3 · T3.1 · dice que el geohash es pariente del MAUP",
+     "es pariente del maup"),
     # --- Ronda 1 de la mejora del capítulo (2026-12-03): lo que cada arreglo dice ahora. Si una
     # reescritura lo quita, el capítulo vuelve a callar lo que la ronda corrigió.
     ("T1.1 · dice que el error de la esfera tiene dirección",
@@ -274,6 +281,91 @@ AFIRMACIONES = [
      "el círculo exterior es el antípoda de bogotá"),
     ("R2 · V-12 · dice qué deja fuera el mapa del geohash",
      "no se dibujan"),
+    # --- Ronda 3 de la mejora del capítulo (el arco, la notación y los paneles, el código que viaja;
+    # 2026-12-08). Lo que cada arreglo dice ahora, con su tarea de `R3_encargo.md`.
+    ("R3 · T3.1 · el módulo 1 hace de puente desde el capítulo 1",
+     "es el paso que el capítulo 1 daba por hecho"),
+    ("R3 · T3.1 · el módulo 1 define CRS, EPSG y georreferenciar",
+     "las dos palabras del título"),
+    ("R3 · T3.1 · el módulo 1 va en dos partes (D9: subtítulos, no renumerar)",
+     "primera parte · qué es un sig"),
+    ("R3 · T3.1 · la segunda parte del módulo 1",
+     "segunda parte · sobre qué superficie se mide"),
+    ("R3 · T3.1 · el módulo 9 da primero la forma de la localidad",
+     "primer paso: la forma de la localidad explica una parte"),
+    ("R3 · T3.1 · el módulo 9 baja después a la sede",
+     "el segundo paso baja de la localidad a la sede"),
+    ("R3 · T3.1 · el módulo 9 nombra las localidades que quedan fuera de las correlaciones",
+     "quedan fuera por tener menos"),
+    ("R3 · T3.1 · el módulo 10 va en tres partes (D9)",
+     "segunda parte · cómo se relacionan dos geometrías"),
+    ("R3 · T3.1 · el buffer tiene su parte y su párrafo antes del simulador",
+     "tercera parte · el buffer"),
+    ("R3 · T3.1 · el módulo 11 abre con una pregunta",
+     "¿cómo se hace sin comparar todo con todo?"),
+    ("R3 · T3.1 · el cierre vuelve a la tesis con la cifra de cada módulo",
+     "lo que costó cada equivocación"),
+    ("R3 · T3.1 · el cierre retoma EPSG:9377",
+     "que sobre el área de colombia se queda a"),
+    ("R3 · T3.2 · la razón de área exacta no puede bajar de k₀² (2.ª pasada, V-05: «exacta»)",
+     "la razón exacta de una región no puede bajar de"),
+    ("R3 · T3.2 · el panel de la transversa de Mercator mide su aproximación",
+     "la aproximación se mide antes de usarla"),
+    ("R3 · T3.2 · el panel de Φ(−d/σ) parte del ruido isótropo de la simulación",
+     "ese error no prefiere ninguna dirección"),
+    ("R3 · T3.2 · el panel DE-9IM lee la matriz por filas",
+     "la cadena de nueve caracteres se lee por filas"),
+    ("R3 · T3.2 · el panel DE-9IM separa el lado de la esquina",
+     "separa uno de otro"),
+    ("R3 · T3.2 · glosa el buffer",
+     "zona de influencia"),
+    ("R3 · T3.2 · dice por qué el buffer de 3857 sale pequeño y achatado (par:C2-36)",
+     "un metro del mapa es menos de un metro del terreno"),
+    ("R3 · T3.2 · dice que la razón GeoJSON/GeoPackage mezcla formato y CRS (par:C2-42)",
+     "esa razón no mide solo el formato"),
+    ("R3 · T3.3 · pyproj llega con geopandas (medido en un venv nuevo)",
+     "que lo instala como dependencia, así que la orden de abajo suele responder que ya está"),
+    ("R3 · T3.2 · sobre coordenadas proyectadas no interviene ni s2 ni lwgeom",
+     "no interviene ninguna de las dos"),
+    ("R3 · T3.3 · remite al entorno del capítulo 1 y añade lo suyo",
+     "lo que este capítulo añade al entorno"),
+    ("R3 · T3.3 · las notas de descarga llevan la frase de atribución del material",
+     "son datos de terceros que se redistribuyen con atribución"),
+    # --- Ronda 3, segunda pasada (verificación, `R3_verificacion.md`): lo que cada V-NN dice ahora.
+    ("R3 · V-01 · Mollweide va sobre la esfera del radio del ecuador, la de Web Mercator",
+     "sobre una esfera del radio del ecuador, la misma de web mercator"),
+    ("R3 · V-01 · su escala de área contra el elipsoide es a²/(MN)",
+     "su escala de área es la razón entre las dos superficies"),
+    ("R3 · V-02 · el coste no detiene nada: a veces sin mensaje, a veces con un aviso que deja seguir",
+     "con un aviso que deja seguir"),
+    ("R3 · V-02 · el cierre separa las que avisan de las que no",
+     "ninguna de esas equivocaciones detiene el guion. tres avisan"),
+    ("R3 · V-02 · la fila de la coma da el coste silencioso",
+     "filas perdidas al quitar los"),
+    ("R3 · V-03 · las tasas extremas van redondeadas a su error de Monte Carlo",
+     "redondeadas a lo que sostiene su error de monte carlo"),
+    ("R3 · V-03 · el factor máx/mín va como rango de remuestreo",
+     "remuestreando las réplicas, queda entre"),
+    ("R3 · V-03 · las correlaciones declaran su error de Monte Carlo",
+     "(spearman), con un error de monte carlo de"),
+    ("R3 · V-03 · el estrato no sale monótono en ninguna remuestra",
+     "remuestras sale monótono"),
+    ("R3 · V-04 · el panel DE-9IM va celda a celda, en el orden de la cadena",
+     "celda a celda y en el orden en que se lee la cadena"),
+    ("R3 · V-05 · lo medido es un polígono de lados rectos, y se nota en la séptima cifra",
+     "lo que se mide no es la región exacta sino un polígono de lados rectos"),
+    ("R3 · V-06 · la regla del radio del buffer, con su excepción",
+     "salvo en un crs geográfico con s2 encendido, donde sf lo toma en metros"),
+    ("R3 · V-07 · la columna estacion es un número de orden",
+     "no el código del ideam"),
+    ("R3 · V-09 · la rejilla de hexágonos lo suaviza, sin citar a nadie",
+     "una rejilla de hexágonos lo suaviza en parte"),
+    ("R3 · V-10 · voz impersonal tras el quiz de trampas",
+     "si alguna no ha salido"),
+    ("R3 · V-11 · Φ(−d/σ) da la tasa esperada",
+     "la tasa esperada de una localidad es la media"),
+    ("R3 · V-12 · el grado de latitud sobre la esfera no varía",
+     "no varía: mide lo mismo a cualquier latitud"),
 ]
 
 # LO QUE EL CAPÍTULO NO PUEDE VOLVER A DECIR (ronda 1, 2026-12-03). Cada entrada es una frase
@@ -355,6 +447,51 @@ PROHIBIDAS = [
     ("R2 · V-08 · Sumapaz no «ocupaba» el lienzo: no hubo versión anterior para el estudiante",
      r"ocupaba\s+casi\s+todo\s+el\s+lienzo"),
     ("R2 · V-09 · la frontera no se escribe B(B)", r"b\(b\)|b\(a\)"),
+    # --- Ronda 3 (2026-12-08): la crónica de producción que el estudiante leía (T3.4) y lo que la
+    # notación y el arco retiraron (T3.1, T3.2). Una entrada por frase retirada.
+    ("R3 · T3.4 · «la Fase 0 de este curso»", r"fase\s+0"),
+    ("R3 · T3.4 · «el generador» de la prosa del módulo 3", r"el\s+generador\s+lo\s+exige|lo\s+comprueba\s+el\s+generador"),
+    ("R3 · T3.4 · «el plan del curso permite uno por capítulo»", r"plan\s+del\s+curso\s+permite"),
+    ("R3 · T3.4 · «calculados en R por precalculo/genera_soluciones.R»", r"calculados\s+en\s+r\s+por"),
+    ("R3 · T3.4 · «entre 0.38 y 0.72»", r"0\.38\s+y\s+0\.72"),
+    ("R3 · T3.4 · el syllabus y «el error número uno de los modelos de lenguaje»",
+     r"el\s+syllabus\s+del\s+curso|error\s+número\s+uno\s+que\s+cometen"),
+    ("R3 · T3.4 · «en cada respuesta de un modelo de lenguaje»", r"respuesta\s+de\s+un\s+modelo\s+de\s+lenguaje"),
+    ("R3 · T3.4 · «es la que descubrió que la referencia de área…»", r"descubrió\s+que\s+la\s+referencia"),
+    ("R3 · T3.4 · «nuestro dato bueno»", r"nuestro\s+dato"),
+    ("R3 · T3.4 · «la fuente del MEN que el curso descartó»", r"que\s+el\s+curso\s+descartó"),
+    ("R3 · T3.4 · «son cinco y no cuatro porque…»", r"son\s+cinco\s+y\s+no\s+cuatro"),
+    ("R3 · T3.4 · «lo que confirma de paso que la referencia de área es la correcta»",
+     r"confirma\s+de\s+paso"),
+    ("R3 · T3.1 · «cincuenta veces más» estaba escrito a mano (la razón es la del JSON)", r"cincuenta\s+veces"),
+    ("R3 · T3.1 · «podríamos cerrar el módulo… y quedarnos tranquilos» (voz impersonal)", r"quedarnos\s+tranquilos"),
+    ("R3 · T3.1 · tuteo retirado del módulo 7", r"seguirás\s+recibiéndolos|en\s+tu\s+proyecto"),
+    ("R3 · T3.1 · tuteo retirado del cierre", r"ya\s+sabes\s+poner|que\s+ya\s+tienes\s+en\s+el\s+curso"),
+    ("R3 · T3.1 · tuteo retirado de la lectura del ejercicio 1", r"fíjate\s+en\s+3857"),
+    ("R3 · T3.2 · k sin subíndice para el factor de escala de 9377", r"\\\(k\s*=\s*0\{\.\}9992|escala\s+k\s*=\s*0\.9992|con\s+k\s*=\s*0\.9992"),
+    ("R3 · T3.2 · «s = a²» con a como escala lineal (a es el semieje)", r"s\s*=\s*a²|meridiano\s+central\s+a\s*=\s*k"),
+    ("R3 · T3.3 · ningún bloque lee lo que no viaja", r"datos/procesado/|precalculo/salidas/|carga_municipios\(\)\["),
+    # --- Ronda 3, segunda pasada (verificación): una entrada por frase retirada.
+    ("R3 · V-01 · Mollweide no es «la diferencia entre la esfera y el elipsoide del módulo 6»",
+     r"esfera\s+y\s+el\s+elipsoide\s+del\s+módulo\s+6|proj\s+la\s+calcula\s+sobre\s+una\s+esfera,"),
+    ("R3 · V-02 · «ese coste casi nunca llega con un mensaje»", r"casi\s+nunca\s+llega\s+con\s+un\s+mensaje"),
+    ("R3 · V-02 · la fila de la coma daba el coste ruidoso", r"<code>na</code>\s+en\s+\d+\s+longitudes"),
+    ("R3 · V-03 · las correlaciones del primer paso sin redondear a su error",
+     r"correlaciona\s+<strong>0\.\d{2,}|primer\s+paso\s+daba\s+0\.\d{2,}"),
+    ("R3 · V-03 · el factor máx/mín de las localidades con decimales",
+     r"un\s+factor\s+de\s+(?:<strong>)?\d+\.\d+(?:</strong>)?\.\s+<strong>el\s+mismo\s+error"),
+    ("R3 · V-03 · las tasas extremas sin redondear en la tabla de costes", r"hasta\s+\d+\.\d{2}\s+%\s+en"),
+    ("R3 · V-03 · el JavaScript publica r y las tasas extremas sin sus decimales de Monte Carlo",
+     r"n5\((?:datos_cap2\.posicional|p)\.sesgo\.(?:corr_pearson|tasa_min_pct|tasa_max_pct)\)"),
+    ("R3 · V-05 · «ninguna razón de área puede bajar de k₀²»", r"ninguna\s+razón\s+de\s+área\s+puede"),
+    ("R3 · V-06 · el radio del buffer como regla sin excepción",
+     r"unidades\s+del\s+crs\s+de\s+la\s+geometría\.\s+ahí"),
+    ("R3 · V-07 · la columna estacion no es «el código»", r"el\s+código,\s+la\s+longitud"),
+    ("R3 · V-08 · los tamaños en una sola unidad, MB decimal", r"bytes\s*/\s*1024"),
+    ("R3 · V-09 · H3 «anidadas por niveles», sin fuente", r"anidadas\s+por\s+niveles|existen\s+para\s+mitigar"),
+    ("R3 · V-10 · tuteo tras el quiz de trampas", r"se\s+te\s+ha\s+resistido"),
+    ("R3 · V-11 · Φ(−d/σ) no da «la tasa» sino la esperada", r"la\s+tasa\s+de\s+una\s+localidad\s+es\s+la\s+media"),
+    ("R3 · V-12 · «varía 0.00000000 m»", r"varía\s+0\.0000"),
 ]
 
 
@@ -366,6 +503,41 @@ def prohibidas(a: Auditor) -> None:
         a.exige(m is None, que,
                 "" if m is None else "aparece: «"
                 + doc[max(0, m.start() - 30):m.end() + 20].replace("\n", " ") + "»")
+
+def primer_paso(a: Auditor) -> None:
+    """R3, segunda pasada (V-03): las cifras del primer paso del módulo 9 van redondeadas a lo que
+    sostiene su error de Monte Carlo, y con tan pocos decimales el índice de cifras ya no distingue
+    un 12 de un 11 (cualquier otra cifra del JSON redondea a uno de los dos). Por eso aquí se
+    rehacen desde el JSON, con los decimales que publica `sesgo.mc`, y se exigen en su frase."""
+    print("\n=== El primer paso del módulo 9, con su error de Monte Carlo ===")
+    D = json.loads((pathlib.Path(__file__).resolve().parent / "salidas" / "cap2_datos.json")
+                   .read_text(encoding="utf-8"))
+    sg, pe = D["posicional"]["sesgo"], D["posicional"]["por_estrato"]
+    mc = sg["mc"]
+    f = lambda x, d: f"{float(x):.{d}f}"
+    et = [f(x, mc["dec_estrato"]) + " %" for x in pe["pct"]]
+    frases = [
+        ("las tasas extremas, con sus decimales de Monte Carlo",
+         f"va de {f(sg['tasa_min_pct'], mc['dec_tasa_min'])} % en {sg['mejor']} a "
+         f"{f(sg['tasa_max_pct'], mc['dec_tasa_max'])} % en {sg['peor']}, redondeadas"),
+        ("el rango del factor máx/mín",
+         f"queda entre {f(mc['factor_rango'][0], 0)} y {f(mc['factor_rango'][1], 0)} en el 95 %"),
+        ("las dos correlaciones y su error de Monte Carlo",
+         f"correlaciona {f(sg['corr_pearson'], mc['dec_corr'])} (pearson) y "
+         f"{f(sg['corr_spearman'], mc['dec_corr'])} (spearman), con un error de monte carlo de "
+         f"{f(mc['emc_corr_pearson'], 3)} y {f(mc['emc_corr_spearman'], 3)}"),
+        ("las tasas del estrato, del 1 al 6",
+         "las tasas son " + ", ".join(et[:-1]) + " y " + et[-1] + f", y en ninguna de las {mc['n_remuestras']}"),
+        ("la tasa máxima en la tabla de costes del módulo 12",
+         f"hasta {f(sg['tasa_max_pct'], mc['dec_tasa_max'])} % en {sg['peor']}"),
+        ("el primer paso, en el panel de Φ(−d/σ)",
+         f"el primer paso daba {f(sg['corr_pearson'], mc['dec_corr'])} y este pasa de"),
+    ]
+    for que, frase in frases:
+        a.exige(frase.lower() in a.texto_plano, "primer paso: " + que, frase)
+    a.exige(mc["pct_estrato_monotono"] == 0, "primer paso: «en ninguna remuestra sale monótono» es cierto",
+            f"{mc['pct_estrato_monotono']} %")
+
 
 # Si la codificación se rompe, las tildes no desaparecen: se convierten en
 # otra cosa. Se exigen cadenas CONCRETAS que este capítulo usa de verdad.
@@ -425,6 +597,7 @@ def main() -> int:
     a.fuentes(FUENTES)
     a.afirmaciones(AFIRMACIONES)
     prohibidas(a)
+    primer_paso(a)
     a.accesibilidad()
     a.geomapas()
     a.decimales_con_punto(DECIMALES_CON_COMA)

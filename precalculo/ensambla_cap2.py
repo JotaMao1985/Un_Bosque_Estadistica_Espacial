@@ -47,6 +47,8 @@ from baraja_opciones import baraja_documento
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 from pon_boton_indice import aplica as aplica_boton
+import mide_duraciones_cap1  # noqa: E402
+import subprocess  # noqa: E402
 PLANTILLA = RAIZ / "plantilla" / "plantilla-capitulo.html"
 SALIDAS = RAIZ / "precalculo" / "salidas"
 PUBLICADO = RAIZ / "Htmls_Espacial" / "capitulo-2-crs-georreferenciacion.html"
@@ -143,6 +145,55 @@ def tabs(etiqueta, r_code, py_code):
           <pre><code class="language-python">{py_code}</code></pre>
         </div>
       </div>
+"""
+
+
+# =====================================================================
+# R3 · T3.3 (D3; lec:C2-04, C2-05, C2-27; par:C2-20): el extracto de datos
+# =====================================================================
+# Los bloques leían `datos/procesado/…` y `precalculo/salidas/…`, llamaban a
+# `carga_municipios()` y a `source("precalculo/fuentes.R")`, y varios usaban
+# objetos o un `sf_use_s2(FALSE)` que dejaba otro módulo. Ahora cada bloque se
+# ejecuta solo y lee `entrega/datos/`, que escribe `genera_datos_cap2.R` (lo
+# llama genera_cap2.R) y que sí viaja al sitio; los tamaños y los conteos que
+# se publican junto a cada enlace vienen de `D["extracto"]`. Cada módulo que lee
+# datos lleva UNA nota, delante de su primer bloque, con los enlaces y la frase
+# de la ruta, como el capítulo 1. `guardas_de_t33()` lo comprueba.
+EX = D["extracto"]
+CARPETA_DATOS = EX["carpeta"]
+# La atribución, con la frase que el material ya usa (el módulo 1 del Taller 1)
+# y las licencias de `datos/procesado/procedencia.json`.
+ATRIB_DANE = ("del <strong>DANE</strong> (Marco Geoestadístico Nacional) por vía de "
+              "geoBoundaries (CC BY 4.0)")
+ATRIB_IDEAM = ("las estaciones son del <strong>IDEAM</strong> (normales climatológicas, "
+               "CC BY-SA 4.0)")
+ATRIB_SED = ("las sedes, de la <strong>Secretaría de Educación del Distrito</strong> "
+             "(CC BY-SA 4.0)")
+ATRIB_SDP = ("las localidades, de la <strong>Secretaría Distrital de Planeación</strong> "
+             "(CC BY 4.0)")
+FRASE_TERCEROS = "Son datos de terceros que se redistribuyen <strong>con atribución</strong>:"
+
+
+def tam_archivo(f):
+    """El tamaño de un archivo del extracto, en KB o en MB, tal como lo midió R."""
+    return f"{f['mb']}&nbsp;MB" if f["bytes"] >= 1e6 else f"{f['kb']}&nbsp;KB"
+
+
+def enlace_datos(clave):
+    f = EX[clave]
+    return (f'<a href="../{f["ruta"]}" download target="_blank" rel="noopener">'
+            f'<code>{f["archivo"]}</code></a> ({tam_archivo(f)})')
+
+
+def nota_datos(texto, varios=True, cola=""):
+    """La nota de descarga de un módulo: los enlaces y la frase de la ruta."""
+    ruta = ("los busca en <code>{c}/</code>: esa ruta se cambia por la del lugar donde se hayan "
+            "guardado." if varios else
+            "lo busca en <code>{c}/</code>: esa ruta se cambia por la del lugar donde se haya "
+            "guardado.").format(c=CARPETA_DATOS)
+    return f"""      <p class="text-sm nota-datos" style="margin:0 0 0.5rem;">{texto} El código
+        {ruta}{(' ' + cola) if cola else ''}</p>
+
 """
 
 
@@ -340,15 +391,23 @@ MOD1 = cabecera(
     "Situar el curso dentro de un SIG, y distinguir geoide, elipsoide y datum "
     "midiendo qué cuesta confundirlos."
 ) + f"""
-      <p>El curso empieza por una palabra que el syllabus da por sabida y conviene no dar por
-      sabida: <strong>sistema de información geográfica</strong>, SIG. La definición de manual
-      —un sistema para capturar, almacenar, consultar, analizar y representar datos referidos a
-      la superficie terrestre— es correcta y sirve de poco, porque describe igual de bien a una
-      hoja de cálculo con una columna de direcciones. Lo que de verdad separa a un SIG de una
-      tabla es más estrecho y más útil: en un SIG <strong>la posición es un atributo de primera
-      clase</strong>. No es un dato que acompaña a la fila, es un dato sobre el que se pregunta,
-      y las preguntas que admite —qué contiene a qué, qué toca a qué, qué queda a menos de
-      quinientos metros de qué— no se responden ordenando ni filtrando las demás columnas.</p>
+      <p>El capítulo 1 trató la posición como un dato dado: dos números por fila, o un polígono
+      por municipio, listos para medir distancias y contar vecinos. Este capítulo pregunta qué
+      significan esos números, y qué pasa cuando se leen con un significado que no es el suyo.
+      Es el paso que el capítulo 1 daba por hecho, <strong>poner un dato en su sitio</strong>, y
+      aquí se mide lo que cuesta cada equivocación al darlo.</p>
+
+      <h3>Primera parte · Qué es un SIG</h3>
+
+      <p>La palabra que encuadra todo lo demás es <strong>sistema de información geográfica</strong>,
+      SIG. La definición de manual —un sistema para capturar, almacenar, consultar, analizar y
+      representar datos referidos a la superficie terrestre— es correcta y sirve de poco, porque
+      describe igual de bien a una hoja de cálculo con una columna de direcciones. Lo que de
+      verdad separa a un SIG de una tabla es más estrecho y más útil: en un SIG <strong>la
+      posición es un atributo de primera clase</strong>. No es un dato que acompaña a la fila, es
+      un dato sobre el que se pregunta, y las preguntas que admite —qué contiene a qué, qué toca a
+      qué, qué queda a menos de quinientos metros de qué— no se responden ordenando ni filtrando
+      las demás columnas.</p>
 
       <div class="definition">
         <h3>Qué convierte una tabla en una capa</h3>
@@ -361,6 +420,25 @@ MOD1 = cabecera(
         <strong>operaciones que respetan la geometría</strong> —intersecar, unir, medir, contar
         lo que cae dentro—, que ninguna base de datos corriente ofrece. La tercera es la que se
         ve, la segunda es la que se olvida, y este capítulo trata sobre todo de la segunda.</p>
+      </div>
+
+      <div class="definition">
+        <h3>Las dos palabras del título</h3>
+        <p>Un <strong>sistema de referencia de coordenadas</strong> —<strong>CRS</strong>, por
+        sus siglas en inglés— es lo que convierte dos números en un sitio del suelo: dice sobre
+        qué superficie se mide, dónde está anclada y en qué unidades van las cifras. Los hay de
+        dos clases. Uno <strong>geográfico</strong> da longitud y latitud, en grados, sobre un
+        elipsoide anclado con un datum (las tres palabras se explican más abajo); uno
+        <strong>proyectado</strong> da este y norte, en metros, sobre un plano al que se ha
+        llevado ese elipsoide con una proyección (módulo 3). Cada CRS de uso corriente tiene un
+        código en el registro <strong>EPSG</strong>, una base pública de sistemas de referencia
+        que el módulo 4 presenta: EPSG:4326 es el geográfico del GPS, y EPSG:9377 el proyectado
+        con que trabaja este curso.</p>
+        <p style="margin-bottom:0;"><strong>Georreferenciar</strong> es dar a cada registro su
+        posición en un CRS: a partir de unas coordenadas que ya traía, o a partir de una
+        dirección postal, y entonces se llama <strong>geocodificar</strong>. Las dos cosas se
+        pueden hacer mal sin que nada se detenga, y el módulo 9 mide lo que cuesta un error de
+        geocodificación.</p>
       </div>
 
       <p>Que esas tres piezas signifiquen lo mismo en R, en Python, en PostGIS y en QGIS no es
@@ -380,41 +458,50 @@ MOD1 = cabecera(
       y conviene tenerlo instalado—: es que <strong>un clic no deja rastro</strong>. Un análisis
       hecho con el ratón no se vuelve a ejecutar sobre los datos del año siguiente, no lo puede
       revisar otra persona y no se sostiene en un informe. Así que aquí el SIG es <code>sf</code>
-      sobre R, con GeoPandas al lado, y por debajo corren los mismos motores que usa QGIS: GDAL
-      para leer y escribir, GEOS para la geometría plana y PROJ para las transformaciones de
-      coordenadas. Es la misma maquinaria, gobernada desde un guion en vez de desde un menú.</p>
+      sobre R, con GeoPandas al lado, y por debajo corren los mismos motores que usa QGIS: GDAL,
+      GEOS y PROJ, las tres bibliotecas que el capítulo 1 presentó en su módulo 8. De las tres,
+      PROJ, la que convierte coordenadas de un sistema de referencia a otro, es la que más
+      trabaja en este capítulo.</p>
 
       <p>Con eso ya se puede repartir el capítulo. Los módulos 1 a 6 son la segunda pieza de la
       lista: qué es un sistema de referencia, qué destruye una proyección, cuál elegir y qué
       pasa si se etiqueta mal. Los módulos 7 a 11 son la primera y la tercera: en qué formato
-      vive una capa, cómo se construye desde un CSV, cómo se valida y cómo se opera sobre ella
-      cuando las filas se cuentan por millones. Y la advertencia que los cose: <strong>una capa
-      sin sistema de referencia declarado no es una capa</strong>, es una tabla de números que
-      se parecen a coordenadas.</p>
-
-      <p>Todo lo que este curso va a hacer —contar puntos, comparar áreas, ajustar un
-      variograma— empieza por una pregunta que parece de otra asignatura: <em>¿sobre qué
-      superficie estamos midiendo?</em> La respuesta corta es que sobre ninguna sola. La Tierra
-      tiene una forma física irregular, el <strong>geoide</strong>, que se aproxima con una
-      superficie matemática manejable, el <strong>elipsoide</strong>, y esa aproximación hay
-      que anclarla al terreno con un <strong>datum</strong>. Tres cosas distintas que en el
-      lenguaje corriente se llaman «el sistema de coordenadas».</p>
+      vive una capa, cómo se construye desde un CSV, cuánto se equivoca una posición, cómo se
+      valida una geometría y cómo se opera sobre ella cuando las filas se cuentan por millones.
+      Y la advertencia que los cose: <strong>una capa sin sistema de referencia declarado no es
+      una capa</strong>, es una tabla de números que se parecen a coordenadas. El módulo 4 elige,
+      con sus razones, el sistema en que trabaja el curso desde ahí: <strong>EPSG:9377</strong>.</p>
 
       <p>La idea que sostiene el capítulo entero es esta: <strong>un sistema de referencia mal
       puesto no da error, da un resultado equivocado con buena cara</strong>. Ponerlo mal no
       detiene nada: como mucho hay un aviso —el módulo 5 enseña cuál, y lo fácil que es no
       verlo—. Lo que se detiene después, cuando se detiene, lo hace con un mensaje que no
       nombra el sistema de referencia; y mientras tanto el número que sale tiene todo el
-      aspecto de un número correcto. Por eso los
-      once módulos que siguen no discuten cuál es el sistema correcto en abstracto:
+      aspecto de un número correcto. Es una familia entera de fallos, y conviene tenerle nombre
+      desde ya: <strong>la operación que devuelve un valor plausible en vez de fallar</strong>.
+      Por eso los once módulos que siguen no discuten cuál es el sistema correcto en abstracto:
       <em>miden</em> lo que cuesta cada equivocación concreta.</p>
+
+      <h3>Segunda parte · Sobre qué superficie se mide</h3>
+
+      <p>Todo lo que este curso va a hacer —contar puntos, comparar áreas, ajustar un
+      variograma— empieza por una pregunta que parece de otra asignatura: <em>¿sobre qué
+      superficie se está midiendo?</em> La respuesta corta es que sobre ninguna sola. La Tierra
+      tiene una forma física irregular, el <strong>geoide</strong>, que se aproxima con una
+      superficie matemática manejable, el <strong>elipsoide</strong>, y esa aproximación hay
+      que anclarla al terreno con un <strong>datum</strong>. Tres cosas distintas que en el
+      lenguaje corriente se llaman «el sistema de coordenadas». Del geoide este capítulo solo
+      necesita saber que existe y que no es lo que se usa para medir; los dos siguientes se
+      miden aquí.</p>
 
       <div class="definition">
         <h3>El elipsoide WGS84, en números</h3>
         <p>El elipsoide de referencia del GPS y de casi todo dato global es un elipsoide de
         revolución achatado por los polos. Sus dos parámetros están <em>definidos</em>, no
-        medidos: el semieje mayor vale exactamente {firma(ent(el['a']), ' m')} y el
-        aplanamiento inverso, exactamente {firma(n(el['aplanamiento_inv'], 9))}. De ahí sale
+        medidos: el semieje mayor, \\(a\\), vale exactamente {firma(ent(el['a']), ' m')}, y el
+        aplanamiento —cuánto más corto es el semieje menor \\(b\\), en proporción:
+        \\(f = (a-b)/a\\)— se fija por su inverso, \\(1/f\\), que vale exactamente
+        {firma(n(el['aplanamiento_inv'], 9))}. De ahí sale
         todo lo demás: el semieje menor, {firma(n(el['b'], 4), ' m')}, y con él un
         abultamiento ecuatorial de {firma(n(el['a_menos_b'], 4), ' m')} — algo más de
         veintiún kilómetros de diferencia entre el radio del ecuador y el del polo.</p>
@@ -423,9 +510,11 @@ MOD1 = cabecera(
       <p>Ese achatamiento no es un adorno: cambia el tamaño de las cosas según dónde estén. La
       curvatura del elipsoide se describe con dos radios que no coinciden —el del meridiano,
       \\(M\\), y el del primer vertical, \\(N\\)— y su cociente mide cuánto se aparta la
-      superficie de una esfera en cada latitud. El simulador siguiente los recorre: fíjate en
-      que en el ecuador \\(N\\) supera a \\(M\\) en {n(_r['n_menos_m_km'][0], 2)}&nbsp;km y
-      que la diferencia se cierra según se sube hacia el polo.</p>
+      superficie de una esfera en cada latitud. Los dos dependen de la latitud, \\(\\varphi\\), y de
+      la <strong>primera excentricidad al cuadrado</strong>, \\(e^2 = 2f - f^2\\), que es cero en una
+      esfera y crece con el achatamiento. El simulador siguiente los recorre: en el
+      ecuador \\(N\\) supera a \\(M\\) en {n(_r['n_menos_m_km'][0], 2)}&nbsp;km y
+      la diferencia se cierra según se sube hacia el polo.</p>
 
       <p>\\( M(\\varphi) = \\dfrac{{a\\,(1-e^2)}}{{(1-e^2\\sin^2\\varphi)^{{3/2}}}}
       \\qquad N(\\varphi) = \\dfrac{{a}}{{(1-e^2\\sin^2\\varphi)^{{1/2}}}} \\)</p>
@@ -456,7 +545,9 @@ MOD1 = cabecera(
       Para pasar de él a WGS84 el registro EPSG no trae una transformación sino
       {ent(_dt['n_transformaciones'])}. Dos son de tres parámetros, es decir, solo desplazan
       el centro del elipsoide: «{_t3['nombre']}», que lo mueve
-      ({n(_t3['terna']['dx_m'], 0)}, {n(_t3['terna']['dy_m'], 0)}, {n(_t3['terna']['dz_m'], 0)})&nbsp;m y
+      ({n(_t3['terna']['dx_m'], 0)}, {n(_t3['terna']['dy_m'], 0)}, {n(_t3['terna']['dz_m'], 0)})&nbsp;m
+      —en los ejes cartesianos con origen en el centro de la Tierra, X, Y y Z, que no son el este,
+      el norte y la altura de ningún sitio— y
       declara una exactitud de {n(_t3['exactitud_m'], 0)}&nbsp;m, la peor de todas, y
       «{_d3['otra']}», que declara {n(_d3['otra_exactitud_m'], 1)}&nbsp;m, la mejor. Las demás
       añaden rotaciones y un factor de escala. PROJ, la biblioteca que hace la cuenta por
@@ -485,9 +576,29 @@ MOD1 = cabecera(
       {n(_t3['dif_max_con_la_tabla_m'], 2)}&nbsp;m de diferencia con la tabla—; el orden
       de magnitud, no.</p>
 
+      <div class="definition" id="entorno-cap2">
+        <h3>Lo que este capítulo añade al entorno</h3>
+        <p>El entorno es el del capítulo 1: el recuadro «Prepara tu entorno» del módulo 8 del
+          <a href="capitulo-1-datos-espaciales.html">capítulo 1</a> instala R, Python y los paquetes
+          que usan sus bloques. Este capítulo añade un paquete en R y nombra uno en Python. En R,
+          <code>lwgeom</code>: con s2 apagado, <code>sf</code> mide las áreas y las distancias sobre
+          longitud y latitud con funciones de <code>lwgeom</code>, que no se instala con
+          <code>sf</code>, y sin él <code>st_area</code> se detiene pidiéndolo. En Python,
+          <code>pyproj</code>, la interfaz de PROJ que los bloques importan para leer los sistemas de
+          referencia y medir sobre el elipsoide. Llega ya con <code>geopandas</code>, que lo instala
+          como dependencia, así que la orden de abajo suele responder que ya está; se escribe porque
+          los bloques lo importan por su nombre.</p>
+        <pre><code class="language-r arranque"># Windows y macOS:
+install.packages("lwgeom",
+  type = "binary")
+
+# Linux:
+install.packages("lwgeom")</code></pre>
+        <pre><code class="language-bash">pip install pyproj</code></pre>
+      </div>
+
 {tabs('El elipsoide desde el código',
       '''library(sf)
-source("precalculo/fuentes.R")     # carga_municipios() y las rutas del curso
 cr &lt;- st_crs(4326)
 round(as.numeric(cr$SemiMajor), 1)
 #&gt; [1] ''' + ent(el['a']).replace(chr(0x202f), '') + '''
@@ -495,7 +606,7 @@ round(as.numeric(cr$SemiMajor), 1)
 # El datum viejo: mismas cifras, otro punto del suelo
 p &lt;- st_sfc(st_point(c(-74.0721, 4.7110)), crs = 4326)
 q &lt;- st_transform(p, 4218)
-sf_use_s2(FALSE)
+sf_use_s2(FALSE)   # distancia sobre el elipsoide, no sobre una esfera (módulo 6)
 qq &lt;- st_sfc(st_point(st_coordinates(q)[1, ]), crs = 4326)
 round(as.numeric(st_distance(p, qq)), 2)
 #&gt; [1] ''' + n(_dt['desplazamiento_m'][0], 2),
@@ -528,14 +639,20 @@ MOD2 = cabecera(
 ) + f"""
       <p>Un par de columnas llamadas <code>lon</code> y <code>lat</code> tiene todo el aspecto
       de un par de coordenadas cartesianas: dos números reales, uno por eje. Casi cualquier
-      biblioteca las tratará como tales si se lo pides, y ninguna se quejará. El problema es
+      biblioteca las tratará como tales si se le pide, y ninguna se quejará. El problema es
       que <strong>un grado no mide lo mismo en los dos ejes, ni lo mismo en todas partes</strong>,
       y una resta entre grados no es una distancia.</p>
 
-      <p>El grado de <em>longitud</em> es un arco sobre un paralelo, y los paralelos se
-      encogen hacia los polos: su longitud va con el coseno de la latitud. El grado de
-      <em>latitud</em> es un arco sobre el meridiano y sería constante sobre una esfera; sobre
-      el elipsoide crece un poco hacia el polo, porque allí la curvatura es menor. El
+      <p>El grado de <em>longitud</em> separa dos puntos del mismo paralelo, y los paralelos se
+      encogen hacia los polos: su longitud va con el coseno de la latitud. Lo que mide el
+      capítulo es la distancia más corta entre esos dos puntos, la geodésica, que no sigue el
+      paralelo sino que se curva un poco hacia el polo; el arco a lo largo del paralelo,
+      \\((\\pi/180)\\,N(\\varphi)\\cos\\varphi\\) con la \\(N\\) del módulo 1, es algo más largo
+      —en el ecuador coinciden, y a la latitud de Oslo el arco le saca
+      {n(gr['paralelo']['dif_m'][1], 2)}&nbsp;m—. El grado de <em>latitud</em> se mide sobre el
+      meridiano, de una latitud a la siguiente, y sería constante sobre una esfera; sobre
+      el elipsoide crece un poco hacia el polo, porque allí la curvatura es menor (es la \\(M\\)
+      del módulo 1 la que manda). El
       simulador enseña las dos: la primera en su vista inicial, y la segunda con el botón «El de
       latitud, de cerca», que pone los dos grados de latitud en su propia escala.</p>
 
@@ -546,9 +663,10 @@ MOD2 = cabecera(
       caído a {firma(n(gr['lon_m_elipsoide'][-1], 2), ' m')}, un
       {firma(n(gr['lon_pct_del_ecuador'][-1]) + ' %')} de lo que medía. Y hay un detalle que
       conviene no pasar por alto: <strong>sobre la esfera el grado de latitud es constante</strong>
-      —su recorrido en la tabla es de {n(gr['lat_esfera_constante'], 8)}&nbsp;m— mientras que
+      —entre el ecuador y los {n(gr['lat'][-1], 0)}° no varía: mide lo mismo a cualquier latitud— mientras que
       sobre el elipsoide recorre {firma(n(gr['lat_elipsoide_recorrido_m'], 2), ' m')}. La
-      constancia es el artefacto, no el dato.</p>
+      constancia es el artefacto, no el dato: la pone la esfera, que no tiene achatamiento,
+      y no la Tierra.</p>
 
       <div class="insight-box">
         <h3>Bogotá contra Oslo</h3>
@@ -569,22 +687,28 @@ MOD2 = cabecera(
       metros, esa razón sería constante.</p>
 
       <p>Y sin embargo la correlación entre las dos es {firma(n(_eu['corr']))}. Las dos cosas
-      son ciertas al mismo tiempo, y aprender a sostenerlas juntas es la mitad del capítulo:
+      son ciertas al mismo tiempo, y no se contradicen: la correlación dice que la distancia en
+      grados ordena los pares casi igual que la de verdad; el recorrido de la razón dice que,
+      par a par, la escala cambia. Esa tensión vuelve una y otra vez en el capítulo:
       <strong>una medida puede ser buenísima en promedio y romper igualmente la decisión que
       se toma con ella</strong>. El ejercicio 4 del módulo 12 lo lleva hasta el final con los
       grafos de vecindad del capítulo 6.</p>
 
 {tabs('Un grado, medido',
-      '''p1 &lt;- st_sfc(st_point(c(0, 0)), crs = 4326)
+      '''library(sf)
+sf_use_s2(FALSE)   # sobre el elipsoide; con s2 mediría sobre una esfera (módulo 6)
+p1 &lt;- st_sfc(st_point(c(0, 0)), crs = 4326)
 p2 &lt;- st_sfc(st_point(c(1, 0)), crs = 4326)
-format(round(as.numeric(st_distance(p1, p2)), 2), nsmall = 2)   # s2 apagado
-#&gt; [1] ''' + n(gr['lon_m_elipsoide'][0], 2) + '''
+cat(sprintf("%.2f", as.numeric(st_distance(p1, p2))), fill = TRUE)
+#&gt; ''' + n(gr['lon_m_elipsoide'][0], 2) + '''
 
 q1 &lt;- st_sfc(st_point(c(0, 59.9139)), crs = 4326)
 q2 &lt;- st_sfc(st_point(c(1, 59.9139)), crs = 4326)
-format(round(as.numeric(st_distance(q1, q2)), 2), nsmall = 2)
-#&gt; [1] ''' + n(gr['lon_m_elipsoide'][8], 2) + '''''',
-      '''print(f"{g.inv(0, 0, 1, 0)[2]:.2f}")
+cat(sprintf("%.2f", as.numeric(st_distance(q1, q2))), fill = TRUE)
+#&gt; ''' + n(gr['lon_m_elipsoide'][8], 2) + '''''',
+      '''import pyproj
+g = pyproj.Geod(ellps="WGS84")     # geodésicas sobre el elipsoide WGS84
+print(f"{g.inv(0, 0, 1, 0)[2]:.2f}")
 #&gt; ''' + n(gr['lon_m_elipsoide'][0], 2) + '''
 print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
 #&gt; ''' + n(gr['lon_m_elipsoide'][8], 2))}
@@ -597,8 +721,17 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
 # =====================================================================
 # MÓDULO 3 · Proyectar es elegir qué destruir
 # =====================================================================
+# R3 · T3.2 (lec:C2-29): LA CABECERA DE FILA SE QUEDA FIJA AL DESPLAZAR, con la
+# receta de tabla ancha de los capítulos 1 y 4. A 375 px la primera columna
+# («Azimutal equidistante (Bogotá)», en un solo renglón) se comía 253 de los 303 px
+# de la caja y para leer las cifras de una fila había que desplazarse 700 px con
+# el nombre perdido por la izquierda. Ahora la tabla va a `width:100%` con un
+# mínimo —el texto parte dentro de su celda— y el nombre se queda fijo.
+FIJA = "position:sticky; left:0; z-index:1;"
+
+
 def _fila_proy(i):
-    return (f"            <tr><th scope=\"row\">{PT['nombre'][i]}</th>"
+    return (f"            <tr><th scope=\"row\" style=\"{FIJA}\">{PT['nombre'][i]}</th>"
             f"<td>{PT['familia'][i]}</td>"
             # CINCO decimales, no tres: de esta tabla argumenta el texto
             # —«tres lecturas, y las tres se sostienen en la tabla»— y la
@@ -613,6 +746,14 @@ def _fila_proy(i):
 
 _i_merc, _i_3857 = 0, 1
 _i_ee = PT["nombre"].index("Equal Earth")
+_i_moll = PT["nombre"].index("Mollweide")
+# Lo que la explicación de la columna «Familia» afirma, contra el dato (R3 · T3.2).
+if not (PT["omega_max_grados"][_i_3857] > 0.1 > PT["omega_max_grados"][_i_merc]
+        and PT["s_min"][_i_moll] < 1 < PT["s_max"][_i_moll]
+        and max(1 - PT["s_min"][_i_moll], PT["s_max"][_i_moll] - 1) < 0.01 and not PT["equivalente"][_i_moll] and PT["familia"][_i_moll].startswith("equivalente sobre la esfera")
+        and PT["familia"][_i_3857].startswith("ni conforme ni equivalente")):
+    sys.exit("PARADO: módulo 3 · Web Mercator ya no deforma ángulos sobre el elipsoide, o Mollweide ya no se "
+             "aparta de s = 1 medida contra él")
 MOD3 = cabecera(
     3, "Proyectar es elegir qué destruir", "There is no perfect projection",
     "Medir la distorsión de área y de ángulo de seis proyecciones, y comprobar el teorema de Tissot."
@@ -636,15 +777,21 @@ MOD3 = cabecera(
         dibujar sobre el mapa un círculo infinitesimal del terreno y mirar en qué se convierte.
         Si sale un círculo, en ese punto no hay deformación angular. Si sale una elipse muy
         alargada, la hay mucha. Y si sale grande, es que el área se está inflando. Los dos
-        semiejes de esa elipse, \\(a\\) y \\(b\\), lo dicen todo: la deformación angular máxima
-        es \\(\\omega = 2\\arcsin\\frac{{a-b}}{{a+b}}\\) y la escala de área es el producto
-        \\(s = a\\,b\\). <strong>Conforme</strong> equivale a \\(\\omega = 0\\);
-        <strong>equivalente</strong>, a \\(s = 1\\).</p>
+        semiejes de esa elipse, \\(a'\\) el mayor y \\(b'\\) el menor, son la mayor y la menor
+        <strong>escala lineal</strong> en ese punto —cuántos metros del mapa corresponden a un
+        metro del terreno, según la dirección—, y lo dicen todo: la deformación angular máxima
+        es \\(\\omega = 2\\arcsin\\frac{{a'-b'}}{{a'+b'}}\\) y la <strong>escala de área</strong> es el
+        producto \\(s = a'\\,b'\\). <strong>Conforme</strong> equivale a \\(\\omega = 0\\);
+        <strong>equivalente</strong>, a \\(s = 1\\). (Las primas distinguen estos semiejes de los
+        del elipsoide, \\(a\\) y \\(b\\), del módulo 1.)</p>
       </div>
 
-      <p>En el mapa siguiente los círculos naranjas son indicatrices de verdad: cada uno es un
-      círculo de {firma(ent(pr['radio_km']), ' km')} sobre el terreno, proyectado. Cambia de
-      proyección con los botones y mira dos cosas a la vez: si las elipses siguen siendo
+      <p>En el mapa siguiente las elipses naranjas son indicatrices: cada una es la elipse en
+      que la proyección convierte un círculo infinitesimal de ese punto, dibujada al tamaño que
+      tendría un círculo de {firma(ent(pr['radio_km']), ' km')}. No es el círculo de
+      {ent(pr['radio_km'])}&nbsp;km proyectado entero, que en Mercator, a latitudes altas, ya no
+      saldría elíptico: la escala cambia demasiado de un borde al otro. Al cambiar de
+      proyección con los botones hay que mirar dos cosas a la vez: si las elipses siguen siendo
       redondas y si cambian de tamaño de un sitio a otro. La primera vista trata la longitud y
       la latitud como si fueran coordenadas planas, que es lo que hace cualquier programa al
       que no se le dice nada. Eso ya es una proyección, la <strong>equirrectangular</strong>
@@ -658,14 +805,38 @@ MOD3 = cabecera(
       distancia de Bogotá: el círculo exterior es el antípoda de Bogotá, a
       {firma(ent(D['visto']['proyecciones_mundo']['antipoda_km']), ' km')}, y lo que queda cerca de él se
       estira a lo largo del borde, en cuñas. Eso que se ve, medido sobre las {ent(pr['n_indicatrices'])}
-      indicatrices de la rejilla y sobre los {ent(pr['n_paises'])} países de
-      <code>spData::world</code>, es esta tabla.</p>
+      indicatrices de la rejilla y sobre los {ent(pr['n_paises'])} países del conjunto
+      <code>world</code> del paquete <code>spData</code> de R, es esta tabla.</p>
+
+      <p>Cómo se lee. Las dos primeras columnas numéricas miden sobre la rejilla de
+      indicatrices: <strong>ω máx.</strong> es la mayor deformación angular que aparece en ella,
+      y <strong>escala de área</strong> da la menor y la mayor \\(s\\). Las dos últimas miden sobre
+      los países, y usan la <strong>razón de área</strong> de cada uno: su área en el mapa
+      dividida por su área sobre el elipsoide. La escala de área es de un punto; la razón de
+      área, de un polígono entero, y por eso promedia la escala de todos sus puntos. La
+      <strong>razón mediana</strong> es la mediana de esas razones, y el
+      <strong>estiramiento</strong>, la razón del país más inflado dividida por la del menos
+      inflado: cuántas veces se agranda un país frente a otro en el mismo mapa, 1 si ninguno se
+      agranda más que otro.</p>
+
+      <p>La columna «Familia» trae, además de las tres clásicas, tres etiquetas que piden una
+      frase. Robinson es una proyección <strong>de compromiso</strong>: no conserva ni los
+      ángulos ni las áreas, y reparte las dos deformaciones para que ninguna se dispare. Web
+      Mercator aplica las fórmulas de Mercator sobre una esfera del radio del ecuador a
+      coordenadas tomadas sobre el elipsoide; sobre la esfera sería conforme, pero la mezcla le
+      deja una deformación angular de {n(PT['omega_max_grados'][_i_3857])}° y por eso no es
+      <strong>ni conforme ni equivalente</strong>. Y Mollweide es <strong>equivalente sobre la
+      esfera</strong>: PROJ la calcula sobre una esfera del radio del ecuador, la misma de Web
+      Mercator, y no sobre el elipsoide. Medida contra el elipsoide, su escala de área es la
+      razón entre las dos superficies, \(a^2/(MN)\), y queda entre {n(PT['s_min'][_i_moll])} y
+      {n(PT['s_max'][_i_moll])}: la huella de haber cambiado de superficie, no un defecto de la
+      proyección.</p>
 
       <div class="tabla-caja">
-        <table>
+        <table style="position:relative; overflow:visible; width:100%;">
           <caption>Distorsión medida de las seis proyecciones. La razón de área es la del área
             proyectada de cada país frente a su área geodésica sobre el elipsoide.</caption>
-          <thead><tr><th scope="col">Proyección</th><th scope="col">Familia</th>
+          <thead><tr><th scope="col" style="{FIJA}">Proyección</th><th scope="col">Familia</th>
             <th scope="col">ω máx.</th><th scope="col">Escala de área</th>
             <th scope="col">Razón mediana</th><th scope="col">Estiramiento</th></tr></thead>
           <tbody>
@@ -687,28 +858,35 @@ MOD3 = cabecera(
 
       <p>Y la tercera, que es el teorema: <strong>ninguna de las seis es conforme y
       equivalente a la vez</strong>. No es una casualidad de la muestra. Una proyección
-      conforme tiene \\(a = b\\) en todo punto, así que su escala de área es \\(a^2\\); para
-      que además fuera equivalente haría falta \\(a^2 = 1\\), es decir escala 1 en todas
-      partes, y eso es una isometría — que es justo lo que la curvatura prohíbe. El generador
-      del capítulo <em>comprueba</em> esa incompatibilidad y se detiene si alguna vez saliera
-      lo contrario.</p>
+      conforme tiene \\(a' = b'\\) en todo punto —una sola escala lineal, que se llama
+      \\(k\\)—, así que su escala de área es \\(s = k^2\\); para que además fuera equivalente
+      haría falta \\(k^2 = 1\\), es decir escala 1 en todas partes y en todas las direcciones,
+      y eso es una isometría — que es justo lo que la curvatura prohíbe. En la tabla se ve
+      cumplirse: ninguna fila tiene a la vez la ω máxima en cero y la escala de área pegada
+      a 1.</p>
 
 {tabs('Proyectar y medir la distorsión',
-      '''# Mercator es conforme: su escala de AREA es el cuadrado de la lineal
-k45 &lt;- ''' + n(pr['mercator']['escala'][2]) + '''
-round(k45^2, 5)
-#&gt; [1] ''' + n(pr['mercator']['escala'][2] ** 2) + '''
-
-# y el capitulo la mide sobre la propia proyeccion:
-round(''' + n(pr['mercator']['area'][2]) + ''', 5)
+      '''library(sf)
+# Mercator sobre el elipsoide: la escala lineal a la latitud phi es
+# k = sqrt(1 - e2 sin^2 phi) / cos(phi), con e2 leido del propio CRS
+cr &lt;- st_crs(4326)
+e2 &lt;- 1 - (as.numeric(cr$SemiMinor) / as.numeric(cr$SemiMajor))^2
+phi &lt;- 45 * pi / 180
+k &lt;- sqrt(1 - e2 * sin(phi)^2) / cos(phi)
+round(k, 5)
+#&gt; [1] ''' + n(pr['mercator']['escala'][2]) + '''
+# es conforme: su escala de AREA es el cuadrado de la lineal
+round(k^2, 5)
 #&gt; [1] ''' + n(pr['mercator']['area'][2]),
       '''import numpy as np
-# sec(45 grados) al cuadrado es 2 sobre la esfera
+import pyproj
+# sobre la esfera, sec(45 grados) al cuadrado es 2
 print(f"{1 / np.cos(np.radians(45)) ** 2:.5f}")
 #&gt; 2.00000
-# sobre el elipsoide, medido:
-print(f"{''' + n(pr['mercator']['area'][2]) + ''':.5f}")
-#&gt; ''' + n(pr['mercator']['area'][2]))}
+# sobre el elipsoide WGS84, PROJ mide la escala lineal y la de area
+f = pyproj.Proj(proj="merc", ellps="WGS84").get_factors(0, 45)
+print(f"{f.meridional_scale:.5f} {f.areal_scale:.5f}")
+#&gt; ''' + n(pr['mercator']['escala'][2]) + ' ' + n(pr['mercator']['area'][2]))}
       <p>Con la teoría medida, el paso siguiente es operativo: en el trabajo real no se elige
       «una proyección conforme» sino un <strong>código EPSG</strong>, y hay cuatro que este
       curso usa todo el rato. El módulo 4 los pone a prueba sobre los
@@ -723,6 +901,15 @@ _f = {x["codigo"]: x for x in ep["filas"]}
 _co, _ar = ep["continente"], ep["archipielago"]
 _z3, _zm, _pt = ep["zona_3116"], ep["zonas_magna"], ep["pais_total"]
 _rg = D["registro"]
+_tm = ep["panel_tm"]
+_k0 = _tm["k0"]
+_cx = EX["cifras"]["extracto"]
+_cc = EX["cifras"]["completo"]
+# EL EXTRACTO COMPARADO CON LO PUBLICADO: lo que la nota del módulo 4 dice de la razón mínima.
+if not (round(_cx["razon_min_9377"], 6) == round(_cc["razon_min_9377"], 6) == round(_f[9377]["razon_min"], 6)
+        and _cx["razon_min_9377"] < _k0["e9377_al_cuadrado"] <= _cc["razon_min_9377"]):
+    sys.exit("PARADO: módulo 4 · la razón mínima del extracto ya no coincide a la sexta cifra con la del "
+             "completo, o ya no cae por debajo de k₀² en la séptima")
 # LO QUE EL MÓDULO AFIRMA DE 3116 COMO ZONA Y DE 9377 COMO SISTEMA DEL CURSO, contra el dato (R1 del
 # capítulo 2, decisión D2 de Javier: el CRS de trabajo del curso es EPSG:9377).
 _m4 = []
@@ -780,6 +967,40 @@ _ARIA_ERRMUN = (
     "archipiélago» los añade: son los dos puntos sueltos al occidente, que estiran el eje vertical. La lectura "
     "da, en el continente, la mediana y el peor caso de cada sistema y, con el archipiélago, el error de "
     "cada sistema en sus dos municipios.")
+# La nota y el bloque van fuera del f-string: llevan barras invertidas (KaTeX, la regex de R).
+_M4_CODIGO = nota_datos(
+    f"Este bloque lee la capa municipal del capítulo, {enlace_datos('municipios')}: los "
+    f"{ent(EX['municipios']['filas'])} municipios en EPSG:{EX['municipios']['crs_epsg']}, con los polígonos "
+    f"simplificados para que la descarga pese {tam_archivo(EX['municipios'])} y no "
+    f"{n(EX['simplificacion']['completo_mb'], 1)}&nbsp;MB: conserva el "
+    f"{n(EX['simplificacion']['pct_vertices'], 1)} % de los vértices. La razón mínima que imprime coincide "
+    f"a la sexta cifra con la del polígono completo; en la séptima, la del extracto, "
+    f"{n(_cx['razon_min_9377'], 7)}, queda un poco por debajo de \\(k_0^2\\), porque simplificar alarga "
+    "los lados, y un lado recto en el plano y uno geodésico sobre el elipsoide ya no encierran la misma "
+    f"superficie. {FRASE_TERCEROS} los límites municipales son {ATRIB_DANE}.", varios=False) + tabs('Comparar sistemas sobre el mismo dato',
+      '''library(sf)
+sf_use_s2(FALSE)    # st_area sobre lon/lat: elipsoide (lwgeom), no la esfera de s2
+mun &lt;- st_transform(st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE), 4326)
+verdad &lt;- as.numeric(st_area(mun))
+razon9377 &lt;- as.numeric(st_area(st_transform(mun, 9377))) / verdad
+round(min(razon9377), 6)
+#&gt; [1] ''' + n(_cx['razon_min_9377'], 6) + '''
+# el factor de escala k0, leido del registro y no escrito a mano
+k0 &lt;- as.numeric(sub(".*\\\\+k=([0-9.]+) .*", "\\\\1", st_crs(9377)$proj4string))
+round(k0^2, 6)
+#&gt; [1] ''' + n(_k0['e9377_al_cuadrado'], 6),
+      '''import geopandas as gpd
+import numpy as np
+import pyproj
+g = pyproj.Geod(ellps="WGS84")
+mun = gpd.read_file("entrega/datos/cap2_municipios.gpkg").to_crs(4326)
+verdad = np.array([abs(g.geometry_area_perimeter(x)[0]) for x in mun.geometry])
+razon = mun.to_crs(9377).area.values / verdad
+# el factor de escala k0, leido del registro
+k0 = [p.value for p in pyproj.CRS(9377).coordinate_operation.params
+      if p.name.startswith("Scale factor")][0]
+print(round(razon.min(), 6), round(k0 ** 2, 6))
+#&gt; ''' + n(_cx['razon_min_9377'], 6) + ' ' + n(_k0['e9377_al_cuadrado'], 6))
 MOD4 = cabecera(
     4, "EPSG en la práctica: 4326, 3857, 3116 y 9377", "Picking a CRS for Colombia",
     "Comparar EPSG:3116 y EPSG:9377 con una cifra y no con una costumbre, y fijar el sistema en que trabaja el curso."
@@ -803,35 +1024,122 @@ MOD4 = cabecera(
       Lo que sigue mide, entonces, qué pasa al usar la zona de Bogotá sobre todo el país, que
       es lo que hace quien la toma por «el CRS de Colombia».</p>
 
-      <p>Los dos colombianos son transversas de Mercator, o sea conformes, y se diferencian en
-      dos cosas: dónde ponen el meridiano central y qué factor de escala usan. 3116 lo pone en
-      el observatorio y usa \\(k = 1\\); 9377 lo pone en el meridiano 73 y usa
-      \\(k = 0{{.}}9992\\). Un \\(k\\) menor que uno encoge un poco el centro para que el exceso
-      de los lados tarde más en aparecer: reparte el error de la transversa de Mercator sobre
-      una franja más ancha. La cuestión es cuánto, y eso se mide.</p>
+      <p>Los dos colombianos son <strong>transversas de Mercator</strong>: el Mercator del
+      módulo 3 girado 90°, de modo que el papel del ecuador lo hace un meridiano, el
+      <em>meridiano central</em>. Son conformes, como él, y se diferencian en dos cosas: dónde
+      ponen el meridiano central y qué <strong>factor de escala</strong> \\(k_0\\) usan, que es
+      la escala lineal \\(k\\) del módulo 3 justo sobre ese meridiano. 3116 lo pone en el
+      observatorio de Bogotá y usa \\(k_0 = {n(_k0['e3116'], 0)}\\); 9377 lo pone en el
+      meridiano {n(-_GE['meridianos']['e9377'], 0)} oeste y usa \\(k_0 = {n(_k0['e9377'], 4).replace('.', '{.}')}\\), los dos leídos del
+      registro. Un \\(k_0\\) menor que uno encoge un poco el centro para que el exceso de los
+      lados tarde más en aparecer: reparte el error de la transversa de Mercator sobre una
+      franja más ancha. La cuestión es cuánto, y eso se mide.</p>
 
       <div class="insight-box">
-        <h3>Dos propiedades que salen exactas, y sirven de control</h3>
-        <p>Una transversa de Mercator es conforme, así que su escala de área es el cuadrado de
-        la lineal, y esa alcanza su mínimo en el meridiano central, donde vale \\(k\\). Por
-        tanto <strong>la razón de área mínima sobre todo el país tiene que ser exactamente
-        \\(k^2\\)</strong>. Medida sobre los {ent(ep['n_municipios'])} municipios: 9377 da
-        {firma(n(_f[9377]['razon_min'], 6))} y \\(k^2 = {n(_f[9377]['razon_min'], 6)}\\); 3116 da
-        {firma(n(_f[3116]['razon_min'], 6))} y su \\(k\\) es 1. Cuadran a la sexta cifra. No es
-        una comprobación decorativa: es la que descubrió que la referencia de área que este
-        capítulo usaba al principio estaba mal.</p>
+        <h3>Una cota que sale exacta, y sirve de control</h3>
+        <p>Dos cifras parecidas conviene no confundirlas. La <em>escala de área</em> \\(s\\) del
+        módulo 3 es de un punto. La <strong>razón de área</strong> de un municipio es de una
+        superficie: su área en el plano dividida por su área geodésica, la del elipsoide; es la
+        media de la escala de área sobre el municipio, y razón − 1 es lo que este módulo llama
+        su <em>error de área</em>. Una transversa de Mercator es conforme, así que su escala de
+        área es el cuadrado de la lineal, \\(s = k^2\\), y la lineal alcanza su mínimo en el
+        meridiano central, donde vale \\(k_0\\). Por tanto <strong>la razón exacta de una
+        región no puede bajar de \\(k_0^2\\)</strong>, y como el meridiano central cruza el país,
+        la mínima tiene que quedar pegada a esa cota. Medida sobre los {ent(ep['n_municipios'])}
+        municipios: la mínima de 9377 es {firma(n(_f[9377]['razon_min'], 6))} y
+        \\(k_0^2 = {n(_k0['e9377_al_cuadrado'], 6)}\\); la de 3116 es
+        {firma(n(_f[3116]['razon_min'], 6))}, y su \\(k_0\\) es {n(_k0['e3116'], 0)}. Cuadran a la
+        sexta cifra. Es un control y no un adorno: con una referencia de área equivocada, la
+        mínima se separaría de \\(k_0^2\\).</p>
+        <p>Lo que se mide no es la región exacta sino un polígono de lados rectos, y en la
+        séptima cifra eso se nota. Con los polígonos completos la mínima de 9377 es
+        {n(_cc['razon_min_9377'], 7)}, apenas por encima de \\(k_0^2\\); con el extracto
+        simplificado que se descarga, {n(_cx['razon_min_9377'], 7)}, apenas por debajo. La nota
+        del bloque de código, más abajo, explica por qué: un lado recto en el plano y uno
+        geodésico sobre el elipsoide no encierran la misma superficie.</p>
       </div>
 
       <p>El mapa siguiente muestra Colombia bajo tres sistemas, otra vez con sus indicatrices;
-      el segundo colorea los departamentos por el error de área que comete 3116. Mira el
-      contraste entre el centro del país y los extremos oriental y occidental.</p>
+      el segundo colorea los departamentos por el error de área que comete 3116. Lo que hay que
+      mirar es el contraste entre el centro del país y los extremos oriental y occidental.</p>
 
 {mapa_html('cap2-proyecciones-co', controles=True)}
 {mapa_html('cap2-error-3116')}
       <p>El patrón es el que la teoría anuncia: el error de una transversa de Mercator crece
-      al alejarse de su meridiano central, y crece rápido. Repartiendo los municipios por su
-      distancia al meridiano de 3116, y separando los que quedan al este de los que quedan al
-      oeste, se ve dónde gana cada sistema.</p>
+      al alejarse de su meridiano central, y crece rápido, con el cuadrado de la distancia. El
+      panel siguiente lo deduce, mide cuánto se equivoca la aproximación y sitúa las dos líneas
+      en que 9377 no comete error.</p>
+
+      <div class="derivacion">
+        <button type="button" class="derivacion-boton" aria-expanded="false" aria-controls="der-transversa">
+          <i class="fas fa-square-root-variable" aria-hidden="true"></i>
+          <span class="derivacion-texto">Ver por qué el error crece con el cuadrado de la distancia, y dónde se anula en 9377</span>
+          <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="derivacion-panel" id="der-transversa" hidden>
+          <ol class="derivacion-pasos">
+            <li>
+              <p>Sobre la esfera, el Mercator del módulo 3 tiene escala lineal \\(1/\\cos\\varphi\\), que
+                crece con la distancia al ecuador. La transversa gira la esfera para que el meridiano
+                central haga de ecuador, y la latitud \\(\\varphi\\) se cambia por la distancia angular
+                \\(\\theta\\) de cada punto a ese meridiano. Con \\(\\Delta\\lambda\\) la diferencia de
+                longitud con el meridiano central y \\(k_0\\) el factor de escala del CRS:</p>
+              $$k = \\frac{{k_0}}{{\\cos\\theta}}, \\qquad \\sin\\theta = \\cos\\varphi\\,\\sin\\Delta\\lambda$$
+            </li>
+            <li>
+              <p>Es conforme, así que la escala de área es el cuadrado de la lineal. Como
+                \\(1/\\cos^2\\theta = 1 + \\tan^2\\theta\\), y \\(\\tan\\theta \\approx \\theta\\) para ángulos
+                pequeños medidos en radianes:</p>
+              $$s = k^2 = \\frac{{k_0^2}}{{\\cos^2\\theta}} \\approx k_0^2\\,(1 + \\theta^2)$$
+              <p>Con \\(k_0 = 1\\) el error de área es \\(s - 1 \\approx \\theta^2\\): crece con el
+                <strong>cuadrado</strong> de la distancia al meridiano. El doble de lejos, cuatro veces más
+                error; eso es «crece rápido».</p>
+            </li>
+            <li>
+              <p>La aproximación se mide antes de usarla. Para 3116, a la latitud de
+                {n(_tm['lat'], 2)}° —la mediana de los municipios continentales— y con el radio medio
+                local del elipsoide allí, {ent(_tm['radio_km'])} km, para pasar de θ a kilómetros:</p>
+              <div class="tabla-caja">
+                <table style="position:relative; overflow:visible; width:100%;">
+                  <caption>Error de área de EPSG:3116, en %, a 1°, 2° y 3° de longitud de su meridiano
+                    central: la serie, la fórmula exacta de la esfera y lo que PROJ calcula sobre el
+                    elipsoide.</caption>
+                  <thead><tr><th scope="col" style="{FIJA}">Δλ</th>{''.join(f'<th scope="col">{ent(x)}°</th>' for x in _tm['e3116']['dlon_grados'])}</tr></thead>
+                  <tbody>
+                    <tr><th scope="row" style="{FIJA}">θ</th>{''.join(f'<td>{n(x, 3)}°</td>' for x in _tm['e3116']['theta_grados'])}</tr>
+                    <tr><th scope="row" style="{FIJA}">Distancia</th>{''.join(f'<td>{ent(x)} km</td>' for x in _tm['e3116']['x_km'])}</tr>
+                    <tr><th scope="row" style="{FIJA}">Serie \\(\\theta^2\\)</th>{''.join(f'<td>{n(x, 4)}</td>' for x in _tm['e3116']['err_aprox_pct'])}</tr>
+                    <tr><th scope="row" style="{FIJA}">Esfera \\(\\tan^2\\theta\\)</th>{''.join(f'<td>{n(x, 4)}</td>' for x in _tm['e3116']['err_esfera_pct'])}</tr>
+                    <tr><th scope="row" style="{FIJA}">PROJ, elipsoide</th>{''.join(f'<td>{n(x, 4)}</td>' for x in _tm['e3116']['err_proj_pct'])}</tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>La serie se separa de PROJ, como mucho, en
+                {n(max(abs(x) for x in _tm['e3116']['dif_aprox_proj_pp']), 4)} puntos porcentuales: sobra
+                para situar las líneas de error nulo.</p>
+            </li>
+            <li>
+              <p>9377 tiene \\(k_0 = {n(_k0['e9377'], 4)}\\), y sobre su meridiano la escala de área es
+                \\(k_0^2 = {n(_k0['e9377_al_cuadrado'], 6)}\\): un error de
+                {n_signo(_tm['e9377']['err_meridiano_pct'], 4)} %, el centro encoge. La escala sube con θ y
+                vale 1 donde \\(k_0^2(1+\\theta^2) = 1\\):</p>
+              $$\\theta = \\sqrt{{1/k_0^2 - 1}} = {n(_tm['e9377']['linea_theta_grados'], 3)}^\\circ$$
+              <p>unos {ent(_tm['e9377']['linea_x_km'])} km a cada lado del meridiano, que a
+                {n(_tm['lat'], 2)}° de latitud son {n(_tm['e9377']['linea_dlon_aprox_grados'], 2)}° de
+                longitud.</p>
+            </li>
+          </ol>
+          <p class="derivacion-resultado">Medida con PROJ a esa latitud, la línea de escala 1 de 9377 está a
+            {n(_tm['e9377']['linea_dlon_medida_grados'][0], 2)}° de su meridiano, a cada lado: la serie la
+            sitúa con {n(max(_tm['e9377']['dif_grados']), 3)}° de error. Entre las dos líneas 9377 encoge
+            y fuera agranda; y como el error crece con θ², empezar en
+            {n_signo(_tm['e9377']['err_meridiano_pct'], 4)} % retrasa el punto en que se hace grande.
+            Eso es <em>repartir</em> el error.</p>
+        </div>
+      </div>
+
+      <p>Repartiendo ahora los municipios por su distancia al meridiano de 3116, y separando los
+      que quedan al este de los que quedan al oeste, se ve dónde gana cada sistema.</p>
 
       <div class="tabla-caja">
         <table>
@@ -854,19 +1162,19 @@ MOD4 = cabecera(
       <p>No hay una distancia a partir de la cual convenga 9377: <strong>quien gana depende del
       lado, no de la distancia</strong>. Más allá de {ent(_ld['desde_grados'])}° del meridiano de 3116,
       9377 gana en los {firma(ent(_ld['lejos']['este_n']), ' municipios del este')} y 3116 en los
-      {firma(ent(_ld['lejos']['oeste_n']), ' del oeste')}. Más cerca, gana 3116 —vale cero en su
-      meridiano por construcción—: en los {ent(_ld['cerca']['este_n'])} del este y en los
+      {firma(ent(_ld['lejos']['oeste_n']), ' del oeste')}. Más cerca, gana 3116 —con \\(k_0 = {n(_k0['e3116'], 0)}\\), su
+      error de área vale cero sobre su meridiano—: en los {ent(_ld['cerca']['este_n'])} del este y en los
       {ent(_ld['cerca']['oeste_primera_n'])} del oeste a menos de un grado, salvo
       {ent(_ld['cerca']['oeste_primera_gana_9377'])}. La excepción es la franja
       occidental de {_ld['franja_oeste']['banda']}, donde 9377 gana en
       {firma(ent(_ld['franja_oeste']['gana_9377']) + ' de ' + ent(_ld['franja_oeste']['n']))}: por ella pasa
       la línea en que la escala de área de 9377 vale exactamente 1, a
-      {n_signo(_ld['escala1_9377']['lon'][0], 2)}° de longitud. Su \\(k\\) menor que uno encoge el centro, la
+      {n_signo(_ld['escala1_9377']['lon'][0], 2)}° de longitud. Su \\(k_0\\) menor que uno encoge el centro, la
       escala sube al alejarse del meridiano y vale 1 a unos {n(_ld['escala1_9377']['dist_9377_grados'][0], 1)}°
       de él, a cada lado; al este esa línea cae en {n_signo(_ld['escala1_9377']['lon'][1], 2)}°, donde 9377 ya gana
       de todos modos. Mezclando los dos lados en una sola cifra por banda parecería que hay un cruce a cierta
-      distancia; no lo hay. Con eso podríamos cerrar el módulo con una regla por lados y quedarnos
-      tranquilos. <strong>El dato no deja.</strong></p>
+      distancia; no lo hay. Con eso el módulo podría cerrarse con una regla por lados.
+      <strong>El dato no deja.</strong></p>
 
       <div class="warning-box">
         <h3>El archipiélago da la vuelta a la recomendación</h3>
@@ -915,23 +1223,9 @@ MOD4 = cabecera(
       él, frente a {ent(_f[9377]['n_sobre_1pct'])} con 9377. Web&nbsp;Mercator sirve para
       pintar teselas, no para medir.</p>
 
-{tabs('Comparar sistemas sobre el mismo dato',
-      '''mun &lt;- st_transform(carga_municipios(), 4326)
-verdad &lt;- as.numeric(st_area(mun))            # s2 apagado: elipsoide
-razon9377 &lt;- as.numeric(st_area(st_transform(mun, 9377))) / verdad
-round(min(razon9377), 6)
-#&gt; [1] ''' + n(_f[9377]['razon_min'], 6) + '''
-round(0.9992^2, 6)
-#&gt; [1] 0.998401''',
-      '''import geopandas as gpd, numpy as np
-mun = gpd.read_file("datos/procesado/colombia_adm2.gpkg").to_crs(4326)
-verdad = np.array([abs(g.geometry_area_perimeter(x)[0]) for x in mun.geometry])
-razon = mun.to_crs(9377).area.values / verdad
-print(round(razon.min(), 6), round(0.9992 ** 2, 6))
-#&gt; ''' + n(_f[9377]['razon_min'], 6) + ''' 0.998401''')}
-      <p>Elegido el sistema, queda ponerlo. Y ahí está el error más frecuente de todos, el que
-      aparece en cada revisión de código y en cada respuesta de un modelo de lenguaje: el
-      módulo 5.</p>
+{_M4_CODIGO}
+      <p>Elegido el sistema, queda ponérselo a los datos. Y ahí está una confusión frecuente,
+      la de reetiquetar en lugar de reproyectar: el módulo 5.</p>
 """ + CIERRE
 
 
@@ -962,7 +1256,7 @@ _ARIA_ETIQUETAR = (
     f"{ent(et['lon_absurda'])}° que sale de reetiquetar.")
 MOD5 = cabecera(
     5, "Reproyectar no es reetiquetar", "st_transform vs st_set_crs",
-    "Separar las dos operaciones que todo el mundo confunde, y medir qué hace cada una."
+    "Separar dos operaciones que se confunden a menudo, y medir qué hace cada una."
 ) + f"""
       <p>Hay dos operaciones distintas que se parecen mucho al escribirlas y no se parecen en
       nada al ejecutarlas. <code>st_transform()</code> <strong>reproyecta</strong>: recalcula
@@ -972,10 +1266,8 @@ MOD5 = cabecera(
       cambia los números y conserva el sitio; la segunda conserva los números y cambia el
       sitio.</p>
 
-      <p>El syllabus del curso señala esta confusión como el error número uno que cometen los
-      modelos de lenguaje cuando se les pide código geoespacial, y la razón es fácil de ver:
-      las dos líneas se leen igual de bien y solo una de ellas es la que hacía falta. Aquí se
-      mide sobre las {ent(et['n_localidades'])} localidades de Bogotá, que vienen en
+      <p>La confusión es frecuente, y la razón es fácil de ver: las dos líneas se leen igual
+      de bien y solo una de ellas es la que hacía falta. Aquí se mide sobre las {ent(et['n_localidades'])} localidades de Bogotá, que vienen en
       {et['crs_original']}.</p>
 
       <div class="tabla-caja">
@@ -1031,12 +1323,16 @@ MOD5 = cabecera(
         {firma(n(_si['contraste_desplazamiento_m'], 2), ' m')}. La misma clase de error, y dos
         consecuencias que no se parecen. Por eso «nunca uses <code>st_set_crs</code>» es un
         consejo malo: <code>st_set_crs</code> es exactamente la herramienta correcta cuando el
-        dato viene <em>sin</em> CRS declarado y sabes cuál es —y entonces no hay aviso, porque
+        dato viene <em>sin</em> CRS declarado y se sabe cuál es —y entonces no hay aviso, porque
         no hay nada que reemplazar—. Lo que no se puede es usarla para cambiar de sistema.</p>
       </div>
 
+{nota_datos(
+    f"Este bloque lee las localidades de Bogotá, {enlace_datos('localidades')}, el mismo archivo del "
+    f"Taller 2. {FRASE_TERCEROS} {ATRIB_SDP}.", varios=False)}
 {tabs('Las dos operaciones, lado a lado',
-      '''loc &lt;- st_read("datos/procesado/bogota_localidades.gpkg", quiet = TRUE)
+      '''library(sf)
+loc &lt;- st_read("entrega/datos/taller2_localidades.gpkg", quiet = TRUE)
 bien &lt;- st_transform(loc, 4326)      # RECALCULA
 mal  &lt;- st_set_crs(loc, 4326)        # solo cambia la etiqueta, y avisa:
 # Warning: ''' + _html.escape(_av['set_crs_aviso']) + '''
@@ -1044,8 +1340,9 @@ max(abs(st_coordinates(mal)[, 1:2] - st_coordinates(loc)[, 1:2]))
 #&gt; [1] 0
 
 sprintf("%.1f", as.numeric(st_bbox(mal))[1])
-#&gt; [1] ''' + n(et['bbox_mal'][0], 1) + '''''',
-      '''loc = gpd.read_file("datos/procesado/bogota_localidades.gpkg")
+#&gt; [1] "''' + n(et['bbox_mal'][0], 1) + '''"''',
+      '''import geopandas as gpd
+loc = gpd.read_file("entrega/datos/taller2_localidades.gpkg")
 mal = loc.set_crs(4326, allow_override=True)   # solo la etiqueta
 print((mal.geometry == loc.geometry).all())
 #&gt; True
@@ -1094,7 +1391,10 @@ MOD6 = cabecera(
       <code>sf_use_s2()</code>. Con él encendido —que es lo de fábrica— manda la biblioteca
       <strong>s2</strong> de Google, que hace geometría <em>sobre una esfera</em>. Con él
       apagado, el cálculo geodésico lo hace <strong>lwgeom</strong> <em>sobre el
-      elipsoide</em>. Las dos son correctas; miden cosas distintas.</p>
+      elipsoide</em>: es el paquete que el recuadro del módulo 1 manda instalar, porque
+      <code>sf</code> lo llama para esto y no lo trae consigo. Las dos son correctas; miden
+      cosas distintas. Y sobre coordenadas proyectadas, en metros, no interviene ninguna de
+      las dos: el área es la del plano, la que el CRS dibuja.</p>
 
       <p>La diferencia entre una esfera y el elipsoide sonaba pequeña en el módulo 1 —medio
       kilómetro sobre nueve mil—, y ese caso engaña. La esfera de <code>s2</code> no se
@@ -1147,27 +1447,43 @@ MOD6 = cabecera(
       <div class="insight-box">
         <h3>La regla operativa</h3>
         <p>Para <strong>medir</strong> —áreas, longitudes, buffers, distancias que van a
-        entrar en un modelo— proyecta primero a un CRS métrico adecuado a la extensión del
-        trabajo, y hazlo explícito en el código. Deja el cálculo geodésico sobre lon/lat para
+        entrar en un modelo— se proyecta primero a un CRS métrico adecuado a la extensión del
+        trabajo, y se deja escrito en el código. El cálculo geodésico sobre lon/lat queda para
         lo que de verdad es global, donde ninguna proyección plana sirve. Y si un resultado
-        va a publicarse, di sobre qué superficie se midió: en este capítulo son
+        va a publicarse, se dice sobre qué superficie se midió: en este capítulo son
         {ent(_mc['dif_esfera_km2'])} km² de diferencia entre callarlo y decirlo.</p>
       </div>
 
+{nota_datos(
+    f"Este bloque lee la misma capa municipal simplificada del módulo 4, {enlace_datos('municipios')}. "
+    f"Con ella, el área de Colombia sobre el elipsoide sale {n(_cx['area_elipsoide_km2'], 2)}&nbsp;km², "
+    f"frente a {n(_cc['area_elipsoide_km2'], 2)} con el polígono completo, y la diferencia entre la esfera y el elipsoide, "
+    f"{n(_cx['dif_esfera_km2'], 2)}&nbsp;km² en lugar de {n(_cc['dif_esfera_km2'], 2)}: el bloque imprime las "
+    "cifras del extracto y la prosa da las del polígono completo. "
+    f"{FRASE_TERCEROS} los límites municipales son {ATRIB_DANE}.", varios=False)}
 {tabs('El interruptor que cambia el número',
-      '''col &lt;- st_union(st_geometry(mun))
-sf_use_s2(TRUE);  a_esf &lt;- as.numeric(st_area(col)) / 1e6
-sf_use_s2(FALSE); a_eli &lt;- as.numeric(st_area(col)) / 1e6
+      '''library(sf)
+mun &lt;- st_transform(st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE), 4326)
+sf_use_s2(TRUE)                                   # lo de fabrica
+col &lt;- st_union(st_geometry(mun))
+a_esf &lt;- as.numeric(st_area(col)) / 1e6          # s2: sobre la esfera
+sf_use_s2(FALSE)
+a_eli &lt;- as.numeric(st_area(col)) / 1e6          # lwgeom: sobre el elipsoide
 round(a_esf - a_eli, 2)
-#&gt; [1] ''' + str(round(md['colombia']['dif_esfera_km2'], 2)) + '''
+#&gt; [1] ''' + str(round(_cx['dif_esfera_km2'], 2)) + '''
 round(a_eli / 1000, 3)
-#&gt; [1] ''' + str(round(md['colombia']['area_elipsoide_km2'] / 1000, 3)),
-      '''col = mun.geometry.union_all()
-print(round(abs(g.geometry_area_perimeter(col)[0]) / 1e6, 2))
-#&gt; ''' + n(md['colombia']['area_elipsoide_km2'], 2) + '''
-# GeoPandas .area sobre lon/lat da GRADOS CUADRADOS, que no es un area
-print(round(mun.to_crs(9377).area.sum() / 1e6, 2))
-#&gt; ''' + n(md['colombia']['area_9377_km2'], 2))}
+#&gt; [1] ''' + str(round(_cx['area_elipsoide_km2'] / 1000, 3)),
+      '''import geopandas as gpd
+import pyproj
+g = pyproj.Geod(ellps="WGS84")
+mun = gpd.read_file("entrega/datos/cap2_municipios.gpkg").to_crs(4326)
+col = mun.geometry.union_all()
+print(f"{abs(g.geometry_area_perimeter(col)[0]) / 1e6:.2f}")
+#&gt; ''' + n(_cx['area_elipsoide_union_plana_km2'], 2) + '''
+# GeoPandas .area sobre lon/lat da GRADOS CUADRADOS, que no es un area:
+# se proyecta antes de pedirla
+print(f"{mun.to_crs(9377).area.sum() / 1e6:.2f}")
+#&gt; ''' + n(_cx['suma_9377_km2'], 2))}
       <p>Hasta aquí el sistema de referencia. La segunda mitad del capítulo es el otro frente
       por el que un dato espacial se estropea sin avisar: cómo se guarda, cómo se lee y de
       dónde salieron las coordenadas. Antes de seguir, cuatro preguntas para comprobar que las
@@ -1176,7 +1492,7 @@ print(round(mun.to_crs(9377).area.sum() / 1e6, 2))
 {quiz_html('cap2-trampas', 'Cuatro trampas de CRS',
            'Las cuatro equivocaciones de la primera mitad del capítulo. Sin nota.')}
 
-      <p>Si alguna se te ha resistido, el número del módulo que la contesta va en la
+      <p>Si alguna no ha salido, el número del módulo que la contesta va en la
       retroalimentación. Y ahora sí, los formatos.</p>
 """ + CIERRE
 
@@ -1281,18 +1597,26 @@ MOD7 = cabecera(
       es el más pesado de los tres, {firma(n(fo['geojson']['razon_sobre_shp'], 3), '×')} el
       shapefile — sobre el país entero, {firma(n(_pa['geojson_mb'], 1), ' MB')} de GeoJSON
       frente a {firma(n(_pa['gpkg_mb'], 1), ' MB')} de GeoPackage, un factor de
-      {firma(n(_pa['razon'], 3))}.</p>
+      {firma(n(_pa['razon'], 3))}. Esa razón no mide solo el formato: el GeoPackage del país
+      guarda las coordenadas en EPSG:{_pa['crs_gpkg_epsg']}, en metros, y el GeoJSON, en grados
+      de longitud y latitud, así que las dos cosas van mezcladas en ella.</p>
 
 {sim('formatos', 'Los tres formatos, sobre el mismo dato',
      'Los megabytes del país son los ' + ent(ep['n_municipios']) + ' municipios sin simplificar.',
      aria=_ARIA_FORMATOS)}
-      <p>La conclusión práctica no es «no uses shapefiles»: seguirás recibiéndolos. Es que en
-      cuanto un dato entra en tu proyecto conviene pasarlo a GeoPackage y trabajar desde ahí,
-      y que si tienes que <em>entregar</em> un shapefile, los nombres de campo se eligen antes
+      <p>La conclusión práctica no es «no usar shapefiles»: se seguirán recibiendo. Es que en
+      cuanto un dato entra en un proyecto conviene pasarlo a GeoPackage y trabajar desde ahí,
+      y que si hay que <em>entregar</em> un shapefile, los nombres de campo se eligen antes
       de escribirlo y no después. Este curso guarda todo en GeoPackage por ese motivo.</p>
 
+{nota_datos(
+    f"Este bloque toma los 60 primeros municipios de la capa del módulo 4, {enlace_datos('municipios')}, "
+    "y escribe sus archivos de prueba en una carpeta temporal. "
+    f"{FRASE_TERCEROS} los límites municipales son {ATRIB_DANE}.", varios=False)}
 {tabs('El viaje de ida y vuelta',
-      '''x &lt;- carga_municipios()[1:60, c("divipola", "municipio")]
+      '''library(sf)
+mun &lt;- st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
+x &lt;- mun[1:60, c("divipola", "municipio")]
 x$desercion_escolar_2024 &lt;- 0
 dir.create(carpeta &lt;- tempfile("shp"))
 tmp &lt;- file.path(carpeta, "prueba.shp")
@@ -1303,13 +1627,16 @@ names(st_read(tmp, quiet = TRUE))[3]
 
 length(list.files(carpeta, pattern = "^prueba[.]"))
 #&gt; [1] ''' + str(_bq['n_archivos']),
-      '''import tempfile, pathlib
+      '''import pathlib
+import tempfile
+import geopandas as gpd
+mun = gpd.read_file("entrega/datos/cap2_municipios.gpkg")
 carpeta = pathlib.Path(tempfile.mkdtemp())
-x = mun.head(60)[["shapeID", "geometry"]].copy()
+x = mun.head(60)[["divipola", "municipio", "geometry"]].copy()
 x["desercion_escolar_2024"] = 0.0
 x.to_file(carpeta / "prueba.shp")        # GDAL trunca el nombre, y avisa
 cols = list(gpd.read_file(carpeta / "prueba.shp").columns)
-print(cols[1], "desercion_escolar_2024" in cols)
+print(cols[2], "desercion_escolar_2024" in cols)
 #&gt; ''' + _bq['tercero_gdal'] + ''' False
 print((carpeta / "prueba.cpg").exists())  # GeoPandas sí escribe el .cpg
 #&gt; True
@@ -1417,10 +1744,11 @@ MOD8 = cabecera(
         <h3>El segundo error, y este es muy de aquí: la coma decimal</h3>
         <p>Un CSV exportado desde una hoja de cálculo en configuración regional española trae
         las coordenadas con coma: <code>{cs['coma_decimal']['ejemplo_lon']}</code>.
-        <code>read.csv</code> no falla — lee la columna como <strong>texto</strong>. Si después
-        se convierte con <code>as.numeric</code>, las {ent(_cd['n_filas'])} coordenadas de la
-        prueba se convierten en {firma(ent(_cd['n_na']))} <code>NA</code>, y esta vez R lo
-        dice: {_AVISO_NUM}. Y <code>st_as_sf</code> se niega a
+        <code>read.csv</code> no falla — lee la columna como <strong>texto</strong>. La prueba
+        se hace con las {ent(_cd['n_filas'])} primeras estaciones escritas así, en un CSV
+        separado por punto y coma y con coma decimal en las dos columnas. Si la longitud
+        leída se convierte con <code>as.numeric</code>, sus {ent(_cd['n_filas'])} valores se
+        convierten en {firma(ent(_cd['n_na']))} <code>NA</code>, y esta vez R lo dice: {_AVISO_NUM}. Y <code>st_as_sf</code> se niega a
         seguir: «{_html.escape(_cd['st_as_sf_error'])}». El peligro está en el paso siguiente,
         el que se da para que el guion vuelva a correr: quitar las filas con <code>NA</code>.
         En este archivo, donde todas las filas traen coma, no queda ninguna
@@ -1435,8 +1763,14 @@ MOD8 = cabecera(
         <code>read.csv(…, dec = ",")</code> devuelve las {ent(_cd['n_bien_con_dec'])} bien.</p>
       </div>
 
+{nota_datos(
+    f"Este bloque lee las estaciones como una tabla, {enlace_datos('estaciones_csv')}: un número de orden "
+    f"(de 1 a {ent(EX['estaciones_csv']['filas'])}, no el código del IDEAM), la longitud y la latitud de las {ent(EX['estaciones_csv']['filas'])} estaciones, sin geometría. "
+    f"{FRASE_TERCEROS} {ATRIB_IDEAM}.", varios=False)}
 {tabs('De columnas a geometría',
-      '''est &lt;- read.csv("precalculo/salidas/cap2_estaciones.csv")
+      '''library(sf)
+sf_use_s2(FALSE)   # distancias sobre el elipsoide, como en el texto (modulo 6)
+est &lt;- read.csv("entrega/datos/cap2_estaciones.csv")
 bien &lt;- st_as_sf(est, coords = c("lon", "lat"), crs = 4326)
 mal  &lt;- st_as_sf(est, coords = c("lat", "lon"), crs = 4326)   # invertido
 round(mean(as.numeric(st_distance(bien, mal, by_element = TRUE))) / 1000, 1)
@@ -1453,7 +1787,9 @@ st_crs("OGC:CRS84")$yx       # ¿y en OGC:CRS84?
 st_axis_order()              # ¿obedece sf al registro? De fábrica, no
 #&gt; [1] ''' + str(_ej['sf_obedece_al_registro']).upper(),
       '''import pandas as pd
-est = pd.read_csv("precalculo/salidas/cap2_estaciones.csv")
+import pyproj
+g = pyproj.Geod(ellps="WGS84")
+est = pd.read_csv("entrega/datos/cap2_estaciones.csv")
 d = g.inv(est.lon.values, est.lat.values, est.lat.values, est.lon.values)[2] / 1000
 print(round(d.mean(), 1))
 #&gt; ''' + n(cs['desplazamiento_km_med'], 1) + '''
@@ -1538,6 +1874,34 @@ if not (abs(_mc9["corr_compacidad"] - _sg["corr_pearson"]) < 1e-9
         and all(_GL["n"][i] < D["visto"]["sesgo"]["umbral_cuadro"] for i in range(len(_GL["n"])) if i not in _dentro)):
     sys.exit("PARADO: módulo 9 · el mecanismo ya no se mide sobre las localidades de la correlación, o ya no "
              "explica la tasa mejor que perímetro/área («sube a»)")
+# R3 · T3.1 (C2-M9): las localidades que NO entran en las correlaciones se nombran, con sus sedes,
+# desde la vista; y el estrato se publica con sus cifras (`por_estrato`), que no son monótonas.
+_UMB = D["visto"]["sesgo"]["umbral_cuadro"]
+_fuera = [(_GL["localidad"][i], _GL["n"][i]) for i, k in enumerate(_GL["en_correlacion"]) if k == 0]
+if not (len(_fuera) == po["n_localidades"] - _sg["n_localidades_con_30"] and all(k < _UMB for _, k in _fuera)):
+    sys.exit("PARADO: módulo 9 · las localidades excluidas de las correlaciones ya no son las de menos de "
+             f"{_UMB} sedes")
+_fuera = sorted(_fuera, key=lambda t: t[1])
+_excl_txt = enumera([f"{nom} ({ent(k)} sedes)" for nom, k in _fuera])
+_excl_txt = _excl_txt[0].upper() + _excl_txt[1:]
+_pe = po["por_estrato"]
+if _pe["monotono_en_estrato"] is not False or _pe["estrato"] != [1, 2, 3, 4, 5, 6]:
+    sys.exit("PARADO: módulo 9 · la tasa por estrato ya es monótona, o ya no son los estratos 1 a 6")
+# R3, segunda pasada (V-03): las cifras del primer paso salen de N_REP réplicas, y se publican con
+# los decimales que su error de Monte Carlo sostiene (R los mide por remuestreo, `sesgo.mc`).
+_MC1 = _sg["mc"]
+_estr_red = [round(x, _MC1["dec_estrato"]) for x in _pe["pct"]]
+if not (_MC1["pct_estrato_monotono"] == 0 and _MC1["pct_peor_igual"] >= 95 and _MC1["pct_mejor_igual"] >= 95
+        and not (all(b >= a for a, b in zip(_estr_red, _estr_red[1:]))
+                 or all(b <= a for a, b in zip(_estr_red, _estr_red[1:])))
+        and _MC1["corr_rango"][0] > 0 and _MC1["factor_rango"][0] > 10
+        and _MC1["factor_rango"][0] <= _sg["razon_max_min"] <= _MC1["factor_rango"][1]
+        and _MC1["corr_rango"][0] <= _sg["corr_pearson"] <= _MC1["corr_rango"][1]):
+    sys.exit("PARADO: módulo 9 · el primer paso ya no sale igual en las remuestras de Monte Carlo (estrato "
+             "monótono, otra peor o mejor localidad, correlación o factor fuera de su rango)")
+_estr_txt = enumera([n(x, _MC1["dec_estrato"]) + " %" for x in _pe["pct"]])
+_mant, _expo = f"{_mc9['ejemplo']['p_d_mediana']:.2e}".split("e")
+_p_med_tex = _mant.replace(".", "{.}") + r" \cdot 10^{" + str(int(_expo)) + "}"
 _ARIA_MECANISMO = (
     f"Gráfico de dispersión: una marca por localidad, {ent(po['n_localidades'])} en total. El eje vertical, "
     "desde cero, es el porcentaje de sus sedes que cambian de localidad en la simulación. Hay dos botones. "
@@ -1584,12 +1948,12 @@ MOD9 = cabecera(
 
       <div class="insight-box">
         <h3>El ancla externa: esto no es un experimento de laboratorio</h3>
-        <p>La Fase 0 de este curso descartó una fuente nacional del MEN por exactamente este
-        motivo: publicaba las coordenadas con dos decimales, y sus
-        {ent(_men['n_sedes'])} sedes de Bogotá colapsaban en {ent(_men['n_posiciones'])}
-        posiciones — {firma(n(_men['sedes_por_posicion'], 4))} sedes por posición. Degradar
-        nuestro dato bueno a dos decimales reproduce esa densidad casi exactamente. La
-        simulación y la fuente real cuentan lo mismo.</p>
+        <p>Hay fuentes que publican así. Una fuente nacional de sedes del MEN da las coordenadas
+        con dos decimales, y sus {ent(_men['n_sedes'])} sedes de Bogotá colapsan en
+        {ent(_men['n_posiciones'])} posiciones — {firma(n(_men['sedes_por_posicion'], 4))} sedes
+        por posición; por eso este capítulo no la usa. Redondear a dos decimales las coordenadas
+        precisas de la Secretaría da {n(po['sedes_por_posicion_2dec'], 4)}: la misma densidad, casi
+        exacta. La simulación y la fuente real cuentan lo mismo.</p>
       </div>
 
       <p>El mapa deja ver el colapso. Los rombos son las posiciones que quedan, y caen en los
@@ -1609,9 +1973,10 @@ MOD9 = cabecera(
 {sim('degradar', 'Cuánto se rompe según cuánto se degrade', _PIE_DEGRADAR,
      mandos=False, aria=_ARIA_DEGRADAR)}
       <p>Hasta aquí el tamaño del daño. Falta el reparto, que es lo que de verdad convierte
-      esto en un problema y no en una molestia. Promediando {firma(ent(_sg['n_replicas']), ' realizaciones')}
-      del ruido de {_sg['sigma_m']}&nbsp;m —una sola daba correlaciones que bailaban entre 0.38
-      y 0.72, así que no era una medida sino una anécdota— la tasa global de reasignación es
+      esto en un problema y no en una molestia. Una sola realización del ruido depende de la
+      semilla con que se sortea, y daría una anécdota en vez de una medida; por eso se promedian
+      {firma(ent(_sg['n_replicas']), ' realizaciones')} del ruido de {_sg['sigma_m']}&nbsp;m. Con
+      ellas, la tasa global de reasignación es
       {firma(n(_sg['tasa_global_pct']) + ' %')} con un error de Monte Carlo de
       {n(_sg['emc_global_pct'])} puntos.</p>
 
@@ -1620,25 +1985,33 @@ MOD9 = cabecera(
       los datos en una tabla».</p>
 
 {mapa_html('cap2-sesgo')}
-      <p>Ese {n(_sg['tasa_global_pct'])} %&nbsp;global va de
-      {firma(n(_sg['tasa_min_pct']) + ' %')} en {_sg['mejor']} a
-      {firma(n(_sg['tasa_max_pct']) + ' %')} en {_sg['peor']}: un factor de
-      {firma(n(_sg['razon_max_min'], 2))}. <strong>El mismo error posicional cuesta cincuenta
-      veces más en unas localidades que en otras.</strong></p>
+      <p>Esa tasa global va de
+      {firma(n(_sg['tasa_min_pct'], _MC1['dec_tasa_min']) + ' %')} en {_sg['mejor']} a
+      {firma(n(_sg['tasa_max_pct'], _MC1['dec_tasa_max']) + ' %')} en {_sg['peor']}, redondeadas a lo que
+      sostiene su error de Monte Carlo. El cociente entre las dos es muy sensible a la menor, que
+      descansa en pocas sedes: remuestreando las réplicas, queda entre
+      {firma(n(_MC1['factor_rango'][0], 0))} y {firma(n(_MC1['factor_rango'][1], 0))} en el 95 % de
+      los casos. <strong>El mismo error posicional no cuesta lo mismo en todas partes.</strong> Las dos cifras, y las correlaciones que siguen, son de las
+      {ent(_sg['n_localidades_con_30'])} localidades con {ent(_UMB)} sedes o más: {_excl_txt} quedan
+      fuera por tener menos.</p>
 
       <div class="definition">
-        <h3>Y lo que lo explica es geometría, no otra cosa</h3>
-        <p>La probabilidad de que un punto cruce el borde de su unidad escala con el perímetro
-        por la desviación del error, repartido sobre el área. Medida contra el cociente
-        perímetro/área, la tasa de reasignación por localidad correlaciona
-        {firma(n(_sg['corr_pearson']))} (Pearson) y {firma(n(_sg['corr_spearman']))}
-        (Spearman). Es decir: <strong>el sesgo es predecible antes de tener el dato</strong>,
-        y lo predice la forma de las unidades. Por estrato socioeconómico, en cambio, no hay
-        patrón monótono — y decirlo también es un resultado, porque es la lectura que un
-        lector esperaría encontrar.</p>
+        <h3>Primer paso: la forma de la localidad explica una parte</h3>
+        <p>Una sede cambia de localidad si el error la saca de la suya, así que cuenta cuánto
+        borde tiene la localidad para el área que encierra: a más borde por unidad de área, más
+        sedes cerca de él. El resumen más simple de eso es el cociente perímetro/área. Medida
+        contra él, la tasa de reasignación por localidad correlaciona
+        {firma(n(_sg['corr_pearson'], _MC1['dec_corr']))} (Pearson) y
+        {firma(n(_sg['corr_spearman'], _MC1['dec_corr']))} (Spearman), con un error de Monte Carlo de
+        {n(_MC1['emc_corr_pearson'], 3)} y {n(_MC1['emc_corr_spearman'], 3)}. Es una relación clara, y floja: <strong>la forma de las unidades predice
+        parte del sesgo antes de tener el dato</strong>, pero deja mucho sin explicar. Por
+        estrato socioeconómico, en cambio, no hay patrón monótono —del 1 al 6, las tasas son
+        {_estr_txt}, y en ninguna de las {ent(_MC1['n_remuestras'])} remuestras sale monótono—, y decirlo también es un resultado, porque es la lectura que un lector
+        esperaría encontrar.</p>
       </div>
 
-      <p>El cociente perímetro/área resume la localidad entera, y el mecanismo es de cada sede:
+      <p>El segundo paso baja de la localidad a la sede. El cociente perímetro/área resume la
+      localidad entera, y el mecanismo es de cada sede:
       una sede cambia de localidad si el error la saca de la suya, y eso depende de lo cerca
       que esté de su borde. Si el borde fuera recto, la parte del error perpendicular a él
       sería normal de desviación \(\sigma\), y la sede lo cruzaría con probabilidad
@@ -1654,6 +2027,50 @@ MOD9 = cabecera(
       lo que deja fuera suponer el borde recto. Cuál es la localidad que más se aparta, en cambio,
       depende de la semilla de la simulación, y por eso no se nombra.</p>
 
+      <div class="derivacion">
+        <button type="button" class="derivacion-boton" aria-expanded="false" aria-controls="der-phi-borde">
+          <i class="fas fa-square-root-variable" aria-hidden="true"></i>
+          <span class="derivacion-texto">Ver de dónde sale \\(\\Phi(-d/\\sigma)\\), y qué dice en metros</span>
+          <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="derivacion-panel" id="der-phi-borde" hidden>
+          <ol class="derivacion-pasos">
+            <li>
+              <p>La simulación mueve cada sede sumando a su este y a su norte, en metros, dos ruidos
+                normales independientes de media 0 y desviación \\(\\sigma\\). Ese error no prefiere
+                ninguna dirección, así que su componente sobre <em>cualquier</em> dirección es también
+                normal de desviación \\(\\sigma\\): en particular, la perpendicular al borde más cercano,
+                \\(e_\\perp\\).</p>
+              $$e_\\perp \\sim N(0, \\sigma^2)$$
+            </li>
+            <li>
+              <p>Si el borde es recto cerca de la sede, la sede sale de su localidad cuando
+                \\(e_\\perp\\) apunta hacia fuera y pasa de \\(d\\), su distancia al borde. Con
+                \\(Z = e_\\perp / \\sigma\\) normal estándar y \\(\\Phi\\) su función de distribución:</p>
+              $$\\begin{{aligned}} P(\\text{{cambia}}) &= P(Z > d/\\sigma) \\\\ &= 1 - \\Phi(d/\\sigma) \\\\ &= \\Phi(-d/\\sigma) \\end{{aligned}}$$
+            </li>
+            <li>
+              <p>En metros, con \\(\\sigma = {ent(_mc9['sigma_m'])}\\) m: una sede a \\(d = \\sigma\\) del borde
+                cambia con probabilidad {n(_mc9['ejemplo']['p_d_sigma_pct'], 2)} %, y a \\(d = 2\\sigma\\), con
+                {n(_mc9['ejemplo']['p_d_2sigma_pct'], 2)} %. La probabilidad baja del 1 % a
+                \\(d = \\sigma\\,\\Phi^{{-1}}(0{{.}}99) = {ent(_mc9['ejemplo']['d_1pct_m'])}\\) m.</p>
+            </li>
+            <li>
+              <p>La tasa esperada de una localidad es la media de \\(\\Phi(-d_i/\\sigma)\\) sobre sus sedes. La
+                distancia mediana de una sede a su borde es {ent(_mc9['d_mediana_m'])} m, y a esa distancia
+                la probabilidad es \\({_p_med_tex}\\); solo el
+                {n(_mc9['ejemplo']['pct_sedes_bajo_d_1pct'], 1)} % de las sedes está a menos de
+                {ent(_mc9['ejemplo']['d_1pct_m'])} m de su borde.</p>
+            </li>
+          </ol>
+          <p class="derivacion-resultado">La tasa de una localidad la hacen las pocas sedes que tiene
+            pegadas al borde, no las demás. El cociente perímetro/área solo aproxima cuántas son —dice
+            cuánto borde hay, no cuántas sedes viven junto a él—, y por eso el primer paso daba
+            {n(_sg['corr_pearson'], _MC1['dec_corr'])} y este pasa de {n(_mc9['robusto']['corr_supera'], 2)}. Lo que la
+            fórmula deja fuera es lo que supone: un borde recto, y una sola frontera cerca.</p>
+        </div>
+      </div>
+
 {sim('mecanismo', 'La tasa de cada localidad, frente a sus dos explicaciones',
      'Tasa simulada con ' + ent(_sg['sigma_m']) + '&nbsp;m de error y ' + ent(_sg['n_replicas'])
      + ' realizaciones. Al pasar el cursor por un punto se lee su localidad.', aria=_ARIA_MECANISMO)}
@@ -1664,14 +2081,19 @@ MOD9 = cabecera(
       densas. No es una razón para no hacer el estudio; es una razón para declarar la
       tolerancia posicional que exige, que es el ejercicio 5.</p>
 
+{nota_datos(
+    f"Este bloque lee las sedes como una tabla, {enlace_datos('sedes_csv')}: su código, su localidad, su "
+    f"estrato y sus coordenadas, en grados y en EPSG:9377, de las {ent(EX['sedes_csv']['filas'])} sedes. "
+    f"{FRASE_TERCEROS} {ATRIB_SED}.", varios=False)}
 {tabs('Degradar y medir',
-      '''sedes &lt;- read.csv("precalculo/salidas/cap2_sedes.csv")
+      '''sedes &lt;- read.csv("entrega/datos/cap2_sedes.csv")
 length(unique(paste(round(sedes$lon, 2), round(sedes$lat, 2))))
 #&gt; [1] ''' + str(_r2['n_posiciones']) + '''
 
 round(nrow(sedes) / ''' + str(_r2['n_posiciones']) + ''', 4)
 #&gt; [1] ''' + n(po['sedes_por_posicion_2dec'], 4),
-      '''sedes = pd.read_csv("precalculo/salidas/cap2_sedes.csv")
+      '''import pandas as pd
+sedes = pd.read_csv("entrega/datos/cap2_sedes.csv")
 pos = set(zip(sedes.lon.round(2), sedes.lat.round(2)))
 print(len(pos))
 #&gt; ''' + str(_r2['n_posiciones']) + '''
@@ -1711,6 +2133,107 @@ if not (_de["caso"] == ["disjuntos", "tocan", "solapan", "contiene", "iguales", 
         and _de["matriz"][5] != _de["matriz"][3]):
     sys.exit("PARADO: módulo 10 · ya no son «las cinco canónicas y una sexta, dentro», o la matriz de «dentro» "
              "ya no es la traspuesta de la de «contiene»")
+# R3 · T3.2 (lec:C2-11): LA MATRIZ LEÍDA CELDA A CELDA, sobre el par «solapan». Las nueve celdas y sus
+# medidas las construye R una a una, sin st_relate (`de9im_panel`); aquí se comprueba que son las de la
+# tabla, y el patrón «se tocan por una línea» se evalúa con una función propia que tiene que coincidir con
+# lo que st_relate respondió sobre el lado y sobre la esquina.
+_dp = tp["de9im_panel"]
+
+
+def _cumple(matriz, patron):
+    """¿Cumple una matriz DE-9IM un patrón? «*» vale todo, «T» cualquier dimensión, lo demás, igual."""
+    return all(p == "*" or (p == "T" and m in "012") or p == m for m, p in zip(matriz, patron))
+
+
+def _anillo_r(caja):
+    x0, y0, x1, y1 = (int(v) for v in caja)
+    return ", ".join(f"c({x},{y})" for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)))
+
+
+def _anillo_py(caja):
+    x0, y0, x1, y1 = (int(v) for v in caja)
+    return ", ".join(f"({x},{y})" for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
+
+
+_md = _dp["medidas"]
+_pl = _dp["patron_linea"]
+if not (_dp["caso"] == _de["caso"][2] and _dp["matriz"] == _de["matriz"][2] == "".join(_dp["celdas"])
+        and _cumple(_de["matriz"][1], _pl["patron"]) is _pl["lado"] is True
+        and _cumple(_pl["matriz_esquina"], _pl["patron"]) is _pl["esquina"] is False
+        and _pl["matriz_esquina"][4] == "0" and _de["matriz"][1][4] == "1"
+        and _md["n_bb"] == len(_md["puntos_bb"]) == 2 and _de["caja_a"] == [0, 0, 4, 4]):
+    sys.exit("PARADO: módulo 10 · el panel DE-9IM ya no es el del par «solapan» de la tabla, o el patrón "
+             "F***1**** ya no separa el lado de la esquina como st_relate")
+_pts = enumera([f"({int(x)},&nbsp;{int(y)})" for x, y in _md["puntos_bb"]])
+_CEL = [
+    f"el cuadrado común; área {ent(_md['area_ii'])}", f"el borde de B dentro de A; longitud {ent(_md['long_ib'])}",
+    f"A fuera de B; área {ent(_md['area_ie'])}",
+    f"el borde de A dentro de B; longitud {ent(_md['long_bi'])}",
+    f"{ent(_md['n_bb'])} puntos, {_pts}",
+    f"el borde de A fuera de B; longitud {ent(_md['long_be'])}",
+    f"B fuera de A; área {ent(_md['area_ei'])}", f"el borde de B fuera de A; longitud {ent(_md['long_eb'])}",
+    "el resto del plano, siempre un área"]
+
+
+_NOM = ["Interior", "Frontera", "Exterior"]
+_SIG = ["I", "∂", "E"]
+# R3, segunda pasada (V-04): en el teléfono la matriz de 3 × 3 medía 874 px en una caja de 238.
+# Va como lista de nueve filas, en el orden en que se lee la cadena, con la celda fija a la izquierda.
+_FILAS_DE9IM = "".join(
+    f'                    <tr><th scope="row" style="{FIJA}">{_SIG[i]}{_SIG[j]}</th>'
+    f'<td><strong>{_dp["celdas"][3 * i + j]}</strong></td>'
+    f'<td>{_CEL[3 * i + j]}<br><span class="text-sm">({_NOM[i].lower()} de A con {_NOM[j].lower()} de B)</span>'
+    f'</td></tr>\n' for i in range(3) for j in range(3))
+_PANEL_DE9IM = f"""      <div class="derivacion">
+        <button type="button" class="derivacion-boton" aria-expanded="false" aria-controls="der-de9im">
+          <i class="fas fa-square-root-variable" aria-hidden="true"></i>
+          <span class="derivacion-texto">Ver la matriz de «{_dp['caso']}» leída celda a celda, y un patrón escrito a mano</span>
+          <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="derivacion-panel" id="der-de9im" hidden>
+          <ol class="derivacion-pasos">
+            <li>
+              <p>Cada geometría parte el plano en tres: su <strong>interior</strong> (I), lo de dentro sin
+                el borde; su <strong>frontera</strong> (∂), el borde, y su <strong>exterior</strong> (E),
+                todo lo demás. La matriz cruza las tres de A, en las filas y en ese orden, con las tres de
+                B, en las columnas, y la cadena de nueve caracteres se lee por filas: II, I∂, IE, ∂I, ∂∂,
+                ∂E, EI, E∂, EE.</p>
+            </li>
+            <li>
+              <p>En «{_dp['caso']}», A es el cuadrado de (0,&nbsp;0) a (4,&nbsp;4) y B el de
+                ({int(_de['caja_b'][2][0])},&nbsp;{int(_de['caja_b'][2][1])}) a
+                ({int(_de['caja_b'][2][2])},&nbsp;{int(_de['caja_b'][2][3])}), los del bloque de código.
+                Cada celda es la dimensión de una intersección, construida y medida por separado:</p>
+              <div class="tabla-caja">
+                <table style="position:relative; overflow:visible; width:100%;">
+                  <caption>La matriz <code>{_dp['matriz']}</code> de «{_dp['caso']}», celda a celda y en el
+                    orden en que se lee la cadena: la dimensión (Dim.), qué es la intersección y cuánto
+                    mide.</caption>
+                  <thead><tr><th scope="col" style="{FIJA}">Celda</th><th scope="col">Dim.</th>
+                    <th scope="col">Qué es</th></tr></thead>
+                  <tbody>
+{_FILAS_DE9IM}                  </tbody>
+                </table>
+              </div>
+            </li>
+            <li>
+              <p>Un <strong>patrón</strong> es una cadena de nueve caracteres en la que «*» vale cualquier
+                cosa y el resto tiene que coincidir. «Se tocan por una línea» es
+                <code>{_pl['patron']}</code>: interiores que no se cortan (II&nbsp;=&nbsp;F) y fronteras
+                que comparten una línea (∂∂&nbsp;=&nbsp;1). El par «tocan» del simulador lo cumple. Un
+                cuadrado que solo toca a A en la esquina (4,&nbsp;4), el de
+                ({int(_pl['caja_esquina'][0])},&nbsp;{int(_pl['caja_esquina'][1])}) a
+                ({int(_pl['caja_esquina'][2])},&nbsp;{int(_pl['caja_esquina'][3])}), tiene
+                <code>{_pl['matriz_esquina']}</code>, con ∂∂&nbsp;=&nbsp;0, y no lo cumple.</p>
+            </li>
+          </ol>
+          <p class="derivacion-resultado"><code>st_touches</code> da TRUE en los dos casos, el lado y la
+            esquina; <code>st_relate(A, B, pattern = "{_pl['patron']}")</code> separa uno de otro. Eso
+            es lo que un patrón escrito a mano añade a los predicados con nombre.</p>
+        </div>
+      </div>
+
+"""
 _ARIA_DE9IM = (
     "Dibujo de dos cuadrados, sin ejes: A, fijo, en verde con borde continuo, y B, en naranja con borde "
     f"discontinuo, que los {ent(len(_de['caso']))} botones —{enumera(_de['caso'])}— colocan fuera de A, "
@@ -1739,6 +2262,8 @@ MOD10 = cabecera(
     10, "Validación topológica y predicados espaciales", "st_is_valid and DE-9IM",
     "Detectar geometría inválida antes de que devuelva un número, y leer la matriz DE-9IM."
 ) + f"""
+      <h3>Primera parte · Validar la geometría</h3>
+
       <p>Un polígono es una lista de vértices, y no toda lista de vértices describe un
       polígono. Si los lados se cruzan entre sí o si un anillo interior se sale del exterior,
       la geometría es <em>inválida</em>: existe como dato y no tiene un interior bien
@@ -1804,10 +2329,13 @@ MOD10 = cabecera(
       y {ent(tp['crudo']['n'])} departamentos con {firma(ent(tp['municipios']['n_invalidos']))}
       geometrías inválidas—, y eso no es casualidad: se validaron al construirlas.</p>
 
+      <h3>Segunda parte · Cómo se relacionan dos geometrías: la matriz DE-9IM</h3>
+
       <p>Validada la geometría, la pregunta siguiente es cómo se relacionan dos de ellas. El
       estándar de la OGC responde con una matriz de nueve celdas, la
       <strong>DE-9IM</strong>, que cruza el interior, la frontera y el exterior de cada
-      geometría y anota la dimensión de cada intersección. Los predicados con nombre
+      geometría y anota la dimensión de cada intersección: 2 si es un área, 1 si es una línea,
+      0 si son puntos y F si es vacía. Los predicados con nombre
       —<code>st_touches</code>, <code>st_overlaps</code>, <code>st_within</code>— son atajos
       para patrones concretos de esa matriz. El simulador recorre las cinco relaciones
       canónicas y una sexta, «dentro», que es «contiene» con A y B cambiados: su matriz es la
@@ -1833,17 +2361,31 @@ MOD10 = cabecera(
         </table>
       </div>
 
+{_PANEL_DE9IM}
+      <h3>Tercera parte · El buffer</h3>
+
+      <p>Un <strong>buffer</strong> —en español, <em>zona de influencia</em>— es el polígono de
+      los puntos que quedan a menos de cierta distancia de una geometría: las viviendas a cierta
+      distancia de un colegio, el área que cubre una estación. Se pide con un radio, y ese radio
+      se lee en las unidades del CRS de la geometría, salvo en un CRS geográfico con s2
+      encendido, donde sf lo toma en metros (se ve abajo). Ahí se juntan las trampas de todo el
+      capítulo: si el CRS es geográfico, si es un Mercator que estira la escala, si el motor es
+      s2 o GEOS. El simulador pide el mismo buffer de cuatro maneras sobre un punto de Bogotá y
+      mide, sobre el elipsoide, a qué distancia real quedan sus vértices.</p>
+
 {sim('buffer', 'Un buffer sobre el mismo punto, pedido de cuatro maneras',
      'Cada radio se mide igual: sobre el elipsoide, del centro a cada vértice del buffer.', aria=_ARIA_BUFFER)}
-      <p>Y una operación que junta todo lo del capítulo en una línea: el <em>buffer</em>. Un
-      radio de mil metros pedido sobre EPSG:9377 es, en el plano, un polígono de
+      <p>Un radio de mil metros pedido sobre EPSG:9377 es, en el plano, un polígono de
       {ent(_bf['pedido']['n_lados'])} lados de {n(_bf['m9377_area_km2'], 5)}&nbsp;km² —algo menos que
       \\(\\pi\\), porque es un polígono y no un círculo—, y sobre el terreno sus vértices quedan
       a {firma(n(_b9['radio_real_m'], 2), ' m')} del centro. El mismo radio pedido sobre
       EPSG:3857 da una figura cuyos vértices quedan, sobre el terreno, entre
       {firma(n(_b8['radio_rango_m'][0], 2), ' m')} y {n(_b8['radio_rango_m'][1], 2)}&nbsp;m:
-      ni mil, ni un círculo. Web&nbsp;Mercator estira la escala a esta latitud y el buffer
-      hereda el estiramiento.</p>
+      ni mil, ni un círculo. Web&nbsp;Mercator estira la escala a esta latitud: un metro del
+      mapa es menos de un metro del terreno, y los mil metros pedidos se quedan cortos sobre el
+      suelo. Y como 3857 no es conforme sobre el elipsoide (módulo 3), se quedan más cortos de
+      norte a sur, {n(_b8['radio_ns_m'], 2)}&nbsp;m, que de este a oeste,
+      {n(_b8['radio_eo_m'], 2)}&nbsp;m: el buffer sale más pequeño y achatado.</p>
 
       <p>Sobre EPSG:4326 pasa algo peor, porque el número cambia de unidad sin que el código
       cambie. Con s2 encendido, que es como viene <code>sf</code>,
@@ -1860,7 +2402,8 @@ MOD10 = cabecera(
       ni siquiera dice siempre lo mismo. El ejercicio 2 lo mide sobre las sedes de Bogotá.</p>
 
 {tabs('Validar y relacionar',
-      '''lazo &lt;- st_sfc(st_polygon(list(rbind(c(0,0), c(2,2), c(2,0), c(0,2), c(0,0)))))
+      '''library(sf)
+lazo &lt;- st_sfc(st_polygon(list(rbind(c(0,0), c(2,2), c(2,0), c(0,2), c(0,0)))))
 st_is_valid(lazo)
 #&gt; [1] FALSE
 as.numeric(st_area(lazo))
@@ -1871,7 +2414,11 @@ sum(as.numeric(st_area(st_make_valid(lazo))))
 A &lt;- st_sfc(st_polygon(list(rbind(c(0,0), c(4,0), c(4,4), c(0,4), c(0,0)))))
 B &lt;- st_sfc(st_polygon(list(rbind(c(2,2), c(6,2), c(6,6), c(2,6), c(2,2)))))
 st_relate(A, B)[1]
-#&gt; [1] "''' + _de['matriz'][2] + '''"''',
+#&gt; [1] "''' + _de['matriz'][2] + '''"
+# un patron con comodines: ¿A y C se tocan por una linea?
+C &lt;- st_sfc(st_polygon(list(rbind(''' + _anillo_r(_de['caja_b'][1]) + '''))))
+st_relate(A, C, pattern = "''' + _dp['patron_linea']['patron'] + '''", sparse = FALSE)[1, 1]
+#&gt; [1] ''' + str(_cumple(_de['matriz'][1], _dp['patron_linea']['patron'])).upper() + '''''',
       '''from shapely.geometry import Polygon
 from shapely.validation import make_valid
 lazo = Polygon([(0,0), (2,2), (2,0), (0,2)])
@@ -1883,7 +2430,11 @@ print(make_valid(lazo).area)
 A = Polygon([(0,0), (4,0), (4,4), (0,4)])
 B = Polygon([(2,2), (6,2), (6,6), (2,6)])
 print(A.relate(B))
-#&gt; ''' + _de['matriz'][2])}
+#&gt; ''' + _de['matriz'][2] + '''
+# un patron con comodines: ¿A y C se tocan por una linea?
+C = Polygon([''' + _anillo_py(_de['caja_b'][1]) + '''])
+print(A.relate_pattern(C, "''' + _dp['patron_linea']['patron'] + '''"))
+#&gt; ''' + str(_cumple(_de['matriz'][1], _dp['patron_linea']['patron'])))}
       <p>Queda un último frente, y es el que aparece cuando el dato deja de caber en la
       memoria: cómo se organiza el espacio para poder buscar en él. El módulo 11 cierra el
       capítulo por ahí.</p>
@@ -1902,6 +2453,10 @@ _TABLA_GEOHASH = "".join(
          n(_fr[niv["longitud"]]["pct_distinto"]) + " %")
     for niv in _gh["niveles"][1:4])
 _niv, _fro = _gh["niveles"], _gh["frontera"]
+# R3 · T3.1: «con siete caracteres la celda mide casi lo mismo que la distancia mediana al vecino».
+if not all(abs(1000 * _n7[k] / _gh["d_vecino_mediana_m"] - 1) < 0.1 for k in ("celda_ancho_km", "celda_alto_km")):
+    sys.exit("PARADO: módulo 11 · la celda de siete caracteres ya no mide casi lo mismo que la distancia "
+             "mediana al vecino")
 _ARIA_GEOHASH = (
     f"Gráfico combinado sobre la longitud del geohash, de {_niv[0]['longitud']} a {_niv[-1]['longitud']} "
     "caracteres. Las barras, en verde claro y con el eje izquierdo en escala logarítmica, dan el ancho "
@@ -1914,13 +2469,15 @@ MOD11 = cabecera(
     11, "Ingeniería de datos geoespaciales", "Spatial indexes, joins and geohash",
     "Entender por qué una unión espacial es rápida, y qué se pierde al indexar el espacio con texto."
 ) + f"""
-      <p>Este es el módulo de ciencia de datos del capítulo —el plan del curso permite uno por
-      capítulo, y este es el suyo—. La pregunta es de ingeniería: cuando hay que cruzar
-      millones de puntos con miles de polígonos, ¿cómo se hace sin comparar todo con todo?</p>
+      <p>Cuando hay que cruzar millones de puntos con miles de polígonos, ¿cómo se hace sin
+      comparar todo con todo? La pregunta es de ingeniería de datos, y este módulo la responde
+      con dos ideas: un índice que descarta pares sin mirarlos, y un código de texto que
+      convierte la posición en una cadena que cualquier base de datos sabe buscar.</p>
 
       <p>La respuesta clásica es el <strong>índice espacial</strong>. En vez de evaluar el
       predicado exacto para cada par, se guarda la caja envolvente de cada geometría en un
-      árbol y se descartan de golpe todos los pares cuyas cajas ni se tocan. El predicado caro
+      árbol —un <em>R-tree</em>, por ejemplo, agrupa cajas dentro de cajas más grandes— y se
+      descartan de golpe todos los pares cuyas cajas ni se tocan. El predicado caro
       solo se evalúa sobre los supervivientes. Sobre la unión de las {ent(_j['n_puntos'])}
       sedes con las {ent(_j['n_poligonos'])} localidades de Bogotá:</p>
 
@@ -1949,19 +2506,23 @@ MOD11 = cabecera(
       resultado es que <strong>el prefijo es la celda</strong>: dos puntos con el mismo
       prefijo de seis caracteres están en la misma celda de unos
       {n(_n6['celda_ancho_km'], 2)}&nbsp;×&nbsp;{n(_n6['celda_alto_km'], 2)}&nbsp;km, y eso se
-      puede consultar con un <code>LIKE</code> en cualquier base de datos, sin geometría.</p>
+      puede consultar con un <code>LIKE</code>, la condición de SQL que busca textos por un
+      patrón —aquí, «empieza por estos seis caracteres»—, en cualquier base de datos y sin
+      geometría. El camino de vuelta también funciona: decodificar el texto devuelve la celda,
+      y la lectura del simulador comprueba que cada sede, codificada y decodificada, cae dentro
+      de la suya.</p>
 
 {sim('geohash', 'La celda de geohash, según cuántos caracteres',
      'Medido sobre las ' + ent(po['n_sedes']) + ' sedes de Bogotá.', mandos=False, aria=_ARIA_GEOHASH)}
       <p>El mapa siguiente pinta las celdas de longitud 5 sobre Bogotá, coloreadas por cuántas
-      sedes cae en cada una, con el mismo encuadre que el mapa del redondeo: la ciudad sin
+      sedes caen en cada una, con el mismo encuadre que el mapa del redondeo: la ciudad sin
       {_GHF['localidad_fuera']}. Las {ent(_GHF['n_celdas'])} celdas que quedan enteras fuera, con
-      {ent(_GHF['n_sedes'])} sedes entre todas, no se dibujan. Fíjate en que son rectángulos alineados con los meridianos y
-      paralelos, no unidades administrativas: el geohash no sabe nada de la ciudad.</p>
+      {ent(_GHF['n_sedes'])} sedes entre todas, no se dibujan. Son rectángulos alineados con los
+      meridianos y los paralelos, no unidades administrativas: el geohash no sabe nada de la
+      ciudad.</p>
 
 {mapa_html('cap2-geohash')}
-      <p>Y aquí está el precio, que es la razón de que exista H3 y otros esquemas
-      alternativos. <strong>La proximidad en el texto no es la proximidad en el
+      <p>Y aquí está el precio, que es la razón de que existan otros esquemas de celdas. <strong>La proximidad en el texto no es la proximidad en el
       espacio.</strong> Dos puntos vecinos pueden caer a lados distintos de un corte y no
       compartir ni el primer carácter. Medido sobre las sedes, cuya distancia mediana al
       vecino más próximo es de {firma(n(_gh['d_vecino_mediana_m'], 1), ' m')}:</p>
@@ -1979,25 +2540,35 @@ MOD11 = cabecera(
       <p>Con seis caracteres, el {firma(n(_fr[6]['pct_distinto']) + ' %')} de las sedes tiene
       a su vecino más próximo en otra celda; con siete, el
       {firma(n(_fr[7]['pct_distinto']) + ' %')}. Cuanto más fina la rejilla, más pares
-      cercanos quedan partidos. Un sistema que use el prefijo del geohash como «están cerca»
-      se equivoca en esa proporción, y se equivoca justo en los bordes, que es donde más
-      duele. <strong>Es el MAUP otra vez</strong>, con otra ropa: una partición arbitraria del
-      espacio impuesta sobre un fenómeno que no la respeta. El capítulo 3 lo desarrolla.</p>
+      cercanos quedan partidos, y el salto se entiende comparando la celda con la distancia
+      entre vecinos: con siete caracteres la celda mide {n(_n7['celda_ancho_km'], 3)} ×
+      {n(_n7['celda_alto_km'], 3)}&nbsp;km, casi lo mismo que la distancia mediana al vecino,
+      y entonces lo normal es que el vecino caiga en la celda de al lado. Un sistema que tome
+      «mismo prefijo» por «están cerca» no encuentra el vecino más próximo de esas sedes, y
+      falla justo en los bordes de las celdas. <strong>Es pariente del MAUP</strong>, el
+      problema de la unidad de área modificable que el capítulo 1 presentó en su módulo 7 y el
+      capítulo 3 desarrolla: una partición arbitraria del espacio impuesta sobre un fenómeno
+      que no la respeta.</p>
 
-      <p>Los esquemas jerárquicos hexagonales como el H3 de Uber existen para mitigar
-      exactamente esto —un hexágono tiene todos sus vecinos a la misma distancia del centro,
-      un rectángulo no—, pero no lo eliminan: mientras haya celdas habrá bordes, y mientras
-      haya bordes habrá vecinos partidos.</p>
+      <p>Una rejilla de hexágonos lo suaviza en parte: en ella los seis vecinos de una celda
+      comparten un lado con ella y tienen el centro a la misma distancia, mientras que en una de
+      rectángulos los vecinos de esquina quedan más lejos que los de lado. Pero no lo elimina:
+      mientras haya celdas habrá bordes, y mientras haya bordes habrá vecinos partidos.</p>
 
+{nota_datos(
+    f"Este bloque lee las sedes y las localidades de Bogotá de los archivos del Taller 2, "
+    f"{enlace_datos('sedes')} y {enlace_datos('localidades')}. {FRASE_TERCEROS} {ATRIB_SED}; {ATRIB_SDP}.")}
 {tabs('Índices y geohash',
-      '''cole &lt;- st_read("datos/procesado/bogota_colegios.gpkg", quiet = TRUE)
-locs &lt;- st_read("datos/procesado/bogota_localidades.gpkg", quiet = TRUE)
+      '''library(sf)
+cole &lt;- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+locs &lt;- st_read("entrega/datos/taller2_localidades.gpkg", quiet = TRUE)
 nrow(cole) * nrow(locs)
 #&gt; [1] ''' + str(_j['pares_fuerza_bruta']) + '''
 sum(lengths(st_within(cole, locs)))
 #&gt; [1] ''' + str(_j['aciertos_exactos']),
-      '''cole = gpd.read_file("datos/procesado/bogota_colegios.gpkg")
-locs = gpd.read_file("datos/procesado/bogota_localidades.gpkg")
+      '''import geopandas as gpd
+cole = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+locs = gpd.read_file("entrega/datos/taller2_localidades.gpkg")
 print(len(cole) * len(locs))
 #&gt; ''' + str(_j['pares_fuerza_bruta']) + '''
 print(len(gpd.sjoin(cole, locs, predicate="within")))
@@ -2069,7 +2640,7 @@ def ejercicio(k, e):
           </div>
           <div class="ejercicio-panel solucion" id="cap2-e{k}-sol" hidden>
             <table>
-              <caption>Los pasos de la solución, calculados en R por <code>precalculo/genera_soluciones.R</code>.</caption>
+              <caption>Los pasos de la solución, calculados en R.</caption>
               <thead><tr><th scope="col">Paso</th><th scope="col">Valor</th></tr></thead>
               <tbody>
 {pasos}
@@ -2081,6 +2652,57 @@ def ejercicio(k, e):
 """
 
 
+# R3 · T3.1 (C2-cierre): el cierre vuelve a la tesis con la cifra de cada módulo, toda del JSON.
+_COSTES = [
+    ("Leer un datum viejo como WGS84", 1,
+     f"{n(_dt['desp_medio_m'], 2)}&nbsp;m de desplazamiento medio, sin un mensaje"),
+    ("Tratar un grado como una distancia fija", 2,
+     f"el kilómetro por grado varía un {n(gr['euclidea']['recorrido_pct'])} % entre pares de estaciones"),
+    ("Usar la zona de Bogotá como CRS del país", 4,
+     f"{n(abs(_pt['err_3116_pct']))} % de error en el área de Colombia, frente a "
+     f"{n(abs(_pt['err_9377_pct']))} % con 9377"),
+    ("Reetiquetar en lugar de reproyectar", 5, f"una «longitud» de {ent(et['lon_absurda'])}°"),
+    ("Medir áreas sobre la esfera", 6, f"{ent(md['colombia']['dif_esfera_km2'])}&nbsp;km² de más en Colombia"),
+    ("Entregar en shapefile", 7,
+     f"{ent(fo['shapefile']['n_cambiados_sf'])} de {ent(fo['shapefile']['n_campos'])} nombres de campo cambiados"),
+    ("Invertir longitud y latitud", 8,
+     f"{ent(cs['desplazamiento_km_med'])}&nbsp;km de media, y ninguna estación en Colombia"),
+    ("Leer la coma decimal como texto", 8,
+     f"en un archivo mezclado, {ent(cs['coma_decimal']['mezcla']['recuento'][1])} de "
+     f"{ent(cs['coma_decimal']['mezcla']['recuento'][0])} filas perdidas al quitar los <code>NA</code>, "
+     "y <code>st_as_sf</code> no dice nada"),
+    (f"Un error posicional de {ent(po['sesgo']['sigma_m'])}&nbsp;m", 9,
+     f"{n(po['sesgo']['tasa_global_pct'], 2)} % de sedes en otra localidad, hasta "
+     f"{n(po['sesgo']['tasa_max_pct'], po['sesgo']['mc']['dec_tasa_max'])} % en {po['sesgo']['peor']}"),
+    ("No validar la geometría", 10,
+     f"un área de {n(tp['lazo_asimetrico']['area'], 2)} donde había {n(tp['lazo_asimetrico']['area_reparada'], 2)}"),
+    ("Pedir un buffer «en grados» con s2", 10,
+     f"un buffer de {n(tp['buffer']['lonlat']['con_s2']['area_m2'], 5)}&nbsp;m²"),
+    ("Tomar el prefijo del geohash por vecindad", 11,
+     f"con 6 caracteres, el {n({f['longitud']: f for f in ig['geohash']['frontera']}[6]['pct_distinto'])} % "
+     "de las sedes, con el vecino en otra celda"),
+]
+if not (ig["geohash"]["niveles"][2]["longitud"] == 6 and cs["coma_decimal"]["n_na"] == cs["coma_decimal"]["n_filas"]
+        and abs(_pt["err_9377_pct"]) < abs(_pt["err_3116_pct"]) and cs["n_en_colombia"] == 0):
+    sys.exit("PARADO: módulo 12 · la tabla de costes ya no cuadra con lo que dicen sus módulos")
+# R3, segunda pasada (V-02): el cierre separa las tres equivocaciones que avisan de las que no.
+if not (et["avisos"]["set_crs_avisa"] is True and bool(fo["shapefile"]["aviso_sf"])
+        and cs["coma_decimal"]["as_numeric_avisa"] is True
+        and cs["coma_decimal"]["mezcla"]["st_as_sf_avisa"] is False
+        and 0 < cs["coma_decimal"]["mezcla"]["recuento"][1] < cs["coma_decimal"]["mezcla"]["recuento"][0]):
+    sys.exit("PARADO: módulo 12 · el cierre dice que avisan st_set_crs, sf al abreviar y as.numeric, y que el "
+             "archivo mezclado pierde filas sin que st_as_sf diga nada: alguna de las cuatro ya no es así")
+_TABLA_COSTES = f"""      <div class="tabla-caja">
+        <table style="position:relative; overflow:visible; width:100%; min-width:36rem;">
+          <caption>Lo que costó cada equivocación del capítulo, con la cifra que midió su módulo.</caption>
+          <thead><tr><th scope="col" style="{FIJA}">Equivocación</th><th scope="col">Módulo</th>
+            <th scope="col">Lo que costó</th></tr></thead>
+          <tbody>
+""" + "".join(f'            <tr><th scope="row" style="{FIJA}">{q}</th><td>{m}</td><td>{c}</td></tr>\n'
+              for q, m, c in _COSTES) + """          </tbody>
+        </table>
+      </div>
+"""
 MOD12 = cabecera(
     12, "Autoevaluación y ejercicios guiados", "Check yourself",
     "Comprobar lo aprendido y resolver cinco problemas completos con su solución calculada."
@@ -2092,15 +2714,38 @@ MOD12 = cabecera(
 {quiz_html('cap2-final', 'Autoevaluación del capítulo 2',
            'Ocho preguntas sobre los once módulos anteriores.')}
 
-      <p>Y cinco ejercicios guiados. Los cinco parten de datos que ya tienes en el curso y los
-      cinco tienen la solución calculada en R, paso a paso: la idea es que intentes cada uno
-      antes de abrirla, porque el valor está en el camino y no en la cifra final. Son cinco y
-      no cuatro porque este capítulo cubre dos semanas de clase.</p>
+      <p>Y cinco ejercicios guiados. Los cinco parten de datos del curso y los cinco tienen la
+      solución calculada en R, paso a paso: conviene intentar cada uno antes de abrirla, porque
+      el valor está en el camino y no en la cifra final.</p>
 
+{nota_datos(
+    "Los ejercicios leen los archivos que enlazan los módulos: el 1, la capa municipal "
+    f"simplificada, {enlace_datos('municipios')}; el 2 y el 5, las sedes y las localidades del Taller 2, "
+    f"{enlace_datos('sedes')} y {enlace_datos('localidades')}; el 3 y el 4, las estaciones del Taller 1, "
+    f"{enlace_datos('estaciones')}. La solución del 1 se calculó sobre esa misma capa simplificada, y su "
+    "lectura dice cuánto se aparta del polígono completo. "
+    f"{FRASE_TERCEROS} los límites municipales son {ATRIB_DANE}; {ATRIB_IDEAM}; {ATRIB_SED}; {ATRIB_SDP}.")}
 {''.join(ejercicio(k, S[f'e{k}']) for k in range(1, 6))}
-      <p>Con esto cierra el capítulo 2. El capítulo 3 da el paso siguiente: ya sabes poner el
-      dato en su sitio y medirlo bien, y ahora toca <em>dibujarlo</em> — y descubrir que el
-      mismo dato bien puesto produce mapas que dicen cosas opuestas.</p>
+      <h3>Lo que costó cada equivocación</h3>
+
+      <p>El módulo 1 anunció la tesis del capítulo: poner un dato en su sitio tiene un coste
+      cuando se hace mal, y ese coste no detiene nada: unas veces llega sin un mensaje, y otras
+      con un aviso que deja seguir. Esta es la cuenta, con la cifra que cada módulo midió.</p>
+
+{_TABLA_COSTES}
+      <p>Ninguna de esas equivocaciones detiene el guion. Tres avisan
+      —<code>st_set_crs</code> al reetiquetar (módulo 5), sf al abreviar los nombres del
+      shapefile (módulo 7) y <code>as.numeric</code> al leer la coma (módulo 8)—, pero el aviso
+      deja seguir; las demás no dicen nada. En las silenciosas está lo que el módulo 10 llamó el
+      modo de fallo dominante del curso: <strong>la operación que devuelve un valor plausible en
+      vez de fallar</strong>. La defensa no es tener cuidado, es comprobar de oficio. Y el sistema en que se trabaja desde
+      aquí queda fijado: <strong>EPSG:9377</strong>, que sobre el área de Colombia se queda a
+      {n(abs(_pt['err_9377_pct']))} % del elipsoide, frente al {n(abs(_pt['err_3116_pct']))} % de
+      3116, y cuya área de uso cubre el país entero, islas incluidas.</p>
+
+      <p>Con esto cierra el capítulo 2. El capítulo 3 da el paso siguiente: con el dato en su
+      sitio y bien medido, toca <em>dibujarlo</em> — y descubrir que el mismo dato bien puesto
+      produce mapas que dicen cosas opuestas.</p>
 
       <div class="definition">
         <h3>De dónde sale cada cosa</h3>
@@ -2125,25 +2770,39 @@ MODULOS = MOD1 + MOD2 + MOD3 + MOD4 + MOD5 + MOD6 + MOD7 + MOD8 + MOD9 + MOD10 +
 # =====================================================================
 # courseData + los datos del precálculo
 # =====================================================================
+# LAS DURACIONES SE MIDEN (R3 · T3.1, con el método del capítulo 1). Las mide
+# `precalculo/mide_duraciones_cap1.py` sobre el HTML ensamblado, con las tasas
+# escritas y justificadas en su cabecera (200 palabras/min, ×1.4 en los bloques
+# con fórmula, 2.5 min por simulador, 1 min por mapa, tabla o figura, 7.5 líneas
+# de código por minuto en un solo lenguaje, 1.2 min por pregunta), y
+# `guardas_de_t34()` para el ensamblado si una se sale de ±15 % de su medida.
+# Cada cifra es la medida redondeada al minuto:
+#
+#     python3 precalculo/mide_duraciones_cap1.py Htmls_Espacial/capitulo-2-crs-georreferenciacion.html
+#
+# Son las del CAMINO PRINCIPAL: sin los tres paneles plegables de deducción
+# (módulos 4, 9 y 10), que el medidor da aparte, y, en el módulo 12, leer y
+# hacer el cuestionario y leer los enunciados de los ejercicios, no resolverlos.
+# El subtítulo se conserva: la barra pinta «subtítulo · duración».
 TITULOS = [
-    ("La Tierra no es plana ni una esfera", "Qué es un SIG · geoide y datum"),
-    ("Latitud y longitud no son cartesianas", "Cuánto mide un grado"),
-    ("Proyectar es elegir qué destruir", "Tissot y las tres familias"),
-    ("EPSG en la práctica", "4326, 3857, 3116 y 9377"),
-    ("Reproyectar no es reetiquetar", "st_transform vs st_set_crs"),
-    ("Medir sobre la Tierra", "s2, GEOS y el elipsoide"),
-    ("Formatos vectoriales", "Shapefile, GeoPackage, GeoJSON"),
-    ("De un CSV a un objeto sf", "La trampa del orden lon/lat"),
-    ("Error posicional, y quién lo paga", "El sesgo de la geocodificación"),
-    ("Validación topológica", "st_is_valid y DE-9IM"),
-    ("Ingeniería de datos geoespaciales", "Índices, join y geohash"),
-    ("Autoevaluación y ejercicios", "8 preguntas y 5 ejercicios"),
+    ("La Tierra no es plana ni una esfera", "Qué es un SIG · geoide y datum", "17 min"),
+    ("Latitud y longitud no son cartesianas", "Cuánto mide un grado", "7 min"),
+    ("Proyectar es elegir qué destruir", "Tissot y las tres familias", "11 min"),
+    ("EPSG en la práctica", "4326, 3857, 3116 y 9377", "18 min"),
+    ("Reproyectar no es reetiquetar", "st_transform vs st_set_crs", "8 min"),
+    ("Medir sobre la Tierra", "s2, GEOS y el elipsoide", "13 min"),
+    ("Formatos vectoriales", "Shapefile, GeoPackage, GeoJSON", "9 min"),
+    ("De un CSV a un objeto sf", "La trampa del orden lon/lat", "11 min"),
+    ("Error posicional, y quién lo paga", "El sesgo de la geocodificación", "17 min"),
+    ("Validación topológica", "st_is_valid, DE-9IM y buffer", "16 min"),
+    ("Ingeniería de datos geoespaciales", "Índices, join y geohash", "12 min"),
+    ("Autoevaluación y ejercicios", "8 preguntas y 5 ejercicios", "17 min"),
 ]
 COURSE_DATA = (
     "    const courseData = {\n      modules: [\n"
     + "".join(f"        {{ id: {i + 1}, title: {json.dumps(t, ensure_ascii=False)}, "
-              f"subtitle: {json.dumps(s, ensure_ascii=False)} }},\n"
-              for i, (t, s) in enumerate(TITULOS))
+              f"subtitle: {json.dumps(s, ensure_ascii=False)}, duration: {json.dumps(d, ensure_ascii=False)} }},\n"
+              for i, (t, s, d) in enumerate(TITULOS))
     + "      ]\n    };\n\n"
     + "    // Todas las cifras del capítulo, tal como salieron del precálculo.\n"
     + "    // El JavaScript no lleva ninguna escrita: las saca de aquí.\n"
@@ -3003,7 +3662,7 @@ SIMULADORES_JS = r"""
         // El país en MB, no en KB (C2-26): la lectura hablaba en MB y el eje
         // llegaba a 200 000 KB.
         const datos = modo === 'muestra'
-          ? [f.shapefile.bytes / 1024, f.gpkg.bytes / 1024, f.geojson.bytes / 1024]
+          ? [f.shapefile.bytes / 1000, f.gpkg.bytes / 1000, f.geojson.bytes / 1000]
           : [null, f.pais.gpkg_mb, f.pais.geojson_mb];
         const unidad = modo === 'muestra' ? 'KB' : 'MB';
         g = new Chart(ctx, {
@@ -3146,8 +3805,8 @@ SIMULADORES_JS = r"""
         ['réplicas por punto', c.n_replicas],
         ['tasa global a ' + p.sesgo.sigma_m + ' m', n5(p.sesgo.tasa_global_pct) + ' % ± ' + n5(p.sesgo.emc_global_pct)],
         ['lo que predice Φ(−d/σ)', n5(mc.tasa_pred_global_pct) + ' %'],
-        ['la mejor localidad', n5(p.sesgo.tasa_min_pct) + ' %'],
-        ['la peor', n5(p.sesgo.tasa_max_pct) + ' %']
+        ['la mejor localidad', n5(p.sesgo.tasa_min_pct, p.sesgo.mc.dec_tasa_min) + ' %'],
+        ['la peor', n5(p.sesgo.tasa_max_pct, p.sesgo.mc.dec_tasa_max) + ' %']
       ]);
       return [g];
     };
@@ -3416,15 +4075,17 @@ QUIZ_JS = r"""
       },
       {
         tipo: 'numerica', modulo: 4,
-        pregunta: 'EPSG:9377 es una transversa de Mercator con factor de escala k = 0.9992. '
-          + '¿Cuál es, exactamente, la razón de área MÍNIMA que puede dar sobre Colombia?',
+        pregunta: 'EPSG:9377 es una transversa de Mercator con factor de escala k₀ = '
+          + DATOS_CAP2.epsg.panel_tm.k0.e9377 + '. '
+          + '¿Por debajo de qué valor no puede bajar la razón de área de ningún municipio?',
         pista: 'Es conforme: la escala de área es el cuadrado de la lineal.',
-        respuesta: DATOS_CAP2.epsg.filas[2].razon_min, tolerancia: 0.00005,
+        respuesta: DATOS_CAP2.epsg.panel_tm.k0.e9377_al_cuadrado, tolerancia: 0.00005,
         unidad: '',
-        retroAcierto: 'k² = ' + n5(DATOS_CAP2.epsg.filas[2].razon_min, 6) + '. Y el capítulo lo mide sobre los '
-          + miles(DATOS_CAP2.epsg.n_municipios) + ' municipios: sale eso mismo hasta la sexta cifra, '
-          + 'lo que confirma de paso que la referencia de área es la correcta.',
-        retroFallo: 'En una proyección conforme a = b, así que s = a². En el meridiano central a = k. Módulo 4.'
+        retroAcierto: 'k₀² = ' + n5(DATOS_CAP2.epsg.panel_tm.k0.e9377_al_cuadrado, 6) + '. Y el capítulo lo mide '
+          + 'sobre los ' + miles(DATOS_CAP2.epsg.n_municipios) + ' municipios: la mínima sale '
+          + n5(DATOS_CAP2.epsg.filas[2].razon_min, 6) + ', pegada a esa cota hasta la sexta cifra.',
+        retroFallo: 'En una proyección conforme la escala lineal k es la misma en todas las direcciones, '
+          + 'así que la de área es s = k². En el meridiano central k vale k₀, y es su mínimo. Módulo 4.'
       },
       {
         tipo: 'multiple', modulo: 6,
@@ -3453,7 +4114,7 @@ QUIZ_JS = r"""
           + 'y las áreas en todo el planeta. ¿Qué le contestas?',
         pista: 'Piensa en qué implica ser conforme para la escala de área.',
         opciones: [
-          { texto: 'Que es imposible: conforme implica s = a², y s = 1 exigiría escala 1 en todo punto, '
+          { texto: 'Que es imposible: conforme implica s = k², y s = 1 exigiría escala 1 en todo punto, '
               + 'o sea una isometría, que la curvatura prohíbe.', correcta: true,
             retro: 'Exacto. Es el teorema de Tissot, y el capítulo lo comprueba sobre las seis '
               + 'proyecciones: ninguna sale con las dos banderas.' },
@@ -3546,19 +4207,19 @@ QUIZ_JS = r"""
         respuesta: DATOS_CAP2.posicional.redondeos[2].n_posiciones, tolerancia: 0,
         unidad: 'posiciones',
         retroAcierto: 'Y eso es ' + n5(DATOS_CAP2.posicional.sedes_por_posicion_2dec, 4)
-          + ' sedes por posición: la fuente del MEN que el curso descartó tenía una densidad casi igual, '
+          + ' sedes por posición; la fuente nacional del MEN, que publica las coordenadas con dos decimales, tiene una densidad casi igual, '
           + n5(DATOS_CAP2.posicional.men_descartada.sedes_por_posicion, 4) + '.',
         retroFallo: 'Módulo 9: el redondeo convierte un patrón puntual en una retícula.'
       },
       {
         tipo: 'opcion', modulo: 9,
         pregunta: 'Con 150 m de error posicional, la tasa de sedes que cambian de localidad va del '
-          + n5(DATOS_CAP2.posicional.sesgo.tasa_min_pct) + ' % al '
-          + n5(DATOS_CAP2.posicional.sesgo.tasa_max_pct) + ' % según la localidad. ¿Qué lo explica mejor?',
+          + n5(DATOS_CAP2.posicional.sesgo.tasa_min_pct, DATOS_CAP2.posicional.sesgo.mc.dec_tasa_min) + ' % al '
+          + n5(DATOS_CAP2.posicional.sesgo.tasa_max_pct, DATOS_CAP2.posicional.sesgo.mc.dec_tasa_max) + ' % según la localidad. ¿Qué lo explica mejor?',
         pista: 'El capítulo mide una correlación concreta.',
         opciones: [
           { texto: 'La geometría de la unidad: perímetro dividido por área.', correcta: true,
-            retro: 'Sí, con correlación de ' + n5(DATOS_CAP2.posicional.sesgo.corr_pearson)
+            retro: 'Sí, con correlación de ' + n5(DATOS_CAP2.posicional.sesgo.corr_pearson, DATOS_CAP2.posicional.sesgo.mc.dec_corr)
               + '. El sesgo es predecible ANTES de tener el dato.' },
           { texto: 'El estrato socioeconómico de las sedes.', correcta: false,
             retro: 'Es la lectura que uno espera, y el dato no la sostiene: por estrato no hay patrón '
@@ -3673,6 +4334,172 @@ def sustituye(texto, ancla, nuevo, que):
     if texto.count(ancla) != 1:
         sys.exit(f"PARADO: el ancla de {que} aparece {texto.count(ancla)} veces")
     return texto.replace(ancla, nuevo, 1)
+
+
+# =====================================================================
+# R3 · T3.3 y T3.4 · Las guardas del código que viaja y de la crónica
+#
+# Las dos leen el DOCUMENTO ENSAMBLADO, como las del capítulo 1:
+#
+#   · `guardas_de_t33()`: ningún bloque lee lo que no viaja (`datos/`,
+#     `precalculo/`, `carga_municipios()`, `source(`); cada archivo que lee un
+#     bloque o un ejercicio está en `entrega/datos/`, existe, no lo ignora git y
+#     lo enlaza la nota del módulo; cada módulo con datos lleva UNA nota, antes
+#     de su primer bloque, con la frase de atribución del material; y un bloque
+#     de R que mide sobre longitud y latitud dice con qué motor (`sf_use_s2`).
+#   · `guardas_de_t34()`: la crónica de producción fuera de lo que el estudiante
+#     lee —la prosa sin comentarios ni código, los atributos que se leen y las
+#     cadenas del JavaScript—, con las palabras del capítulo 1 y las que este
+#     capítulo retiró en R3 (la Fase 0, el plan del curso, el syllabus, los
+#     modelos de lenguaje, los guiones de precálculo); y las duraciones de la
+#     barra contra las que mide `mide_duraciones_cap1.py`.
+# =====================================================================
+_NO_VIAJA = re.compile(r"datos/procesado|datos/crudo|precalculo/|carga_municipios|\bsource\(")
+_LEE = re.compile(r'"(entrega/datos/[^"]+)"')
+
+
+def _modulos_de(doc: str) -> list[str]:
+    return re.findall(r'<template id="module-\d+">(.*?)</template>', doc, re.S)
+
+
+def _bloques_de(mod: str) -> list[tuple[int, str, str]]:
+    """(posición, lenguaje, código) de cada bloque ejecutable del módulo, sin los de arranque."""
+    return [(m.start(), m.group(1), _html.unescape(m.group(3)))
+            for m in re.finditer(r'<code class="language-(r|python)( arranque)?">(.*?)</code>', mod, re.S)
+            if not m.group(2)]
+
+
+def guardas_de_t33(doc: str) -> list[str]:
+    problemas = []
+    for k, mod in enumerate(_modulos_de(doc), start=1):
+        bloques = _bloques_de(mod)
+        notas = [m.start() for m in re.finditer(r'class="text-sm nota-datos"', mod)]
+        lee = set()
+        for pos, leng, cod in bloques:
+            if _NO_VIAJA.search(cod):
+                problemas.append(f"T3.3: un bloque de {leng} del módulo {k} lee algo que no viaja: "
+                                 f"«{_NO_VIAJA.search(cod).group(0)}»")
+            lee |= set(_LEE.findall(cod))
+            if (leng == "r" and re.search(r"\bst_(?:area|distance)\(", cod)
+                    and re.search(r"\b(?:4326|4218)\b", cod) and "sf_use_s2(" not in cod):
+                problemas.append(f"T3.3: un bloque de R del módulo {k} mide sobre lon/lat sin decir el motor "
+                                 "(sf_use_s2)")
+        if len(notas) > 1:
+            problemas.append(f"T3.3: el módulo {k} lleva {len(notas)} notas de descarga, y es una por módulo")
+        if lee and not notas:
+            problemas.append(f"T3.3: el módulo {k} lee {sorted(lee)} y no lleva nota de descarga")
+        if lee and notas and bloques and notas[0] > bloques[0][0]:
+            problemas.append(f"T3.3: la nota de descarga del módulo {k} va después de su primer bloque")
+        for m in re.finditer(r'<p class="text-sm nota-datos"[^>]*>(.*?)</p>', mod, re.S):
+            nota = m.group(1)
+            enl = set(re.findall(r'href="\.\./(entrega/datos/[^"]+)"', nota))
+            for f in lee - enl:
+                problemas.append(f"T3.3: el módulo {k} lee {f} y su nota no lo enlaza")
+            if "Son datos de terceros que se redistribuyen <strong>con atribución</strong>:" not in nota:
+                problemas.append(f"T3.3: la nota del módulo {k} no lleva la frase de atribución del material")
+            for f in enl:
+                ruta = RAIZ / f
+                if not ruta.is_file():
+                    problemas.append(f"T3.3: el módulo {k} enlaza {f}, que no existe")
+                    continue
+                ign = subprocess.run(["git", "-C", str(RAIZ), "check-ignore", "-q", "--no-index", f],
+                                     capture_output=True)
+                if ign.returncode == 0:
+                    problemas.append(f"T3.3: {f} lo ignora git: no se publicaría")
+    # Los ejercicios leen lo que enlaza la nota del módulo 12 (sus enunciados los escribe R).
+    m12 = _modulos_de(doc)[-1]
+    nota12 = " ".join(re.findall(r'<p class="text-sm nota-datos"[^>]*>(.*?)</p>', m12, re.S))
+    for k in range(1, 6):
+        enun = S[f"e{k}"]["enunciado"]
+        for f in re.findall(r"`?([a-z0-9_]+\.(?:gpkg|csv))`?", enun):
+            if f"entrega/datos/{f}" not in nota12:
+                problemas.append(f"T3.3: el ejercicio {k} lee {f} y la nota del módulo 12 no lo enlaza")
+    return problemas
+
+
+_CRONICA = re.compile(r"\bauditor(?:es|ía|ías)?\b|\bensamblad(?:or|ores|o)\b"
+                      r"|\bgenerador(?:es)?\b(?!\s+de\s+números\s+(?:pseudo)?aleatorios)"
+                      r"|(?<![\w./-])json\b"
+                      r"|\b(?:primera|anterior)\s+versión\b|\bversión\s+anterior\b"
+                      r"|\bfase\s+0\b|\bplan\s+del\s+curso\b|\bsyllabus\b|\bmodelos?\s+de\s+lenguaje\b"
+                      r"|\bgenera_\w+|\bprecalculo/|\bel\s+curso\s+descartó\b", re.I)
+_ATRIBUTOS_LEIDOS = re.compile(r'\b(?:aria-label|title|alt|placeholder)="([^"]*)"')
+_AVISOS_JS = ("console.", "mal.push(", "throw new Error(")
+_COMENTARIO_JS = re.compile(r"(^|[\s;,{}()\]])//.*$", re.M)
+
+
+def _sin_avisos(js: str) -> str:
+    """El JavaScript sin las llamadas cuyos textos solo ve quien depura (la del capítulo 1)."""
+    trozos, i = [], 0
+    while True:
+        cand = [(js.find(p, i), p) for p in _AVISOS_JS]
+        cand = [(j, p) for j, p in cand if j >= 0]
+        if not cand:
+            trozos.append(js[i:])
+            return "".join(trozos)
+        j, _ = min(cand)
+        trozos.append(js[i:j])
+        k = js.find("(", j)
+        prof, comilla, m = 0, None, k
+        while 0 <= m < len(js):
+            c = js[m]
+            if comilla:
+                if c == "\\":
+                    m += 2
+                    continue
+                if c == comilla:
+                    comilla = None
+            elif c in "'\"`":
+                comilla = c
+            elif c == "(":
+                prof += 1
+            elif c == ")":
+                prof -= 1
+                if prof == 0:
+                    break
+            m += 1
+        i = m + 1 if m > 0 else len(js)
+
+
+def _plano(s: str) -> str:
+    return " ".join(_html.unescape(re.sub(r"<[^>]+>", " ", s)).split())
+
+
+def cronica_visible(doc: str) -> list[str]:
+    """Cada aparición de la crónica de producción en lo que el estudiante lee."""
+    fin = doc.rfind("\n  <script>")
+    ini = doc.find('<template id="module-1">')
+    marcado = doc[ini:fin] if 0 <= ini < fin else ""
+    t = re.sub(r"<!--.*?-->", " ", marcado, flags=re.S)
+    t = re.sub(r"<pre\b.*?</pre>", " ", t, flags=re.S)
+    t = re.sub(r"<(script|style)\b.*?</\1>", " ", t, flags=re.S)
+    piezas = [("la prosa", _plano(t))]
+    piezas += [("un atributo leído", _plano(v)) for v in _ATRIBUTOS_LEIDOS.findall(t)]
+    js = re.sub(r"/\*.*?\*/", " ", doc[fin:], flags=re.S)
+    js = _COMENTARIO_JS.sub(r"\1", js)
+    js = _sin_avisos(js)
+    for lit in re.findall(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\.)*`", js):
+        piezas.append(("el JavaScript", _plano(lit[1:-1])))
+    return [f"{donde}: «…{texto[max(0, m.start() - 50):m.end() + 30]}…»"
+            for donde, texto in piezas for m in _CRONICA.finditer(texto)]
+
+
+def guardas_de_t34(doc: str) -> list[str]:
+    problemas = [f"T3.4: crónica de producción en lo que lee el estudiante, {h}" for h in cronica_visible(doc)]
+    try:
+        medidas = mide_duraciones_cap1.mide(doc)
+        decl = mide_duraciones_cap1.declaradas(doc)
+    except (SystemExit, Exception) as ex:   # noqa: BLE001
+        problemas.append(f"T3.1: no se pueden medir las duraciones del documento: {ex}")
+        return problemas
+    if len(decl) != len(medidas):
+        problemas.append(f"T3.1: la barra declara {len(decl)} duraciones para {len(medidas)} módulos")
+    for e, d in zip(medidas, decl):
+        med = e["min_principal"]
+        if abs(d - med) > mide_duraciones_cap1.TOLERANCIA * med:
+            problemas.append(f"T3.1: la duración declarada del módulo {e['modulo']} ({d} min) se sale de "
+                             f"±15 % de la medida ({med:.1f} min, mide_duraciones_cap1.py)")
+    return problemas
 
 
 def main() -> int:
@@ -3839,6 +4666,8 @@ def main() -> int:
     # frases afirman de la forma se comprueba contra el dato.
     problemas += revisa_textos(marcado, GEOMAPAS_JS, DESCRIPCIONES)
     problemas += guardas_de_las_descripciones()
+    problemas += guardas_de_t33(doc)
+    problemas += guardas_de_t34(doc)
     # Y los botones de las proyecciones, que no existieron hasta esa fecha:
     # su contenedor fuera del mapa, el getter que lee la vista y la llamada
     # que los pone. Sin cualquiera de los tres, el mapa enseña una sola vista.

@@ -436,6 +436,15 @@ def main() -> int:
         a.igual(med(ss), T["s_med"][i], f"{nombre}: escala de área mediana", tol=1e-4)
         a.igual(min(ss), T["s_min"][i], f"{nombre}: escala de área mínima", tol=1e-4)
         a.igual(max(ss), T["s_max"][i], f"{nombre}: escala de área máxima", tol=1e-4)
+        # R3, segunda pasada (V-01): la prosa dice que Mollweide va sobre la esfera de radio a y que,
+        # medida contra el elipsoide, su escala de área es a²/(MN) = w⁴/(1 − e²), w² = 1 − e² sen²φ:
+        # la máxima en el ecuador y la mínima en la latitud más alta de la rejilla.
+        if nombre == "Mollweide":
+            s_esf = lambda phi: (1 - E2 * math.sin(math.radians(phi)) ** 2) ** 2 / (1 - E2)
+            la_max = max(abs(la) for _, la in rejilla)
+            a.igual(s_esf(0), T["s_max"][i], "Mollweide: la máxima es a²/(MN) en el ecuador", tol=1e-5)
+            a.igual(s_esf(la_max), T["s_min"][i],
+                    f"Mollweide: la mínima es a²/(MN) a {la_max}°", tol=1e-5)
         # LAS BANDERAS SE RECALCULAN, NO SE LEEN. Un JSON que dice de sí
         # mismo que una proyección es conforme no es evidencia de nada.
         a.cierto(T["conforme"][i] == (max(oms) < 1e-6),
@@ -927,10 +936,12 @@ def main() -> int:
     a.cierto(F["geojson"]["bytes"] > F["shapefile"]["bytes"],
              "GeoJSON pesa más que el shapefile",
              f"×{F['geojson']['razon_sobre_shp']:.4f}")
-    a.cerca((CRUDO / "COL_ADM2.geojson").stat().st_size / 1024 ** 2,
-            F["pais"]["geojson_mb"], "el GeoJSON nacional, medido en disco", rel=1e-6)
-    a.cerca((PROCESADO / "colombia_adm2.gpkg").stat().st_size / 1024 ** 2,
-            F["pais"]["gpkg_mb"], "el GeoPackage nacional, medido en disco", rel=1e-6)
+    # R3, segunda pasada (V-08): una sola unidad en todo el capítulo, el MB decimal de
+    # `tam_archivo()` (10⁶ bytes). Antes este control dividía por 2²⁰: se reescribió, con su mutante.
+    a.cerca((CRUDO / "COL_ADM2.geojson").stat().st_size / 1e6,
+            F["pais"]["geojson_mb"], "el GeoJSON nacional, medido en disco (MB de 10⁶ bytes)", rel=1e-6)
+    a.cerca((PROCESADO / "colombia_adm2.gpkg").stat().st_size / 1e6,
+            F["pais"]["gpkg_mb"], "el GeoPackage nacional, medido en disco (MB de 10⁶ bytes)", rel=1e-6)
     a.igual(F["pais"]["geojson_mb"] / F["pais"]["gpkg_mb"], F["pais"]["razon"],
             "y la razón entre los dos", tol=1e-6)
 
@@ -1747,6 +1758,64 @@ def main() -> int:
     r_py = float(np.corrcoef(p150[con], t_sede[con])[0, 1])
     a.igual(r_py, MEC["corr_sedes"], "mecanismo: r por sede (Monte Carlo propio)", tol=0.01)
 
+    # R3, SEGUNDA PASADA (V-03): EL PRIMER PASO, CON SU ERROR DE MONTE CARLO. R publica r, ρ, las
+    # tasas extremas y las del estrato con los decimales que su error sostiene (`sesgo.mc`). Aquí,
+    # con el Monte Carlo propio (`reps`, otra semilla): (1) cada cifra cae a menos de 4·√2 errores de
+    # la de R; (2) el error que R publica es el de esta otra simulación, a un factor 2; (3) los
+    # decimales publicados son la regla aplicada al error publicado; (4) la conclusión —r y ρ
+    # positivas, el estrato no monótono, la misma peor y la misma mejor— sale igual con otra semilla.
+    MC1 = SG["mc"]
+    idx17 = [verdad == nombres9.index(_ascii(lc)) for lc in SG["localidad"]]
+    comp17 = np.array(SG["compacidad"])
+    est_py = pd.to_numeric(sedes["estrato"], errors="coerce").to_numpy()
+    niv = sorted(int(e) for e in set(est_py[~np.isnan(est_py)]))
+
+    def _primer_paso(ts):
+        tl = np.array([ts[m].mean() for m in idx17])
+        te = np.array([ts[est_py == e].mean() for e in niv]) * 100
+        rho = float(pd.Series(tl).rank().corr(pd.Series(comp17).rank()))
+        return (float(np.corrcoef(tl, comp17)[0, 1]), rho, 100 * tl.min(), 100 * tl.max(),
+                int(np.argmax(tl)), int(np.argmin(tl)), te)
+    r_p, rho_p, tmin_p, tmax_p, peor_p_, mejor_p_, te_p = _primer_paso(reps.mean(axis=0))
+    rng4 = np.random.default_rng(SEMILLA_AUDITOR + 3)
+    boot = [_primer_paso(reps[rng4.integers(0, len(reps), len(reps))].mean(axis=0)) for _ in range(200)]
+    e_r = float(np.std([b[0] for b in boot], ddof=1)); e_rho = float(np.std([b[1] for b in boot], ddof=1))
+    e_mn = float(np.std([b[2] for b in boot], ddof=1)); e_mx = float(np.std([b[3] for b in boot], ddof=1))
+    k4 = 4 * math.sqrt(2)
+    a.cierto(abs(r_p - SG["corr_pearson"]) < k4 * MC1["emc_corr_pearson"]
+             and abs(rho_p - SG["corr_spearman"]) < k4 * MC1["emc_corr_spearman"]
+             and abs(tmin_p - SG["tasa_min_pct"]) < k4 * MC1["emc_tasa_min_pct"]
+             and abs(tmax_p - SG["tasa_max_pct"]) < k4 * MC1["emc_tasa_max_pct"]
+             and all(abs(x - y) < k4 * e for x, y, e in zip(te_p, PO["por_estrato"]["pct"], MC1["emc_estrato_pct"])),
+             "primer paso: r, ρ, las tasas extremas y las del estrato, con otra semilla (4·√2 EMC)",
+             f"r {r_p:.4f}/{SG['corr_pearson']:.4f} · ρ {rho_p:.4f}/{SG['corr_spearman']:.4f} · "
+             f"{tmin_p:.3f}/{SG['tasa_min_pct']:.3f} · {tmax_p:.3f}/{SG['tasa_max_pct']:.3f}")
+    a.cierto(all(0.5 < x / y < 2 for x, y in ((e_r, MC1["emc_corr_pearson"]), (e_rho, MC1["emc_corr_spearman"]),
+                                               (e_mn, MC1["emc_tasa_min_pct"]), (e_mx, MC1["emc_tasa_max_pct"]))),
+             "primer paso: el error de Monte Carlo publicado es el de otra simulación, a un factor 2",
+             f"r {e_r:.4f}/{MC1['emc_corr_pearson']:.4f} · ρ {e_rho:.4f}/{MC1['emc_corr_spearman']:.4f} · "
+             f"mín {e_mn:.4f}/{MC1['emc_tasa_min_pct']:.4f} · máx {e_mx:.4f}/{MC1['emc_tasa_max_pct']:.4f}")
+    dec = lambda e: max(0, math.floor(-math.log10(2 * e)))
+    a.cierto(MC1["dec_corr"] == dec(max(MC1["emc_corr_pearson"], MC1["emc_corr_spearman"]))
+             and MC1["dec_tasa_min"] == dec(MC1["emc_tasa_min_pct"])
+             and MC1["dec_tasa_max"] == dec(MC1["emc_tasa_max_pct"])
+             and MC1["dec_estrato"] == dec(max(MC1["emc_estrato_pct"])),
+             "primer paso: los decimales publicados son los que sostiene su error (uno menos que 2·EMC)",
+             f"{MC1['dec_corr']}, {MC1['dec_tasa_min']}, {MC1['dec_tasa_max']}, {MC1['dec_estrato']}")
+    fac_p = tmax_p / tmin_p
+    a.cierto(MC1["factor_rango"][0] < SG["razon_max_min"] < MC1["factor_rango"][1]
+             and MC1["factor_rango"][0] / 2 < fac_p < 2 * MC1["factor_rango"][1]
+             and MC1["corr_rango"][0] < SG["corr_pearson"] < MC1["corr_rango"][1],
+             "primer paso: el factor y r de R caen en su rango, y el factor de otra semilla cerca de él",
+             f"factor {fac_p:.1f} con otra semilla; rango {MC1['factor_rango'][0]:.1f}–{MC1['factor_rango'][1]:.1f}")
+    mono = lambda v: bool(np.all(np.diff(v) >= 0) or np.all(np.diff(v) <= 0))
+    te_red = [round(x, MC1["dec_estrato"]) for x in PO["por_estrato"]["pct"]]
+    a.cierto(r_p > 0 and rho_p > 0 and not mono(te_p) and not mono(te_red)
+             and SG["localidad"][peor_p_] == SG["peor"] and SG["localidad"][mejor_p_] == SG["mejor"]
+             and MC1["pct_estrato_monotono"] < 5 and MC1["pct_peor_igual"] >= 95 and MC1["pct_mejor_igual"] >= 95,
+             "primer paso: la conclusión no cambia con otra semilla (ni al redondear el estrato)",
+             f"peor {SG['localidad'][peor_p_]}, mejor {SG['localidad'][mejor_p_]}, estrato {np.round(te_p, 2).tolist()}")
+
     # LA CURVA DENSA del simulador `degradar` (C2-12): contiene las tres σ de la prosa con SUS
     # cifras; la predicha se rehace exacta, y las demás σ, con el Monte Carlo de este archivo.
     GD = GR["degradar"]
@@ -1842,6 +1911,215 @@ def main() -> int:
     RMw = V["proyecciones_mundo"]
     a.cierto(len(RMw["omega_min_grados"]) == len(RMw["omega_max_grados"]) == len(pm["vistas"]),
              "visto: ω mínima y máxima, una por vista", f"{len(RMw['omega_max_grados'])}")
+
+    # -----------------------------------------------------------------
+    # RONDA 3 de la mejora del capítulo (2026-12-08). Los tres paneles de derivación, el ejemplo
+    # numérico del mecanismo, el arco de paralelo y el extracto que viaja con el capítulo
+    # (entrega/datos), recalculados aquí con pyproj, shapely y geopandas: nada se copia de R.
+    a.titulo("Ronda 3 · paneles, ejemplos y el extracto")
+    TM = D["epsg"]["panel_tm"]
+    k0_py = {c: float(next(p.value for p in pyproj.CRS(c).coordinate_operation.params
+                          if "scale factor" in p.name.lower())) for c in (3116, 9377)}
+    a.cierto(TM["k0"]["e3116"] == k0_py[3116] and TM["k0"]["e9377"] == k0_py[9377] and k0_py[9377] < 1,
+             "panel TM: k₀ de 3116 y de 9377, del registro de pyproj", str(k0_py))
+    a.igual(TM["k0"]["e9377_al_cuadrado"], k0_py[9377] ** 2, "panel TM: k₀² de 9377", tol=1e-12)
+    a.igual(TM["lat"], lat_e1, "panel TM: la latitud es la de la línea de escala 1", tol=1e-9)
+    ph = math.radians(lat_e1)
+    w_ = math.sqrt(1 - E2 * math.sin(ph) ** 2)
+    R_tm = EA * math.sqrt(1 - E2) / w_ ** 2                    # √(M N)
+    a.igual(TM["radio_km"], R_tm / 1000, "panel TM: el radio medio local √(MN), km", tol=1e-6)
+    T3 = TM["e3116"]
+    p3 = pyproj.Proj(3116)
+    for i, dl in enumerate(T3["dlon_grados"]):
+        th = math.asin(math.cos(ph) * math.sin(math.radians(dl)))
+        s_pr = float(p3.get_factors(mc3116 + dl, lat_e1).areal_scale)
+        a.igual(T3["theta_grados"][i], math.degrees(th), f"panel TM: θ a {dl}° del meridiano", tol=1e-8)
+        a.igual(T3["x_km"][i], R_tm * th / 1000, f"panel TM: x a {dl}° (km)", tol=1e-6)
+        a.igual(T3["err_aprox_pct"][i], 100 * (k0_py[3116] ** 2 * (1 + th ** 2) - 1),
+                f"panel TM: serie k₀²(1 + θ²) a {dl}°", tol=1e-8)
+        a.igual(T3["err_esfera_pct"][i], 100 * (k0_py[3116] ** 2 / math.cos(th) ** 2 - 1),
+                f"panel TM: esfera k₀²/cos²θ a {dl}°", tol=1e-8)
+        # R mide la escala con geo_tissot (diferencias finitas); pyproj, con las derivadas de
+        # PROJ: se separan en ~2·10⁻⁶ pp, ocho órdenes por debajo de lo que el panel imprime.
+        a.igual(T3["err_proj_pct"][i], 100 * (s_pr - 1), f"panel TM: PROJ (pyproj) a {dl}°", tol=1e-5)
+        a.igual(T3["dif_aprox_proj_pp"][i], T3["err_aprox_pct"][i] - T3["err_proj_pct"][i],
+                f"panel TM: serie menos PROJ a {dl}°", tol=1e-8)
+    a.cierto(T3["err_proj_pct"] == sorted(T3["err_proj_pct"])
+             and max(abs(x) for x in T3["dif_aprox_proj_pp"]) < 0.1 * T3["err_proj_pct"][0],
+             "panel TM: crece con θ y la serie no se aparta ni un 10 %",
+             f"{T3['dif_aprox_proj_pp']}")
+    T9 = TM["e9377"]
+    s_mc = float(pyproj.Proj(9377).get_factors(mc9377, lat_e1).areal_scale)
+    a.igual(T9["err_meridiano_pct"], 100 * (s_mc - 1), "panel TM: 9377 en su meridiano (pyproj)", tol=1e-5)
+    a.igual(s_mc, k0_py[9377] ** 2, "panel TM: en el meridiano la escala de área ES k₀²", tol=1e-7)
+    th_l = math.sqrt(1 / k0_py[9377] ** 2 - 1)
+    dl_l = math.degrees(math.asin(math.sin(th_l) / math.cos(ph)))
+    a.igual(T9["linea_theta_grados"], math.degrees(th_l), "panel TM: θ de la línea de escala 1", tol=1e-8)
+    a.igual(T9["linea_x_km"], R_tm * th_l / 1000, "panel TM: x de la línea de escala 1 (km)", tol=1e-6)
+    a.igual(T9["linea_dlon_aprox_grados"], dl_l, "panel TM: Δλ despejada de la serie", tol=1e-8)
+    a.cierto(all(abs(x - abs(y - mc9377)) < 1e-4 for x, y in zip(T9["linea_dlon_medida_grados"], lon_e1))
+             and all(abs(d - abs(dl_l - x)) < 1e-6 for d, x in zip(T9["dif_grados"], T9["linea_dlon_medida_grados"]))
+             and max(T9["dif_grados"]) < 0.02,
+             "panel TM: la línea medida con pyproj y su distancia a la serie",
+             f"{dl_l:.4f}° frente a {[round(abs(y - mc9377), 4) for y in lon_e1]}")
+
+    # EL PANEL DE LA MATRIZ (DE-9IM), celda a celda: cada intersección se construye con shapely
+    # y su dimensión tiene que ser el dígito de la cadena; las medidas, las de esas piezas.
+    DP = D["topologia"]["de9im_panel"]
+    Bs = CASOS[DP["caso"]]
+    fA, fB = A.boundary, Bs.boundary
+    piezas = [A.intersection(Bs), fB.intersection(A).difference(fA), A.difference(Bs),
+              fA.intersection(Bs).difference(fB), fA.intersection(fB), fA.difference(Bs),
+              Bs.difference(A), fB.difference(A)]
+    dim_py = lambda g: "F" if g.is_empty else str(max(
+        {"Point": 0, "MultiPoint": 0, "LineString": 1, "MultiLineString": 1, "Polygon": 2,
+         "MultiPolygon": 2}.get(p.geom_type, -1) for p in getattr(g, "geoms", [g])))
+    cel_py = [dim_py(p) for p in piezas] + ["2"]
+    a.cierto(DP["matriz"] == A.relate(Bs) == "".join(DP["celdas"]) == "".join(cel_py),
+             "panel DE-9IM: las nueve celdas, construidas con shapely", f"{''.join(cel_py)} / {DP['matriz']}")
+    MD = DP["medidas"]
+    i_ii, i_ib, i_ie, i_bi, i_bb, i_be, i_ei, i_eb = range(8)
+    a.cierto(MD["area_ii"] == piezas[i_ii].area and MD["area_ie"] == piezas[i_ie].area
+             and MD["area_ei"] == piezas[i_ei].area and MD["long_ib"] == piezas[i_ib].length
+             and MD["long_bi"] == piezas[i_bi].length and MD["long_be"] == piezas[i_be].length
+             and MD["long_eb"] == piezas[i_eb].length,
+             "panel DE-9IM: áreas y longitudes de cada pieza", str(MD))
+    pts = sorted((p.x, p.y) for p in getattr(piezas[i_bb], "geoms", [piezas[i_bb]]))
+    a.cierto(MD["n_bb"] == len(pts) and sorted(map(tuple, MD["puntos_bb"])) == pts,
+             "panel DE-9IM: frontera con frontera, los dos puntos", str(pts))
+    PL = DP["patron_linea"]
+    C_esq = Polygon([(4, 4), (6, 4), (6, 6), (4, 6)])
+    a.cierto(PL["lado"] is A.relate_pattern(CASOS["tocan"], PL["patron"]) is True
+             and PL["esquina"] is A.relate_pattern(C_esq, PL["patron"]) is False
+             and A.touches(CASOS["tocan"]) and A.touches(C_esq),
+             "panel DE-9IM: F***1**** separa lado de esquina; touches no",
+             f"lado {PL['lado']} · esquina {PL['esquina']}")
+    a.cierto(list(C_esq.bounds) == PL["caja_esquina"] and A.relate(C_esq) == PL["matriz_esquina"],
+             "panel DE-9IM: la caja y la matriz del cuadrado de esquina", A.relate(C_esq))
+
+    # EL EJEMPLO DEL MECANISMO (M9): Φ(−d/σ) con la distribución normal de Python.
+    EJ = MEC["ejemplo"]
+    ND = NormalDist()
+    sg_ = MEC["sigma_m"]
+    a.igual(EJ["p_d_sigma_pct"], 100 * ND.cdf(-1), "ejemplo: P a d = σ (%)", tol=1e-8)
+    a.igual(EJ["p_d_2sigma_pct"], 100 * ND.cdf(-2), "ejemplo: P a d = 2σ (%)", tol=1e-8)
+    d1 = sg_ * ND.inv_cdf(0.99)
+    a.igual(EJ["d_1pct_m"], d1, "ejemplo: la distancia a la que P baja al 1 % (m)", tol=1e-6)
+    a.igual(EJ["pct_sedes_bajo_d_1pct"], 100 * float(np.mean(d_b < d1)),
+            "ejemplo: sedes más cerca del borde que esa distancia", tol=1e-8)
+    a.igual(EJ["p_d_mediana"], ND.cdf(-float(np.median(d_b)) / sg_),
+            "ejemplo: P a la distancia mediana", tol=1e-10)
+
+    # EL ARCO DE PARALELO (M2): (π/180)·N(φ)·cos φ, contra la geodésica de pyproj.
+    PA = D["grados"]["paralelo"]
+    for la, arc, dif in zip(PA["lat"], PA["arco_m"], PA["dif_m"]):
+        f_ = math.radians(la)
+        arc_py = math.pi / 180 * EA / math.sqrt(1 - E2 * math.sin(f_) ** 2) * math.cos(f_)
+        a.igual(arc, arc_py, f"arco de paralelo a {la}° (m)", tol=1e-6)
+        a.igual(dif, arc_py - GEOD.inv(0, la, 1, la)[2], f"arco menos geodésica a {la}° (m)", tol=1e-6)
+    a.cierto(abs(PA["dif_m"][0]) < 1e-3 and PA["dif_m"][1] > 0,
+             "el paralelo es geodésica en el ecuador y no en Oslo", str(PA["dif_m"]))
+
+    # LOS DOS ARCHIVOS DEL MÓDULO 7: el CRS de la capa, leído de los archivos mismos.
+    FP = D["formatos"]["pais"]
+    a.igual(gpd.read_file(PROCESADO / "colombia_adm2.gpkg", rows=1).crs.to_epsg(), FP["crs_gpkg_epsg"],
+            "formatos: el GPKG del país viene en EPSG:9377")
+    # El GeoJSON crudo pesa 200 MB: su CRS se lee de la cabecera (pyogrio), sin cargar la capa.
+    import pyogrio
+    f_gj = RAIZ / "datos" / "crudo" / "COL_ADM2.geojson"
+    if f_gj.exists():
+        crs_gj = pyproj.CRS(pyogrio.read_info(f_gj)["crs"])
+        a.cierto(FP["geojson_lonlat"] is crs_gj.is_geographic,
+                 "formatos: el GeoJSON del país viene en grados", crs_gj.to_string())
+    else:
+        a.salta("formatos: el GeoJSON del país viene en grados", "no está datos/crudo/COL_ADM2.geojson")
+
+    # EL EXTRACTO (T3.3): lo que viaja a entrega/datos se relee aquí entero.
+    import hashlib
+    EXT = D["extracto"]
+    ENT = RAIZ / EXT["carpeta"]
+    md5 = lambda p: hashlib.md5(p.read_bytes()).hexdigest()
+    for k in ("municipios", "estaciones_csv", "sedes_csv", "sedes", "localidades", "estaciones"):
+        f = EXT[k]
+        p = RAIZ / f["ruta"]
+        b = p.stat().st_size if p.exists() else -1
+        a.cierto(b == f["bytes"] and f["kb"] == round(b / 1e3) and f["mb"] == round(b / 1e6, 1),
+                 f"extracto: {f['archivo']}, su tamaño", f"{b} B")
+    for k in ("estaciones_csv", "sedes_csv"):
+        f = EXT[k]
+        a.cierto(md5(RAIZ / f["ruta"]) == md5(SALIDAS / f["archivo"]),
+                 f"extracto: {f['archivo']} es byte a byte el de salidas")
+        t = pd.read_csv(RAIZ / f["ruta"])
+        a.cierto(len(t) == f["filas"] and list(t.columns) == f["columnas"],
+                 f"extracto: {f['archivo']}, filas y columnas", f"{len(t)} · {list(t.columns)}")
+        # R3, segunda pasada (V-07): la nota del M8 llama a `estacion` «un número de orden (de 1 a n,
+        # no el código del IDEAM)».
+        if k == "estaciones_csv":
+            a.cierto(t["estacion"].tolist() == list(range(1, len(t) + 1)),
+                     "extracto: la columna estacion es un número de orden de 1 a n", f"{t['estacion'].iloc[-1]}")
+    for k, orig in (("sedes", "bogota_colegios.gpkg"), ("localidades", "bogota_localidades.gpkg"),
+                    ("estaciones", "colombia_estaciones_clima.gpkg")):
+        f = EXT[k]
+        x, y = gpd.read_file(RAIZ / f["ruta"]), gpd.read_file(PROCESADO / orig)
+        cols = [c for c in y.columns if c != y.geometry.name]
+        a.cierto(len(x) == f["filas"] == len(y) and list(x.columns) == list(y.columns)
+                 and [c for c in x.columns if c != x.geometry.name] == f["columnas"]
+                 and x.crs == y.crs and bool(x.geometry.geom_equals_exact(y.geometry, 0).all())
+                 and all(x[c].equals(y[c]) for c in cols),
+                 f"extracto: {f['archivo']} es {orig}", f"{len(x)} filas")
+    em = gpd.read_file(RAIZ / EXT["municipios"]["ruta"])
+    FM = EXT["municipios"]
+    a.cierto(len(em) == FM["filas"] == len(mun) and em.crs.to_epsg() == FM["crs_epsg"] == 9377
+             and [c for c in em.columns if c != em.geometry.name] == FM["columnas"]
+             and bool(em.is_valid.all()) and not bool(em.is_empty.any()),
+             "extracto: municipios, filas, CRS, columnas y validez", f"{len(em)} · EPSG:{em.crs.to_epsg()}")
+    a.cierto(sorted(em["divipola"]) == sorted(mun["divipola"].astype(str)),
+             "extracto: los mismos 1 122 códigos DIVIPOLA que la capa")
+    nv = lambda g: int(shapely.get_num_coordinates(np.asarray(g.values, dtype=object)).sum())
+    SP = EXT["simplificacion"]
+    CF = EXT["cifras"]
+    a.cierto(nv(em.geometry) == SP["extracto_vertices"] == CF["extracto"]["n_vertices"]
+             and nv(mun.geometry) == SP["completo_vertices"] == CF["completo"]["n_vertices"],
+             "extracto: vértices del extracto y del completo",
+             f"{nv(em.geometry)} de {nv(mun.geometry)}")
+    a.igual(SP["pct_vertices"], 100 * SP["extracto_vertices"] / SP["completo_vertices"],
+            "extracto: porcentaje de vértices que quedan", tol=1e-8)
+    a.igual(SP["completo_mb"], round((PROCESADO / "colombia_adm2.gpkg").stat().st_size / 1e6, 1),
+            "extracto: lo que pesa el completo (MB)", tol=0)
+    a.igual(EXT["mb_nuevos"], round(sum((RAIZ / EXT[k]["ruta"]).stat().st_size
+                                        for k in ("municipios", "estaciones_csv", "sedes_csv")) / 1e6, 1),
+            "extracto: MB nuevos en entrega/datos", tol=0)
+    # Las cifras de los bloques de los módulos 4 y 6, rehechas con pyproj sobre los dos.
+    ESF2 = pyproj.Geod(a=D["medir"]["esfera_local"]["radio_s2_m"], b=D["medir"]["esfera_local"]["radio_s2_m"])
+    for nm, capa in (("extracto", em), ("completo", mun)):
+        c = CF[nm]
+        ll = capa.to_crs(4326)
+        ver_c = np.array([area_geod(g) for g in ll.geometry])
+        rz = ll.to_crs(9377).area.values / ver_c
+        a.igual(float(rz.min()), c["razon_min_9377"], f"{nm}: razón mínima de 9377", tol=2e-7)
+        a.cerca(float(ll.to_crs(9377).area.sum()) / 1e6, c["suma_9377_km2"], f"{nm}: suma de áreas en 9377 (km²)", rel=1e-8)
+        u = ll.geometry.union_all()
+        a.cerca(area_geod(u) / 1e6, c["area_elipsoide_km2"], f"{nm}: área de la unión, elipsoide (km²)", rel=1e-6)
+        a.cerca(area_geod(u) / 1e6, c["area_elipsoide_union_plana_km2"], f"{nm}: la unión plana, elipsoide (km²)", rel=1e-6)
+        a.cerca(abs(ESF2.geometry_area_perimeter(u)[0]) / 1e6, c["area_esfera_km2"],
+                f"{nm}: área de la unión, esfera de s2 (km²)", rel=1e-6)
+        a.igual(c["dif_esfera_km2"], c["area_esfera_km2"] - c["area_elipsoide_km2"],
+                f"{nm}: esfera menos elipsoide (km²)", tol=1e-6)
+    a.cierto(abs(CF["completo"]["razon_min_9377"] - fila[9377]["razon_min"]) < 1e-9
+             and abs(CF["completo"]["dif_esfera_km2"] - ME["dif_esfera_km2"]) < 1e-6
+             and abs(CF["completo"]["area_elipsoide_km2"] - ME["area_elipsoide_km2"]) < 1e-6,
+             "extracto: el completo da lo que el capítulo publica")
+    pct_ = lambda z: round(100 * z["dif_esfera_km2"] / z["area_elipsoide_km2"], 2)
+    a.cierto(CF["dif_esfera_pct"] == [pct_(CF["completo"]), pct_(CF["extracto"])]
+             and pct_(CF["completo"]) == pct_(CF["extracto"])
+             and round(CF["extracto"]["razon_min_9377"], 6) == round(CF["completo"]["razon_min_9377"], 6),
+             "extracto: a las cifras que imprimen los bloques, no se nota",
+             f"{CF['dif_esfera_pct']} % · {CF['extracto']['razon_min_9377']:.6f}")
+    # LA COTA DEL MÓDULO 4: el completo no baja de k₀²; el extracto sí, por la simplificación,
+    # y por eso el texto da la razón del completo.
+    a.cierto(CF["completo"]["razon_min_9377"] >= k0_py[9377] ** 2 > CF["extracto"]["razon_min_9377"],
+             "la razón mínima del completo no baja de k₀²; la del extracto sí",
+             f"{CF['completo']['razon_min_9377']:.10f} ≥ {k0_py[9377] ** 2:.8f} > {CF['extracto']['razon_min_9377']:.10f}")
 
     # -----------------------------------------------------------------
     a.titulo("Formato y coherencia general")

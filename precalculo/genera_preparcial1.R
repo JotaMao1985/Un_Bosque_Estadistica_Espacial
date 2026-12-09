@@ -228,7 +228,7 @@ REUSA <- list(
   r("csv_hubo_aviso",      "cap2",  8, "csv_sf.hubo_aviso",                "¿Avisó sf del error?"),
   r("csv_coma_na",         "cap2",  8, "csv_sf.coma_decimal.n_na",         "NA que produce la coma decimal al leerse como texto"),
 
-  r("pos_razon_max_min",   "cap2",  9, "posicional.sesgo.razon_max_min",   "Veces que la tasa de error posicional es peor en la localidad peor que en la mejor"),
+  r("pos_factor_rango",    "cap2",  9, "posicional.sesgo.mc.factor_rango", "Rango del 95 % (remuestreando las réplicas) del factor entre la tasa de error posicional de la localidad peor y la de la mejor: la cifra puntual depende de la simulación", vector = TRUE),
   r("pos_corr",            "cap2",  9, "posicional.sesgo.corr_pearson",    "Correlación entre compacidad de la localidad y tasa de error"),
   r("pos_tasa_global",     "cap2",  9, "posicional.sesgo.tasa_global_pct", "Tasa global de error de asignación, en %"),
   r("pos_sedes_por_pos",   "cap2",  9, "posicional.sedes_por_posicion_2dec", "Sedes que comparten posición al redondear a 2 decimales"),

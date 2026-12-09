@@ -153,6 +153,11 @@
       "km_por_grado_max": 111.2969269154,
       "recorrido_pct": 2.0290879611,
       "corr": 0.9999942823
+    },
+    "paralelo": {
+      "lat": [0, 59.9139],
+      "arco_m": [111319.4907932736, 55944.9297353045],
+      "dif_m": [0, 0.5316339228]
     }
   },
   "proyecciones": {
@@ -329,6 +334,32 @@
         "dist_9377_grados": [2.2950389042, 2.2950389042]
       },
       "n_9377_encoge": 684
+    },
+    "panel_tm": {
+      "lat": 5.5307512669,
+      "radio_km": 6357.1476319898,
+      "k0": {
+        "e3116": 1,
+        "e9377": 0.9992,
+        "e9377_al_cuadrado": 0.99840064
+      },
+      "e3116": {
+        "dlon_grados": [1, 2, 3],
+        "theta_grados": [0.9953441441, 1.99068547, 2.9860211529],
+        "x_km": [110.4365753, 220.8728379177, 331.3084744158],
+        "err_aprox_pct": [0.0301787513, 0.1207146636, 0.2716067101],
+        "err_esfera_pct": [0.0301848241, 0.1208118769, 0.2720992694],
+        "err_proj_pct": [0.030388469, 0.1216215353, 0.2739229893],
+        "dif_aprox_proj_pp": [-0.0002097177, -0.0009068717, -0.0023162793]
+      },
+      "e9377": {
+        "err_meridiano_pct": -0.15993396,
+        "linea_theta_grados": 2.2932073343,
+        "linea_x_km": 254.4385938869,
+        "linea_dlon_aprox_grados": 2.3039388042,
+        "linea_dlon_medida_grados": [2.2950389042, 2.2950389042],
+        "dif_grados": [0.0088999, 0.0088999]
+      }
     }
   },
   "etiquetar": {
@@ -433,11 +464,11 @@
     },
     {
       "que": "Mollweide sale con s distinto de 1 aunque es equivalente",
-      "motivo": "PROJ implementa Mollweide sobre la ESFERA. Medida contra el elipsoide, su escala de área se desvía hasta 0.00674 · es la misma brecha esfera/elipsoide del módulo 6, no un defecto de la proyección. Equal Earth, que PROJ sí resuelve sobre el elipsoide, da s = 1 exacto.",
+      "motivo": "PROJ implementa Mollweide sobre la ESFERA. Medida contra el elipsoide, su escala de área se desvía hasta 0.00674 · es la brecha entre una esfera de radio a (el semieje mayor) y el elipsoide, a²/(MN), no un defecto de la proyección. Equal Earth, que PROJ sí resuelve sobre el elipsoide, da s = 1 exacto.",
       "r": 1.0033725591,
       "python": 0.999999986,
       "donde": "capítulo 2, módulo 3",
-      "como_recuperar": "comparar contra la esfera autálica en vez de contra el elipsoide"
+      "como_recuperar": "comparar contra la esfera de radio a en vez de contra el elipsoide"
     }
   ],
   "formatos": {
@@ -500,9 +531,11 @@
     },
     "pais": {
       "shapefile_en_datos": false,
-      "gpkg_mb": 77.89453125,
-      "geojson_mb": 200.849395752,
-      "razon": 2.578478778
+      "gpkg_mb": 81.678336,
+      "geojson_mb": 210.605856,
+      "razon": 2.578478778,
+      "crs_gpkg_epsg": 9377,
+      "geojson_lonlat": true
     }
   },
   "csv_sf": {
@@ -636,7 +669,24 @@
       "tasa_max_pct": 12.4285714286,
       "razon_max_min": 56.073089701,
       "peor": "Los Mártires",
-      "mejor": "Fontibón"
+      "mejor": "Fontibón",
+      "mc": {
+        "n_remuestras": 500,
+        "emc_corr_pearson": 0.011725404,
+        "emc_corr_spearman": 0.0079501154,
+        "dec_corr": 1,
+        "emc_tasa_min_pct": 0.0341589214,
+        "emc_tasa_max_pct": 0.3574829185,
+        "dec_tasa_min": 1,
+        "dec_tasa_max": 0,
+        "factor_rango": [41.3762866327, 82.5604101382],
+        "emc_estrato_pct": [0.0773033853, 0.0356330627, 0.0397837466, 0.0868001849, 0.0939957551, 0.0347987285],
+        "dec_estrato": 0,
+        "pct_peor_igual": 100,
+        "pct_mejor_igual": 100,
+        "pct_estrato_monotono": 0,
+        "corr_rango": [0.6019040454, 0.6468529016]
+      }
     },
     "por_estrato": {
       "estrato": [1, 2, 3, 4, 5, 6],
@@ -667,6 +717,13 @@
         "corr_supera": 0.99,
         "z_supera": 3,
         "emc_localidad_pp": [0.0252108123, 0.3494872227]
+      },
+      "ejemplo": {
+        "p_d_sigma_pct": 15.8655253931,
+        "p_d_2sigma_pct": 2.2750131948,
+        "d_1pct_m": 348.9521811061,
+        "pct_sedes_bajo_d_1pct": 19.2394748755,
+        "p_d_mediana": 1.41e-08
       }
     },
     "n_muestra_mapa": 700,
@@ -724,6 +781,32 @@
     "crudo": {
       "n": 33,
       "n_invalidos": 0
+    },
+    "de9im_panel": {
+      "caso": "solapan",
+      "matriz": "212101212",
+      "celdas": ["2", "1", "2", "1", "0", "1", "2", "1", "2"],
+      "medidas": {
+        "area_ii": 4,
+        "area_ie": 12,
+        "area_ei": 12,
+        "long_ib": 4,
+        "long_bi": 4,
+        "long_be": 12,
+        "long_eb": 12,
+        "n_bb": 2,
+        "puntos_bb": [
+          [2, 4],
+          [4, 2]
+        ]
+      },
+      "patron_linea": {
+        "patron": "F***1****",
+        "lado": true,
+        "esquina": false,
+        "caja_esquina": [4, 4, 6, 6],
+        "matriz_esquina": "FF2F01212"
+      }
     },
     "de9im": {
       "caso": ["disjuntos", "tocan", "solapan", "contiene", "iguales", "dentro"],
@@ -988,15 +1071,155 @@
     "capitulo": 2,
     "titulo": "SIG, sistemas de referencia y georreferenciación con sf",
     "semana": "2-3",
-    "generado": "2026-12-07",
+    "generado": "2026-12-08",
     "semilla": 2026,
     "r": "R version 4.4.1 (2024-06-14)",
     "gdal": "3.8.5",
     "geos": "3.13.0",
     "proj": "9.5.1",
     "anclas_verificadas": 33,
-    "controles_de_comportamiento": 73,
+    "controles_de_comportamiento": 86,
     "sf": "1.0.22",
     "s2": "1.1.9"
+  },
+  "extracto": {
+    "carpeta": "entrega/datos",
+    "municipios": {
+      "archivo": "cap2_municipios.gpkg",
+      "ruta": "entrega/datos/cap2_municipios.gpkg",
+      "que": "municipios simplificados",
+      "filas": 1122,
+      "columnas": [
+        "divipola",
+        "municipio",
+        "departamento"
+      ],
+      "bytes": 4345856,
+      "kb": 4346,
+      "mb": 4.3,
+      "crs_epsg": 9377
+    },
+    "estaciones_csv": {
+      "archivo": "cap2_estaciones.csv",
+      "ruta": "entrega/datos/cap2_estaciones.csv",
+      "que": "estaciones como columnas",
+      "filas": 361,
+      "columnas": [
+        "estacion",
+        "lon",
+        "lat"
+      ],
+      "bytes": 5631,
+      "kb": 6,
+      "mb": 0
+    },
+    "sedes_csv": {
+      "archivo": "cap2_sedes.csv",
+      "ruta": "entrega/datos/cap2_sedes.csv",
+      "que": "sedes como columnas",
+      "filas": 2209,
+      "columnas": [
+        "dane_sede",
+        "localidad",
+        "estrato",
+        "lon",
+        "lat",
+        "x_9377",
+        "y_9377"
+      ],
+      "bytes": 199360,
+      "kb": 199,
+      "mb": 0.2
+    },
+    "sedes": {
+      "archivo": "taller2_sedes.gpkg",
+      "ruta": "entrega/datos/taller2_sedes.gpkg",
+      "que": "reutilizado del Taller 2",
+      "filas": 2209,
+      "columnas": [
+        "dane_sede",
+        "dane_est",
+        "nombre",
+        "establecim",
+        "sector",
+        "clase",
+        "caracter",
+        "calendario",
+        "genero",
+        "zona",
+        "estrato",
+        "estrato_txt",
+        "cod_loca",
+        "localidad",
+        "en_urbana",
+        "en_ventana_dc"
+      ],
+      "bytes": 663552,
+      "kb": 664,
+      "mb": 0.7
+    },
+    "localidades": {
+      "archivo": "taller2_localidades.gpkg",
+      "ruta": "entrega/datos/taller2_localidades.gpkg",
+      "que": "reutilizado del Taller 2",
+      "filas": 20,
+      "columnas": [
+        "cod_loca",
+        "localidad"
+      ],
+      "bytes": 1040384,
+      "kb": 1040,
+      "mb": 1
+    },
+    "estaciones": {
+      "archivo": "taller1_estaciones.gpkg",
+      "ruta": "entrega/datos/taller1_estaciones.gpkg",
+      "que": "reutilizado del Taller 1",
+      "filas": 361,
+      "columnas": [
+        "codigo",
+        "estacion",
+        "municipio",
+        "departamento",
+        "altitud_m",
+        "t_media_anual",
+        "en_territorio",
+        "categoria"
+      ],
+      "bytes": 155648,
+      "kb": 156,
+      "mb": 0.2
+    },
+    "simplificacion": {
+      "keep": 0.04,
+      "metodo": "rmapshaper::ms_simplify (Visvalingam)",
+      "completo_mb": 81.7,
+      "completo_vertices": 5031858,
+      "extracto_vertices": 207520,
+      "pct_vertices": 4.1241227396
+    },
+    "cifras": {
+      "extracto": {
+        "razon_min_9377": 0.9984005237,
+        "n_vertices": 207520,
+        "area_esfera_km2": 1143253.1309431829,
+        "area_elipsoide_km2": 1138261.8015009023,
+        "dif_esfera_km2": 4991.3294422806,
+        "area_elipsoide_union_plana_km2": 1138261.8015009032,
+        "suma_9377_km2": 1138788.3234000523
+      },
+      "completo": {
+        "razon_min_9377": 0.9984008547,
+        "n_vertices": 5031858,
+        "area_esfera_km2": 1143256.9870237217,
+        "area_elipsoide_km2": 1138265.6414667417,
+        "dif_esfera_km2": 4991.34555698,
+        "area_elipsoide_union_plana_km2": 1138265.6414667456,
+        "suma_9377_km2": 1138792.3368575273
+      },
+      "dif_esfera_pct": [0.44, 0.44]
+    },
+    "mb_nuevos": 4.6,
+    "n_anclas": 14
   }
 }

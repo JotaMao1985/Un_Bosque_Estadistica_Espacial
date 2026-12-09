@@ -27,6 +27,16 @@ aparece exactamente una vez es INERTE y también falla: no estaría probando
 nada. Y antes de los mutantes, una copia SIN mutar tiene que salir limpia;
 si no, un «cazado» no diría nada.
 
+Desde la ronda 3 de la mejora del capítulo (2026-12-08) se rompen también sus
+guardas: la nota del extracto en el módulo 4, Mollweide, las localidades
+excluidas y el estrato del módulo 9, el panel DE-9IM, la celda del geohash, la
+tabla de costes, los bloques que leen lo que no viaja o lo que su nota no
+enlaza, la frase de atribución, la crónica de producción en la prosa y en el
+JavaScript, y una duración declarada lejos de la medida. En la segunda pasada de
+esa ronda (R3_verificacion.md), las dos guardas nuevas: el primer paso del
+módulo 9 con su error de Monte Carlo (V-03) y el cierre que separa lo que avisa
+de lo que calla (V-02).
+
 Uso:  python3 precalculo/prueba_ensambla_cap2.py
       (sale con 0 solo si todo está en verde; no toca lo publicado)
 `audita_todo.sh` la recoge sola: busca `prueba_ensambla_cap${N}.py`.
@@ -112,6 +122,78 @@ MUTANTES = [
     ("la barra de s2 deja de rodear el radio pedido",
      '_rs2 = _bl["con_s2"]["radio_rango_1000_m"]\n', '_rs2 = [1001.0, 1016.85]\n',
      "los radios del buffer ya no quedan"),
+    # --- Las guardas de la ronda 3 (2026-12-08) -----------------------------
+    ("Mollweide se aparta un 2 % de s = 1",
+     '_i_moll = PT["nombre"].index("Mollweide")\n',
+     '_i_moll = PT["nombre"].index("Mollweide")\nPT["s_max"][_i_moll] = 1.02\n',
+     "Mollweide ya no se"),
+    ("la razón mínima del extracto deja de bajar de k₀²",
+     '_cc = EX["cifras"]["completo"]\n',
+     '_cc = EX["cifras"]["completo"]\n_cx = dict(_cx, razon_min_9377=_cc["razon_min_9377"])\n',
+     "la razón mínima del extracto"),
+    ("una localidad de 30 sedes o más queda fuera de las correlaciones",
+     '_UMB = D["visto"]["sesgo"]["umbral_cuadro"]\n',
+     '_UMB = D["visto"]["sesgo"]["umbral_cuadro"]\n_UMB = 20\n',
+     "las localidades excluidas"),
+    ("la tasa por estrato pasa a ser monótona",
+     '_pe = po["por_estrato"]\n', '_pe = dict(po["por_estrato"], monotono_en_estrato=True)\n',
+     "la tasa por estrato"),
+    ("el patrón F***1**** pasa a cumplirse en la esquina",
+     '_pl = _dp["patron_linea"]\n', '_pl = dict(_dp["patron_linea"], esquina=True)\n',
+     "el panel DE-9IM ya no"),
+    ("la celda de siete caracteres deja de medir como el vecino",
+     '_niv, _fro = _gh["niveles"], _gh["frontera"]\n',
+     '_niv, _fro = _gh["niveles"], _gh["frontera"]\n_gh = dict(_gh, d_vecino_mediana_m=100.0)\n',
+     "la celda de siete caracteres"),
+    ("la tabla de costes, con estaciones invertidas dentro de Colombia",
+     'if not (ig["geohash"]["niveles"][2]["longitud"] == 6 and cs["coma_decimal"]',
+     'cs["n_en_colombia"] = 3\nif not (ig["geohash"]["niveles"][2]["longitud"] == 6 and cs["coma_decimal"]',
+     "la tabla de costes"),
+    ("un bloque vuelve a leer datos/procesado",
+     'est = pd.read_csv("entrega/datos/cap2_estaciones.csv")',
+     'est = pd.read_csv("datos/procesado/cap2_estaciones.csv")',
+     "lee algo que no viaja"),
+    ("un bloque lee un archivo que su nota no enlaza",
+     'sedes = pd.read_csv("entrega/datos/cap2_sedes.csv")',
+     'sedes = pd.read_csv("entrega/datos/cap2_sedes_todas.csv")',
+     "y su nota no lo enlaza"),
+    ("las notas de descarga pierden la frase de atribución",
+     'FRASE_TERCEROS = "Son datos de terceros que se redistribuyen <strong>con atribución</strong>:"',
+     'FRASE_TERCEROS = "Son datos de terceros:"',
+     "frase de atribución"),
+    ("la crónica de producción vuelve a la prosa",
+     "<p>El segundo paso baja de la localidad a la sede.",
+     "<p>El generador baja de la localidad a la sede.",
+     "T3.4: crónica"),
+    ("la crónica de producción vuelve a una retroalimentación del quiz",
+     "Primero se corrige la etiqueta. Módulo 5.' }",
+     "Primero se corrige la etiqueta, como pide el plan del curso. Módulo 5.' }",
+     "T3.4: crónica"),
+    ("la duración del módulo 2 se declara lejos de la medida",
+     '"Cuánto mide un grado", "7 min"', '"Cuánto mide un grado", "12 min"',
+     "T3.1: la duración declarada del módulo 2"),
+    # Segunda pasada de la ronda 3 (R3_verificacion.md, 2026-12-08).
+    ("V-03 · el estrato sale monótono en muchas remuestras",
+     '_MC1 = _sg["mc"]\n', '_sg["mc"]["pct_estrato_monotono"] = 40.0\n_MC1 = _sg["mc"]\n',
+     "el primer paso ya no sale igual"),
+    ("V-03 · el rango del factor deja fuera el de R",
+     '_MC1 = _sg["mc"]\n', '_sg["mc"]["factor_rango"] = [60.0, 80.0]\n_MC1 = _sg["mc"]\n',
+     "el primer paso ya no sale igual"),
+    ("V-03 · la mejor localidad cambia en muchas remuestras",
+     '_MC1 = _sg["mc"]\n', '_sg["mc"]["pct_mejor_igual"] = 60.0\n_MC1 = _sg["mc"]\n',
+     "el primer paso ya no sale igual"),
+    ("V-02 · el archivo mezclado pasa a avisar en st_as_sf",
+     "# R3, segunda pasada (V-02): el cierre separa",
+     'cs["coma_decimal"]["mezcla"]["st_as_sf_avisa"] = True\n# R3, segunda pasada (V-02): el cierre separa',
+     "el cierre dice que avisan"),
+    ("V-02 · st_set_crs deja de avisar",
+     "# R3, segunda pasada (V-02): el cierre separa",
+     'et["avisos"]["set_crs_avisa"] = False\n# R3, segunda pasada (V-02): el cierre separa',
+     "el cierre dice que avisan"),
+    ("V-02 · as.numeric deja de avisar",
+     "# R3, segunda pasada (V-02): el cierre separa",
+     'cs["coma_decimal"]["as_numeric_avisa"] = False\n# R3, segunda pasada (V-02): el cierre separa',
+     "el cierre dice que avisan"),
 ]
 
 # La copia vive en un directorio temporal: sus dos rutas relativas a
