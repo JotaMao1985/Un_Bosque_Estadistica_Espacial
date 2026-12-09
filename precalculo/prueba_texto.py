@@ -1007,7 +1007,24 @@ def legitimos_cap1() -> list[tuple[str, str, str]]:
     ]
 
 
-LEGITIMOS = {"cap1": legitimos_cap1}
+def legitimos_cap2() -> list[tuple[str, str, str]]:
+    """R4, fase 3: tres PROHIBIDAS del capítulo 2 eran tan anchas que cazaban frases correctas
+    («la otra media» estadística, «sin traducción», «cualquier geocodificador»). Se anclaron a la
+    frase retirada, y estas inyecciones prueban que ya no saltan."""
+    ancla = "<p>Falta la tercera pieza, y es la que más silencio hace."
+    def uso(nombre, frase):
+        return (nombre, ancla, f"<p>{frase} Falta la tercera pieza, y es la que más silencio hace.")
+    return [
+        uso("«la otra media», dicho de una media estadística",
+            "Ese valor, comparado con la otra media de los radios, cambia poco."),
+        uso("«sin traducción», dicho de un aviso",
+            "Lo dice, sin traducción, con un aviso."),
+        uso("«cualquier geocodificador», sin «anunciaría»",
+            "Es un error que cualquier geocodificador puede cometer."),
+    ]
+
+
+LEGITIMOS = {"cap1": legitimos_cap1, "cap2": legitimos_cap2}
 
 
 def defectos_cap2() -> list[tuple[str, str, str]]:
@@ -1163,6 +1180,76 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
         ("vuelve el tuteo a la lectura del ejercicio 1",
          "Y 3857 queda por detrás de 9377 con los tres criterios",
          "Y fíjate en 3857: queda por detrás de 9377 con los tres criterios", True),
+        # --- RONDA 4 DE LA MEJORA (las fuentes, 2026-12-09) -----------
+        # Cada frase que la lectura del corpus tumbó vuelve a su sitio, y su PROHIBIDA
+        # tiene que saltar. Las anclas son texto del HTML ensamblado, fuera de las <cite>.
+        ("R4 · vuelve «la definición de manual»",
+         "Si se define por lo que hace", "La definición de manual, por lo que hace"),
+        ("R4 · vuelve que la capa se abre «sin traducción»",
+         "se abre en GeoPandas o en QGIS porque", "se abre sin traducción en GeoPandas o en QGIS porque"),
+        ("R4 · vuelven «los mismos motores que usa QGIS»",
+         "con GeoPandas al lado, y", "con GeoPandas al lado, y los mismos motores que usa QGIS, y"),
+        ("R4 · vuelve que la geodesia esférica «lo pide todo el rato»",
+         "toda fórmula sobre la esfera lo pide", "la geodesia esférica lo pide todo el rato"),
+        ("R4 · la cita de Snyder pierde su clave y queda sin texto generado",
+         'data-ref="snyder1987map"', 'data-ref="snyder1987mapa"', True),
+        ("R4 · la narrativa de Snyder pierde sus páginas en las fuentes del módulo 12",
+         'data-loc="pp. 20–24" data-modo="narrativa"', 'data-loc="p. 20" data-modo="narrativa"'),
+        ("R4 · vuelve Bogotá 1975 «durante décadas»",
+         "Colombia usó el", "Colombia usó durante décadas el"),
+        ("R4 · vuelve «el teorema de Tissot» a la autoevaluación",
+         "Es la imposibilidad que el módulo 3 deduce, y el capítulo",
+         "Es el teorema de Tissot, y el capítulo"),
+        ("R4 · vuelve el meridiano de 3116 «en el observatorio»",
+         "3116 lo pone en el meridiano de la zona Bogotá", "3116 lo pone en el observatorio de Bogotá"),
+        ("R4 · vuelve el shapefile «desde 1998»",
+         "desarrollado por ESRI y ampliamente utilizado",
+         "desarrollado por ESRI desde 1998 y ampliamente utilizado"),
+        ("R4 · vuelven las listas de limitaciones «de memoria»",
+         "Este módulo comprueba sus limitaciones en vez de darlas por sabidas",
+         "Sus limitaciones se repiten de memoria sin comprobarlas. Este módulo comprueba sus limitaciones en vez de darlas por sabidas"),
+        ("R4 · vuelve «media informática geoespacial»",
+         "La mayor parte del software", "Media informática geoespacial, la mayor parte del software"),
+        ("R4 · vuelve «casi ningún dato espacial nace con coordenadas»",
+         "Cuando un dato nace con una dirección", "Casi ningún dato espacial nace con coordenadas. Cuando un dato nace con una dirección"),
+        ("R4 · vuelve el ruido «como se comporta de verdad» un geocodificador",
+         "que es el modelo de error de geocodificación",
+         "que es como se comporta de verdad un geocodificador, el modelo de error de geocodificación"),
+        ("R4 · vuelven «muchas fuentes al publicarlas»",
+         "como hace la fuente del MEN que se describe más abajo",
+         "que es lo que hacen muchas fuentes al publicarlas"),
+        ("R4 · vuelve lo que «cualquier geocodificador anunciaría»",
+         "una desviación que, dicha en", "una precisión que cualquier geocodificador anunciaría, dicha en"),
+        ("R4 · vuelven «casi todas las ciudades» a la prosa del módulo 9",
+         "pequeñas y de borde largo; en Bogotá",
+         "pequeñas y de borde largo — que en casi todas las ciudades son las centrales; en Bogotá"),
+        ("R4 · vuelve «en casi toda ciudad, las centrales» a la autoevaluación",
+         "pagan más: en Bogotá, la que más paga es", "pagan más: en casi toda ciudad, las centrales; la que más paga es"),
+        ("R4 · vuelve «el estándar de la OGC responde» con la DE-9IM",
+         "La respuesta habitual es una matriz", "El estándar de la OGC responde con una matriz"),
+        ("R4 · vuelve la matriz «del estándar OGC» a las fuentes del módulo 12",
+         "la matriz de relaciones del módulo 10",
+         "la matriz de relaciones es la del estándar OGC, la del módulo 10"),
+        ("R4 · vuelve el precio del geohash como «la razón de que existan» otros esquemas",
+         "Y aquí está el precio, que no es solo del geohash",
+         "Y aquí está el precio, que es la razón de que existan otros esquemas y no es solo del geohash"),
+        ("R4 · vuelve «muy raramente es eso»",
+         "No es lo primero que se mira.", "Muy raramente es eso."),
+        # --- R4, fase 3 (2026-12-09): lo que pidió la verificación. Un número de norma que ninguna
+        # fuente leída da, y los disfraces que las PROHIBIDAS dejaban pasar: sin «de la», con un
+        # espacio duro entre dos palabras y partida en dos literales del JavaScript del quiz.
+        ("R4 · vuelve el número de norma «ISO 19125» a Simple Features",
+         "recogido también como norma ISO, es", "recogido en la norma ISO 19125, es"),
+        ("R4 · vuelve «el estándar OGC responde», sin «de la»",
+         "La respuesta habitual es una matriz", "El estándar OGC responde con una matriz"),
+        ("R4 · vuelve «el teorema de&nbsp;Tissot», con un espacio duro",
+         "Es la imposibilidad que el módulo 3 deduce, y el capítulo",
+         "Es el teorema de&nbsp;Tissot, y el capítulo"),
+        ("R4 · vuelve el shapefile «desde&nbsp;1998», con un espacio duro",
+         "desarrollado por ESRI y ampliamente utilizado",
+         "desarrollado por ESRI desde&nbsp;1998 y ampliamente utilizado"),
+        ("R4 · vuelve «muy raramente», partido en dos literales del quiz",
+         "retro: 'No es lo primero que se mira.", "retro: 'Muy ' + 'raramente es eso."),
         # --- EL PESO, con su tope propio desde la ronda 2 (2026-12-07) --
         # Hasta entonces el capítulo usaba el tope de la casa (700 KB) y no
         # inyectaba el ensamblado desbocado. Con el tope en 1150 KB hay que

@@ -60,6 +60,7 @@ ESTRUCTURALES = {
     "20929",                                  # el código de la asignatura
     "2026", "2025", "2024", "2020", "2018", "2011", "1998", "1987", "1975",
     "1859", "1980",                           # Tissot, el datum viejo, el shapefile
+    "1881",                                   # R4: el segundo trabajo de Tissot (Snyder, p. 20)
     # Los códigos EPSG que el capítulo nombra. Son identificadores, no
     # medidas: exigirles respaldo numérico sería absurdo.
     "4326", "3857", "3116", "9377", "4686", "4218", "8857", "32119", "32618",
@@ -69,7 +70,11 @@ ESTRUCTURALES = {
     "1.0.22", "3.5.1", "1.4.2", "2.1.5", "4.2", "0.4.11", "0.2.5",
     "3.8.5", "3.13.0", "9.5.1", "4.4.1",      # GDAL, GEOS, PROJ y R
     "4.0",                                    # CC BY 4.0
-    "19125",                                  # la norma ISO de Simple Features
+    # R4, fase 3: «19125» salió de aquí. Era el número de la norma ISO de Simple Features, que
+    # ninguna fuente leída da (Pebesma §3.1 cita «ISO 2004»); ahora es una PROHIBIDA.
+    # Los códigos de las fichas del registro que la prosa nombra para que el estudiante llegue a
+    # ellas: el datum Bogotá 1975 y las conversiones de 3116 y 9377 (los escribe R, desde proj.db).
+    "6218", "18057", "9376",
     "20", "24",                               # pp. 20-24 de Snyder
     "73", "74",                               # los meridianos centrales, en grados enteros
     "50", "150", "500", "200", "1000",        # los sigma y radios nominales del enunciado
@@ -120,7 +125,7 @@ DEBE_CUBRIR = [
 
 # Tokens largos: «men» daría OK dentro de «momento».
 FUENTES = [
-    "tissot", "snyder", "igac", "ideam", "ogc",
+    "tissot", "igac", "ideam", "ogc",
     "secretaría de educación del distrito", "ministerio de educación nacional",
     "epsg", "proj", "gdal",
 ]
@@ -145,8 +150,11 @@ AFIRMACIONES = [
      "achatamiento"),
     ("dice que la constancia del grado de latitud sobre la esfera es el artefacto",
      "es el artefacto"),
+    # R4 (2026-12-09): la frase se alarga. Desde que la cabecera del módulo 3 dice «comprobar que
+    # ninguna es conforme y equivalente a la vez», el trozo corto se cumplía ahí aunque el
+    # teorema desapareciera del cuerpo (la inyección «desaparece el teorema de Tissot» pasaba).
     ("declara que ninguna proyección es conforme y equivalente a la vez",
-     "conforme y equivalente"),
+     "ninguna de las seis es conforme y equivalente a la vez"),
     ("explica que es un teorema y no una limitación tecnológica",
      "no es una casualidad"),
     ("dice que la razón de área mínima de una TM es k al cuadrado",
@@ -492,12 +500,83 @@ PROHIBIDAS = [
     ("R3 · V-10 · tuteo tras el quiz de trampas", r"se\s+te\s+ha\s+resistido"),
     ("R3 · V-11 · Φ(−d/σ) no da «la tasa» sino la esperada", r"la\s+tasa\s+de\s+una\s+localidad\s+es\s+la\s+media"),
     ("R3 · V-12 · «varía 0.00000000 m»", r"varía\s+0\.0000"),
+    # --- R4 · T4.2, las fuentes (2026-12-09). Lo que la lectura del corpus tumbó: frases que
+    # ninguna fuente leída sostiene, o que la fuente dice de otra manera. Cada una con su
+    # inyección en prueba_texto.py; la redacción nueva está en R4_fase2_estado.md.
+    ("R4 · A-001 · «la definición de manual», sin manual leído", r"definición\s+de\s+manual"),
+    # R4, fase 3: anclada a la frase retirada; «sin traducción» a secas cazaba usos legítimos.
+    ("R4 · A-006 · la capa no se abre «sin traducción»: comparten GDAL", r"se\s+abre\s+sin\s+traducción"),
+    ("R4 · A-008 · «los mismos motores que usa QGIS», sin pasaje", r"mismos\s+motores\s+que\s+usa\s+qgis"),
+    ("R4 · A-015 · la geodesia esférica no «lo pide todo el rato»", r"lo\s+pide\s+todo\s+el\s+rato"),
+    ("R4 · A-017 · Bogotá 1975 «durante décadas», sin fecha leída", r"usó\s+durante\s+décadas"),
+    ("R4 · A-026 · «el teorema de Tissot»: Tissot no enunció esa imposibilidad", r"teorema\s+de\s+tissot"),
+    # R4, fase 3. La etiqueta anterior decía que el meridiano de 3116 «no es el del observatorio», y
+    # es falso: el origen de 3116 es el observatorio de Bogotá expresado en MAGNA-SIRGAS (lo midió la
+    # verificación general de la ronda 4). La guarda se queda por otra razón, que es la verdadera:
+    # ninguna fuente leída lo dice (el registro nombra la zona, no el observatorio) y ninguna
+    # cuenta de R lo respalda. Si un día R lo mide, la guarda se retira con la frase nueva.
+    ("R4 · A-031 · «3116 lo pone en el observatorio»: ninguna fuente leída lo dice ni R lo mide",
+     r"lo\s+pone\s+en\s+el\s+observatorio"),
+    ("R4 · A-048 · el shapefile «desde 1998», fecha de un libro blanco sin ejemplar", r"desde\s+1998"),
+    ("R4 · A-048 · las listas de limitaciones «de memoria», sin pasaje",
+     r"repiten\s+de\s+memoria|lista\s+de\s+memoria"),
+    # R4, fase 3: «la otra media», a secas, cazaba la media estadística de un curso de estadística.
+    ("R4 · A-057 · «media informática» y «la otra media», sin pasaje",
+     r"media\s+informática|la\s+otra\s+media\s+(?:la|las)\s+escribe"),
+    ("R4 · A-061 · «casi ningún dato espacial nace con coordenadas»", r"casi\s+ningún\s+dato\s+espacial"),
+    ("R4 · A-062 · el ruido gaussiano no es «como se comporta de verdad» un geocodificador",
+     r"se\s+comporta\s+de\s+verdad"),
+    ("R4 · A-117 · «muchas fuentes» redondean: el capítulo documenta una", r"muchas\s+fuentes\s+al\s+publicar"),
+    ("R4 · A-118 · lo que «cualquier geocodificador anunciaría»", r"cualquier\s+geocodificador\s+anunciaría"),
+    ("R4 · A-066 · «casi todas las ciudades», medido solo en Bogotá",
+     r"casi\s+todas\s+las\s+ciudades|casi\s+toda\s+ciudad"),
+    ("R4 · A-070 · la DE-9IM no es «el estándar de la OGC» según la fuente leída",
+     # R4, fase 3: también sin «de la» («el estándar OGC responde»)
+     r"estándar\s+(?:de\s+la\s+)?(?:<strong>)?ogc(?:</strong>)?\s+responde"
+     r"|la\s+del\s+estándar\s+(?:de\s+la\s+)?(?:<strong>)?ogc"),
+    ("R4 · A-078 · el precio del geohash no es «la razón de que existan» otros esquemas",
+     r"la\s+razón\s+de\s+que\s+existan"),
+    ("R4 · A-094 · «muy raramente», una frecuencia sin medir", r"muy\s+raramente"),
+    # --- R4, fase 3 (verificación de citas): lo que ninguna fuente leída da.
+    ("R4 · c2-m1-02 · «ISO 19125»: número de norma no leído en ninguna fuente (Pebesma §3.1 cita «ISO 2004»)",
+     r"iso\W{0,12}19125"),
 ]
+
+
+# R4 · T4.2 (2026-12-09). Snyder se nombraba a mano en el recuadro de fuentes del módulo 12
+# («Snyder (1987), pp. 20-24»), y `fuentes()` lo buscaba en la prosa. Desde la ronda 4 las
+# citas las escribe genera_referencias.py dentro de <cite class="cita">, que la prosa del
+# auditor retira a propósito. La guarda no se afloja: ahora exige más, una <cite> de la obra
+# con su texto generado, y en el recuadro del módulo 12 la narrativa con sus páginas.
+CITAS_GENERADAS = [
+    ("snyder1987map", "Snyder", "pp. 20–24"),
+]
+
+
+def citas_generadas(a: Auditor) -> None:
+    print("\n=== Las obras que el capítulo cita, con su <cite> generada ===")
+    for clave, apellido, loc in CITAS_GENERADAS:
+        dentro = re.findall(r'<cite class="cita" data-ref="' + re.escape(clave) + r'"([^>]*)>(.*?)</cite>',
+                            a.doc, re.S)
+        a.exige(any(apellido in txt for _, txt in dentro),
+                f"cita a {apellido.lower()} (una <cite> de {clave} con su texto generado)",
+                f"{len(dentro)} <cite> de {clave}")
+        a.exige(any(f'data-loc="{loc}"' in at and 'data-modo="narrativa"' in at for at, _ in dentro),
+                f"{apellido}, {loc}, como narrativa en las fuentes del módulo 12")
+
+
+def _normaliza_prohibidas(doc: str) -> str:
+    """R4, fase 3. Las PROHIBIDAS leen el HTML crudo, y dos disfraces se les escapaban: un espacio
+    duro (`&nbsp;`, `&#160;` o el carácter U+00A0) entre dos palabras, que `\\s` no casa como
+    entidad, y una frase partida en dos literales del JavaScript del quiz ('Muy ' + 'raramente').
+    Se quitan los dos antes de buscar; el resto del auditor sigue leyendo el documento tal cual."""
+    doc = re.sub(r"&nbsp;|&#160;|&#xa0;|\u00a0", " ", doc)
+    return re.sub(r"(['\"])\s*\+\s*\1", "", doc)
 
 
 def prohibidas(a: Auditor) -> None:
     print("\n=== Lo que el capítulo no puede volver a decir ============")
-    doc = a.doc.lower()
+    doc = _normaliza_prohibidas(a.doc.lower())
     for que, patron in PROHIBIDAS:
         m = re.search(patron, doc)
         a.exige(m is None, que,
@@ -595,6 +674,7 @@ def main() -> int:
     a.soluciones("cap2_soluciones.json")
     a.temario(DEBE_CUBRIR)
     a.fuentes(FUENTES)
+    citas_generadas(a)
     a.afirmaciones(AFIRMACIONES)
     prohibidas(a)
     primer_paso(a)

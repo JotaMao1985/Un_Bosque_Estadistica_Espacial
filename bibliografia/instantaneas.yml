@@ -33,6 +33,70 @@ friendly2009histdata:
     palabras: 984
     sha256: 4e46229c0ae8c2b8e920b62da65c09c1e34b83f2c18d8c16c73e9864fc220222
     url: https://CRAN.R-project.org/package=HistData
+gdal-doc-shapefile:
+  shapefile:
+    consulta: '2026-12-08'
+    palabras: 2716
+    sha256: e379e00610b6b137ae6d23d7c82e6179020e75bc0b0c8ec628562c80b97a1fb5
+    url: https://gdal.org/en/stable/drivers/vector/shapefile.html
+geopandas-install:
+  install:
+    consulta: '2026-12-08'
+    palabras: 817
+    sha256: 56eac63001140a65b6bde5ad02a3881448e402a22a7a0e69a9ad0c1b4c377bbc
+    url: https://geopandas.org/en/stable/getting_started/install.html
+igac2020resolucion471:
+  resolucion:
+    consulta: '2026-12-08'
+    palabras: 13345
+    sha256: 9f80bfbe158da1837fffb0cede53ddb3897d0b74df25472a58a46af74459c84f
+    url: https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020
+iogp-epsg-dataset:
+  condiciones:
+    consulta: '2026-12-08'
+    palabras: 1699
+    sha256: 77f73f2374675c2c650803cc06a0d35c49121246381a3880e424215dc27814d0
+    url: https://epsg.org/terms-of-use.html
+  conv-18057:
+    consulta: '2026-12-08'
+    palabras: 108
+    sha256: e6bb23a74d720609968340c4287b22c4c34d9ee7e8f166ff53210dc8e7db1995
+    url: https://apps.epsg.org/api/v1/Conversion/18057/
+  conv-9376:
+    consulta: '2026-12-08'
+    palabras: 121
+    sha256: 1d63ef1e5bb533da8479d97b14d69e21f36e63d24a7c0847b470f931a4b72836
+    url: https://apps.epsg.org/api/v1/Conversion/9376/
+  crs-3116:
+    consulta: '2026-12-08'
+    palabras: 92
+    sha256: 253066512048ff971627d4ecaa97ba44a70f34818adb66ce9f884e33866c01ad
+    url: https://apps.epsg.org/api/v1/CoordRefSystem/3116/
+  crs-3857:
+    consulta: '2026-12-08'
+    palabras: 79
+    sha256: e52169b0d940ee398a171c6ceeb47709e90496a4ba3c949b5b25276868b027f7
+    url: https://apps.epsg.org/api/v1/CoordRefSystem/3857/
+  crs-4326:
+    consulta: '2026-12-08'
+    palabras: 32
+    sha256: c6c9d926f9882e5747982929a6849ad5321bcc31241b795ba5558a848ab0d475
+    url: https://apps.epsg.org/api/v1/CoordRefSystem/4326/
+  crs-4686:
+    consulta: '2026-12-08'
+    palabras: 42
+    sha256: cf7600f2cbd4dc20aed57694a2a2991d6019458280ee0c1ab2070057da7f47b8
+    url: https://apps.epsg.org/api/v1/CoordRefSystem/4686/
+  crs-9377:
+    consulta: '2026-12-08'
+    palabras: 76
+    sha256: a4ea35d05d08a9676eb635517fb908aa5aaaaf2bca151ff574984485df263241
+    url: https://apps.epsg.org/api/v1/CoordRefSystem/9377/
+  datum-6218:
+    consulta: '2026-12-08'
+    palabras: 57
+    sha256: 54bde0e596a0585cc617b23bac95fb5cca8b131f9056a3a9ba769552edcd904a
+    url: https://apps.epsg.org/api/v1/Datum/6218/
 moraga2019geospatial:
   index:
     consulta: '2026-11-12'

@@ -44,6 +44,7 @@ import re
 import pathlib
 import sys
 from baraja_opciones import baraja_documento
+import genera_referencias  # noqa: E402  (R4: las citas y las listas, generadas)
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 from pon_boton_indice import aplica as aplica_boton
@@ -130,6 +131,20 @@ def cabecera(num, titulo, ingles, objetivo):
 CIERRE = """    </div>
   </template>
 """
+
+# R4 · T4.2 (2026-12-09), el molde del capítulo 1. La lista de fuentes de cada
+# módulo que cita: la escribe `genera_referencias.genera()` entre los dos
+# marcadores, con las obras de las <cite class="cita"> de ESE módulo, y cada
+# cita enlaza a su entrada (`#ref-mN-clave`), porque solo el módulo abierto
+# está en el DOM. Va en los módulos que citan y no en `CIERRE`: un módulo sin
+# citas se quedaría con el título y la lista vacía.
+FUENTES_MODULO = """
+      <aside class="fuentes-modulo" style="margin-top:1.5rem; border-top:1px solid #d9e2dd; padding-top:0.75rem;">
+        <h4 style="margin:0;">Fuentes citadas en este módulo</h4>
+        <!--FUENTES-MODULO:inicio--><!--FUENTES-MODULO:fin-->
+      </aside>
+"""
+CIERRE_FUENTES = FUENTES_MODULO + CIERRE
 
 
 def tabs(etiqueta, r_code, py_code):
@@ -400,9 +415,9 @@ MOD1 = cabecera(
       <h3>Primera parte · Qué es un SIG</h3>
 
       <p>La palabra que encuadra todo lo demás es <strong>sistema de información geográfica</strong>,
-      SIG. La definición de manual —un sistema para capturar, almacenar, consultar, analizar y
-      representar datos referidos a la superficie terrestre— es correcta y sirve de poco, porque
-      describe igual de bien a una hoja de cálculo con una columna de direcciones. Lo que de
+      SIG. Si se define por lo que hace —un sistema para capturar, almacenar, consultar, analizar
+      y representar datos referidos a la superficie terrestre—, la definición es correcta y sirve
+      de poco, porque describe igual de bien a una hoja de cálculo con una columna de direcciones. Lo que de
       verdad separa a un SIG de una tabla es más estrecho y más útil: en un SIG <strong>la
       posición es un atributo de primera clase</strong>. No es un dato que acompaña a la fila, es
       un dato sobre el que se pregunta, y las preguntas que admite —qué contiene a qué, qué toca a
@@ -430,10 +445,14 @@ MOD1 = cabecera(
         dos clases. Uno <strong>geográfico</strong> da longitud y latitud, en grados, sobre un
         elipsoide anclado con un datum (las tres palabras se explican más abajo); uno
         <strong>proyectado</strong> da este y norte, en metros, sobre un plano al que se ha
-        llevado ese elipsoide con una proyección (módulo 3). Cada CRS de uso corriente tiene un
-        código en el registro <strong>EPSG</strong>, una base pública de sistemas de referencia
-        que el módulo 4 presenta: EPSG:4326 es el geográfico del GPS, y EPSG:9377 el proyectado
-        con que trabaja este curso.</p>
+        llevado ese elipsoide con una proyección (módulo 3). <span data-afirma="c2-m1-01">La más
+        conocida de las bases de sistemas de referencia registrados es el registro
+        <strong>EPSG</strong>: en él cada sistema lleva un código, y su editor, la IOGP
+        (<em>International Association of Oil and Gas Producers</em>), lo publica sin costo
+        <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.4"></cite>
+        <cite class="cita" data-ref="iogp-epsg-dataset"></cite></span>. El módulo 4 lo
+        presenta; de momento bastan dos códigos: EPSG:4326 es el geográfico del GPS, y
+        EPSG:9377 el proyectado con que trabaja este curso.</p>
         <p style="margin-bottom:0;"><strong>Georreferenciar</strong> es dar a cada registro su
         posición en un CRS: a partir de unas coordenadas que ya traía, o a partir de una
         dirección postal, y entonces se llama <strong>geocodificar</strong>. Las dos cosas se
@@ -442,14 +461,20 @@ MOD1 = cabecera(
       </div>
 
       <p>Que esas tres piezas signifiquen lo mismo en R, en Python, en PostGIS y en QGIS no es
-      casualidad: hay un estándar debajo, <strong>Simple Features</strong>, del Open Geospatial
-      Consortium (OGC) y recogido en la norma ISO 19125. Fija los siete tipos de geometría
-      corrientes, cómo se escriben y qué quiere decir que dos geometrías se toquen. El paquete
-      <code>sf</code> se llama así por él —<em>simple features</em>—, y por eso una capa escrita
-      desde R se abre sin traducción en GeoPandas o en QGIS. Ese es el modelo
+      casualidad: hay un estándar debajo. <span data-afirma="c2-m1-02"><strong>Simple
+      Features</strong>, del Open Geospatial Consortium (OGC) y recogido también como norma ISO, es
+      el estándar que describe las geometrías: los siete tipos más corrientes, cómo se escriben y
+      qué operaciones admiten, entre ellas las que dicen si dos geometrías se tocan
+      <cite class="cita" data-ref="pebesma2023spatial" data-loc="§3.1; §3.2"></cite></span>. <span
+      data-afirma="c2-m1-03">El paquete <code>sf</code> se llama así por él —<em>simple
+      features</em>— <cite class="cita" data-ref="pebesma2016sf"></cite></span>, y una capa escrita
+      desde R se abre en GeoPandas o en QGIS porque los tres comparten ese modelo y leen y escriben
+      los archivos con la misma biblioteca, GDAL, de la que se habla más abajo. Ese es el modelo
       <strong>vectorial</strong>: objetos discretos con frontera. Hay un segundo modelo, el
-      <strong>ráster</strong> —una rejilla regular de celdas, que es como se guardan las
-      imágenes de satélite y los modelos de elevación—, y este curso lo usa poco: del variograma
+      <strong>ráster</strong>: <span data-afirma="c2-m1-04">una rejilla regular de celdas, que es
+      como se guardan las imágenes de satélite y los modelos digitales de elevación
+      <cite class="cita" data-ref="pebesma2023spatial" data-loc="§1.3; §1.6"></cite></span>; este
+      curso lo usa poco: del variograma
       a la econometría espacial, casi todo lo que viene después ocurre sobre datos
       vectoriales.</p>
 
@@ -458,10 +483,14 @@ MOD1 = cabecera(
       y conviene tenerlo instalado—: es que <strong>un clic no deja rastro</strong>. Un análisis
       hecho con el ratón no se vuelve a ejecutar sobre los datos del año siguiente, no lo puede
       revisar otra persona y no se sostiene en un informe. Así que aquí el SIG es <code>sf</code>
-      sobre R, con GeoPandas al lado, y por debajo corren los mismos motores que usa QGIS: GDAL,
-      GEOS y PROJ, las tres bibliotecas que el capítulo 1 presentó en su módulo 8. De las tres,
-      PROJ, la que convierte coordenadas de un sistema de referencia a otro, es la que más
-      trabaja en este capítulo.</p>
+      sobre R, con GeoPandas al lado, y <span data-afirma="c2-m1-05">por debajo corren GDAL, GEOS
+      y PROJ, las tres bibliotecas que el capítulo 1 presentó en su módulo 8: GDAL lee y escribe
+      los formatos, GEOS hace las operaciones geométricas en el plano y PROJ convierte coordenadas
+      de un sistema de referencia a otro
+      <cite class="cita" data-ref="pebesma2023spatial" data-loc="§1.7; §7.1; §7.3"></cite></span>. <span
+      data-afirma="c2-m1-06">No son de R: GDAL, por ejemplo, la usan también Python y QGIS
+      <cite class="cita" data-ref="pebesma2023spatial" data-loc="§1.7"></cite></span>. De las
+      tres, PROJ es la que más trabaja en este capítulo.</p>
 
       <p>Con eso ya se puede repartir el capítulo. Los módulos 1 a 6 son la segunda pieza de la
       lista: qué es un sistema de referencia, qué destruye una proyección, cuál elegir y qué
@@ -486,19 +515,28 @@ MOD1 = cabecera(
 
       <p>Todo lo que este curso va a hacer —contar puntos, comparar áreas, ajustar un
       variograma— empieza por una pregunta que parece de otra asignatura: <em>¿sobre qué
-      superficie se está midiendo?</em> La respuesta corta es que sobre ninguna sola. La Tierra
-      tiene una forma física irregular, el <strong>geoide</strong>, que se aproxima con una
-      superficie matemática manejable, el <strong>elipsoide</strong>, y esa aproximación hay
-      que anclarla al terreno con un <strong>datum</strong>. Tres cosas distintas que en el
-      lenguaje corriente se llaman «el sistema de coordenadas». Del geoide este capítulo solo
-      necesita saber que existe y que no es lo que se usa para medir; los dos siguientes se
+      superficie se está midiendo?</em> La respuesta corta es que sobre ninguna sola. <span
+      data-afirma="c2-m1-07">La Tierra tiene una forma física irregular, el <strong>geoide</strong>
+      —la que tendría si toda ella estuviera al nivel medio del mar—, que se aproxima con una
+      superficie matemática manejable, el <strong>elipsoide</strong>, y las proyecciones de los
+      mapas a gran escala se construyen sobre el elipsoide, no sobre el geoide
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 11"></cite></span>. Esa
+      aproximación hay que anclarla al terreno con un <strong>datum</strong>. Tres cosas distintas
+      que en el lenguaje corriente se llaman «el sistema de coordenadas». Del geoide este capítulo
+      solo necesita saber que existe y que no es lo que se usa para medir; los dos siguientes se
       miden aquí.</p>
 
       <div class="definition">
         <h3>El elipsoide WGS84, en números</h3>
-        <p>El elipsoide de referencia del GPS y de casi todo dato global es un elipsoide de
-        revolución achatado por los polos. Sus dos parámetros están <em>definidos</em>, no
-        medidos: el semieje mayor, \\(a\\), vale exactamente {firma(ent(el['a']), ' m')}, y el
+        <p><span data-afirma="c2-m1-08">WGS84, el datum global que el GPS popularizó, tiene por
+        elipsoide de referencia uno de revolución achatado por los polos
+        <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.2; §2.3; §2.4"></cite>
+        <cite class="cita" data-ref="snyder1987map" data-loc="pp. 11–13"></cite></span>. <span
+        data-afirma="c2-m1-09">Bastan dos parámetros para definirlo, y se adoptan por convención:
+        en GRS 80, en el que se basa WGS84, el semieje mayor se toma como valor exacto y el
+        aplanamiento es un valor adoptado
+        <cite class="cita" data-ref="snyder1987map" data-loc="pp. 11–13"></cite></span>. En WGS84,
+        el semieje mayor, \\(a\\), vale exactamente {firma(ent(el['a']), ' m')}, y el
         aplanamiento —cuánto más corto es el semieje menor \\(b\\), en proporción:
         \\(f = (a-b)/a\\)— se fija por su inverso, \\(1/f\\), que vale exactamente
         {firma(n(el['aplanamiento_inv'], 9))}. De ahí sale
@@ -507,9 +545,11 @@ MOD1 = cabecera(
         veintiún kilómetros de diferencia entre el radio del ecuador y el del polo.</p>
       </div>
 
-      <p>Ese achatamiento no es un adorno: cambia el tamaño de las cosas según dónde estén. La
-      curvatura del elipsoide se describe con dos radios que no coinciden —el del meridiano,
-      \\(M\\), y el del primer vertical, \\(N\\)— y su cociente mide cuánto se aparta la
+      <p>Ese achatamiento no es un adorno: cambia el tamaño de las cosas según dónde estén. <span
+      data-afirma="c2-m1-10">La curvatura del elipsoide se describe con dos radios que no
+      coinciden —el del meridiano, \\(M\\), y el del primer vertical, \\(N\\), perpendicular al
+      meridiano— <cite class="cita" data-ref="snyder1987map" data-loc="pp. 24–25"></cite></span>, y
+      su cociente mide cuánto se aparta la
       superficie de una esfera en cada latitud. Los dos dependen de la latitud, \\(\\varphi\\), y de
       la <strong>primera excentricidad al cuadrado</strong>, \\(e^2 = 2f - f^2\\), que es cero en una
       esfera y crece con el achatamiento. El simulador siguiente los recorre: en el
@@ -522,37 +562,49 @@ MOD1 = cabecera(
 {sim('radios', 'Los dos radios de curvatura del elipsoide, por latitud',
      'Con la primera excentricidad al cuadrado e² = ' + n(el['e2'], 8) + '.', mandos=False, aria=_ARIA_RADIOS)}
       <p>Lo que el simulador enseña es que la Tierra no tiene «un radio». En cuanto una
-      fórmula pide uno —y la geodesia esférica lo pide todo el rato— hay que decir cuál, y esa
-      elección se paga. El módulo 6 pondrá cifra a ese pago sobre el área de Colombia; aquí
+      fórmula pide uno —y toda fórmula sobre la esfera lo pide, porque la esfera tiene uno solo,
+      el mismo en todas las direcciones— hay que decir cuál, y esa elección se paga. El módulo 6 pondrá cifra a ese pago sobre el área de Colombia; aquí
       basta con una distancia larga.</p>
 
       <div class="warning-box">
         <h3>La esfera contra el elipsoide, sobre {el['esfera_vs_elipsoide']['origen']}–{el['esfera_vs_elipsoide']['destino']}</h3>
         <p>La geodésica sobre el elipsoide mide
         {firma(ent(el['esfera_vs_elipsoide']['d_elipsoide_m']), ' m')} y la de la esfera que
-        usa <code>s2</code>, {firma(ent(el['esfera_vs_elipsoide']['d_esfera_m']), ' m')}. La
+        usa <code>s2</code> (de {n(el['esfera_vs_elipsoide']['radio_s2_km'], 2)}&nbsp;km de radio),
+        {firma(ent(el['esfera_vs_elipsoide']['d_esfera_m']), ' m')}. La
         diferencia es de {firma(n(el['esfera_vs_elipsoide']['dif_m'], 3), ' m')}, un
         {firma(n(el['esfera_vs_elipsoide']['dif_pct']) + ' %')} del total. Es poco, y conviene
         no concluir de ahí que la esfera sea una buena aproximación: en esta ruta sus errores
         se compensan. El módulo 6 mide lo que pasa cuando no se compensan.</p>
       </div>
 
-      <p>Falta la tercera pieza, y es la que más silencio hace. El <strong>datum</strong> es lo
-      que ata el elipsoide al terreno: dice dónde está su centro y cómo está orientado.
-      Cambiar de datum sin cambiar las cifras de latitud y longitud no produce ningún error
-      —las cifras siguen siendo latitudes y longitudes válidas— pero señala otro punto del
-      suelo. Colombia usó durante décadas el datum <em>Bogotá 1975</em> (EPSG&nbsp;{_dt['destino_epsg']}).
-      Para pasar de él a WGS84 el registro EPSG no trae una transformación sino
+      <p>Falta la tercera pieza, y es la que más silencio hace. <span data-afirma="c2-m1-11">El
+      <strong>datum</strong> es lo que ata el elipsoide al terreno: dice dónde está su centro y
+      cómo está orientado <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.3"></cite></span>.
+      <span data-afirma="c2-m1-12">Unas cifras de latitud y longitud solo señalan un punto del
+      suelo si se sabe en qué datum están
+      <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.3"></cite></span>, y cambiar
+      de datum sin cambiar las cifras no produce ningún error —siguen siendo latitudes y
+      longitudes válidas— pero señala otro punto. <span data-afirma="c2-m1-13">Colombia usó el
+      datum <em>Bogotá 1975</em> —en el registro, el datum {_dt['datum_codigo']}—, cuyo punto
+      fundamental es el observatorio de Bogotá, hasta que lo sustituyó MAGNA-SIRGAS, cuyo sistema
+      geográfico es EPSG:{D['registro']['e4686']['codigo']}
+      <cite class="cita" data-ref="iogp-epsg-dataset"></cite></span>; el de Bogotá 1975 es
+      EPSG:{_dt['destino_epsg']}. Para pasar de él a WGS84 el registro EPSG no trae una transformación sino
       {ent(_dt['n_transformaciones'])}. Dos son de tres parámetros, es decir, solo desplazan
       el centro del elipsoide: «{_t3['nombre']}», que lo mueve
       ({n(_t3['terna']['dx_m'], 0)}, {n(_t3['terna']['dy_m'], 0)}, {n(_t3['terna']['dz_m'], 0)})&nbsp;m
       —en los ejes cartesianos con origen en el centro de la Tierra, X, Y y Z, que no son el este,
       el norte y la altura de ningún sitio— y
       declara una exactitud de {n(_t3['exactitud_m'], 0)}&nbsp;m, la peor de todas, y
-      «{_d3['otra']}», que declara {n(_d3['otra_exactitud_m'], 1)}&nbsp;m, la mejor. Las demás
+      «{_d3['otra']}», que declara {n(_d3['otra_exactitud_m'], 1)}&nbsp;m, la mejor, pero solo para
+      un rincón del Casanare: su área de uso es la que el registro describe como
+      «{_d3['otra_area_uso']}». Las demás
       añaden rotaciones y un factor de escala. PROJ, la biblioteca que hace la cuenta por
-      debajo de <code>st_transform</code>, las ordena según la zona que se le pida, y para las
-      cinco ciudades de la tabla no pone primero ninguna de esas dos sino otras
+      debajo de <code>st_transform</code>, las ordena según la zona que se le pida, y <span
+      data-afirma="c2-m1-14"><code>st_transform</code> usa la de mayor exactitud entre las
+      que le ofrece <cite class="cita" data-ref="pebesma2023spatial" data-loc="§7.7"></cite></span>. Para las
+      cinco ciudades de la tabla PROJ no pone primero ninguna de esas dos sino otras
       ({enumera('«' + o + '»' for o in _OPS_DATUM)}), todas con
       {n(_dt['operacion_exactitud_m'][0], 0)}&nbsp;m de exactitud declarada. De ellas sale la
       tabla.</p>
@@ -582,12 +634,15 @@ MOD1 = cabecera(
           <a href="capitulo-1-datos-espaciales.html">capítulo 1</a> instala R, Python y los paquetes
           que usan sus bloques. Este capítulo añade un paquete en R y nombra uno en Python. En R,
           <code>lwgeom</code>: con s2 apagado, <code>sf</code> mide las áreas y las distancias sobre
-          longitud y latitud con funciones de <code>lwgeom</code>, que no se instala con
-          <code>sf</code>, y sin él <code>st_area</code> se detiene pidiéndolo. En Python,
-          <code>pyproj</code>, la interfaz de PROJ que los bloques importan para leer los sistemas de
-          referencia y medir sobre el elipsoide. Llega ya con <code>geopandas</code>, que lo instala
-          como dependencia, así que la orden de abajo suele responder que ya está; se escribe porque
-          los bloques lo importan por su nombre.</p>
+          longitud y latitud con funciones de <code>lwgeom</code>, <span data-afirma="c2-m1-15">que
+          <code>sf</code> solo sugiere, no exige, y por eso no se instala con <code>sf</code>
+          <cite class="cita" data-ref="pebesma2016sf"></cite></span>, y sin él <code>st_area</code>
+          se detiene pidiéndolo. En Python, <code>pyproj</code>, la interfaz de PROJ que los bloques
+          importan para leer los sistemas de referencia y medir sobre el elipsoide. <span
+          data-afirma="c2-m1-16">Llega ya con <code>geopandas</code>, que lo instala como dependencia,
+          así que la orden de abajo suele responder que ya está
+          <cite class="cita" data-ref="geopandas-install"></cite></span>; se escribe porque los
+          bloques lo importan por su nombre.</p>
         <pre><code class="language-r arranque"># Windows y macOS:
 install.packages("lwgeom",
   type = "binary")
@@ -624,7 +679,7 @@ print(round(g.inv(-74.0721, 4.7110, lo, la)[2], 2))
       quien sabe usar coordenadas de quien cree que las sabe usar: <em>¿son la latitud y la
       longitud unas coordenadas cartesianas cualesquiera?</em> El módulo 2 la contesta con un
       metro en la mano.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -649,10 +704,11 @@ MOD2 = cabecera(
       paralelo sino que se curva un poco hacia el polo; el arco a lo largo del paralelo,
       \\((\\pi/180)\\,N(\\varphi)\\cos\\varphi\\) con la \\(N\\) del módulo 1, es algo más largo
       —en el ecuador coinciden, y a la latitud de Oslo el arco le saca
-      {n(gr['paralelo']['dif_m'][1], 2)}&nbsp;m—. El grado de <em>latitud</em> se mide sobre el
-      meridiano, de una latitud a la siguiente, y sería constante sobre una esfera; sobre
-      el elipsoide crece un poco hacia el polo, porque allí la curvatura es menor (es la \\(M\\)
-      del módulo 1 la que manda). El
+      {n(gr['paralelo']['dif_m'][1], 2)}&nbsp;m—. <span data-afirma="c2-m2-01">El grado de
+      <em>latitud</em> se mide sobre el meridiano, de una latitud a la siguiente, y sería
+      constante sobre una esfera; sobre el elipsoide crece un poco hacia el polo
+      <cite class="cita" data-ref="snyder1987map" data-loc="pp. 24–25"></cite></span>, porque allí la
+      curvatura es menor (es la \\(M\\) del módulo 1 la que manda). El
       simulador enseña las dos: la primera en su vista inicial, y la segunda con el botón «El de
       latitud, de cerca», que pone los dos grados de latitud en su propia escala.</p>
 
@@ -715,7 +771,7 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
       <p>Si los grados no son metros, la salida obvia es convertirlos: aplanar la Tierra sobre
       un plano y trabajar allí. Eso es proyectar, y tiene un precio que el módulo 3 no
       describe sino que mide.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -756,34 +812,43 @@ if not (PT["omega_max_grados"][_i_3857] > 0.1 > PT["omega_max_grados"][_i_merc]
              "aparta de s = 1 medida contra él")
 MOD3 = cabecera(
     3, "Proyectar es elegir qué destruir", "There is no perfect projection",
-    "Medir la distorsión de área y de ángulo de seis proyecciones, y comprobar el teorema de Tissot."
+    "Medir la distorsión de área y de ángulo de seis proyecciones, y comprobar que ninguna es "
+    "conforme y equivalente a la vez."
 ) + f"""
-      <p>Una superficie curva no se puede desplegar sobre un plano sin romperla. No es una
+      <p><span data-afirma="c2-m3-01">Una superficie que se curva en todas direcciones, como la de
+      la Tierra, no se puede desplegar sobre un plano sin deformarla <cite class="cita" data-ref="snyder1987map" data-loc="p. 3"></cite></span>. No es una
       limitación de las herramientas: es un teorema, y sus consecuencias son las que hacen que
       no exista «el mapa correcto». Toda proyección conserva algunas propiedades y destruye
       otras, y la pregunta profesional nunca es cuál es la buena sino <em>qué estoy dispuesto
       a perder para esto que estoy haciendo</em>.</p>
 
-      <p>Las tres familias clásicas se nombran por lo que salvan. Una proyección
-      <strong>conforme</strong> conserva los ángulos en cada punto —y por tanto las formas
-      locales— a cambio de deformar las áreas. Una <strong>equivalente</strong> conserva las
-      áreas y deforma las formas. Una <strong>equidistante</strong> conserva las distancias,
+      <p><span data-afirma="c2-m3-02">Las tres familias clásicas se nombran por lo que salvan.
+      Una proyección <strong>conforme</strong> conserva los ángulos en cada punto —y por tanto las
+      formas locales— a cambio de deformar las áreas. Una <strong>equivalente</strong> conserva
+      las áreas y deforma las formas. Una <strong>equidistante</strong> conserva las distancias,
       pero solo desde un punto o a lo largo de unas líneas concretas. Ninguna conserva las
-      tres cosas, y ninguna conserva las dos primeras a la vez.</p>
+      tres cosas, y ninguna conserva las dos primeras a la vez
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 4"></cite></span>.</p>
 
       <div class="definition">
         <h3>La indicatriz de Tissot</h3>
-        <p>Nicolas Auguste Tissot propuso en 1859 una forma de <em>ver</em> la deformación:
-        dibujar sobre el mapa un círculo infinitesimal del terreno y mirar en qué se convierte.
-        Si sale un círculo, en ese punto no hay deformación angular. Si sale una elipse muy
+        <p><span data-afirma="c2-m3-03">Nicolas Auguste Tissot publicó en 1859 y en 1881 un
+        análisis de la deformación de las proyecciones, y con él una forma de <em>verla</em>:
+        un círculo infinitesimal del terreno se proyecta en el mapa como una elipse, que es un
+        círculo si la proyección es conforme
+        <cite class="cita" data-ref="snyder1987map" data-loc="p. 20"></cite></span>. Basta
+        dibujar esa elipse sobre el mapa y mirarla. Si sale un círculo, en ese punto no hay deformación angular. Si sale una elipse muy
         alargada, la hay mucha. Y si sale grande, es que el área se está inflando. Los dos
         semiejes de esa elipse, \\(a'\\) el mayor y \\(b'\\) el menor, son la mayor y la menor
         <strong>escala lineal</strong> en ese punto —cuántos metros del mapa corresponden a un
-        metro del terreno, según la dirección—, y lo dicen todo: la deformación angular máxima
-        es \\(\\omega = 2\\arcsin\\frac{{a'-b'}}{{a'+b'}}\\) y la <strong>escala de área</strong> es el
-        producto \\(s = a'\\,b'\\). <strong>Conforme</strong> equivale a \\(\\omega = 0\\);
+        metro del terreno, según la dirección—, y lo dicen todo: <span data-afirma="c2-m3-04">la
+        deformación angular máxima es \\(\\omega = 2\\arcsin\\frac{{a'-b'}}{{a'+b'}}\\) y la
+        <strong>escala de área</strong> es el producto \\(s = a'\\,b'\\)
+        <cite class="cita" data-ref="snyder1987map" data-loc="p. 21; p. 24"></cite></span>. <strong>Conforme</strong> equivale a \\(\\omega = 0\\);
         <strong>equivalente</strong>, a \\(s = 1\\). (Las primas distinguen estos semiejes de los
-        del elipsoide, \\(a\\) y \\(b\\), del módulo 1.)</p>
+        del elipsoide, \\(a\\) y \\(b\\), del módulo 1. Quien vaya a la fuente encontrará otra
+        notación: allí los semiejes de la indicatriz se llaman \\(a\\) y \\(b\\), y
+        \\(a'\\) y \\(b'\\) son su suma y su diferencia.)</p>
       </div>
 
       <p>En el mapa siguiente las elipses naranjas son indicatrices: cada una es la elipse en
@@ -794,15 +859,17 @@ MOD3 = cabecera(
       proyección con los botones hay que mirar dos cosas a la vez: si las elipses siguen siendo
       redondas y si cambian de tamaño de un sitio a otro. La primera vista trata la longitud y
       la latitud como si fueran coordenadas planas, que es lo que hace cualquier programa al
-      que no se le dice nada. Eso ya es una proyección, la <strong>equirrectangular</strong>
-      (o <em>plate carrée</em>): no hay mapa plano sin proyección, y esta se mide como las
-      demás.</p>
+      que no se le dice nada. Eso ya es una proyección, <span data-afirma="c2-m3-05">la
+      <strong>equirrectangular</strong> (o <em>plate carrée</em>)
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 90"></cite></span>: no hay mapa
+      plano sin proyección, y esta se mide como las demás.</p>
 
 {mapa_html('cap2-proyecciones', controles=True)}
       <p>Mercator mantiene todas las elipses redondas y las hincha hacia los polos; Mollweide
       y Equal Earth las mantienen del mismo tamaño y las aplastan; Robinson no hace ni una
       cosa ni la otra. La azimutal equidistante, centrada en Bogotá, dibuja cada punto a su
-      distancia de Bogotá: el círculo exterior es el antípoda de Bogotá, a
+      distancia de Bogotá: <span data-afirma="c2-m3-06">el círculo exterior es el antípoda de
+      Bogotá <cite class="cita" data-ref="snyder1987map" data-loc="p. 191"></cite></span>, a
       {firma(ent(D['visto']['proyecciones_mundo']['antipoda_km']), ' km')}, y lo que queda cerca de él se
       estira a lo largo del borde, en cuñas. Eso que se ve, medido sobre las {ent(pr['n_indicatrices'])}
       indicatrices de la rejilla y sobre los {ent(pr['n_paises'])} países del conjunto
@@ -820,13 +887,17 @@ MOD3 = cabecera(
       agranda más que otro.</p>
 
       <p>La columna «Familia» trae, además de las tres clásicas, tres etiquetas que piden una
-      frase. Robinson es una proyección <strong>de compromiso</strong>: no conserva ni los
-      ángulos ni las áreas, y reparte las dos deformaciones para que ninguna se dispare. Web
-      Mercator aplica las fórmulas de Mercator sobre una esfera del radio del ecuador a
-      coordenadas tomadas sobre el elipsoide; sobre la esfera sería conforme, pero la mezcla le
+      frase. <span data-afirma="c2-m3-07">Robinson es una proyección <strong>de
+      compromiso</strong> <cite class="cita" data-ref="snyder1987map" data-loc="p. 34"></cite></span>:
+      no conserva ni los ángulos ni las áreas, y reparte las dos deformaciones para que ninguna se
+      dispare. <span data-afirma="c2-m3-08">Web Mercator aplica las fórmulas de Mercator sobre
+      una esfera a coordenadas tomadas sobre el elipsoide
+      <cite class="cita" data-ref="iogp-epsg-dataset"></cite></span>. Esa esfera es la del radio
+      del ecuador, y sobre ella la proyección sería conforme, pero la mezcla le
       deja una deformación angular de {n(PT['omega_max_grados'][_i_3857])}° y por eso no es
-      <strong>ni conforme ni equivalente</strong>. Y Mollweide es <strong>equivalente sobre la
-      esfera</strong>: PROJ la calcula sobre una esfera del radio del ecuador, la misma de Web
+      <strong>ni conforme ni equivalente</strong>. Y <span data-afirma="c2-m3-09">Mollweide es
+      <strong>equivalente sobre la esfera</strong>
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 249; p. 251"></cite></span>: PROJ la calcula sobre una esfera del radio del ecuador, la misma de Web
       Mercator, y no sobre el elipsoide. Medida contra el elipsoide, su escala de área es la
       razón entre las dos superficies, \(a^2/(MN)\), y queda entre {n(PT['s_min'][_i_moll])} y
       {n(PT['s_max'][_i_moll])}: la huella de haber cambiado de superficie, no un defecto de la
@@ -857,9 +928,10 @@ MOD3 = cabecera(
       y está en la misma fila.</p>
 
       <p>Y la tercera, que es el teorema: <strong>ninguna de las seis es conforme y
-      equivalente a la vez</strong>. No es una casualidad de la muestra. Una proyección
-      conforme tiene \\(a' = b'\\) en todo punto —una sola escala lineal, que se llama
-      \\(k\\)—, así que su escala de área es \\(s = k^2\\); para que además fuera equivalente
+      equivalente a la vez</strong>. No es una casualidad de la muestra. <span
+      data-afirma="c2-m3-10">Una proyección conforme tiene \\(a' = b'\\) en todo punto —una sola
+      escala lineal, que se llama \\(k\\)—, así que su escala de área es \\(s = k^2\\)
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 44"></cite></span>; para que además fuera equivalente
       haría falta \\(k^2 = 1\\), es decir escala 1 en todas partes y en todas las direcciones,
       y eso es una isometría — que es justo lo que la curvatura prohíbe. En la tabla se ve
       cumplirse: ninguna fila tiene a la vez la ω máxima en cero y la escala de área pegada
@@ -891,7 +963,7 @@ print(f"{f.meridional_scale:.5f} {f.areal_scale:.5f}")
       «una proyección conforme» sino un <strong>código EPSG</strong>, y hay cuatro que este
       curso usa todo el rato. El módulo 4 los pone a prueba sobre los
       {ent(ep['n_municipios'])} municipios de Colombia.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1005,35 +1077,48 @@ MOD4 = cabecera(
     4, "EPSG en la práctica: 4326, 3857, 3116 y 9377", "Picking a CRS for Colombia",
     "Comparar EPSG:3116 y EPSG:9377 con una cifra y no con una costumbre, y fijar el sistema en que trabaja el curso."
 ) + f"""
-      <p>El registro EPSG es un catálogo de sistemas de referencia, cada uno con un número. En
-      el trabajo diario aparecen siempre los mismos cuatro, y conviene tener claro qué es cada
-      uno antes de teclearlo. <strong>EPSG:4326</strong> no es una proyección: es el sistema
-      geográfico WGS84, longitud y latitud en grados. <strong>EPSG:3857</strong> es el
-      Web&nbsp;Mercator de las teselas de mapa web. Y para Colombia este capítulo compara dos
+      <p><span data-afirma="c2-m4-01">El registro EPSG es un catálogo de sistemas de referencia,
+      cada uno con un número <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.4; §7.7"></cite></span>.
+      En el trabajo diario aparecen siempre los mismos cuatro, y conviene tener claro qué es cada
+      uno antes de teclearlo. <span data-afirma="c2-m4-02"><strong>EPSG:4326</strong> no es una
+      proyección: es el sistema geográfico WGS84, en grados de latitud y longitud.
+      <strong>EPSG:3857</strong> es el Web&nbsp;Mercator, que el registro destina a los mapas
+      web <cite class="cita" data-ref="iogp-epsg-dataset"></cite></span>. Y para Colombia este capítulo compara dos
       proyectados: <strong>EPSG:3116</strong>, que el registro llama «{_z3['nombre']}», y
       <strong>EPSG:9377</strong>, «{ep['nacional_9377']['nombre']}».</p>
 
       <p>No son dos sistemas nacionales entre los que elegir, y conviene saberlo antes de
-      compararlos. EPSG:3116 es <strong>una zona</strong>: la de Bogotá, una de las cinco
+      compararlos. <span data-afirma="c2-m4-03">EPSG:3116 es <strong>una zona</strong>, la de
+      Bogotá; EPSG:9377 es el origen único, que el IGAC fijó para todo el país
+      <cite class="cita" data-ref="iogp-epsg-dataset"></cite>
+      <cite class="cita" data-ref="igac2020resolucion471" data-loc="tabla 1"></cite></span>. La
+      zona de Bogotá es una de las cinco
       —EPSG:{_zm['codigo'][0]} a EPSG:{_zm['codigo'][-1]}— en que el sistema anterior repartía
       el país, y su área de uso es una franja de {n(_z3['franja']['ancho_grados'], 2)}° de longitud, de
       {n(_z3['franja']['lon'][0], 2)} a {n(_z3['franja']['lon'][1], 2)}. Dentro de ella caen
       {firma(ent(_z3['municipios']['n_dentro']))} de los {ent(ep['n_municipios'])} municipios, contados por
-      su centroide; los otros {ent(_z3['municipios']['n_fuera'])} quedan fuera de ella. EPSG:9377 es el
-      origen único: su área de uso es Colombia entera, islas incluidas.
+      su centroide; los otros {ent(_z3['municipios']['n_fuera'])} quedan fuera de ella. El área de uso
+      de EPSG:9377, en cambio, es Colombia entera, islas incluidas.
       Lo que sigue mide, entonces, qué pasa al usar la zona de Bogotá sobre todo el país, que
       es lo que hace quien la toma por «el CRS de Colombia».</p>
 
-      <p>Los dos colombianos son <strong>transversas de Mercator</strong>: el Mercator del
-      módulo 3 girado 90°, de modo que el papel del ecuador lo hace un meridiano, el
-      <em>meridiano central</em>. Son conformes, como él, y se diferencian en dos cosas: dónde
+      <p>Los dos colombianos son <strong>transversas de Mercator</strong>: <span
+      data-afirma="c2-m4-04">el Mercator del módulo 3 girado 90°, de modo que el papel del ecuador
+      lo hace un meridiano, el <em>meridiano central</em>
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 48"></cite></span>. Son conformes, como él, y se diferencian en dos cosas: dónde
       ponen el meridiano central y qué <strong>factor de escala</strong> \\(k_0\\) usan, que es
-      la escala lineal \\(k\\) del módulo 3 justo sobre ese meridiano. 3116 lo pone en el
-      observatorio de Bogotá y usa \\(k_0 = {n(_k0['e3116'], 0)}\\); 9377 lo pone en el
-      meridiano {n(-_GE['meridianos']['e9377'], 0)} oeste y usa \\(k_0 = {n(_k0['e9377'], 4).replace('.', '{.}')}\\), los dos leídos del
-      registro. Un \\(k_0\\) menor que uno encoge un poco el centro para que el exceso de los
-      lados tarde más en aparecer: reparte el error de la transversa de Mercator sobre una
-      franja más ancha. La cuestión es cuánto, y eso se mide.</p>
+      la escala lineal \\(k\\) del módulo 3 justo sobre ese meridiano. <span
+      data-afirma="c2-m4-05">3116 lo pone en el meridiano de la zona Bogotá (<em>Colombia Bogota
+      zone</em>), el {n(-_GE['meridianos']['e3116'], 2)}° oeste, y usa \\(k_0 = {n(_k0['e3116'], 0)}\\); 9377 lo pone en el
+      meridiano {n(-_GE['meridianos']['e9377'], 0)} oeste y usa \\(k_0 = {n(_k0['e9377'], 4).replace('.', '{.}')}\\). Meridiano y
+      \\(k_0\\) están en el registro, en la ficha de la conversión de cada sistema: la
+      {ep['conversion']['e3116']['codigo']} («{ep['conversion']['e3116']['nombre']}») para 3116, y la
+      {ep['conversion']['e9377']['codigo']} («{ep['conversion']['e9377']['nombre']}») para 9377
+      <cite class="cita" data-ref="iogp-epsg-dataset"></cite></span>. <span
+      data-afirma="c2-m4-06">Un \\(k_0\\) menor que uno encoge un poco el centro para que el
+      exceso de los lados tarde más en aparecer: reparte el error de la transversa de Mercator
+      sobre una franja más ancha <cite class="cita" data-ref="snyder1987map" data-loc="p. 58"></cite></span>.
+      La cuestión es cuánto, y eso se mide.</p>
 
       <div class="insight-box">
         <h3>Una cota que sale exacta, y sirve de control</h3>
@@ -1131,8 +1216,9 @@ MOD4 = cabecera(
           </ol>
           <p class="derivacion-resultado">Medida con PROJ a esa latitud, la línea de escala 1 de 9377 está a
             {n(_tm['e9377']['linea_dlon_medida_grados'][0], 2)}° de su meridiano, a cada lado: la serie la
-            sitúa con {n(max(_tm['e9377']['dif_grados']), 3)}° de error. Entre las dos líneas 9377 encoge
-            y fuera agranda; y como el error crece con θ², empezar en
+            sitúa con {n(max(_tm['e9377']['dif_grados']), 3)}° de error. <span data-afirma="c2-m4-07">Entre
+            las dos líneas 9377 encoge y fuera agranda, como la UTM con su \\(k_0\\) menor que uno
+            <cite class="cita" data-ref="snyder1987map" data-loc="p. 58"></cite></span>; y como el error crece con θ², empezar en
             {n_signo(_tm['e9377']['err_meridiano_pct'], 4)} % retrasa el punto en que se hace grande.
             Eso es <em>repartir</em> el error.</p>
         </div>
@@ -1226,7 +1312,7 @@ MOD4 = cabecera(
 {_M4_CODIGO}
       <p>Elegido el sistema, queda ponérselo a los datos. Y ahí está una confusión frecuente,
       la de reetiquetar en lugar de reproyectar: el módulo 5.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1322,7 +1408,10 @@ MOD5 = cabecera(
         EPSG:{_si['contraste_desde']}, desplaza
         {firma(n(_si['contraste_desplazamiento_m'], 2), ' m')}. La misma clase de error, y dos
         consecuencias que no se parecen. Por eso «nunca uses <code>st_set_crs</code>» es un
-        consejo malo: <code>st_set_crs</code> es exactamente la herramienta correcta cuando el
+        consejo malo. <span data-afirma="c2-m5-01">Hay archivos que llegan sin la información de
+        su sistema de referencia, y entonces hay que averiguarlo y declararlo
+        <cite class="cita" data-ref="mas2018analisis" data-loc="pp. 49–50"></cite></span>:
+        <code>st_set_crs</code> es exactamente la herramienta correcta cuando el
         dato viene <em>sin</em> CRS declarado y se sabe cuál es —y entonces no hay aviso, porque
         no hay nada que reemplazar—. Lo que no se puede es usarla para cambiar de sistema.</p>
       </div>
@@ -1351,7 +1440,7 @@ print(round(mal.total_bounds[0], 1))
       <p>Puesto el sistema y puesto bien, llega el momento de medir de verdad. Y ahí aparece
       una discrepancia que no es un error de nadie: dos funciones que se llaman igual dan
       números distintos, y las dos tienen razón. Es el módulo 6.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1388,8 +1477,10 @@ MOD6 = cabecera(
 ) + f"""
       <p>Cuando se le pide a <code>sf</code> el área de un polígono en longitud y latitud, la
       respuesta depende de un interruptor global que casi nadie toca:
-      <code>sf_use_s2()</code>. Con él encendido —que es lo de fábrica— manda la biblioteca
-      <strong>s2</strong> de Google, que hace geometría <em>sobre una esfera</em>. Con él
+      <code>sf_use_s2()</code>. Con él encendido —que es lo de fábrica— manda <span
+      data-afirma="c2-m6-01">la biblioteca <strong>s2</strong> de Google, que hace geometría
+      <em>sobre una esfera</em> <cite class="cita" data-ref="dunnington2016s2"></cite>
+      <cite class="cita" data-ref="pebesma2023spatial" data-loc="§7.3"></cite></span>. Con él
       apagado, el cálculo geodésico lo hace <strong>lwgeom</strong> <em>sobre el
       elipsoide</em>: es el paquete que el recuadro del módulo 1 manda instalar, porque
       <code>sf</code> lo llama para esto y no lo trae consigo. Las dos son correctas; miden
@@ -1494,7 +1585,7 @@ print(f"{mun.to_crs(9377).area.sum() / 1e6:.2f}")
 
       <p>Si alguna no ha salido, el número del módulo que la contesta va en la
       retroalimentación. Y ahora sí, los formatos.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1542,13 +1633,18 @@ MOD7 = cabecera(
     7, "Formatos vectoriales: shapefile, GeoPackage y GeoJSON", "Where the data lives",
     "Medir las limitaciones del shapefile en vez de citarlas, y saber cuándo importan."
 ) + f"""
-      <p>El shapefile lleva desde 1998 siendo el formato de intercambio por defecto del mundo
-      geoespacial, y sigue siéndolo aunque casi todas las listas de «sus limitaciones» se
-      repiten de memoria sin comprobarlas. Este módulo las comprueba: se escribe una capa real
+      <p><span data-afirma="c2-m7-01">El shapefile es un formato de archivos para datos
+      vectoriales, desarrollado por ESRI y ampliamente utilizado
+      <cite class="cita" data-ref="mas2018analisis" data-loc="p. 47"></cite></span>.
+      Este módulo comprueba sus limitaciones en vez de darlas por sabidas: se escribe una capa real
       —{ent(fo['n_rasgos'])} municipios con {ent(_sh['n_campos'])} campos, entre ellos fechas,
       lógicos y nombres largos— y se vuelve a leer, a ver qué llega.</p>
 
-      <p>Lo primero que se nota es que un shapefile no es un archivo: son
+      <p>Lo primero que se nota es que <span data-afirma="c2-m7-02">un shapefile no es un
+      archivo sino varios con el mismo nombre, y no basta con el <code>.shp</code>: la geometría
+      necesita a los demás, y el sistema de referencia va en el <code>.prj</code>
+      <cite class="cita" data-ref="moraga2019geospatial" data-loc="§2.3"></cite>
+      <cite class="cita" data-ref="mas2018analisis" data-loc="p. 47"></cite></span>. Aquí son
       {firma(ent(_sh['n_archivos']))} ({', '.join('<code>' + a.split('.')[-1] + '</code>' for a in _sh['archivos'])}),
       y si uno se pierde por el camino la capa deja de abrirse o pierde su sistema de
       referencia. Entre ellos no hay <code>.cpg</code>, el archivo que dice en qué
@@ -1556,15 +1652,17 @@ MOD7 = cabecera(
       (<code>layer_options = "ENCODING=UTF-8"</code>); GeoPandas sí lo escribe. Lo que el
       shapefile lleva siempre es un byte en la cabecera del <code>.dbf</code> que hace de
       página de códigos —aquí vale {ent(_cod['ldid'][0])}—, y <code>sf</code> escribe los
-      textos en {_cod['texto_en']}, con un solo byte por vocal acentuada. Al releer, GDAL se
-      guía por ese byte y las tildes llegan: los {ent(_sh['tildes_sobreviven'])} nombres de
+      textos en {_cod['texto_en']}, con un solo byte por vocal acentuada. <span
+      data-afirma="c2-m7-03">Al releer, GDAL busca la codificación en el <code>.cpg</code> y, si
+      no lo hay, se guía por ese byte <cite class="cita" data-ref="gdal-doc-shapefile"></cite></span>,
+      y las tildes llegan: los {ent(_sh['tildes_sobreviven'])} nombres de
       municipio vuelven iguales, {ent(_sh['n_con_tilde'])} de ellos con tilde. Si se le pide
       que no lo use, esos {ent(_cod['n_rotos_sin_ldid'])} llegan rotos. Ahí está el riesgo: en
       el programa que no mira ese byte. El <code>.cpg</code> existe para declarar la
       codificación sin dejarla a la interpretación de nadie.</p>
 
-      <p>Lo segundo es lo que le pasa a los nombres de campo, que es peor de lo que la lista
-      de memoria cuenta, y distinto según quién escriba el archivo.</p>
+      <p>Lo segundo es lo que les pasa a los nombres de campo, y no es lo mismo según quién
+      escriba el archivo.</p>
 
       <div class="tabla-caja">
         <table>
@@ -1584,8 +1682,10 @@ MOD7 = cabecera(
       {firma(ent(_sh['n_cambiados_sf']))} de los {ent(_sh['n_campos'])}, también
       {ent(_sh['n_cortos_cambiados_sf'])} que cabían. Lo dice con un aviso
       —«{_html.escape(_sh['aviso_sf'])}»— que no nombra qué campo quedó cómo. GDAL, que es
-      quien escribe cuando el archivo sale de GeoPandas, hace otra cosa: corta en el décimo
-      carácter, y solo los {ent(_sh['n_cambiados_gdal'])} largos, avisando de cada uno. Dos programas, dos
+      quien escribe cuando el archivo sale de GeoPandas, hace otra cosa: <span
+      data-afirma="c2-m7-04">corta en el décimo carácter
+      <cite class="cita" data-ref="gdal-doc-shapefile"></cite></span>, y solo los
+      {ent(_sh['n_cambiados_gdal'])} largos, avisando de cada uno. Dos programas, dos
       nombres distintos para el mismo campo. Un guion que espere una columna llamada
       <code>{_sh['ejemplos_antes'][0]}</code> no falla con un mensaje claro: falla con un
       «columna no encontrada» sobre un nombre que nadie escribió nunca.</p>
@@ -1646,7 +1746,7 @@ print("desercion_escolar_2024" in gpd.read_file(carpeta / "prueba.gpkg").columns
       <p>El formato es el envase. Lo que viene dentro —unas columnas de números que alguien
       decidió llamar <code>lon</code> y <code>lat</code>— tiene sus propias trampas, y la
       primera es de las que mandan un dato al otro lado del planeta sin decir nada.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1693,25 +1793,32 @@ MOD8 = cabecera(
       dos errores: uno que no produce ningún mensaje y otro que produce uno fácil de
       esquivar mal.</p>
 
-      <p>El primero es el orden. Media informática geoespacial escribe las coordenadas como
-      (longitud, latitud), que es el orden (x, y) del plano, y la otra media las escribe como
-      (latitud, longitud), que es como se dicen en voz alta. Lo que es incorrecto es no saber
-      cuál trae el archivo. Y el resultado de equivocarse es un objeto perfectamente válido,
+      <p>El primero es el orden. <span data-afirma="c2-m8-01">La mayor parte del software
+      geoespacial lee las coordenadas geográficas como (longitud, latitud), que es el orden
+      (x, y) del plano, pero el registro EPSG prescribe para 4326 el orden (latitud, longitud), y
+      las fuentes que lo siguen —algunos servicios web, por ejemplo— las entregan así
+      <cite class="cita" data-ref="pebesma2023spatial" data-loc="§7.7"></cite></span>, que es
+      además como se dicen en voz alta. El recuadro siguiente lo enseña en el propio registro. Lo que es incorrecto es no saber cuál trae el
+      archivo. Y el resultado de equivocarse es un objeto perfectamente válido,
       porque las cifras siguen siendo latitudes y longitudes posibles.</p>
 
       <div class="definition">
         <h3>No son solo dos costumbres: el registro tiene una, y no es la de sf</h3>
-        <p>El registro EPSG define el sistema 4326 con <strong>la latitud primero</strong>:
+        <p><span data-afirma="c2-m8-02">El registro EPSG define el sistema 4326 con <strong>la
+        latitud primero</strong> <cite class="cita" data-ref="iogp-epsg-dataset"></cite>
+        <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.5"></cite></span>:
         sus ejes son, por este orden, «{_ej['e4326_nombre'][0]}» y «{_ej['e4326_nombre'][1]}».
-        <code>sf</code> no le hace caso: de fábrica trata toda coordenada geográfica como
+        <span data-afirma="c2-m8-03"><code>sf</code> no le hace caso
+        <cite class="cita" data-ref="pebesma2023spatial" data-loc="§7.7"></cite></span>: de fábrica trata toda coordenada geográfica como
         (longitud, latitud) —<code>st_axis_order()</code> devuelve
         <code>{str(_ej['sf_obedece_al_registro']).upper()}</code>—, y por eso
         <code>coords = c("lon", "lat")</code> funciona con <code>crs = 4326</code>. PROJ, y
         <code>pyproj</code> con él, sí obedecen al registro: un
         <code>Transformer.from_crs(4326, …)</code> espera (latitud, longitud) salvo que se le
         diga <code>always_xy=True</code>, que es lo que hace el bloque de Python del módulo 1.
-        Y hay un código que nombra el mismo sistema con la longitud delante y sin ambigüedad:
-        <strong>OGC:CRS84</strong>. Es el que declara el GeoJSON de límites municipales de
+        Y <span data-afirma="c2-m8-04">hay un código que nombra el mismo sistema con la longitud
+        delante y sin ambigüedad: <strong>OGC:CRS84</strong>
+        <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.5"></cite></span>. Es el que declara el GeoJSON de límites municipales de
         este curso («{_ej['geojson_declara']}»), y el que quita la duda cuando un dato en
         longitud y latitud pasa de un programa a otro.</p>
       </div>
@@ -1809,7 +1916,7 @@ print([round(v, 1) for v in sin.transform(4.7110, -74.0721)])
       <p>Un error de diez mil kilómetros se caza mirando. El módulo siguiente trata de los que
       no se cazan mirando: los errores de cien metros, que no mueven el mapa y sí mueven el
       resultado.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1917,17 +2024,18 @@ MOD9 = cabecera(
     9, "Error posicional, y quién lo paga", "Geocoding error is not uniform",
     "Medir qué rompe un error de posición pequeño, y comprobar que no lo rompe igual en todas partes."
 ) + f"""
-      <p>Casi ningún dato espacial nace con coordenadas: nace con direcciones, y alguien las
-      convierte. Ese alguien —un geocodificador— acierta con un error que casi nunca es cero
-      y casi nunca se publica. La pregunta de este módulo no es cuánto se equivoca, que
-      depende del proveedor, sino <strong>qué se rompe cuando se equivoca, y si se rompe igual
+      <p>Cuando un dato nace con una dirección y no con coordenadas, alguien la convierte. Ese
+      alguien —un geocodificador— acierta con algún error, y ese error no siempre se publica.
+      La pregunta de este módulo no es cuánto se equivoca, que depende de quién geocodifique,
+      sino <strong>qué se rompe cuando se equivoca, y si se rompe igual
       para todos</strong>.</p>
 
       <p>Para medirlo hace falta un dato cuya posición se conozca bien, y luego estropearlo a
       propósito. Aquí son las {ent(po['n_sedes'])} sedes educativas de Bogotá, con las
       coordenadas precisas de la Secretaría de Educación, degradadas de dos formas: redondeando
-      las coordenadas geográficas —que es lo que hacen muchas fuentes al publicarlas— y
-      añadiendo ruido en metros, que es como se comporta de verdad un geocodificador.</p>
+      las coordenadas geográficas —como hace la fuente del MEN que se describe más abajo— y
+      añadiendo ruido en metros, que es el modelo de error de geocodificación que usa este
+      módulo.</p>
 
       <div class="tabla-caja">
         <table>
@@ -1943,8 +2051,9 @@ MOD9 = cabecera(
       <p>Con dos decimales —una resolución de poco más de un kilómetro— las
       {ent(po['n_sedes'])} sedes colapsan en {firma(ent(_r2['n_posiciones']), ' posiciones')}
       distintas, {firma(n(po['sedes_por_posicion_2dec'], 4))} sedes por posición. Eso ya no es
-      un patrón puntual: es una retícula de redondeo, y cualquier función que mida agrupamiento
-      mediría el redondeo.</p>
+      un patrón puntual: <span data-afirma="c2-m9-01">redondear las coordenadas las lleva a los
+      puntos de una rejilla regular <cite class="cita" data-ref="pebesma2023spatial" data-loc="§3.3"></cite></span>,
+      y cualquier función que mida agrupamiento mediría el redondeo.</p>
 
       <div class="insight-box">
         <h3>El ancla externa: esto no es un experimento de laboratorio</h3>
@@ -1965,8 +2074,8 @@ MOD9 = cabecera(
 
 {mapa_html('cap2-degradado')}
       <p>El redondeo es un caso extremo y fácil de detectar. El ruido en metros no se detecta:
-      con {firma(ent(_ru[1]['sigma_m']), ' m')} de desviación —una precisión que cualquier
-      geocodificador anunciaría como buena— el desplazamiento medio es de
+      con {firma(ent(_ru[1]['sigma_m']), ' m')} de desviación —una desviación que, dicha en
+      metros, parece pequeña— el desplazamiento medio es de
       {n(_ru[1]['desplaz_med_m'], 1)}&nbsp;m y el mapa se ve idéntico. Y aun así cambian de
       localidad {firma(ent(_ru[1]['n_cambian']), ' sedes')}.</p>
 
@@ -2077,8 +2186,8 @@ MOD9 = cabecera(
       <p>La consecuencia para el trabajo aplicado es incómoda y hay que decirla entera: un
       estudio que agregue por unidad geográfica un dato geocodificado tiene un error de
       medición que <em>no es aleatorio ni homogéneo</em>, y su geografía es la de las unidades
-      pequeñas y de borde largo — que en casi todas las ciudades son las centrales y las
-      densas. No es una razón para no hacer el estudio; es una razón para declarar la
+      pequeñas y de borde largo; en Bogotá, la que más paga es {_sg['peor']}, como se vio
+      arriba. No es una razón para no hacer el estudio; es una razón para declarar la
       tolerancia posicional que exige, que es el ejercicio 5.</p>
 
 {nota_datos(
@@ -2101,7 +2210,7 @@ print(round(len(sedes) / len(pos), 4))
 #&gt; ''' + n(po['sedes_por_posicion_2dec'], 4))}
       <p>Un punto puede estar donde no debe. Un polígono puede estar directamente mal
       construido, y eso tiene su propia forma de pasar desapercibido: el módulo 10.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -2193,11 +2302,12 @@ _PANEL_DE9IM = f"""      <div class="derivacion">
         <div class="derivacion-panel" id="der-de9im" hidden>
           <ol class="derivacion-pasos">
             <li>
-              <p>Cada geometría parte el plano en tres: su <strong>interior</strong> (I), lo de dentro sin
-                el borde; su <strong>frontera</strong> (∂), el borde, y su <strong>exterior</strong> (E),
-                todo lo demás. La matriz cruza las tres de A, en las filas y en ese orden, con las tres de
-                B, en las columnas, y la cadena de nueve caracteres se lee por filas: II, I∂, IE, ∂I, ∂∂,
-                ∂E, EI, E∂, EE.</p>
+              <p><span data-afirma="c2-m10-01">Cada geometría parte el plano en tres: su
+                <strong>interior</strong> (I), lo de dentro sin el borde; su <strong>frontera</strong> (∂),
+                el borde, y su <strong>exterior</strong> (E), todo lo demás. La matriz cruza las tres de A,
+                en las filas y en ese orden, con las tres de B, en las columnas, y la cadena de nueve
+                caracteres se lee por filas <cite class="cita" data-ref="pebesma2023spatial" data-loc="§3.2"></cite></span>:
+                II, I∂, IE, ∂I, ∂∂, ∂E, EI, E∂, EE.</p>
             </li>
             <li>
               <p>En «{_dp['caso']}», A es el cuadrado de (0,&nbsp;0) a (4,&nbsp;4) y B el de
@@ -2265,9 +2375,10 @@ MOD10 = cabecera(
       <h3>Primera parte · Validar la geometría</h3>
 
       <p>Un polígono es una lista de vértices, y no toda lista de vértices describe un
-      polígono. Si los lados se cruzan entre sí o si un anillo interior se sale del exterior,
-      la geometría es <em>inválida</em>: existe como dato y no tiene un interior bien
-      definido. (Un vértice repetido dos veces seguidas, que a veces se cita como defecto, no
+      polígono. <span data-afirma="c2-m10-02">Si un anillo interior se sale del exterior, la
+      geometría es <em>inválida</em> <cite class="cita" data-ref="pebesma2023spatial" data-loc="§3.1"></cite></span>,
+      y lo es también si los lados se cruzan entre sí, que es el caso que este módulo mide. En
+      los dos casos la geometría existe como dato y no tiene un interior bien definido. (Un vértice repetido dos veces seguidas, que a veces se cita como defecto, no
       la invalida: <code>st_is_valid</code> lo da por bueno.) El problema es lo que pasa
       después.</p>
 
@@ -2331,13 +2442,15 @@ MOD10 = cabecera(
 
       <h3>Segunda parte · Cómo se relacionan dos geometrías: la matriz DE-9IM</h3>
 
-      <p>Validada la geometría, la pregunta siguiente es cómo se relacionan dos de ellas. El
-      estándar de la OGC responde con una matriz de nueve celdas, la
+      <p>Validada la geometría, la pregunta siguiente es cómo se relacionan dos de ellas. <span
+      data-afirma="c2-m10-03">La respuesta habitual es una matriz de nueve celdas, la
       <strong>DE-9IM</strong>, que cruza el interior, la frontera y el exterior de cada
       geometría y anota la dimensión de cada intersección: 2 si es un área, 1 si es una línea,
-      0 si son puntos y F si es vacía. Los predicados con nombre
+      0 si son puntos y F si es vacía <cite class="cita" data-ref="pebesma2023spatial" data-loc="§3.2"></cite></span>.
+      <span data-afirma="c2-m10-04">Los predicados con nombre
       —<code>st_touches</code>, <code>st_overlaps</code>, <code>st_within</code>— son atajos
-      para patrones concretos de esa matriz. El simulador recorre las cinco relaciones
+      para patrones concretos de esa matriz <cite class="cita" data-ref="pebesma2023spatial" data-loc="§3.2"></cite></span>.
+      El simulador recorre las cinco relaciones
       canónicas y una sexta, «dentro», que es «contiene» con A y B cambiados: su matriz es la
       traspuesta de la de «contiene», porque la DE-9IM no es simétrica. Las filas son de A y las
       columnas de B.</p>
@@ -2347,8 +2460,10 @@ MOD10 = cabecera(
      aria=_ARIA_DE9IM)}
       <p>Leer la matriz directamente sirve para los casos que ningún predicado con nombre
       cubre, que en trabajo real aparecen más de lo que parece: «polígonos que se tocan por
-      una línea y no solo por un punto», por ejemplo, es un patrón que se escribe a mano y no
-      tiene función propia. La tabla siguiente es la referencia.</p>
+      una línea y no solo por un punto», por ejemplo, <span data-afirma="c2-m10-05">es un patrón
+      que se escribe a mano, como una cadena de nueve caracteres con comodines, y no tiene
+      función propia <cite class="cita" data-ref="pebesma2023spatial" data-loc="§3.2"></cite></span>.
+      La tabla siguiente es la referencia.</p>
 
       <div class="tabla-caja">
         <table>
@@ -2438,7 +2553,7 @@ print(A.relate_pattern(C, "''' + _dp['patron_linea']['patron'] + '''"))
       <p>Queda un último frente, y es el que aparece cuando el dato deja de caber en la
       memoria: cómo se organiza el espacio para poder buscar en él. El módulo 11 cierra el
       capítulo por ahí.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -2494,8 +2609,11 @@ MOD11 = cabecera(
       </div>
 
       <p>El filtro deja {firma(n(_j['reduccion'], 2), '×')} menos pares que evaluar, y esa
-      razón crece con el tamaño del problema: es la diferencia entre un cálculo instantáneo y
-      uno que no termina. Por eso <code>st_join</code> es rápido sin que haya que pedírselo, y
+      razón crece con el número de polígonos, por una cuenta sencilla: la fuerza bruta evalúa
+      un par por cada punto y cada polígono, mientras que tras el filtro a cada punto le quedan
+      solo los pocos polígonos cuya caja lo contiene, y esos pocos no aumentan al añadir
+      polígonos lejanos. Con miles de polígonos es la diferencia entre un cálculo instantáneo
+      y uno que no termina. Por eso <code>st_join</code> es rápido sin que haya que pedírselo, y
       por eso conviene saber que lo es <em>por esto</em> — el día que el índice no se pueda
       construir, la operación cambia de categoría.</p>
 
@@ -2522,7 +2640,8 @@ MOD11 = cabecera(
       ciudad.</p>
 
 {mapa_html('cap2-geohash')}
-      <p>Y aquí está el precio, que es la razón de que existan otros esquemas de celdas. <strong>La proximidad en el texto no es la proximidad en el
+      <p>Y aquí está el precio, que no es solo del geohash: lo paga cualquier esquema que parta
+      el espacio en celdas. <strong>La proximidad en el texto no es la proximidad en el
       espacio.</strong> Dos puntos vecinos pueden caer a lados distintos de un corte y no
       compartir ni el primer carácter. Medido sobre las sedes, cuya distancia mediana al
       vecino más próximo es de {firma(n(_gh['d_vecino_mediana_m'], 1), ' m')}:</p>
@@ -2749,20 +2868,25 @@ MOD12 = cabecera(
 
       <div class="definition">
         <h3>De dónde sale cada cosa</h3>
-        <p>Los límites municipales y departamentales vienen del Marco Geoestadístico Nacional
-        del DANE; las sedes educativas de Bogotá, de la <strong>Secretaría de Educación del
-        Distrito</strong>; las estaciones climáticas, del <strong>IDEAM</strong>; y la fuente
-        nacional de sedes que el módulo 9 cita como caso descartado, del
-        <strong>Ministerio de Educación Nacional</strong>. Los sistemas de referencia
-        colombianos son los que fija el <strong>IGAC</strong>. La formulación de la indicatriz
-        que este capítulo usa está en <strong>Snyder</strong> (1987), <em>Map Projections — A
-        Working Manual</em>, pp. 20-24, y la matriz de relaciones es la del estándar
-        <strong>OGC</strong> Simple Features.</p>
+        <p>Los límites municipales y departamentales vienen {ATRIB_DANE}; las sedes educativas
+        de Bogotá, de la <strong>Secretaría de Educación del Distrito</strong>; las estaciones
+        climáticas, del <strong>IDEAM</strong>; y la fuente nacional de sedes que el módulo 9
+        cita como caso descartado, del <strong>Ministerio de Educación Nacional</strong>. <span
+        data-afirma="c2-m12-01">Los sistemas de referencia colombianos los fija el
+        <strong>IGAC</strong>, que definió el origen único de la proyección cartográfica sobre el
+        marco MAGNA-SIRGAS <cite class="cita" data-ref="igac2020resolucion471" data-loc="tabla 1"></cite></span>.
+        <span data-afirma="c2-m12-02">La formulación de la indicatriz que este capítulo usa está en
+        <cite class="cita" data-ref="snyder1987map" data-loc="pp. 20–24" data-modo="narrativa"></cite></span>,
+        y <span data-afirma="c2-m12-03">la matriz de relaciones del módulo 10, la DE-9IM, con sus
+        predicados y sus patrones, se explica en
+        <cite class="cita" data-ref="pebesma2023spatial" data-loc="§3.2" data-modo="narrativa"></cite></span>.
+        Para una introducción general a los SIG, más allá de lo que el capítulo necesita, sirve
+        <cite class="cita" data-ref="burrough1998principles" data-modo="narrativa"></cite>.</p>
         <p style="margin-bottom:0;">Y la continuidad: el <a href="capitulo-1-datos-espaciales.html">capítulo 1</a>
         presentó los tres tipos de dato espacial y la primera ley de Tobler; el capítulo 3
         toma el relevo con la cartografía y el MAUP.</p>
       </div>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 MODULOS = MOD1 + MOD2 + MOD3 + MOD4 + MOD5 + MOD6 + MOD7 + MOD8 + MOD9 + MOD10 + MOD11 + MOD12
@@ -4116,7 +4240,7 @@ QUIZ_JS = r"""
         opciones: [
           { texto: 'Que es imposible: conforme implica s = k², y s = 1 exigiría escala 1 en todo punto, '
               + 'o sea una isometría, que la curvatura prohíbe.', correcta: true,
-            retro: 'Exacto. Es el teorema de Tissot, y el capítulo lo comprueba sobre las seis '
+            retro: 'Exacto. Es la imposibilidad que el módulo 3 deduce, y el capítulo la comprueba sobre las seis '
               + 'proyecciones: ninguna sale con las dos banderas.' },
           { texto: 'Que puede funcionar si se limita a una región pequeña.', correcta: false,
             retro: 'En una región pequeña el error se hace despreciable, pero no cero; y la afirmación '
@@ -4187,7 +4311,7 @@ QUIZ_JS = r"""
         pista: 'Fíjate en si alguna barra está pegada a cero en las dos cosas.',
         opciones: [
           { texto: 'Que existe una proyección con ω = 0 y s = 1 a la vez.', correcta: true,
-            retro: 'No existe, y el gráfico lo enseña. Es el teorema de Tissot.' },
+            retro: 'No existe, y el gráfico lo enseña. Es la imposibilidad que el módulo 3 deduce.' },
           { texto: 'Que Mercator conserva los ángulos.', correcta: false,
             retro: 'Eso sí se lee: su ω máxima es '
               + n5(DATOS_CAP2.proyecciones.tabla.omega_max_grados[0], 5) + '°.' },
@@ -4230,7 +4354,8 @@ QUIZ_JS = r"""
             retro: 'Se midió con ' + DATOS_CAP2.posicional.sesgo.n_replicas + ' réplicas y el error de '
               + 'Monte Carlo es de ' + n5(DATOS_CAP2.posicional.sesgo.emc_global_pct) + ' puntos. Módulo 9.' }
         ],
-        retroAcierto: 'Unidades pequeñas y de borde largo pagan más: en casi toda ciudad, las centrales.'
+        retroAcierto: 'Unidades pequeñas y de borde largo pagan más: en Bogotá, la que más paga es '
+          + DATOS_CAP2.posicional.sesgo.peor + '.'
       },
       {
         tipo: 'multiple', modulo: 7,
@@ -4249,7 +4374,7 @@ QUIZ_JS = r"""
           { texto: 'La condición de archivo único.', correcta: true,
             retro: 'Son ' + DATOS_CAP2.formatos.shapefile.n_archivos + ' archivos, y perder uno rompe la capa.' },
           { texto: 'La geometría, que se simplifica al escribir.', correcta: false,
-            retro: 'Eso no: el shapefile guarda los vértices tal cual. Lo que pierde son metadatos '
+            retro: 'Eso no: el shapefile devuelve la misma geometría, con los mismos vértices. Lo que pierde son metadatos '
               + 'y tipos. Módulo 7.' }
         ],
         retroAcierto: 'Por eso este curso guarda todo en GeoPackage.'
@@ -4296,7 +4421,7 @@ QUIZ_JS = r"""
             retro: 'Se vería en el conteo. El área equivocada de una geometría inválida no se ve en '
               + 'ningún sitio. Módulo 10.' },
           { texto: 'La versión de GEOS.', correcta: false,
-            retro: 'Muy raramente es eso. Primero lo barato y frecuente: validar. Módulo 10.' }
+            retro: 'No es lo primero que se mira. Primero lo barato: validar. Módulo 10.' }
         ],
         retroAcierto: 'Validar es lo primero que se hace con una capa de fuera, no lo último.'
       }
@@ -4576,6 +4701,10 @@ def main() -> int:
     doc = baraja_documento(doc, "cap2")
 
     doc = aplica_boton(doc, PUBLICADO, RAIZ, "franja")
+    # Capa de fuentes (R4 · T4.2): el texto de las <cite class="cita"> y las listas de
+    # fuentes de cada módulo los escribe genera_referencias.py desde la instantánea de
+    # Zotero. Nadie los teclea; audita_citas.py (F02) comprueba que no se desfasen.
+    doc = genera_referencias.genera(doc, *genera_referencias.carga_biblioteca())
     DESTINO.write_text(doc, encoding="utf-8")
 
     # --- Guardas de salida ----------------------------------------------

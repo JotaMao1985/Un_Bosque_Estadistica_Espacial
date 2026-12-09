@@ -98,7 +98,8 @@
       "d_esfera_m": 9265992.2157246619,
       "d_elipsoide_m": 9266484.0695336144,
       "dif_m": 491.8538089525,
-      "dif_pct": 0.0053078795
+      "dif_pct": 0.0053078795,
+      "radio_s2_km": 6371.01
     },
     "datum": {
       "origen_epsg": 4326,
@@ -108,8 +109,10 @@
       "de_tres_parametros": {
         "n": 2,
         "otra": "Bogota 1975 to WGS 84 (2)",
-        "otra_exactitud_m": 0.2
+        "otra_exactitud_m": 0.2,
+        "otra_area_uso": "Colombia - Casanare province BP Cusiana/Cupiagua field areas"
       },
+      "datum_codigo": "6218",
       "transformaciones": {
         "nombre": ["Bogota 1975 to WGS 84 (1)", "Bogota 1975 to WGS 84 (10)", "Bogota 1975 to WGS 84 (9)", "Bogota 1975 to WGS 84 (7)", "Bogota 1975 to WGS 84 (6)", "Bogota 1975 to WGS 84 (4)", "Bogota 1975 to WGS 84 (8)", "Bogota 1975 to WGS 84 (3)", "Bogota 1975 to WGS 84 (5)", "Bogota 1975 to WGS 84 (2)"],
         "exactitud_m": [10, 1, 1, 1, 1, 1, 1, 1, 1, 0.2]
@@ -253,6 +256,16 @@
       "nombre": "MAGNA-SIRGAS 2018 / Origen-Nacional",
       "area_uso": "Colombia - onshore and offshore. Includes San Andres y Providencia, Malpelo Islands, Roncador Bank, Serrana Bank and Serranilla Bank.",
       "lon": [-84.77, -66.87]
+    },
+    "conversion": {
+      "e3116": {
+        "codigo": "18057",
+        "nombre": "Colombia MAGNA Bogota zone"
+      },
+      "e9377": {
+        "codigo": "9376",
+        "nombre": "Colombia Transverse Mercator"
+      }
     },
     "pais_total": {
       "err_3116_pct": 0.2371373346,
@@ -1071,14 +1084,14 @@
     "capitulo": 2,
     "titulo": "SIG, sistemas de referencia y georreferenciación con sf",
     "semana": "2-3",
-    "generado": "2026-12-08",
+    "generado": "2026-12-09",
     "semilla": 2026,
     "r": "R version 4.4.1 (2024-06-14)",
     "gdal": "3.8.5",
     "geos": "3.13.0",
     "proj": "9.5.1",
     "anclas_verificadas": 33,
-    "controles_de_comportamiento": 86,
+    "controles_de_comportamiento": 92,
     "sf": "1.0.22",
     "s2": "1.1.9"
   },

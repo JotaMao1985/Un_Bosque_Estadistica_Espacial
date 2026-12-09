@@ -1127,6 +1127,25 @@
     "version": "1.0.0"
   },
   {
+    "URL": "https://gdal.org/en/stable/drivers/vector/shapefile.html",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          9
+        ]
+      ]
+    },
+    "citation-key": "gdal-doc-shapefile",
+    "container-title": "GDAL documentation",
+    "id": "gdal-doc-shapefile",
+    "language": "en",
+    "note": "Documentación estable (describe GDAL 3.13); el R del proyecto usa GDAL 3.8.5. Pie de la página: © 1998-2026 Frank Warmerdam, Even Rouault, and others.",
+    "title": "ESRI Shapefile / DBF",
+    "type": "webpage"
+  },
+  {
     "DOI": "10.2307/2986645",
     "ISSN": "14669404",
     "URL": "https://www.jstor.org/stable/2986645?origin=crossref",
@@ -1206,6 +1225,30 @@
     "volume": "29"
   },
   {
+    "URL": "https://geopandas.org/en/stable/getting_started/install.html",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          11,
+          11
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "GeoPandas developers"
+      }
+    ],
+    "citation-key": "geopandas-install",
+    "container-title": "GeoPandas documentation",
+    "id": "geopandas-install",
+    "language": "en",
+    "note": "Versión consultada: 1.2.1.dev0",
+    "title": "Installation",
+    "type": "webpage"
+  },
+  {
     "DOI": "10.1111/j.1538-4632.1992.tb00261.x",
     "ISSN": "0016-7363, 1538-4632",
     "URL": "https://onlinelibrary.wiley.com/doi/10.1111/j.1538-4632.1992.tb00261.x",
@@ -1246,6 +1289,62 @@
     "title": "The Analysis of Spatial Association by Use of Distance Statistics",
     "type": "article-journal",
     "volume": "24"
+  },
+  {
+    "URL": "https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          9
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "Instituto Geográfico Agustín Codazzi"
+      }
+    ],
+    "citation-key": "igac2020resolucion471",
+    "id": "igac2020resolucion471",
+    "issued": {
+      "date-parts": [
+        [
+          "2020",
+          5,
+          11
+        ]
+      ]
+    },
+    "language": "es",
+    "note": "Fecha del texto: 11 de mayo de 2020 (el normograma y la ficha EPSG 9376 dan el 14 de mayo).",
+    "publisher": "Instituto Geográfico Agustín Codazzi",
+    "title": "Resolución 471 de 2020: por medio de la cual se establecen las especificaciones técnicas mínimas que deben tener los productos de la cartografía básica oficial de Colombia",
+    "type": "document"
+  },
+  {
+    "URL": "https://epsg.org/",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          9
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "International Association of Oil and Gas Producers"
+      }
+    ],
+    "citation-key": "iogp-epsg-dataset",
+    "id": "iogp-epsg-dataset",
+    "language": "en",
+    "note": "Leído por la API https://apps.epsg.org/api/v1/ y en el proj.db de PROJ (EPSG v11.022 en el sf de R). Condiciones: https://epsg.org/terms-of-use.html",
+    "title": "EPSG Geodetic Parameter Dataset",
+    "type": "dataset"
   },
   {
     "DOI": "10.1007/BF00147776",
