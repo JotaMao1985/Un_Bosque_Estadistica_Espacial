@@ -95,6 +95,8 @@ def defectos():
     add("la distancia Bogotá-Oslo elipsoidal cambia", "datos",
         lambda o: o["elipsoide"]["esfera_vs_elipsoide"].__setitem__(
             "d_elipsoide_m", 9276484.07))
+    add("el radio de la esfera de s2 que nombra el módulo 1 cambia (R4)", "datos",
+        lambda o: o["elipsoide"]["esfera_vs_elipsoide"].__setitem__("radio_s2_km", 6378.137))
     add("el desplazamiento de datum de Bogotá cambia", "datos",
         lambda o: o["elipsoide"]["datum"]["desplazamiento_m"].__setitem__(0, 391.86))
     add("el área de Colombia sobre el elipsoide cambia", "datos",

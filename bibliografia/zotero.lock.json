@@ -203,6 +203,13 @@
       "tipo": "computerProgram",
       "zotero": "QJAB3P3L"
     },
+    "gdal-doc-shapefile": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "webpage",
+      "zotero": "9FB224HW"
+    },
     "geary1954contiguity": {
       "adjuntos": [],
       "etiquetas": [],
@@ -217,12 +224,39 @@
       "tipo": "journalArticle",
       "zotero": "3QP5DDMT"
     },
+    "geopandas-install": {
+      "adjuntos": [],
+      "etiquetas": [
+        "cap: 01",
+        "curso: 28549",
+        "estado: verificada",
+        "tanda: 02",
+        "tipo: doc-oficial"
+      ],
+      "rol": "datos",
+      "tipo": "webpage",
+      "zotero": "A2P8YKUY"
+    },
     "getis1992analysis": {
       "adjuntos": [],
       "etiquetas": [],
       "rol": "primaria",
       "tipo": "journalArticle",
       "zotero": "IM3BQ3XR"
+    },
+    "igac2020resolucion471": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "primaria",
+      "tipo": "document",
+      "zotero": "QQGMS5VD"
+    },
+    "iogp-epsg-dataset": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "dataset",
+      "zotero": "DA4GV2F7"
     },
     "jones1993simple": {
       "adjuntos": [],
@@ -467,5 +501,5 @@
       "zotero": "RG2J5HDA"
     }
   },
-  "zotero": "10.0.9"
+  "zotero": "10.0.10"
 }

@@ -253,6 +253,13 @@ def main() -> int:
              f"{ev['dif_m']:.3f} m menos")
     a.igual(100 * (ev["d_elipsoide_m"] - ev["d_esfera_m"]) / ev["d_elipsoide_m"],
             ev["dif_pct"], "y el porcentaje cuadra con los dos metros", tol=1e-6)
+    # R4 (A-016): el módulo 1 nombra el radio de la esfera de s2. Se comprueba que la
+    # distancia «de la esfera» es la de una esfera de ESE radio, con haversine y sin s2.
+    _r = ev["radio_s2_km"] * 1000
+    _f1, _l1, _f2, _l2 = map(math.radians, (4.7110, -74.0721, 59.9139, 10.7522))
+    _hav = 2 * _r * math.asin(math.sqrt(math.sin((_f2 - _f1) / 2) ** 2
+                                        + math.cos(_f1) * math.cos(_f2) * math.sin((_l2 - _l1) / 2) ** 2))
+    a.cerca(_hav, ev["d_esfera_m"], "Bogotá-Oslo sobre la esfera del radio publicado (haversine)", rel=1e-9)
 
     # El datum, recalculado con pyproj: 4326 -> 4218 y la distancia entre
     # el punto y su propia cifra leída como si fuera WGS84.

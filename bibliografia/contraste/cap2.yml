@@ -1,0 +1,1062 @@
+# Registro de contraste del capítulo 2 (norma común «Capa de fuentes»).
+# R4 de la mejora del cap. 2, 2026-12-09: inventario → redactor (Opus) → cuatro verificadores
+# de contexto limpio (Sonnet) que no recibieron el veredicto esperado ni las citas del redactor;
+# la prosa que se reescribió después la reverificaron dos tandas más (R y R2), también a ciegas.
+# Las citas de pebesma2023spatial se recortan a 6 palabras: tope de 400 por obra en el sitio (F11).
+# Cada `cita` es literal (≤ 25 palabras) y audita_citas.py la busca en el corpus.
+capitulo: 2
+afirmaciones:
+- id: c2-m1-01
+  tipo: definicion
+  afirmacion: 'La más conocida de las bases de sistemas de referencia registrados es el registro EPSG: en él cada
+    sistema lleva un código, y su editor, la IOGP (Inte'
+  hash_texto: 99c95a8705468985
+  veredicto: respaldada
+  nota: 'Respalda la parte «la más conocida»: entre las bases de proyecciones registradas, la mejor conocida es
+    el registro EPSG. Que cada sistema lleve un código, que el editor sea la IOGP y que lo publique sin costo no
+    están en §2.4: los respalda la otra obra (fichas y condiciones del registro). Condiciones de uso, punto 2: publicado
+    por la IOGP sin costo (y la distribución con ánimo de lucro está prohibida); el punto 1 define IOGP como «International
+    Association of Oil and Gas Producers»; el 3 dice que es suya y que la compila su subcomité geodésico. El código
+    por sistema se ve en la ficha crs-4326 («Code»: 4326). El registro no dice «la más conocida»: eso es de Pebesma.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §2.4
+    clase: WEB
+    instantanea: 02-Spaces
+    cita: best known is the European Petroleum
+  - clave: iogp-epsg-dataset
+    loc: ''
+    clase: WEB
+    instantanea: condiciones
+    sin_secciones: true
+    cita: The EPSG Facilities are published by IOGP at no charge.
+- id: c2-m1-02
+  tipo: definicion
+  afirmacion: 'Simple Features, del Open Geospatial Consortium (OGC) y recogido también como norma ISO, es el estándar
+    que describe las geometrías: los siete tipos m'
+  hash_texto: 003417ea4d02f07f
+  veredicto: respaldada
+  nota: '§3.1: estándar con jerarquía de clases, conjunto de operaciones y codificaciones binaria y de texto, y
+    «the seven most common» tipos de geometría; §3.2: los predicados binarios, entre ellos «touches» (comparten
+    al menos un punto de frontera y ningún punto interior). El OGC y la ISO no se nombran en el texto corrido sino
+    en la lista de referencias (Herring 2010 y 2011, «Open Geospatial Consortium Inc.»; ISO 2004).'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §3.1; §3.2
+    clase: WEB
+    instantanea: 03-Geometries
+    cita: standard (Herring 2011, 2010; ISO 2004)
+- id: c2-m1-03
+  tipo: atribucion
+  afirmacion: El paquete sf se llama así por él -simple features-
+  hash_texto: 9f91bc8f5444c900
+  veredicto: con-matiz
+  nota: 'La obra pone el nombre junto a su desarrollo («sf: Simple Features for R» en CRAN; «A package that provides
+    simple features access for R.» en el README), pero no dice que el nombre derive del estándar. Ninguna de las
+    dos páginas nombra a la OGC ni a ISO 19125 (el «él» de la prosa): el origen del nombre y el estándar quedan
+    por inferencia.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2016sf
+    loc: ''
+    clase: WEB
+    instantanea: cran
+    sin_secciones: true
+    cita: 'sf: Simple Features for R'
+- id: c2-m1-04
+  tipo: definicion
+  afirmacion: una rejilla regular de celdas, que es como se guardan las imágenes de satélite y los modelos digitales
+    de elevación
+  hash_texto: dbf504eba23fa71c
+  veredicto: respaldada
+  nota: '§1.3 define el raster como retícula regular de píxeles normalmente cuadrados. §1.6 da como ejemplos de
+    valores de celda la elevación en un modelo digital de elevación y el píxel de una imagen de satélite; §1.5 dice
+    que lo natural para datos raster es guardarlos en matrices. Matiz menor: «así se guardan» se apoya en ejemplos
+    y no en un enunciado general; y §1.4 aclara que hay rasters no regulares (rotados, cizallados, rectilíneos,
+    curvilíneos), que la frase no menciona.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §1.3; §1.6
+    clase: WEB
+    instantanea: 01-hello
+    cita: a regularly laid out lattice of
+- id: c2-m1-05
+  tipo: definicion
+  afirmacion: 'por debajo corren GDAL, GEOS y PROJ, las tres bibliotecas que el capítulo 1 presentó en su módulo
+    8: GDAL lee y escribe los formatos, GEOS hace las op'
+  hash_texto: 859de7c9620924bd
+  veredicto: respaldada
+  nota: '§7.1 (misma frase, antes de la cita: «read and write data through GDAL») y §1.7 respaldan los tres papeles:
+    GDAL lee y escribe datos, GEOS opera en el plano («flat, two-dimensional space», §1.7; «projected coordinates»,
+    §7.1) y PROJ convierte coordenadas de un CRS a otro (§1.7). Matices: el libro lista siete bibliotecas (GDAL,
+    GEOS, PROJ, liblwgeom, s2geometry, NetCDF, udunits2) y con coordenadas elipsoidales sf usa por defecto s2geometry,
+    no GEOS (§7.3); «las tres» y «módulo 8 del capítulo 1» son del curso, no del libro, y no se contrastan.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §1.7; §7.1; §7.3
+    clase: WEB
+    instantanea: 07-Introsf
+    cita: or s2geometry (for ellipsoidal coordinates), and
+- id: c2-m1-06
+  tipo: dato
+  afirmacion: 'No son de R: GDAL, por ejemplo, la usan también Python y QGIS'
+  hash_texto: 09e8bf485dcf9316
+  veredicto: respaldada
+  nota: §1.7 (apartado GDAL) dice exactamente eso; además afirma que estas bibliotecas las desarrollan y usan comunidades
+    «mostly different from the R community».
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §1.7
+    clase: WEB
+    instantanea: 01-hello
+    cita: used in Python, QGIS, PostGIS, and
+- id: c2-m1-07
+  tipo: definicion
+  afirmacion: La Tierra tiene una forma física irregular, el geoide -la que tendría si toda ella estuviera al nivel
+    medio del mar-, que se aproxima con una superfic
+  hash_texto: e1f192e2e920dead
+  veredicto: respaldada
+  nota: p. 11 define el geoide como la forma que tendría la Tierra «if it were all measured at mean sea level» y
+    dice que es una superficie ondulante («undulating») que un elipsoide bien ajustado aproxima; añade que las proyecciones
+    a gran escala se diseñan para el elipsoide de referencia, no para el geoide. La frase queda respaldada entera.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 11
+    clase: PDF
+    pagina_pdf: 23
+    cita: large-scale map projections are designed to fit the reference ellipsoid, not the geoid
+- id: c2-m1-08
+  tipo: dato
+  afirmacion: WGS84, el datum global que el GPS popularizó, tiene por elipsoide de referencia uno de revolución
+    achatado por los polos
+  hash_texto: fb48acc3450232cb
+  veredicto: con-matiz
+  nota: 'Las tres partes están en las tres secciones, y el vínculo con el elipsoide es una cadena, no una frase
+    única. §2.4: WGS84 es «the “World Geodetic System 1984” global datum once popularised by GPS» (cubre «datum
+    global» y «el GPS popularizó»; el «once» da el pasado que la frase usa). §2.3: un elipsoide de revolución ajustado
+    a la Tierra da un datum, y uno ajustado globalmente es WGS84 («others can be globally fit (like WGS84)»). §2.2:
+    el elipsoide de revolución es «a flattened sphere (or spheroid)», con los polos más cerca (~0,33 %) que dos
+    puntos opuestos del ecuador. Pebesma no dice en estas secciones, en una sola frase, que el elipsoide de WGS84
+    sea achatado: se deduce de §2.3 + §2.2 (la ficha WKT de §2.5 sí nombra ELLIPSOID["WGS 84"…], pero queda fuera
+    del localizador). Respalda el núcleo (WGS 84 es un datum mundial cuyo elipsoide es el del GRS 80) y no respalda
+    el resto. p. 13 (p0025): «worldwide datum» «also based on GRS 80, but with slight differences»; p. 12 (p0024),
+    tabla 1, nota 2: GRS 80 es un elipsoide y «WGS 84 has same dimensions within accuracy shown»; p. 11 (p0023):
+    la Tierra es «more nearly an oblate ellipsoid of revolution». Por tanto el elipsoide achatado de revolución
+    se sostiene por cadena. Lo que Snyder no dice: el GPS. No aparece GPS, Global Positioning ni NAVSTAR en el texto
+    extraído (397 páginas, 10 de ellas sin texto por el OCR), así que «el GPS popularizó» descansa solo en Pebesma
+    §2.4. Además, en 1987 Snyder lo describe en construcción («are developing»), no como datum ya en uso; la frase,
+    en presente, no choca pero el pasaje no la respalda como hecho vigente.'
+  redactado_por: sesión maestra (Opus 5.5), tras la reverificación
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R2
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §2.2; §2.3; §2.4
+    clase: WEB
+    instantanea: 02-Spaces
+    cita: Geodetic System 1984” global datum once
+  - clave: snyder1987map
+    loc: pp. 11–13
+    clase: PDF
+    pagina_pdf: 25
+    cita: a worldwide datum called WGS 84, also based on GRS 80, but with slight differences.
+- id: c2-m1-09
+  tipo: dato
+  afirmacion: 'Bastan dos parámetros para definirlo, y se adoptan por convención: en GRS 80, en el que se basa WGS84,
+    el semieje mayor se toma como valor exacto y el'
+  hash_texto: 17de783f909d317b
+  veredicto: respaldada
+  nota: 'Las partes están en tres páginas. p. 11 (p0023): «Two geometric constants are sufficient to define the
+    ellipsoid itself», y semieje mayor y aplanamiento son un par válido. p. 12 (p0024), tabla 1: en la fila GRS
+    80 solo a lleva asterisco («Taken as exact values»), f no, y la nota dice que f es el valor adoptado; la nota
+    2 dice que WGS 84 tiene las mismas dimensiones con la exactitud mostrada. p. 13 (p0025): WGS 84 «also based
+    on GRS 80, but with slight differences». Contrastado también contra la imagen de la página 24 del PDF (los asteriscos
+    del OCR son los del impreso). «Por convención» glosa «adopted», que es la palabra de Snyder. Matiz que no contradice
+    la frase: Snyder añade que en GRS 80 también se toman como exactas ciertas constantes físicas no mostradas,
+    y en p. 11 que los elipsoides medidos por satélite se definen con semieje mayor, constante gravitacional geocéntrica
+    y factor de forma dinámico, de donde sale el aplanamiento; la frase presenta a y f como el par adoptado.'
+  redactado_por: sesión maestra (Opus 5.5), tras la reverificación
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R2
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: pp. 11–13
+    clase: PDF
+    pagina_pdf: 24
+    cita: certain physical constants not shown are taken as exact, but f as shown is the adopted value.
+- id: c2-m1-10
+  tipo: definicion
+  afirmacion: La curvatura del elipsoide se describe con dos radios que no coinciden -el del meridiano, \(M\), y
+    el del primer vertical, \(N\), perpendicular al mer
+  hash_texto: b4bf3edaef6880df
+  veredicto: con-matiz
+  nota: 'Cita en p0037 (p. 25). Snyder da dos radios de curvatura del elipsoide: R'' «in the plane of the meridian»
+    (p. 24, p0036; la fórmula 4-18 salió en blanco en el OCR) y N perpendicular al meridiano (p. 25), y dice que
+    el radio varía con el punto y la dirección. Pero no llama «M» al primero (usa R'') ni «primer vertical» al segundo
+    (la expresión «prime vertical» no aparece en el libro).'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: pp. 24–25
+    clase: PDF
+    pagina_pdf: 37
+    cita: For the radius of curvature N of the ellipsoid in a plane perpendicular to the meridian
+- id: c2-m1-11
+  tipo: definicion
+  afirmacion: 'El datum es lo que ata el elipsoide al terreno: dice dónde está su centro y cómo está orientado'
+  hash_texto: a16fb842c6694380
+  veredicto: respaldada
+  nota: '§2.3 define datum (siguiendo a Lott 2015) como parámetros que fijan origen, escala y orientación de un
+    sistema de coordenadas, y dice que ajustar un elipsoide a la Tierra da un datum; §1.2 lo dice casi igual de
+    cerca de la frase (a qué punto de la Tierra se asocia el origen y cómo se orienta). Matiz menor: la definición
+    incluye también la escala, y habla del origen del sistema de coordenadas, no del «centro del elipsoide»; §2.2
+    llama «datums» a los propios elipsoides.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §2.3
+    clase: WEB
+    instantanea: 02-Spaces
+    cita: that define the position of the
+- id: c2-m1-12
+  tipo: definicion
+  afirmacion: Unas cifras de latitud y longitud solo señalan un punto del suelo si se sabe en qué datum están
+  hash_texto: 630c743b3ab6c379
+  veredicto: respaldada
+  nota: '§2.3 lo dice sin más: las coordenadas en grados de longitud y latitud solo tienen sentido y solo se interpretan
+    sin ambigüedad como coordenadas de la Tierra si se da el datum asociado. «Señalan un punto del suelo» es paráfrasis
+    fiel de «interpreted unambiguously as Earth coordinates».'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §2.3
+    clase: WEB
+    instantanea: 02-Spaces
+    cita: interpreted unambiguously as Earth coordinates, when
+- id: c2-m1-13
+  tipo: historica
+  afirmacion: Colombia usó el datum Bogotá 1975 -en el registro, el datum 6218-, cuyo punto fundamental es el observatorio
+    de Bogotá, hasta que lo sustituyó MAGNA-S
+  hash_texto: bf26aeb53b9cf9fb
+  veredicto: respaldada
+  nota: 'datum-6218: Name «Bogota 1975», Code 6218, Origin «Fundamental point: Bogota observatory», usado en Colombia
+    (Usage), y «Replaced by MAGNA-SIRGAS». crs-4686: geográfico 2D llamado «MAGNA-SIRGAS», con la nota «Replaces
+    Bogota 1975 (CRS code 4218)». El registro no pone fecha al reemplazo (la frase no la da). El vínculo datum MAGNA-SIRGAS
+    (6685) con el CRS 4686 descansa en el nombre idéntico: la ficha crs-4686 no trae el código de su datum.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-09
+  fuentes:
+  - clave: iogp-epsg-dataset
+    loc: ''
+    clase: WEB
+    instantanea: datum-6218
+    sin_secciones: true
+    cita: Replaces 1951 adjustment. Replaced by MAGNA-SIRGAS (datum code 6685).
+- id: c2-m1-14
+  tipo: dato
+  afirmacion: st_transform usa la de mayor exactitud entre las que le ofrece
+  hash_texto: 476ad6aab224c200
+  veredicto: respaldada
+  nota: '§7.7 lo dice dos veces: aquí (Transformation pipelines) y en st_transform («When PROJ finds more than one
+    possibility … it chooses the one with the highest declared accuracy»). Matices: quien elige es PROJ y la exactitud
+    es la declarada; la elección depende de las rejillas disponibles (el ejemplo da «Best instantiable operation
+    has accuracy: 2 m» con red y 5 m sin ella); y §2.4 añade que el usuario puede controlar la elección.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §7.7
+    clase: WEB
+    instantanea: 07-Introsf
+    cita: from source to target, st_transform chooses
+- id: c2-m1-15
+  tipo: dato
+  afirmacion: que sf solo sugiere, no exige, y por eso no se instala con sf
+  hash_texto: 72d1f4c90a9c3f68
+  veredicto: respaldada
+  nota: 'La ficha de CRAN lista lwgeom en Suggests y no en Depends ni en Imports: respalda «solo sugiere, no exige».
+    «Y por eso no se instala con sf» es una consecuencia de cómo R trata las dependencias, que la página no enuncia.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2016sf
+    loc: ''
+    clase: WEB
+    instantanea: cran
+    sin_secciones: true
+    cita: 'Suggests: blob, covr, dplyr (≥ 1.0.0), ggplot2, knitr, lwgeom (≥ 0.2-14), maps'
+- id: c2-m1-16
+  tipo: dato
+  afirmacion: Llega ya con geopandas, que lo instala como dependencia, así que la orden de abajo suele responder
+    que ya está
+  hash_texto: 6173556cb1ef1d95
+  veredicto: respaldada
+  nota: 'La página llama «main dependencies» a shapely, pyproj y pyogrio y lista «pyproj (interface to PROJ; version
+    3.7.0 or later)» bajo las dependencias requeridas: respalda que geopandas lo exige. Que la orden de pip responda
+    que ya está es consecuencia de cómo instala pip, no lo dice la página.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: geopandas-install
+    loc: ''
+    clase: WEB
+    instantanea: install
+    sin_secciones: true
+    cita: Our main dependencies (shapely, pyproj, pyogrio) provide binary wheels with dependencies included for
+      Mac, Linux, and Windows.
+- id: c2-m2-01
+  tipo: resultado
+  afirmacion: El grado de latitud se mide sobre el meridiano, de una latitud a la siguiente, y sería constante sobre
+    una esfera; sobre el elipsoide crece un poco ha
+  hash_texto: 705da037088d4973
+  veredicto: respaldada
+  nota: Cita en p0037 (p. 25). La tabla 4 da la longitud de 1° de latitud sobre el elipsoide de Clarke 1866 y sobre
+    el Internacional, y crece con la latitud (110 567,2 m en 0° a 111 699,4 m en 90° para Clarke 1866). Para la
+    esfera, p. 24 (p0036) da Lφ = R (4-16, «L.p = R» en el OCR), constante. El crecimiento se lee en la tabla; el
+    texto no lo enuncia con palabras.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: pp. 24–25
+    clase: PDF
+    pagina_pdf: 37
+    cita: TABLE 4.-Lengths, in meters, of 1 o of latitude and longitude on two ellipsoids of reference
+- id: c2-m3-01
+  tipo: regla
+  afirmacion: Una superficie que se curva en todas direcciones, como la de la Tierra, no se puede desplegar sobre
+    un plano sin deformarla
+  hash_texto: e30d4d663926bc38
+  veredicto: respaldada
+  nota: 'Snyder lo dice en p. 3 («It was established at an early date…») y lo repite al definir la proyección: la
+    representación de la superficie de un cuerpo redondo, «especially the Earth», sobre un plano «cannot be done
+    without distortion». Respalda frase y ejemplo de la Tierra. Snyder no usa el verbo desplegar ni da una demostración:
+    lo presenta como un hecho establecido desde antiguo.'
+  redactado_por: sesión maestra (Opus 5.5), tras la reverificación
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R2
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 3
+    clase: PDF
+    pagina_pdf: 15
+    cita: attempts to prepare a flat map of a surface curving in all directions leads to distortion of one form
+      or another.
+- id: c2-m3-02
+  tipo: definicion
+  afirmacion: Las tres familias clásicas se nombran por lo que salvan. Una proyección conforme conserva los ángulos
+    en cada punto -y por tanto las formas locales- a
+  hash_texto: b0b66db5232e058c
+  veredicto: con-matiz
+  nota: 'Respalda el núcleo: conforme conserva los ángulos locales, áreas «enlarged or reduced throughout the map»;
+    equivalente distorsiona formas y ángulos; equidistante muestra escala verdadera «between one or two points and
+    every other point on the map, or along every meridian»; «No map can be both equal-area and conformal» y «No
+    map projection shows scale correctly throughout». Matices: (a) «en cada punto»: Snyder dice «normally» y añade
+    que en un mapa conforme del mundo entero hay uno o más puntos «singulares» donde los ángulos siguen distorsionados;
+    (b) Snyder no habla de «tres familias clásicas»: enumera seis características (área, forma, escala, dirección,
+    especiales, construcción).'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 4
+    clase: PDF
+    pagina_pdf: 16
+    cita: in that normally the relative local angles about every point on the map are shown correctly
+- id: c2-m3-03
+  tipo: historica
+  afirmacion: 'Nicolas Auguste Tissot publicó en 1859 y en 1881 un análisis de la deformación de las proyecciones,
+    y con él una forma de verla: un círculo infinitesi'
+  hash_texto: 3ce47d6162fb5312
+  veredicto: respaldada
+  nota: 'Respalda el nombre, los dos años y la autoría. La misma página dice: «An infinitely small circle on the
+    Earth projects as an infinitely small, but perfect, ellipse on any map projection. If the projection is conformal,
+    the ellipse is a circle».'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 20
+    clase: PDF
+    pagina_pdf: 32
+    cita: In 1859 and 1881, Nicolas Auguste Tissot published a classic analysis of the distortion which occurs on
+      a map projection
+- id: c2-m3-04
+  tipo: resultado
+  afirmacion: la deformación angular máxima es \(\omega = 2\arcsin\frac{a'-b'}{a'+b'}\) y la escala de área es el
+    producto \(s = a'\,b'\)
+  hash_texto: 04f696a1ccef4db3
+  veredicto: con-matiz
+  nota: 'Cita en p0033 (p. 21). La ecuación 4-1 (fórmula garbada en el OCR, se lee «Ia - bll(a + b)») es sin(w/2)
+    = |a − b|/(a + b) con a y b los semiejes de la indicatriz: equivale a ω = 2 arcsen((a''−b'')/(a''+b'')) del
+    capítulo, con otra notación. La escala de área s = a·b NO está en Snyder: él da s = hk sen θ'' (4-15, p. 24),
+    que es hk si meridianos y paralelos se cortan en ángulo recto. Además, en p. 24 (4-12 a 4-13a) a'' y b'' son
+    otras cantidades (a = (a''+b'')/2, b = (a''−b'')/2), no los semiejes; con los símbolos de Snyder, a''·b'' no
+    es la escala de área.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 21; p. 24
+    clase: PDF
+    pagina_pdf: 33
+    cita: If a and b, the major and minor semiaxes of the indicatrix, are known, then
+- id: c2-m3-05
+  tipo: definicion
+  afirmacion: la equirrectangular (o plate carrée)
+  hash_texto: 223ac883f0310da2
+  veredicto: con-matiz
+  nota: Snyder (cap. 12, proyección cilíndrica equidistante) da «Equirectangular» como uno de varios nombres de
+    la proyección en general, y reserva «Plate Carree» (o «Simple Cylindrical») para la forma con el Ecuador como
+    paralelo estándar, donde la retícula sale cuadrada. La frase del capítulo las iguala; para la obra son iguales
+    solo si el paralelo estándar es el Ecuador.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 90
+    clase: PDF
+    pagina_pdf: 102
+    cita: the meridians are spaced at the same distances as the parallels, and the graticule appears square. This
+      form is often called the Plate Carree
+- id: c2-m3-06
+  tipo: dato
+  afirmacion: el círculo exterior es el antípoda de Bogotá
+  hash_texto: e20e633f56dde7cf
+  veredicto: respaldada
+  nota: 'El resumen de la proyección acimutal equidistante dice que el punto opuesto al centro se muestra como un
+    círculo que rodea el mapa (para la esfera). Snyder no usa la palabra «antípoda» ni nombra Bogotá: que el centro
+    sea Bogotá es elección del capítulo.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 191
+    clase: PDF
+    pagina_pdf: 203
+    cita: Point opposite the center is shown as a circle (for the sphere) surrounding the map.
+- id: c2-m3-07
+  tipo: definicion
+  afirmacion: Robinson es una proyección de compromiso
+  hash_texto: 8fce39fb65c83418
+  veredicto: respaldada
+  nota: En la lista de proyecciones sugeridas para el mundo (p. 34), Robinson está bajo «E. Compromise distortion»,
+    junto con Miller. Es la única mención de la proyección en el libro (el índice solo remite a p. 34); Snyder no
+    la describe más.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 34
+    clase: PDF
+    pagina_pdf: 46
+    cita: E. Compromise distortion Miller Cylindrical Robinson
+- id: c2-m3-08
+  tipo: definicion
+  afirmacion: Web Mercator aplica las fórmulas de Mercator sobre una esfera a coordenadas tomadas sobre el elipsoide
+  hash_texto: cd08c9eeec229bf4
+  veredicto: respaldada
+  nota: 'El registro llama al sistema «WGS 84 / Pseudo-Mercator» (alias «Web Mercator») y anota que usa el desarrollo
+    esférico de coordenadas elipsoidales: fórmulas esféricas sobre coordenadas del elipsoide. Que sean las de Mercator
+    se deduce del nombre; la ficha no trae el método ni el radio de la esfera.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: iogp-epsg-dataset
+    loc: ''
+    clase: WEB
+    instantanea: crs-3857
+    sin_secciones: true
+    cita: Not a recognised geodetic system. Uses spherical development of ellipsoidal coordinates.
+- id: c2-m3-09
+  tipo: definicion
+  afirmacion: Mollweide es equivalente sobre la esfera
+  hash_texto: 5409dff4fc76cc14
+  veredicto: respaldada
+  nota: Cita en p0261 (p. 249). El resumen dice «Equal-area» y la historia que es una proyección equivalente de
+    la Tierra dentro de una elipse. P. 251 (p0263) da las fórmulas «FOR THE SPHERE» y dice que, al usarse a escala
+    pequeña, hay «little justification for an ellipsoidal form». «Equivalente» es sinónimo de «equal-area» en p.
+    4.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 249; p. 251
+    clase: PDF
+    pagina_pdf: 261
+    cita: It is an equal-area projection of the Earth within an ellipse.
+- id: c2-m3-10
+  tipo: resultado
+  afirmacion: Una proyección conforme tiene \(a' = b'\) en todo punto -una sola escala lineal, que se llama \(k\)-,
+    así que su escala de área es \(s = k^2\)
+  hash_texto: 8970e5bfb4e019a5
+  veredicto: respaldada
+  nota: 'Snyder dice que en las conformes se usa k como factor de escala en cualquier dirección (se omite h) y que
+    el factor de escala de área es k² (k 2 en el OCR). P. 24 (p0036, caso especial 2) añade «h = k and w = 0 if
+    the map is conformal». Aviso de notación: en p. 24 las a'' y b'' de Snyder son cantidades auxiliares, no los
+    semiejes del capítulo.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 44
+    clase: PDF
+    pagina_pdf: 56
+    cita: The areal scale factor for conformal projections is k 2 or sec 2 <!> for the Mercator in spherical form.
+- id: c2-m4-01
+  tipo: definicion
+  afirmacion: El registro EPSG es un catálogo de sistemas de referencia, cada uno con un número
+  hash_texto: 1b7f8e0f779d6ca4
+  veredicto: respaldada
+  nota: '§2.4 presenta el registro EPSG como base de proyecciones/CRS registrados (las agencias nacionales distribuyen
+    por él sus CRS). La numeración está en §7.7 (07-Introsf): «Coordinate reference systems can be set with an EPSG
+    code, like st_crs(4326)»; §2.5 muestra ID["EPSG",4326]. El libro no define «cada uno con un número»: lo muestra
+    con ejemplos; por eso el localizador necesita §7.7 además de §2.4.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §2.4; §7.7
+    clase: WEB
+    instantanea: 02-Spaces
+    cita: projections, from which the best known
+- id: c2-m4-02
+  tipo: definicion
+  afirmacion: 'EPSG:4326 no es una proyección: es el sistema geográfico WGS84, en grados de latitud y longitud.
+    EPSG:3857 es el Web Mercator, que el registro destina'
+  hash_texto: 6c1d043bbc55b4d2
+  veredicto: respaldada
+  nota: 'crs-4326: nombre «WGS 84», clase «geographic 2D» y ejes «Ellipsoidal 2D CS. Axes: latitude, longitude.
+    Orientations: north, east. UoM: degree» (no es proyectado). crs-3857: clase «projected», alias «Web Mercator»
+    y uso (la cita) de mapas web. Respalda las dos mitades.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: iogp-epsg-dataset
+    loc: ''
+    clase: WEB
+    instantanea: crs-3857
+    sin_secciones: true
+    cita: Web mapping and visualisation.
+- id: c2-m4-03
+  tipo: historica
+  afirmacion: EPSG:3116 es una zona, la de Bogotá; EPSG:9377 es el origen único, que el IGAC fijó para todo el país
+  hash_texto: ee9552956ecba8ad
+  veredicto: respaldada
+  nota: 'crs-3116 se llama «MAGNA-SIRGAS / Colombia Bogota zone» (una zona) y su observación manda usar el Origen-Nacional
+    para la cartografía topográfica nacional (la cita); crs-9377 es «MAGNA-SIRGAS 2018 / Origen-Nacional», con extensión
+    «Colombia», y conv-9376 anota «Adopted by resolution IGAC 471/May 14, 2020.». Respalda las dos mitades. Detalle:
+    el registro fecha la resolución el 14 de mayo; la resolución misma, el 11 de mayo de 2020. Es el artículo 4
+    (i.a) y la tabla 1 da los parámetros (origen 4° N y 73° W, factor de escala 0.9992), los mismos de conv-9376
+    en el registro. La resolución no nombra EPSG:9377 (el vínculo lo da el registro) y su ámbito es la cartografía
+    básica oficial de Colombia (art. 2), no todo dato del país.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: iogp-epsg-dataset
+    loc: ''
+    clase: WEB
+    instantanea: crs-3116
+    sin_secciones: true
+    cita: MAGNA-SIRGAS 2018 / Origen-Nacional should be used for national topographic mapping.
+  - clave: igac2020resolucion471
+    loc: tabla 1
+    clase: WEB
+    instantanea: resolucion
+    cita: La proyección cartográfica será definida en un único origen de coordenadas, con los parámetros establecidos
+      en la tabla 1.
+- id: c2-m4-04
+  tipo: definicion
+  afirmacion: el Mercator del módulo 3 girado 90°, de modo que el papel del ecuador lo hace un meridiano, el meridiano
+    central
+  hash_texto: e9bf637d3a25d0fd
+  veredicto: respaldada
+  nota: Snyder describe la Transversa de Mercator como la Mercator regular «in the transverse form», con el ecuador
+    de la proyección girado 90° hasta coincidir con el meridiano central elegido; es lo mismo que envolver el cilindro
+    de modo que toque el meridiano central.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 48
+    clase: PDF
+    pagina_pdf: 60
+    cita: with the equator of the projection rotated 90° to coincide with the desired central meridian
+- id: c2-m4-05
+  tipo: dato
+  afirmacion: 3116 lo pone en el meridiano de la zona Bogotá (Colombia Bogota zone), el 74.08° oeste, y usa \(k_0
+    = 1\); 9377 lo pone en el meridiano 73 oeste y usa
+  hash_texto: 2fd88c39d3bd1251
+  veredicto: con-matiz
+  nota: 'Los valores están: conv-18057 («Colombia MAGNA Bogota zone», método Transverse Mercator) trae meridiano
+    -74.04390285 en «sexagesimal DMS» (= 74°04''39.0285" = 74.0775°, redondeado 74.08) y k0 = 1.0; conv-9376 («Colombia
+    Transverse Mercator») trae -73.0 grados y k0 = 0.9992; crs-3116 se llama «MAGNA-SIRGAS / Colombia Bogota zone»
+    y crs-9377 «MAGNA-SIRGAS 2018 / Origen-Nacional». Matiz: ninguna ficha de sistema (crs-3116, crs-9377) nombra
+    su conversión; el emparejamiento 3116→18057 y 9377→9376 solo se deduce de la misma extensión (código 1599 y
+    1070) y de los alias (CTM12, Origen-Nacional), y el valor de 18057 no está en grados decimales sino en notación
+    DMS del registro.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-09
+  fuentes:
+  - clave: iogp-epsg-dataset
+    loc: ''
+    clase: WEB
+    instantanea: conv-18057
+    sin_secciones: true
+    cita: '"ParameterCode":8802,"ParameterValue":-74.04390285,"ParamValueFileRef":null,"Unit":{"Code":9110,"Name":"sexagesimal
+      DMS"'
+- id: c2-m4-06
+  tipo: regla
+  afirmacion: 'Un \(k_0\) menor que uno encoge un poco el centro para que el exceso de los lados tarde más en aparecer:
+    reparte el error de la transversa de Mercator'
+  hash_texto: 72fc38fba7801a32
+  veredicto: con-matiz
+  nota: 'Respalda, para la UTM, que k0 = 0,9996 es una reducción de la escala del meridiano central «chosen to minimize
+    scale variation in a given zone», con escala demasiado pequeña entre las líneas de escala verdadera y demasiado
+    grande fuera. No lo dice como principio general de cualquier k0 < 1, ni usa la formulación del capítulo («el
+    exceso de los lados tarde más en aparecer», «franja más ancha»): eso es una lectura del capítulo.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 58
+    clase: PDF
+    pagina_pdf: 70
+    cita: The reduction was chosen to minimize scale variation in a given zone
+- id: c2-m4-07
+  tipo: resultado
+  afirmacion: Entre las dos líneas 9377 encoge y fuera agranda, como la UTM con su \(k_0\) menor que uno
+  hash_texto: 68df7c7aacc8e9f0
+  veredicto: respaldada
+  nota: 'Snyder dice de la UTM, con escala reducida a 0,9996 en el meridiano central: las líneas de escala verdadera
+    están a unos 180 km a cada lado del meridiano central; entre ellas la escala es demasiado pequeña, y fuera,
+    demasiado grande. Respalda la comparación con la UTM; el comportamiento de 9377 no es de Snyder.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: p. 58
+    clase: PDF
+    pagina_pdf: 70
+    cita: Between them, the scale is too small; beyond them, it is too great.
+- id: c2-m5-01
+  tipo: regla
+  afirmacion: Hay archivos que llegan sin la información de su sistema de referencia, y entonces hay que averiguarlo
+    y declararlo
+  hash_texto: ad0fec1351dddf07
+  veredicto: con-matiz
+  nota: 'La p. 49 respalda «llegan sin la información del sistema de coordenadas» y «averiguarlo» («importante determinarlo»,
+    con st_crs()). «Declararlo» no está en el texto de esa página: aparece solo como código en la p. 50 (comentario
+    «# se define:» y «st_crs(carr) <-»), sin enunciarlo como regla; el localizador completo sería pp. 49–50.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: mas2018analisis
+    loc: pp. 49–50
+    clase: PDF
+    pagina_pdf: 59
+    cita: Ciertos archivos no contienen la información del sistema de coordenadas, en este caso es importante determinarlo
+- id: c2-m6-01
+  tipo: definicion
+  afirmacion: la biblioteca s2 de Google, que hace geometría sobre una esfera
+  hash_texto: 39185c279fdefa52
+  veredicto: con-matiz
+  nota: 'La ficha de CRAN dice casi literalmente la frase («Google''s s2 library», «on the sphere»); el README añade
+    que s2 «assume a spherical geometry» (frente a GEOS, plano) y habla de «Google’s S2Geometry library». Matiz
+    de nombre: lo que publican Dunnington, Pebesma y Rubak es el paquete R s2 (enlace a la biblioteca de Google),
+    no la biblioteca misma. §7.3 (y §1.7) respaldan que s2geometry hace geometría sobre la esfera y que sf la usa
+    por defecto con coordenadas elipsoidales (interfaz: paquete s2). El libro no atribuye la biblioteca a Google:
+    «Google» no aparece en los capítulos 1 a 7 (en el cap. 4 la cita como Veach et al. 2020, «S2 Geometry», sitio
+    web); la atribución a Google está en dunnington2016s2.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-09
+  fuentes:
+  - clave: dunnington2016s2
+    loc: ''
+    clase: WEB
+    instantanea: cran
+    sin_secciones: true
+    cita: Provides R bindings for Google's s2 library for geometric calculations on the sphere.
+  - clave: pebesma2023spatial
+    loc: §7.3
+    clase: WEB
+    instantanea: 07-Introsf
+    cita: for Cartesian and s2geometry for spherical
+- id: c2-m7-01
+  tipo: historica
+  afirmacion: El shapefile es un formato de archivos para datos vectoriales, desarrollado por ESRI y ampliamente
+    utilizado
+  hash_texto: 24507834f319ce3a
+  veredicto: respaldada
+  nota: '§4.1, p. 47 (el encabezado de la p. 48 es «48» en p0058, de modo que p0057 es la 47): la frase del capítulo
+    reproduce casi literalmente la del libro, sin atribuirle nada más.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-09
+  fuentes:
+  - clave: mas2018analisis
+    loc: p. 47
+    clase: PDF
+    pagina_pdf: 57
+    cita: El formato shapefile es un formato de archivos para datos vectoriales desarrollado por la compañía ESRI
+      y ampliamente utilizado.
+- id: c2-m7-02
+  tipo: definicion
+  afirmacion: 'un shapefile no es un archivo sino varios con el mismo nombre, y no basta con el .shp: la geometría
+    necesita a los demás, y el sistema de referencia v'
+  hash_texto: 204faf07e5177549
+  veredicto: con-matiz
+  nota: 'Respalda las tres partes: no es un solo archivo y los archivos comparten nombre; «it is not enough to obtain
+    the .shp file that contains the geometry data» (hacen falta los demás); y «.prj: plain text file describing
+    the projection». Observación: el texto pone el .prj entre los archivos que «can form a shapefile» (opcionales)
+    y a la vez dice que todos los de apoyo son necesarios. Respalda solo que son varios archivos y que el .prj lleva
+    el sistema de coordenadas («Es común encontrar un cuarto archivo con extensión .prj que contiene la información
+    referida al sistema de coorde- nadas»). No dice que compartan nombre ni que el .shp no baste, y presenta el
+    .prj como común, no como siempre presente.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: §2.3
+    clase: WEB
+    instantanea: sec-spatialdataandCRS
+    cita: A shapefile is not a unique file, but consists of a collection of related files that have different extensions
+      and a common name
+  - clave: mas2018analisis
+    loc: p. 47
+    clase: PDF
+    pagina_pdf: 57
+    cita: 'Está compuesto por lo menos por tres ficheros informáticos que tienen las extensiones siguientes:'
+- id: c2-m7-03
+  tipo: dato
+  afirmacion: Al releer, GDAL busca la codificación en el .cpg y, si no lo hay, se guía por ese byte
+  hash_texto: 55deee0d00c91e64
+  veredicto: respaldada
+  nota: La sección «Encoding» dice que se intenta leer el code page del .cpg y, como alternativa, el LDID/codepage
+    del .dbf. Respalda la frase; «ese byte» es el LDID de la cabecera del .dbf («Raw LDID value from the DBF header»).
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: gdal-doc-shapefile
+    loc: ''
+    clase: WEB
+    instantanea: shapefile
+    sin_secciones: true
+    cita: read the code page setting in the .cpg file, or as a fallback in the LDID/codepage setting from the .dbf
+      file
+- id: c2-m7-04
+  tipo: dato
+  afirmacion: corta en el décimo carácter
+  hash_texto: e3bdf3aabf10764a
+  veredicto: respaldada
+  nota: 'La sección de limitaciones dice «Attribute names can only be up to 10 characters long» y habla de nombres
+    creados «by truncation to 10 characters»: respalda el corte en el décimo carácter. Dos salvedades de la misma
+    página: los duplicados tras el corte pasan a 8 caracteres más un número, y desde GDAL 3.13 un archivo .shp.xml
+    puede llevar nombres de más de 10 («Starting with GDAL 3.13, .shp.xml side-car files are used to set field names
+    potentially longer than 10 characters»).'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: gdal-doc-shapefile
+    loc: ''
+    clase: WEB
+    instantanea: shapefile
+    sin_secciones: true
+    cita: Successive duplicate field names, including those created by truncation to 10 characters, will be truncated
+      to 8 characters
+- id: c2-m8-01
+  tipo: regla
+  afirmacion: La mayor parte del software geoespacial lee las coordenadas geográficas como (longitud, latitud),
+    que es el orden (x, y) del plano, pero el registro E
+  hash_texto: db8d49ec5913c613
+  veredicto: respaldada
+  nota: 'Subsección «Axis order and direction» de §7.7: EPSG:4326 define latitud primero y longitud después; la
+    mayoría de los conjuntos de datos se guardan al revés; «as most other software» sf lee (longitud, latitud) por
+    defecto; y los orígenes conformes con la autoridad, «for instance from a WFS service», entregan (latitud, longitud).
+    «Que es el orden (x, y) del plano» es una glosa de la prosa que Pebesma no dice en esa sección.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §7.7
+    clase: WEB
+    instantanea: 07-Introsf
+    cita: (EPSG) prescribes this, it is not
+- id: c2-m8-02
+  tipo: dato
+  afirmacion: El registro EPSG define el sistema 4326 con la latitud primero
+  hash_texto: 3801878e1bd8669f
+  veredicto: respaldada
+  nota: 'La ficha crs-4326 (WGS 84, geographic 2D) remite al sistema de coordenadas 6422, cuyo nombre es esa cita:
+    ejes latitud y longitud, en ese orden. Respalda «latitud primero». La obra no tiene secciones numeradas, por
+    eso no lleva localizador. El WKT-2 que §2.5 da para EPSG:4326 lleva AXIS latitud con ORDER[1] y longitud con
+    ORDER[2], y el texto dice que el orden es latitud, longitud. Lo afirma del sistema EPSG:4326 sin llamar «registro»
+    a la fuente; la frase que lo atribuye a la autoridad EPSG está en §7.7 («Axis order and direction»).'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: iogp-epsg-dataset
+    loc: ''
+    clase: WEB
+    instantanea: crs-4326
+    sin_secciones: true
+    cita: 'Ellipsoidal 2D CS. Axes: latitude, longitude. Orientations: north, east. UoM: degree'
+  - clave: pebesma2023spatial
+    loc: §2.5
+    clase: WEB
+    instantanea: 02-Spaces
+    cita: order latitude, longitude, although in most
+- id: c2-m8-03
+  tipo: dato
+  afirmacion: sf no le hace caso
+  hash_texto: fb45e2272592defa
+  veredicto: respaldada
+  nota: 'El libro dice que sf ignora por defecto el orden que prescribe la autoridad (EPSG) e interpreta (longitud,
+    latitud). «No le hace caso» vale solo «de fábrica», como la frase siguiente del capítulo precisa: el libro prevé
+    que st_axis_order(TRUE) haga que sf sí obedezca la autoridad, y sin ese matiz la frase sería más fuerte que
+    la obra.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §7.7
+    clase: WEB
+    instantanea: 07-Introsf
+    cita: this and interprets ellipsoidal coordinate pairs
+- id: c2-m8-04
+  tipo: definicion
+  afirmacion: 'hay un código que nombra el mismo sistema con la longitud delante y sin ambigüedad: OGC:CRS84'
+  hash_texto: 1c35dafb12c84e02
+  veredicto: respaldada
+  nota: El libro dice que OGC:CRS84 fija el orden (longitud, latitud) y que es la alternativa recomendada a los
+    datos WGS84 con ese orden. Aclara que no resuelve la ambigüedad del conjunto de elipsoides del datum; «el mismo
+    sistema» vale como WGS84 con el orden longitud-latitud, no como identidad en todo.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §2.5
+    clase: WEB
+    instantanea: 02-Spaces
+    cita: disambiguates the axis order and explicitly
+- id: c2-m9-01
+  tipo: definicion
+  afirmacion: redondear las coordenadas las lleva a los puntos de una rejilla regular
+  hash_texto: 8130f13f2e579f60
+  veredicto: respaldada
+  nota: El libro lo dice del modelo de precisión c' = round(p·c)/p, con una rejilla regular de paso 1/p. Respalda
+    solo la geometría de la rejilla; que el redondeo estropee un patrón puntual no lo trata (dice, en cambio, que
+    afecta áreas y distancias y puede invalidar geometrías).
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §3.3
+    clase: WEB
+    instantanea: 03-Geometries
+    cita: kind brings the coordinates to points
+- id: c2-m10-02
+  tipo: definicion
+  afirmacion: Si un anillo interior se sale del exterior, la geometría es inválida
+  hash_texto: f46b03ed21154726
+  veredicto: respaldada
+  nota: Está en la lista de condiciones de un polígono válido, y el libro añade «if this is not the case, the geometry
+    concerned is not valid». Fuera del tramo marcado, la frase siguiente del capítulo (los lados que se cruzan hacen
+    inválida la geometría) no figura con esas palabras en la lista de §3.1.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §3.1
+    clase: WEB
+    instantanea: 03-Geometries
+    cita: holes (inner rings) are inside their
+- id: c2-m10-03
+  tipo: definicion
+  afirmacion: La respuesta habitual es una matriz de nueve celdas, la DE-9IM, que cruza el interior, la frontera
+    y el exterior de cada geometría y anota la dimensió
+  hash_texto: 504e164001c7f6f5
+  veredicto: respaldada
+  nota: El libro presenta la DE-9IM como modelo de las relaciones entre dos geometrías con I, B y E de cada una,
+    y la cadena de nueve caracteres como la concatenación de las dimensiones de las intersecciones (0, 1, 2 o F).
+    La lista «0 para puntos, 1 para lineales, 2 para poligonales, F para vacías» la da para la dimensión de las
+    geometrías y la fig. 3.2 la aplica a las intersecciones. «Habitual» es del capítulo, el libro no lo dice.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §3.2
+    clase: WEB
+    instantanea: 03-Geometries
+    cita: the dimension of these intersections (0,
+- id: c2-m10-04
+  tipo: definicion
+  afirmacion: Los predicados con nombre -st_touches, st_overlaps, st_within- son atajos para patrones concretos
+    de esa matriz
+  hash_texto: 40c3ce0a067c15a4
+  veredicto: respaldada
+  nota: El libro dice que los predicados binarios se describen con verbos y definiciones de la DE-9IM, da un caso
+    (equals corresponde a T*F**FFF*) y remite a Wikipedia para los patrones de cada verbo. Lista touches, overlaps
+    y within (sin el prefijo st_). Los patrones concretos de esos tres no están en la obra.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §3.2
+    clase: WEB
+    instantanea: 03-Geometries
+    cita: are further described using normal-language verbs,
+- id: c2-m10-05
+  tipo: regla
+  afirmacion: es un patrón que se escribe a mano, como una cadena de nueve caracteres con comodines, y no tiene
+    función propia
+  hash_texto: 30afbf952e83af09
+  veredicto: con-matiz
+  nota: 'El libro respalda la mitad: una condición se expresa con una cadena máscara de nueve caracteres con comodín
+    «*» (también «T»), que relate evalúa. «No tiene función propia» no lo dice la obra para ese caso («tocarse por
+    una línea y no solo por un punto»): solo se deduce de que su tabla de predicados no incluye uno.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §3.2
+    clase: WEB
+    instantanea: 03-Geometries
+    cita: pairs of geometries about particular conditions
+- id: c2-m10-01
+  tipo: definicion
+  afirmacion: 'Cada geometría parte el plano en tres: su interior (I), lo de dentro sin el borde; su frontera (∂),
+    el borde, y su exterior (E), todo lo demás. La mat'
+  hash_texto: cf1794c9e96a6e89
+  veredicto: con-matiz
+  nota: 'El libro respalda el núcleo: toda geometría tiene un inside (I), un boundary (B) y un exterior (E); la
+    cadena se lee por filas y los tres primeros caracteres son el interior de la primera geometría; el orden I,
+    B, E de las filas y de las columnas solo se ve en los títulos del código de la fig. 3.2 (I(pol)∩I(line), I(pol)∩B(line),
+    …). No define el interior como «lo de dentro sin el borde» ni el exterior como «todo lo demás» ni dice que la
+    terna parta el plano (solo precisa líneas y puntos; para polígonos dice que los papeles son «obvios»), y usa
+    B, no ∂. Esas definiciones son del capítulo, no de la obra.'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §3.2
+    clase: WEB
+    instantanea: 03-Geometries
+    cita: with the inside of the first
+- id: c2-m12-01
+  tipo: atribucion
+  afirmacion: Los sistemas de referencia colombianos los fija el IGAC, que definió el origen único de la proyección
+    cartográfica sobre el marco MAGNA-SIRGAS
+  hash_texto: 906c0d19a9c12f6c
+  veredicto: respaldada
+  nota: 'Artículo 4 (i.a): el marco es MAGNA-SIRGAS y la proyección tiene un único origen, con los parámetros de
+    la tabla 1. Los considerandos dicen que una resolución del IGAC «definió y adoptó como único datum oficial de
+    Colombia» ese marco, y citan al IGAC «como máxima autoridad del país en temas técnicos relacionados con geodesia».
+    Respalda la frase; el ámbito es la cartografía básica oficial (art. 2).'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda D
+  fecha: 2026-12-09
+  fuentes:
+  - clave: igac2020resolucion471
+    loc: tabla 1
+    clase: WEB
+    instantanea: resolucion
+    cita: La proyección cartográfica será definida en un único origen de coordenadas, con los parámetros establecidos
+      en la tabla 1.
+- id: c2-m12-02
+  tipo: atribucion
+  afirmacion: La formulación de la indicatriz que este capítulo usa está en
+  hash_texto: 8c73bcc43aceb59d
+  veredicto: con-matiz
+  nota: 'Cita en p0032 (p. 20). El rango pp. 20–24 es el de la indicatriz de Tissot y de sus fórmulas (4-1 en p.
+    21; 4-12 a 4-15 en p. 24), pero la formulación no es idéntica a la del capítulo: Snyder usa a y b para los semiejes
+    y a'', b'' para otras cantidades (p. 24), y su escala de área es s = hk sen θ'' (4-15), no a''·b''; tampoco
+    enuncia «equivalente = s = 1» (dice h = 1/k en un mapa equivalente con meridianos y paralelos ortogonales).'
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-09
+  fuentes:
+  - clave: snyder1987map
+    loc: pp. 20–24
+    clase: PDF
+    pagina_pdf: 32
+    cita: Tissot showed this relationship graphically with a special ellipse of distortion called an indicatrix.
+- id: c2-m12-03
+  tipo: atribucion
+  afirmacion: la matriz de relaciones del módulo 10, la DE-9IM, con sus predicados y sus patrones, se explica en
+  hash_texto: 431ca63d5e61a645
+  veredicto: respaldada
+  nota: §3.2 (subsección «Binary predicates and DE-9IM»; el libro remite a ella como §3.2.2) explica la DE-9IM,
+    la tabla de predicados binarios y las cadenas máscara, con el patrón de equals. Los patrones de cada predicado
+    los deja a la página de Wikipedia sobre la DE-9IM.
+  redactado_por: redactor de R4 del cap. 2 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-09
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §3.2
+    clase: WEB
+    instantanea: 03-Geometries
+    cita: describes the qualitative relation between any

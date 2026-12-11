@@ -2,6 +2,8 @@
 # Piloto de la Fase GD, 2026-11-12: lector Opus → redacción → dos verificadores de
 # contexto limpio (Sonnet y Opus) que no recibieron el veredicto esperado.
 # Cada `cita` es literal (≤ 25 palabras) y audita_citas.py la busca en el corpus.
+# 2026-12-09 (R4 del cap. 2): las citas de pebesma2023spatial se recortan a 6 palabras, una ventana
+# central de la cita verificada: tope de 400 palabras por obra en todo el sitio (F11).
 capitulo: 1
 afirmaciones:
 - id: c1-m1-01
@@ -27,7 +29,7 @@ afirmaciones:
     loc: §15.1
     clase: WEB
     instantanea: 15-Measures
-    cita: Snow had a strong working hypothesis prior to
+    cita: had a strong working hypothesis prior
   - clave: baddeley2015spatial
     loc: p. 261
     clase: PDF
@@ -199,7 +201,7 @@ afirmaciones:
     loc: §15.1
     clase: WEB
     instantanea: 15-Measures
-    cita: 'it is inaccurate: Snow had a strong working'
+    cita: 'is inaccurate: Snow had a strong'
 - id: c1-m1-11
   tipo: dato
   afirmacion: Según la ayuda del paquete , el plano lo digitalizó en 1992 Rusty Dodson, del NCGIA, a partir del
@@ -310,7 +312,7 @@ afirmaciones:
     loc: §10.2
     clase: WEB
     instantanea: 10-Models
-    cita: in their observation window, the area for which
+    cita: their observation window, the area for
 - id: c1-m2-04
   tipo: definicion
   afirmacion: es la falacia ecológica, en la que una asociación medida entre agregados lleva a conclusiones distintas
@@ -367,7 +369,7 @@ afirmaciones:
     loc: §10.2
     clase: WEB
     instantanea: 10-Models
-    cita: Methods for areal data (Chapters 14-17) are devised
+    cita: for areal data (Chapters 14-17) are
 - id: c1-m2-07
   tipo: atribucion
   afirmacion: 'la introducen ya en el capítulo 1 de su libro y la desarrollan en el 5: la llaman el soporte del
@@ -386,7 +388,7 @@ afirmaciones:
     loc: §1.6; cap. 5
     clase: WEB
     instantanea: 01-hello
-    cita: The spatial area an attribute value refers to
+    cita: spatial area an attribute value refers
 - id: c1-m2-08
   tipo: definicion
   afirmacion: 'Soporte puntual: el valor vale en cada punto de la geometría'
@@ -402,7 +404,7 @@ afirmaciones:
     loc: §1.6
     clase: WEB
     instantanea: 01-hello
-    cita: constant properties have “point” support (they apply to
+    cita: properties have “point” support (they apply
 - id: c1-m2-09
   tipo: resultado
   afirmacion: 'el soporte no lo decide la geometría: entre los tipos de geometría y los tipos de fenómeno no hay
@@ -419,7 +421,7 @@ afirmaciones:
     loc: §5.1
     clase: WEB
     instantanea: 05-Attributes
-    cita: raster pixels and polygons may reflect fields of
+    cita: pixels and polygons may reflect fields
 - id: c1-m2-10
   tipo: resultado
   afirmacion: 'Pintarla tal cual sería pintar, sobre todo, cuántos niños nacieron en cada condado: es el riesgo
@@ -436,7 +438,7 @@ afirmaciones:
     loc: §10.2
     clase: WEB
     instantanea: 10-Models
-    cita: the signal shown is actually the size of
+    cita: signal shown is actually the size
 - id: c1-m2-11
   tipo: regla
   afirmacion: 'En un dato de salud el denominador es la población de cada unidad, no su superficie: los conteos
@@ -454,7 +456,7 @@ afirmaciones:
     loc: §10.2
     clase: WEB
     instantanea: 10-Models
-    cita: observations are usually converted to probabilities or incidence
+    cita: are usually converted to probabilities or
 - id: c1-m2-12
   tipo: atribucion
   afirmacion: En los tres casos hay un dominio \(D \subset \mathbb{R}^2\) y algo aleatorio sobre él. Lo que cambia
@@ -489,7 +491,7 @@ afirmaciones:
     loc: §5.4
     clase: WEB
     instantanea: 05-Attributes
-    cita: over the source regions extensive variables need to
+    cita: the source regions extensive variables need
 - id: c1-m2-14
   tipo: atribucion
   afirmacion: 'separan el fenómeno -lo que hay en el mundo: un campo, un objeto o un agregado- de la geometría con
@@ -506,7 +508,7 @@ afirmaciones:
     loc: §5.1
     clase: WEB
     instantanea: 05-Attributes
-    cita: but that different spatial geometry types (points, lines,
+    cita: that different spatial geometry types (points,
 - id: c1-m2-15
   tipo: resultado
   afirmacion: cada cociente \(n/|W|\) estima la intensidad media de su propia región, \(\frac{1}{|W|}\int_W \lambda(s)\,ds\),
@@ -543,7 +545,7 @@ afirmaciones:
     loc: §1.6
     clase: WEB
     instantanea: 01-hello
-    cita: aggregate properties have “block” (or area, or line)
+    cita: properties have “block” (or area, or
 - id: c1-m2-17
   tipo: dato
   afirmacion: brinzales de pino negro japonés en un cuadrado de un bosque natural, que recogió Numata (1961) y que
@@ -656,7 +658,7 @@ afirmaciones:
     loc: §15.1
     clase: WEB
     instantanea: 15-Measures
-    cita: \(w_{ij}\) are the spatial weights, and \(S_0 =
+    cita: are the spatial weights, and \(S_0
 - id: c1-m3-05
   tipo: resultado
   afirmacion: 'No es una rareza de este dato: una variable que se deja fuera del modelo y que varía en el espacio
@@ -691,7 +693,7 @@ afirmaciones:
     loc: §12.7
     clase: WEB
     instantanea: 12-Interpolation
-    cita: kr <- krige(NO2 ~ sqrt(pop_dens), no2.sf, grd["pop_dens"], vr.m)
+    cita: <- krige(NO2 ~ sqrt(pop_dens), no2.sf, grd["pop_dens"],
 - id: c1-m3-07
   tipo: resultado
   afirmacion: De la pregunta contraria, si unos puntos están más separados de lo que los dejaría el azar, se ha
@@ -1146,7 +1148,7 @@ afirmaciones:
     loc: §15.2
     clase: WEB
     instantanea: 15-Measures
-    cita: function (x, listw, randomisation = TRUE, zero.policy =
+    cita: (x, listw, randomisation = TRUE, zero.policy
 - id: c1-m7-02
   tipo: definicion
   afirmacion: 'Se llama así a que las conclusiones pueden cambiar cuando los mismos datos se agregan a otro nivel
@@ -1237,7 +1239,7 @@ afirmaciones:
     loc: §5.2
     clase: WEB
     instantanea: 05-Attributes
-    cita: for variables that reflect amount, nothing gets lost
+    cita: variables that reflect amount, nothing gets
 - id: c1-m7-07
   tipo: definicion
   afirmacion: 'La herramienta se llama interpolación ponderada por área: mira cuánto solapa cada unidad de origen
@@ -1255,7 +1257,7 @@ afirmaciones:
     loc: §5.3
     clase: WEB
     instantanea: 05-Attributes
-    cita: it considers the area of overlap of the
+    cita: considers the area of overlap of
 - id: c1-m7-08
   tipo: definicion
   afirmacion: 'Al conteo -extensivo- le toca la parte proporcional del origen que lo cede: el área del trozo entre
@@ -1274,7 +1276,7 @@ afirmaciones:
     loc: §5.3
     clase: WEB
     instantanea: 05-Attributes
-    cita: For an intensive variable, under the assumption that
+    cita: an intensive variable, under the assumption
 - id: c1-m8-01
   tipo: regla
   afirmacion: 'Son los mismos tres grupos en que reparten sus capítulos de métodos: unos para los patrones puntuales,
@@ -1294,7 +1296,7 @@ afirmaciones:
     loc: §10.2
     clase: WEB
     instantanea: 10-Models
-    cita: Geostatistical data (Chapters 12 and 13) usually start
+    cita: data (Chapters 12 and 13) usually
 - id: c1-m8-02
   tipo: definicion
   afirmacion: 'Están escritas en C o en C++ y no son de R: las desarrollan, las mantienen y las usan comunidades
@@ -1312,7 +1314,7 @@ afirmaciones:
     loc: §1.7
     clase: WEB
     instantanea: 01-hello
-    cita: all developed, maintained, and used by (spatial) data
+    cita: developed, maintained, and used by (spatial)
 - id: c1-m8-03
   tipo: atribucion
   afirmacion: Fuera de R la usan Python, QGIS, PostGIS y más de un centenar de proyectos
@@ -1328,7 +1330,7 @@ afirmaciones:
     loc: §1.7
     clase: WEB
     instantanea: 01-hello
-    cita: besides for R it is being used in
+    cita: for R it is being used
 - id: c1-m8-04
   tipo: definicion
   afirmacion: El reparto de papeles -GDAL lee y escribe, GEOS mide y opera en el plano, PROJ convierte coordenadas
@@ -1346,7 +1348,7 @@ afirmaciones:
     loc: §1.7
     clase: WEB
     instantanea: 01-hello
-    cita: in order to read and write these data,
+    cita: order to read and write these
 - id: c1-m8-05
   tipo: resultado
   afirmacion: Con coordenadas proyectadas, sf hace las operaciones geométricas con GEOS. Con coordenadas elipsoidales
@@ -1364,7 +1366,7 @@ afirmaciones:
     loc: §7.1; §7.3
     clase: WEB
     instantanea: 07-Introsf
-    cita: By default, sf uses geometrical operations from the
+    cita: default, sf uses geometrical operations from
 - id: c1-m8-06
   tipo: definicion
   afirmacion: 'Para ir de la tabla al libro: en están, por ese orden, sf, stars, los cortes de clase de classInt
@@ -1381,7 +1383,7 @@ afirmaciones:
     loc: §7.1; §7.4; §8.2; §8.5
     clase: WEB
     instantanea: 08-Plotting
-    cita: R package classInt (Bivand 2022) provides a number
+    cita: package classInt (Bivand 2022) provides a
 - id: c1-m8-07
   tipo: dato
   afirmacion: Instalado así, en binario, sf trae dentro una copia de las bibliotecas externas que necesita, con
@@ -1398,7 +1400,7 @@ afirmaciones:
     loc: §1.7
     clase: WEB
     instantanea: 01-hello
-    cita: it includes a copy of all the required
+    cita: includes a copy of all the
 - id: c1-m8-08
   tipo: dato
   afirmacion: En Windows y macOS, instalar sf desde CRAN trae el paquete ya compilado, salvo que R esté configurado
@@ -1513,7 +1515,7 @@ afirmaciones:
     loc: §7.1
     clase: WEB
     instantanea: 07-Introsf
-    cita: sf objects contain at least one geometry list-column
+    cita: objects contain at least one geometry
 - id: c1-m9-02
   tipo: historica
   afirmacion: 'Y no es un accidente: sf se hizo para suceder y reemplazar a sp, con tres propósitos declarados.
@@ -1532,7 +1534,7 @@ afirmaciones:
     loc: §7.1
     clase: WEB
     instantanea: 07-Introsf
-    cita: Intended to succeed and replace R packages sp,
+    cita: to succeed and replace R packages
 - id: c1-m9-03
   tipo: definicion
   afirmacion: 'La anidación es la del paquete: un objeto sf lleva al menos una columna-lista de clase sfc, cada
@@ -1550,7 +1552,7 @@ afirmaciones:
     loc: §7.1
     clase: WEB
     instantanea: 07-Introsf
-    cita: at least one geometry list-column of class sfc,
+    cita: least one geometry list-column of class
 - id: c1-m9-04
   tipo: resultado
   afirmacion: 'Un patrón puntual tiene ventana de observación, y un ppp es eso: los puntos y su ventana. Si se crea
@@ -1568,7 +1570,7 @@ afirmaciones:
     loc: §11.1
     clase: WEB
     instantanea: 11-PointPattern
-    cita: where we see that the bounding box of
+    cita: we see that the bounding box
 - id: c1-m10-01
   tipo: resultado
   afirmacion: 'No es un defecto de ningún programa: esa validación supone observaciones independientes, que con
@@ -1587,7 +1589,7 @@ afirmaciones:
     loc: §10.1; §10.5
     clase: WEB
     instantanea: 10-Models
-    cita: Such cross-validation approaches assume independent observations, which is
+    cita: cross-validation approaches assume independent observations, which
 - id: c1-m10-02
   tipo: definicion
   afirmacion: De las validaciones adaptadas, como la validación cruzada espacial, se dice que pueden dar medidas
@@ -1603,7 +1605,7 @@ afirmaciones:
     loc: §10.5
     clase: WEB
     instantanea: 10-Models
-    cita: Adaptive cross-validation measures such as spatial cross-validation may
+    cita: cross-validation measures such as spatial cross-validation
 - id: c1-m10-03
   tipo: resultado
   afirmacion: Cuando la muestra se sorteó sobre la zona, suponer que las observaciones son independientes puede
@@ -1622,7 +1624,7 @@ afirmaciones:
     loc: §10.5
     clase: WEB
     instantanea: 10-Models
-    cita: When samples are collected by spatially random sampling
+    cita: samples are collected by spatially random
 - id: c1-m10-04
   tipo: atribucion
   afirmacion: lo aleatorio es el muestreo. Exige que el dato venga de un muestreo probabilístico, con probabilidades
@@ -1640,7 +1642,7 @@ afirmaciones:
     loc: §10.4
     clase: WEB
     instantanea: 10-Models
-    cita: given a simple random sample, the unweighted sample
+    cita: a simple random sample, the unweighted
 - id: c1-m10-05
   tipo: resultado
   afirmacion: En el estimador de Horvitz-Thompson cada elemento de la muestra se pesa por el inverso de su probabilidad
@@ -1678,7 +1680,7 @@ afirmaciones:
     loc: §10.4
     clase: WEB
     instantanea: 10-Models
-    cita: is that the two are always spatially correlated,
+    cita: that the two are always spatially
 - id: c1-m10-07
   tipo: atribucion
   afirmacion: lo aleatorio es el proceso. Se supone que lo observado es una realización de \(Z(s)\) y se postula
@@ -1696,7 +1698,7 @@ afirmaciones:
     loc: §10.4
     clase: WEB
     instantanea: 10-Models
-    cita: inference is conditional to the validity of the
+    cita: is conditional to the validity of
 - id: c1-m10-08
   tipo: atribucion
   afirmacion: 'Es el que hace falta para predecir en un punto concreto, o cuando el dato no salió de un sorteo:
@@ -1714,7 +1716,7 @@ afirmaciones:
     loc: §10.5
     clase: WEB
     instantanea: 10-Models
-    cita: In case predictions for fixed locations are required,
+    cita: case predictions for fixed locations are
 - id: c1-m10-09
   tipo: atribucion
   afirmacion: 'Las dos situaciones pueden darse a la vez sin contradicción: son consecuencia del marco en que se
@@ -1732,7 +1734,7 @@ afirmaciones:
     loc: §10.4
     clase: WEB
     instantanea: 10-Models
-    cita: Both situations can coexist without contradiction and are
+    cita: situations can coexist without contradiction and
 - id: c1-m10-10
   tipo: atribucion
   afirmacion: Entre los métodos de inferencia basados en el modelo y los basados en el diseño hay una controversia
@@ -1886,7 +1888,7 @@ afirmaciones:
     loc: §15.1
     clase: WEB
     instantanea: 15-Measures
-    cita: For reference, Moran’s \(I\) is given as (Cliff
+    cita: reference, Moran’s \(I\) is given as
 - id: c1-m11-09
   tipo: atribucion
   afirmacion: ': el estadístico local de Getis-Ord y su forma \(G_i^*\).'
@@ -1902,7 +1904,7 @@ afirmaciones:
     loc: §15.3
     clase: WEB
     instantanea: 15-Measures
-    cita: may also take the \(G^*_i\) form where self-neighbours
+    cita: also take the \(G^*_i\) form where
 - id: c1-m11-10
   tipo: atribucion
   afirmacion: ': el modelo de rezago espacial y su coeficiente, que allí se escribe con un subíndice.'
@@ -1919,7 +1921,7 @@ afirmaciones:
     loc: §17.1
     clase: WEB
     instantanea: 17-Econometrics
-    cita: A model with a spatial process in the
+    cita: model with a spatial process in
 - id: c1-m12-01
   tipo: atribucion
   afirmacion: 'Pebesma y Bivand: §1.6 el soporte, §7.1 la anatomía de sf'
@@ -1936,12 +1938,12 @@ afirmaciones:
     loc: §1.6
     clase: WEB
     instantanea: 01-hello
-    cita: The spatial area an attribute value refers to
+    cita: spatial area an attribute value refers
   - clave: pebesma2023spatial
     loc: §7.1
     clase: WEB
     instantanea: 07-Introsf
-    cita: Package sf represents sets of simple features in
+    cita: sf represents sets of simple features
 - id: c1-m12-02
   tipo: atribucion
   afirmacion: 'Baddeley et al.: cap. 3 ppp y ventana, cap. 6 intensidad'
@@ -1980,7 +1982,7 @@ afirmaciones:
     loc: §15.1
     clase: WEB
     instantanea: 15-Measures
-    cita: the elevation of this statement to the status
+    cita: elevation of this statement to the
 - id: c1-m12-04
   tipo: atribucion
   afirmacion: 'Moraga §1.1: el caso de Snow, ejemplo conocido del análisis espacial'

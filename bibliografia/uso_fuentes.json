@@ -1,7 +1,7 @@
 {
   "norma": 1,
   "curso": 20929,
-  "generado": "2026-12-03",
+  "generado": "2026-12-09",
   "obras": {
     "anselin1988spatial": {
       "rol": "primaria",
@@ -122,8 +122,10 @@
       "rol": "primaria",
       "ejemplar": false,
       "edicion_comprobada": null,
-      "capitulos": [],
-      "citas": 0,
+      "capitulos": [
+        2
+      ],
+      "citas": 1,
       "afirmaciones": {}
     },
     "clark1954distance": {
@@ -227,11 +229,13 @@
       "ejemplar": true,
       "edicion_comprobada": null,
       "capitulos": [
-        1
+        1,
+        2
       ],
-      "citas": 1,
+      "citas": 2,
       "afirmaciones": {
-        "respaldada": 1
+        "respaldada": 1,
+        "con-matiz": 1
       }
     },
     "epanechnikov1969non": {
@@ -254,6 +258,18 @@
         "respaldada": 5
       }
     },
+    "gdal-doc-shapefile": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        2
+      ],
+      "citas": 2,
+      "afirmaciones": {
+        "respaldada": 2
+      }
+    },
     "geary1954contiguity": {
       "rol": "primaria",
       "ejemplar": false,
@@ -274,6 +290,18 @@
         "respaldada": 1
       }
     },
+    "geopandas-install": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        2
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
+      }
+    },
     "getis1992analysis": {
       "rol": "primaria",
       "ejemplar": false,
@@ -281,6 +309,31 @@
       "capitulos": [],
       "citas": 0,
       "afirmaciones": {}
+    },
+    "igac2020resolucion471": {
+      "rol": "primaria",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        2
+      ],
+      "citas": 2,
+      "afirmaciones": {
+        "respaldada": 2
+      }
+    },
+    "iogp-epsg-dataset": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        2
+      ],
+      "citas": 7,
+      "afirmaciones": {
+        "respaldada": 6,
+        "con-matiz": 1
+      }
     },
     "jones1993simple": {
       "rol": "primaria",
@@ -310,20 +363,27 @@
       "rol": "complementaria",
       "ejemplar": true,
       "edicion_comprobada": "Portada interior y página de créditos (p. 6 del PDF): European Scientific Institute, «July, 2018», ISBN 978-608-4642-66-4. La misma página dice «Copyright c 2013 by the author»: se cita 2018, la fecha de publicación.",
-      "capitulos": [],
-      "citas": 0,
-      "afirmaciones": {}
+      "capitulos": [
+        2
+      ],
+      "citas": 3,
+      "afirmaciones": {
+        "con-matiz": 2,
+        "respaldada": 1
+      }
     },
     "moraga2019geospatial": {
       "rol": "complementaria",
       "ejemplar": true,
       "edicion_comprobada": null,
       "capitulos": [
-        1
+        1,
+        2
       ],
-      "citas": 6,
+      "citas": 7,
       "afirmaciones": {
-        "respaldada": 6
+        "respaldada": 6,
+        "con-matiz": 1
       }
     },
     "moran1950notes": {
@@ -375,11 +435,13 @@
       "ejemplar": true,
       "edicion_comprobada": null,
       "capitulos": [
-        1
+        1,
+        2
       ],
-      "citas": 2,
+      "citas": 4,
       "afirmaciones": {
-        "respaldada": 2
+        "respaldada": 3,
+        "con-matiz": 1
       }
     },
     "pebesma2018simple": {
@@ -395,12 +457,13 @@
       "ejemplar": true,
       "edicion_comprobada": null,
       "capitulos": [
-        1
+        1,
+        2
       ],
-      "citas": 44,
+      "citas": 66,
       "afirmaciones": {
-        "con-matiz": 2,
-        "respaldada": 41
+        "con-matiz": 6,
+        "respaldada": 59
       }
     },
     "peng2008statistical": {
@@ -530,9 +593,14 @@
       "rol": "primaria",
       "ejemplar": true,
       "edicion_comprobada": "Portada (p. 3 del PDF): «Map Projections—A Working Manual», John P. Snyder, U.S. Geological Survey Professional Paper 1395, United States Government Printing Office, Washington: 1987. El prefacio (p. 5 del PDF) la presenta como revisión mayor del Bulletin 1532.",
-      "capitulos": [],
-      "citas": 0,
-      "afirmaciones": {}
+      "capitulos": [
+        2
+      ],
+      "citas": 18,
+      "afirmaciones": {
+        "respaldada": 11,
+        "con-matiz": 7
+      }
     },
     "strauss1975model": {
       "rol": "primaria",

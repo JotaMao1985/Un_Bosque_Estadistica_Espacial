@@ -229,6 +229,15 @@ N_lat <- ea / w_lat
 BOG <- c(-74.0721, 4.7110); OSL <- c(10.7522, 59.9139)
 p_bog <- pto(BOG[1], BOG[2]); p_osl <- pto(OSL[1], OSL[2])
 d_esf <- dist_esf(p_bog, p_osl); d_eli <- dist_elip(p_bog, p_osl)
+# EL RADIO DE LA ESFERA DE s2 (R4 del capítulo 2, A-016). El módulo 1 dice «la esfera que
+# usa s2» y desde esta ronda dice también de qué radio: se publica el que s2 trae de fábrica
+# y se comprueba que la distancia de la esfera que da sf es la de una esfera de ese radio.
+# R4, fase 3: se llama `radio_s2_fabrica_m` para no confundirla con `radio_s2_m`, el radio que el
+# bloque de «medir» despeja del grado medido; un `exige()` de allí compara los dos.
+radio_s2_fabrica_m <- s2::s2_earth_radius_meters()
+exige(abs(d_esf - s2::s2_distance(s2::s2_geog_point(BOG[1], BOG[2]), s2::s2_geog_point(OSL[1], OSL[2]),
+                                  radius = radio_s2_fabrica_m)) < 1e-3,
+      "la distancia «de la esfera» de sf ya no es la de la esfera de radio s2_earth_radius_meters()")
 
 # El datum: Bogotá 1975 (EPSG:4218) contra WGS84. Las mismas cifras de
 # latitud y longitud, leídas en dos datums, señalan puntos distintos del
@@ -286,6 +295,43 @@ exige(max(abs(desp_datum - desp_3p)) > 0.01 && max(abs(desp_datum - desp_3p)) < 
 exige(all(vapply(op_ciudad, function(o) o$exactitud_m, 0) < op_3p$accuracy),
       "PROJ ya no pone por delante una transformación regional más exacta que la de tres parámetros")
 
+# LO QUE LA PROSA NOMBRA DEL REGISTRO Y EL WKT NO TRAE (R4, fase 3). Se lee de la base del propio
+# PROJ que usa sf (`proj.db`, una SQLite que GDAL abre como fuente de datos), para que ningún
+# código ni ningún área de uso se escriba a mano:
+#  · el área de uso de la otra transformación de tres parámetros, la más exacta, que PROJ no
+#    ofrece en ninguna de las cinco ciudades porque solo vale en un rincón del país;
+#  · el código del datum Bogotá 1975, para que el estudiante llegue a su ficha desde la prosa;
+#  · el código de la conversión de 3116 y de 9377, que es la ficha donde están su meridiano
+#    central y su k0.
+PROJ_DB <- file.path(sf_proj_search_paths()[1], "proj.db")
+if (!file.exists(PROJ_DB)) stop("no está la base de PROJ que usa sf: ", PROJ_DB)
+lee_db <- function(q) as.data.frame(suppressWarnings(st_read(PROJ_DB, query = q, quiet = TRUE)))
+area_otra <- lee_db(sprintf(paste(
+  "SELECT e.description, e.west_lon, e.south_lat, e.east_lon, e.north_lat",
+  "FROM helmert_transformation h JOIN usage u ON u.object_table_name = 'helmert_transformation'",
+  "AND u.object_auth_name = h.auth_name AND u.object_code = h.code",
+  "JOIN extent e ON e.auth_name = u.extent_auth_name AND e.code = u.extent_code",
+  "WHERE h.auth_name = 'EPSG' AND h.name = '%s'"), otras_3p$nombre))
+if (nrow(area_otra) != 1) stop("la otra transformación de tres parámetros no tiene una sola área de uso en proj.db")
+# la descripción hasta el primer punto: el resto nombra a otros operadores, y no hace falta
+area_otra_txt <- sub("\\.\\s.*$|\\.$", "", area_otra$description)
+exige(!any(CIUDADES$lon >= area_otra$west_lon & CIUDADES$lon <= area_otra$east_lon &
+             CIUDADES$lat >= area_otra$south_lat & CIUDADES$lat <= area_otra$north_lat),
+      "alguna de las cinco ciudades cae ya dentro del área de uso de la transformación más exacta")
+datum_bta <- lee_db(paste(
+  "SELECT g.datum_code, d.name FROM geodetic_crs g JOIN geodetic_datum d",
+  "ON d.auth_name = g.datum_auth_name AND d.code = g.datum_code",
+  "WHERE g.auth_name = 'EPSG' AND g.code = '4218'"))
+exige(nrow(datum_bta) == 1 && datum_bta$name == "Bogota 1975",
+      "el sistema EPSG:4218 ya no tiene por datum uno llamado «Bogota 1975» en proj.db")
+conv_db <- lee_db(paste(
+  "SELECT p.code, p.conversion_code, c.name FROM projected_crs p JOIN conversion c",
+  "ON c.auth_name = p.conversion_auth_name AND c.code = p.conversion_code",
+  "WHERE p.auth_name = 'EPSG' AND p.code IN ('3116', '9377')"))
+conv_db <- conv_db[match(c("3116", "9377"), conv_db$code), ]
+exige(nrow(conv_db) == 2 && !anyNA(conv_db$conversion_code) && grepl("Bogota zone", conv_db$name[1]),
+      "proj.db ya no da una conversión para 3116 (la de la zona Bogotá) y otra para 9377")
+
 # EL REGISTRO, leído de PROJ: nombre, elipsoide, área de uso y ejes de cada
 # sistema que el capítulo nombra. «OGC:CRS84» es el WGS 84 con la longitud
 # primero, y se lee igual.
@@ -337,14 +383,20 @@ D$elipsoide <- list(
   esfera_vs_elipsoide = list(
     origen = "Bogotá", destino = "Oslo",
     d_esfera_m = r10(d_esf), d_elipsoide_m = r10(d_eli),
-    dif_m = r10(d_eli - d_esf), dif_pct = r10(100 * (d_eli - d_esf) / d_eli)),
+    dif_m = r10(d_eli - d_esf), dif_pct = r10(100 * (d_eli - d_esf) / d_eli),
+    # R4: el radio de la esfera de s2, que la prosa nombra
+    radio_s2_km = r10(radio_s2_fabrica_m / 1000)),
   datum = list(
     origen_epsg = 4326L, destino_epsg = 4218L,
     destino_nombre = "Bogota 1975",
     # lo que PROJ sabe de la transformación entre los dos datums
     n_transformaciones = nrow(ops_bta),
     # cuántas son de tres parámetros, y la otra (la más exacta de todas)
-    de_tres_parametros = list(n = sum(es_3p), otra = otras_3p$nombre, otra_exactitud_m = otras_3p$accuracy),
+    de_tres_parametros = list(n = sum(es_3p), otra = otras_3p$nombre, otra_exactitud_m = otras_3p$accuracy,
+                              # R4, fase 3: dónde vale, según proj.db (texto, sin cifras sueltas)
+                              otra_area_uso = area_otra_txt),
+    # R4, fase 3: el código del datum en el registro, como texto (es un identificador)
+    datum_codigo = as.character(datum_bta$datum_code),
     transformaciones = list(nombre = ops_bta$nombre, exactitud_m = ops_bta$accuracy),
     tres_parametros = list(nombre = op_3p$nombre, exactitud_m = op_3p$accuracy,
                            terna = list(dx_m = terna[["x"]], dy_m = terna[["y"]], dz_m = terna[["z"]]),
@@ -941,6 +993,10 @@ D$epsg <- list(
                      lon_max = vapply(ZONAS, function(z) z$lon_max, 0)),
   nacional_9377 = list(nombre = REG$e9377$nombre, area_uso = REG$e9377$area_uso,
                        lon = c(REG$e9377$lon_min, REG$e9377$lon_max)),
+  # R4, fase 3: la conversión de cada uno en el registro (la ficha de su meridiano y su k0),
+  # como texto: son identificadores, y sueltos en el JSON ensancharían el punto ciego del índice
+  conversion = list(e3116 = list(codigo = as.character(conv_db$conversion_code[1]), nombre = conv_db$name[1]),
+                    e9377 = list(codigo = as.character(conv_db$conversion_code[2]), nombre = conv_db$name[2])),
   pais_total = list(err_3116_pct = r10(err_total(3116)), err_9377_pct = r10(err_total(9377)),
                     err_3857_pct = r10(err_total(3857))),
   max_3857_continente_pct = r10(max(err3857[!insular])),
@@ -1157,6 +1213,10 @@ esf_eo <- vapply(LATS_ESF, function(la) tramo_eo(la, dist_esf) / tramo_eo(la, di
 i_bog <- which(LATS_ESF == BOG[2]); i_osl <- which(LATS_ESF == OSL[2])
 # El radio de la esfera de s2, despejado de lo que mide un grado sobre ella.
 radio_s2_m <- G$lat_esf[1] * 180 / pi
+# R4, fase 3: el radio despejado del grado medido es el que s2 trae de fábrica (el que publica el
+# módulo 1). Si un día divergen, el módulo 1 y el módulo 6 hablarían de dos esferas distintas.
+exige(abs(radio_s2_m - radio_s2_fabrica_m) < 1e-3,
+      "el radio de la esfera despejado del grado medido ya no es el de s2_earth_radius_meters()")
 exige(esf_ns[i_bog] > 1 && esf_eo[i_bog] < 1 && esf_ns[i_osl] < 1 && esf_eo[i_osl] < 1,
       "la esfera de s2 ya no alarga norte-sur y acorta este-oeste en Bogotá, o ya no acorta las dos en Oslo")
 exige(abs(esf_ns[i_bog] * esf_eo[i_bog] - median(rz_area)) < 5e-4,
@@ -1308,6 +1368,17 @@ arch_cpg <- list.files(file.path(tmp, "cpg"), pattern = "^prueba\\.")
 st_write(mu_s, file.path(tmp, "prueba.geojson"), quiet = TRUE, delete_dsn = TRUE)
 re_shp <- st_read(file.path(tmp, "prueba.shp"), quiet = TRUE)
 re_gpkg <- st_read(file.path(tmp, "prueba.gpkg"), quiet = TRUE)
+# LA GEOMETRÍA VUELVE ENTERA (R4 del capítulo 2, A-056). La autoevaluación dice que el
+# shapefile no simplifica la geometría —lo que pierde son metadatos y tipos—, y hasta
+# esta ronda nadie lo comprobaba. Se mide rasgo a rasgo: el mismo número de vértices, y la
+# misma figura según GEOS (st_equals, sin CRS para que mande el plano). Se compara la
+# figura y no la lista de vértices, porque GDAL puede reorientar los anillos al escribir.
+n_vert <- function(g) vapply(st_geometry(g), function(x) nrow(st_coordinates(x)), integer(1))
+g_ida <- st_set_crs(st_geometry(mu_s), NA); g_vuelta <- st_set_crs(st_geometry(re_shp), NA)
+exige(nrow(re_shp) == nrow(mu_s) && identical(n_vert(re_shp), n_vert(mu_s)) &&
+        all(vapply(seq_along(g_ida), function(i) isTRUE(st_equals(g_ida[i], g_vuelta[i], sparse = FALSE)[1, 1]),
+                   logical(1))),
+      "el shapefile ya no devuelve la misma geometría, con los mismos vértices, que se escribió")
 
 nombres_despues <- setdiff(names(re_shp), attr(re_shp, "sf_column"))
 nombres_gdal <- setdiff(names(re_gdal), attr(re_gdal, "sf_column"))
