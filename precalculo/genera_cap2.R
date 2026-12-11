@@ -1428,6 +1428,14 @@ tam_shp <- sum(file.size(file.path(tmp, arch_shp)))
 tipo_de <- function(x, nm) if (nm %in% names(x)) class(x[[nm]])[1] else NA_character_
 nm_fecha_shp <- nombres_despues[grepl("^f", nombres_despues)][1]
 nm_logi_shp <- nombres_despues[grepl("^es_", nombres_despues)][1]
+# R5 · T5.1 (D6): la autoevaluación del módulo 12 pregunta qué pierde el shapefile escrito con
+# sf, y dos de sus claves son estas: el lógico vuelve como entero y la fecha sobrevive. Hasta
+# aquí se medían, pero ningún control paraba el guion si una versión de sf o de GDAL las cambiaba.
+exige(identical(tipo_de(mu_s, "es_area_no_municipalizada"), "logical") &&
+        identical(tipo_de(re_shp, nm_logi_shp), "integer") &&
+        identical(tipo_de(mu_s, "fecha_de_corte"), "Date") &&
+        identical(tipo_de(re_shp, nm_fecha_shp), "Date"),
+      "el shapefile escrito con sf ya no devuelve el lógico como entero, o ya no conserva la fecha")
 
 D$formatos <- list(
   n_rasgos = nrow(mu_s),

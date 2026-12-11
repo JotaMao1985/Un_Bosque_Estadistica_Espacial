@@ -194,6 +194,111 @@ MUTANTES = [
      "# R3, segunda pasada (V-02): el cierre separa",
      'cs["coma_decimal"]["as_numeric_avisa"] = False\n# R3, segunda pasada (V-02): el cierre separa',
      "el cierre dice que avisan"),
+    # R5 · T5.1 (2026-12-11): las guardas de las dos autoevaluaciones. Un
+    # mutante con una LISTA de pares (viejo, nuevo) y `None` aplica todos.
+    ("T5.1 · la baraja vuelve a la semilla fija del capítulo, sin repartir",
+     '    doc = baraja_repartida(doc, "cap2", semilla_conocida=SEMILLA_CONOCIDA, donde="ensambla_cap2.py",\n',
+     '    doc = baraja_documento(doc, "cap2"); _x = dict(semilla_conocida=SEMILLA_CONOCIDA, donde="ensambla_cap2.py",\n',
+     "acierta de más"),
+    ("T5.1 · la correcta del módulo 1 delata por su longitud",
+     "{ texto: 'Un corrimiento de casi el mismo tamaño en todo el mapa, sin aviso.', correcta: true,",
+     "{ texto: 'Un corrimiento de casi el mismo tamaño en todo el mapa, sin aviso, que ningún programa detecta al cargar.', correcta: true,",
+     "delata por su longitud"),
+    ("T5.1 · la correcta vuelve a ser la más larga en cuatro de once",
+     [("{ texto: 'Ningún aviso: el objeto es válido, y casi todas caen en la Antártida.', correcta: true,",
+       "{ texto: 'Ningún aviso: el objeto es válido, y casi todas las estaciones caen en la Antártida.', correcta: true,"),
+      ("{ texto: 'Que dos vecinos muy próximos caen a menudo en celdas distintas.', correcta: true,",
+       "{ texto: 'Que dos vecinos muy próximos caen a menudo en celdas distintas del geohash.', correcta: true,")],
+     None, "la correcta es la opción más larga en 4 de las 11"),
+    # Con tres ciertas de cuatro ninguna semilla reparte las letras, y la
+    # baraja PARA antes: el mutante baraja con la semilla fija para llegar a
+    # la guarda de la forma.
+    ("T5.1 · una de varias respuestas con una sola falsa",
+     [("{ texto: 'Con s2 apagado, el área de Colombia sale mayor que con s2 encendido.', correcta: false,",
+       "{ texto: 'Con s2 apagado, el área de Colombia sale mayor que con s2 encendido.', correcta: true,"),
+      ('    doc = baraja_repartida(doc, "cap2", semilla_conocida=SEMILLA_CONOCIDA, donde="ensambla_cap2.py",\n',
+       '    doc = baraja_documento(doc, "cap2"); _x = dict(semilla_conocida=SEMILLA_CONOCIDA, donde="ensambla_cap2.py",\n')],
+     None, "hacen falta al menos dos de cada"),
+    ("T5.1 · los absolutos vuelven a vivir solo en las falsas",
+     [("{ texto: 'Sí: con una correlación así, vale para el vecino y para el umbral.', correcta: false,",
+       "{ texto: 'Sí: una correlación tan alta la valida para cualquier uso que se le dé.', correcta: false,"),
+      ("{ texto: 'No: los grados no son metros, y la matriz no se puede usar tal cual.', correcta: false,",
+       "{ texto: 'No: los grados no son metros, así que la matriz no sirve para nada.', correcta: false,"),
+      ("{ texto: 'Para el vecino más próximo sí, el orden aguanta; para un umbral en km, no.', correcta: true,",
+       "{ texto: 'Para el vecino más próximo sí; para un umbral de vecindad en km, no.', correcta: true,")],
+     None, "el absoluto delata las falsas"),
+    ("T5.1 · la pregunta del índice declara otro módulo",
+     "tipo: 'opcion', modulo: 11,\n        pregunta: 'La unión de las '",
+     "tipo: 'opcion', modulo: 9,\n        pregunta: 'La unión de las '",
+     "declara `modulo: 9`"),
+    ("T5.1 · lo que se lee al fallar la numérica manda a otro módulo",
+     "En el meridiano central k vale k₀, y es su mínimo. Módulo 4.'",
+     "En el meridiano central k vale k₀, y es su mínimo. Módulo 3.'",
+     "manda sobre todo al módulo 3"),
+    ("T5.1 · la pregunta del módulo 3 cambia de caso sin revisar su clave",
+     "pregunta: 'Vas a colorear los países del mundo según su densidad de población,",
+     "pregunta: 'Vas a colorear los países del mundo según su renta por habitante,",
+     "ya no dice «densidad de población»"),
+    ("T5.1 · el gráfico del módulo 3 vuelve a no dibujarse",
+     "dibujar: graficoEscalaArea2, descripcionGrafico:", "descripcionGrafico:",
+     "no trae `dibujar`"),
+    ("T5.1 · la numérica pide tres decimales con la tolerancia de cuatro",
+     "Da cuatro decimales.'", "Da tres decimales.'",
+     "media unidad del último"),
+    ("T5.1 · la entradilla del final vuelve a prometer los once módulos",
+     "' preguntas sobre los módulos ' + CUBRE_FINAL + '.')}",
+     "' preguntas sobre los once módulos anteriores.')}",
+     "promete todos los módulos"),
+    ("T5.1 · el anuncio de las trampas cuenta otra cosa",
+     "Antes de seguir, {_en_letra(N_TRAMPAS)} preguntas,", "Antes de seguir, cinco preguntas,",
+     "el módulo 6 anuncia"),
+    ("T5.1 · una cifra escrita a mano en una retroalimentación",
+     "' m respecto de WGS84, entre '", "' m (unos 500) respecto de WGS84, entre '",
+     "cifra escrita a mano"),
+    # Revisión de la T5.1: la lista blanca, anclada a sus frases. Una medida con las cifras de
+    # las excepciones («2 puntos», «a 1 km», «de 1 m»…) ya no pasa.
+    ("T5.1 · «2 puntos» de margen escritos a mano (lista blanca: la DE-9IM)",
+     "'El panel «Ver de dónde sale Φ(−d/σ)» lo deduce paso a paso. Módulo 9.'",
+     "'El panel «Ver de dónde sale Φ(−d/σ)» lo deduce paso a paso, con 2 puntos de margen. Módulo 9.'",
+     "cifra escrita a mano"),
+    ("T5.1 · «1 punto» de cada cuatro, a mano",
+     "'La proximidad en el texto no es la proximidad en el espacio. Módulo 11.'",
+     "'La proximidad en el texto no es la proximidad en el espacio: falla en 1 punto de cada cuatro. Módulo 11.'",
+     "cifra escrita a mano"),
+    ("T5.1 · «a 1 km» escrito a mano (lista blanca: s = 1)",
+     "'bordes, no el tamaño: afinar la rejilla lo empeora. Módulo 11.'",
+     "'bordes, no el tamaño: a 1 km ya los hay. Módulo 11.'",
+     "cifra escrita a mano"),
+    ("T5.1 · «de 1 m» escrito a mano",
+     "'Un polígono repetido suma su área dos veces: la suma saldría mayor, no menor. Módulo 10.'",
+     "'Un polígono repetido suma su área dos veces (con un margen de 1 m): la suma saldría mayor. Módulo 10.'",
+     "cifra escrita a mano"),
+    ("T5.1 · «vale 1» con unidad, a mano",
+     "'Hace falta que s no se aparte de 1 en ningún sitio. Módulo 3.'",
+     "'Hace falta que s no se aparte de 1 en ningún sitio; la celda vale 1 km. Módulo 3.'",
+     "cifra escrita a mano"),
+    ("T5.1 · la peor localidad deja de salir igual en todas las remuestras",
+     '    pt, fm, cs, po = D["proyecciones"]["tabla"], D["formatos"], D["csv_sf"], D["posicional"]\n',
+     '    D["posicional"]["sesgo"]["mc"]["pct_peor_igual"] = 99.6\n'
+     '    pt, fm, cs, po = D["proyecciones"]["tabla"], D["formatos"], D["csv_sf"], D["posicional"]\n',
+     "del mecanismo del módulo 9"),
+    ("T5.1 · la entradilla del final vuelve a sugerir que el 4, el 5 y el 6 salen en ella",
+     'módulos {CUBRE_FINAL}; {SOLO_TRAMPAS}. Ninguna',
+     'módulos {CUBRE_FINAL}; los del 3 al 6 tienen además las suyas en las trampas del módulo 6. Ninguna',
+     "sugiere que salen"),
+    ("T5.1 · una cifra calculada en el quiz",
+     "n5(DATOS_CAP2.elipsoide.datum.desp_medio_m, 0)", "n5(DATOS_CAP2.elipsoide.datum.desp_medio_m * 1.0, 0)",
+     "calcula o escribe el número"),
+    ("T5.1 · la esquina pasa a compartir lindero (la clave de la DE-9IM ya no se sostiene)",
+     '    pt, fm, cs, po = D["proyecciones"]["tabla"], D["formatos"], D["csv_sf"], D["posicional"]\n',
+     '    D["topologia"]["de9im_panel"]["patron_linea"]["matriz_esquina"] = "FF2F11212"\n'
+     '    pt, fm, cs, po = D["proyecciones"]["tabla"], D["formatos"], D["csv_sf"], D["posicional"]\n',
+     "DE-9IM del módulo 10"),
+    ("T5.1 · una estación invertida cae en Colombia (la clave de lon/lat ya no se sostiene)",
+     '    pt, fm, cs, po = D["proyecciones"]["tabla"], D["formatos"], D["csv_sf"], D["posicional"]\n',
+     '    D["csv_sf"]["n_en_colombia"] = 3\n'
+     '    pt, fm, cs, po = D["proyecciones"]["tabla"], D["formatos"], D["csv_sf"], D["posicional"]\n',
+     "lon/lat del módulo 8"),
 ]
 
 # La copia vive en un directorio temporal: sus dos rutas relativas a
@@ -238,11 +343,16 @@ def main() -> int:
             return 1
         print("  OK   control: la copia sin mutar ensambla limpia fuera de lo publicado")
         for nombre, viejo, nuevo, espera in MUTANTES:
-            if fuente.count(viejo) != 1:
+            pares = viejo if isinstance(viejo, list) else [(viejo, nuevo)]
+            malos = [v for v, _ in pares if fuente.count(v) != 1]
+            if malos:
                 inertes.append(nombre)
-                print(f"  INERTE  «{nombre}»: la cadena a mutar aparece {fuente.count(viejo)} veces y debía ser 1")
+                print(f"  INERTE  «{nombre}»: la cadena a mutar aparece {fuente.count(malos[0])} veces y debía ser 1")
                 continue
-            cod, sal = ensambla_en_copia(fuente.replace(viejo, nuevo), tmp)
+            mutada = fuente
+            for v, nv in pares:
+                mutada = mutada.replace(v, nv)
+            cod, sal = ensambla_en_copia(mutada, tmp)
             linea = next((l.strip() for l in sal.splitlines() if espera in l), None)
             if cod != 0 and linea:
                 cazados += 1

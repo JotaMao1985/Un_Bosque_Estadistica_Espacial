@@ -282,6 +282,126 @@ def _baraja_bloque(bloque: str, semilla: str, ref: str,
 
 
 # =====================================================================
+# LA LETRA DE LA CORRECTA, REPARTIDA
+#
+# Barajar con una semilla fija quita la correcta de la (a), pero no garantiza
+# que no se amontone en otra letra. En el capítulo 1 (R5 · T5.1, V-06) la
+# correcta de la autoevaluación caía en la d) en 5 de las 7 preguntas de una
+# respuesta; en el capítulo 2 (revisión C5, C2-10), nunca en la b), y la a)
+# era correcta en las dos de varias respuestas. Ninguna pregunta está mal: el
+# defecto vuelve a estar en el montón.
+#
+# El arreglo nació en `ensambla_cap1.py` y vive aquí desde la R5 del capítulo 2
+# (2026-12-11), para que cualquier capítulo lo use sin copiarlo:
+#
+#   · `posiciones_cargadas()` dice si el reparto delata, cuestionario a
+#     cuestionario, y si una misma letra es correcta en todas las preguntas
+#     de varias respuestas del documento;
+#   · `baraja_repartida()` prueba en orden fijo «capN», «capN-r5-1»,
+#     «capN-r5-2»… y se queda con la primera semilla que reparte. Sigue
+#     siendo reproducible byte a byte, y añadir o quitar una pregunta vuelve a
+#     buscar sola. `baraja_documento()` no cambia: quien no llame a esto
+#     baraja exactamente como antes.
+# =====================================================================
+def preguntas_por_letra(doc: str) -> dict[str, list[dict]]:
+    """Lo único que el reparto necesita de cada pregunta: su tipo y qué opciones son correctas.
+
+    Devuelve, por cuestionario, una lista de `{"ref", "tipo", "opciones"}`, con
+    `opciones` como pares `(None, es_correcta)`: la misma forma que las
+    preguntas ya pintadas de un ensamblador, sin el texto, que aquí no hace
+    falta. Las líneas de comentario se saltan, como al pintar.
+    """
+    quices: dict[str, list[dict]] = {}
+    for m in re.finditer(r"\n    AUTOEVALUACIONES\['([^']+)'\] = \[", doc):
+        clave = m.group(1)
+        ini = doc.index("[", m.end() - 1)
+        region = "\n".join(l for l in doc[ini:_fin(doc, ini)].splitlines()
+                           if not l.lstrip().startswith("//"))
+        lista = []
+        for n, (a, b) in enumerate(_bloques(region, 1, len(region) - 1), 1):
+            bloque = region[a:b]
+            tipo = re.search(r"\btipo:\s*'(\w+)'", bloque)
+            p = {"ref": f"{clave} #{n}", "tipo": tipo.group(1) if tipo else "opcion", "opciones": []}
+            mo = re.search(r"\bopciones\s*:\s*\[", bloque)
+            if mo:
+                oi = bloque.index("[", mo.end() - 1)
+                of = _fin(bloque, oi)
+                p["opciones"] = [(None, bool(re.search(r"\bcorrecta\s*:\s*true\b", bloque[oa:ob])))
+                                 for oa, ob in _bloques(bloque, oi + 1, of - 1)]
+            lista.append(p)
+        quices[clave] = lista
+    return quices
+
+
+def pregs_de(quices: dict[str, list[dict]]) -> list[dict]:
+    return [p for pregs in quices.values() for p in pregs]
+
+
+def posiciones_cargadas(quices: dict[str, list[dict]]) -> list[str]:
+    """En cada cuestionario, la letra de la correcta está repartida.
+
+    Entre las preguntas de una respuesta —los V/F también, que solo tienen a)
+    y b)—, ninguna letra se lleva la correcta en más de un tercio (y al menos
+    dos, para los cuestionarios cortos), y con seis preguntas o más se usan al
+    menos tres letras. Y en las de varias respuestas del documento, ninguna
+    letra es correcta en todas: con «la a) siempre entra» se acierta media
+    pregunta sin leerla (reverificación R-03 del capítulo 1).
+    """
+    problemas = []
+    for clave, pregs in quices.items():
+        unas = [p for p in pregs if p["tipo"] in ("opcion", "grafico") and len(p["opciones"]) >= 2
+                and sum(ok for _, ok in p["opciones"]) == 1]
+        if not unas:
+            continue
+        cae = [next(j for j, (_, ok) in enumerate(p["opciones"]) if ok) for p in unas]
+        cuenta = {j: cae.count(j) for j in set(cae)}
+        tope = max(2, round(len(unas) / 3))
+        peor = max(cuenta, key=cuenta.get)
+        letras = "abcde"
+        if cuenta[peor] > tope or (len(unas) >= 6 and len(cuenta) < 3):
+            reparto = " · ".join(f"{letras[j]}) {c}" for j, c in sorted(cuenta.items()))
+            problemas.append(f"T5.1: en «{clave}» la correcta cae en la {letras[peor]}) en {cuenta[peor]} de las "
+                             f"{len(unas)} preguntas de una respuesta ({reparto}): marcar siempre esa letra "
+                             f"acierta de más (tope {tope}, y tres letras en uso con seis preguntas o más)")
+    varias = [p for p in pregs_de(quices) if p["tipo"] == "multiple"]
+    if len(varias) >= 2:
+        comunes = set.intersection(*({j for j, (_, ok) in enumerate(p["opciones"]) if ok} for p in varias))
+        if comunes:
+            problemas.append(f"T5.1: la {'abcde'[min(comunes)]}) es correcta en las {len(varias)} preguntas de "
+                             f"varias respuestas: marcarla siempre acierta de más")
+    return problemas
+
+
+def baraja_repartida(doc: str, ident_doc: str, *, semilla_conocida: str | None = None,
+                     intentos: int = 500, reparte=None, donde: str = "el ensamblador") -> str:
+    """Baraja con la primera semilla del documento que reparte la letra de la correcta.
+
+    Se prueban, en orden fijo, `ident_doc`, `ident_doc-r5-1`, `ident_doc-r5-2`…
+    hasta `intentos`, y se toma la primera que `reparte(candidato)` acepta (por
+    defecto: que `posiciones_cargadas()` no diga nada). La búsqueda entera
+    tarda y los arneses de inyección ensamblan cientos de veces: por eso se
+    prueba primero `semilla_conocida`, la que la búsqueda dio la última vez.
+    Si deja de repartir, se busca desde el principio y se avisa de que hay que
+    actualizarla en `donde`.
+    """
+    if reparte is None:
+        reparte = lambda candidato: not posiciones_cargadas(preguntas_por_letra(candidato))  # noqa: E731
+    orden = [ident_doc if k == 0 else f"{ident_doc}-r5-{k}" for k in range(intentos)]
+    if semilla_conocida in orden:
+        orden.insert(0, orden.pop(orden.index(semilla_conocida)))
+    for ident in orden:
+        candidato = baraja_documento(doc, ident, verboso=False)
+        if reparte(candidato):
+            print(f"  Semilla de la baraja: «{ident}»")
+            if semilla_conocida is not None and ident != semilla_conocida:
+                print(f"  AVISO: la semilla conocida («{semilla_conocida}») ya no reparte; pon "
+                      f"SEMILLA_CONOCIDA = \"{ident}\" en {donde}")
+            return baraja_documento(doc, ident)
+    sys.exit(f"PARADO: ninguna de las {intentos} semillas de la baraja reparte la letra de la "
+             f"correcta en los dos cuestionarios")
+
+
+# =====================================================================
 # EL ARNÉS. Cuatro cosas, y las cuatro han fallado en algún material de la
 # casa o son la razón de que esto exista.
 # =====================================================================
