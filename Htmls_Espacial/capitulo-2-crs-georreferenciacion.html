@@ -4503,7 +4503,7 @@
         <strong>EPSG</strong>: en él cada sistema lleva un código, y su editor, la IOGP
         (<em>International Association of Oil and Gas Producers</em>), lo publica sin costo
         <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.4"><a href="#ref-m1-pebesma2023spatial" title="Pebesma, E., y Bivand, R. (2023). Spatial Data Science: With Applications in R. Chapman and Hall/CRC. https://doi.org/10.1201/9780429459016">(Pebesma y Bivand, 2023, §2.4)</a></cite>
-        <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m1-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset [Dataset]. Recuperado 9 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>. El módulo 4 lo
+        <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m1-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>. El módulo 4 lo
         presenta; de momento bastan dos códigos: EPSG:4326 es el geográfico del GPS, y
         EPSG:9377 el proyectado con que trabaja este curso.</p>
         <p style="margin-bottom:0;"><strong>Georreferenciar</strong> es dar a cada registro su
@@ -4573,7 +4573,7 @@
       —la que tendría si toda ella estuviera al nivel medio del mar—, que se aproxima con una
       superficie matemática manejable, el <strong>elipsoide</strong>, y las proyecciones de los
       mapas a gran escala se construyen sobre el elipsoide, no sobre el geoide
-      <cite class="cita" data-ref="snyder1987map" data-loc="p. 11"><a href="#ref-m1-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 11)</a></cite></span>. Esa
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 11"><a href="#ref-m1-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 11)</a></cite></span>. Esa
       aproximación hay que anclarla al terreno con un <strong>datum</strong>. Tres cosas distintas
       que en el lenguaje corriente se llaman «el sistema de coordenadas». Del geoide este capítulo
       solo necesita saber que existe y que no es lo que se usa para medir; los dos siguientes se
@@ -4584,11 +4584,11 @@
         <p><span data-afirma="c2-m1-08">WGS84, el datum global que el GPS popularizó, tiene por
         elipsoide de referencia uno de revolución achatado por los polos
         <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.2; §2.3; §2.4"><a href="#ref-m1-pebesma2023spatial" title="Pebesma, E., y Bivand, R. (2023). Spatial Data Science: With Applications in R. Chapman and Hall/CRC. https://doi.org/10.1201/9780429459016">(Pebesma y Bivand, 2023, §2.2; §2.3; §2.4)</a></cite>
-        <cite class="cita" data-ref="snyder1987map" data-loc="pp. 11–13"><a href="#ref-m1-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, pp. 11–13)</a></cite></span>. <span
+        <cite class="cita" data-ref="snyder1987map" data-loc="pp. 11–13"><a href="#ref-m1-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, pp. 11–13)</a></cite></span>. <span
         data-afirma="c2-m1-09">Bastan dos parámetros para definirlo, y se adoptan por convención:
         en GRS 80, en el que se basa WGS84, el semieje mayor se toma como valor exacto y el
         aplanamiento es un valor adoptado
-        <cite class="cita" data-ref="snyder1987map" data-loc="pp. 11–13"><a href="#ref-m1-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, pp. 11–13)</a></cite></span>. En WGS84,
+        <cite class="cita" data-ref="snyder1987map" data-loc="pp. 11–13"><a href="#ref-m1-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, pp. 11–13)</a></cite></span>. En WGS84,
         el semieje mayor, \(a\), vale exactamente <strong>6 378 137</strong> m, y el
         aplanamiento —cuánto más corto es el semieje menor \(b\), en proporción:
         \(f = (a-b)/a\)— se fija por su inverso, \(1/f\), que vale exactamente
@@ -4601,7 +4601,7 @@
       <p>Ese achatamiento no es un adorno: cambia el tamaño de las cosas según dónde estén. <span
       data-afirma="c2-m1-10">La curvatura del elipsoide se describe con dos radios que no
       coinciden —el del meridiano, \(M\), y el del primer vertical, \(N\), perpendicular al
-      meridiano— <cite class="cita" data-ref="snyder1987map" data-loc="pp. 24–25"><a href="#ref-m1-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, pp. 24–25)</a></cite></span>, y
+      meridiano— <cite class="cita" data-ref="snyder1987map" data-loc="pp. 24–25"><a href="#ref-m1-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, pp. 24–25)</a></cite></span>, y
       su cociente mide cuánto se aparta la
       superficie de una esfera en cada latitud. Los dos dependen de la latitud, \(\varphi\), y de
       la <strong>primera excentricidad al cuadrado</strong>, \(e^2 = 2f - f^2\), que es cero en una
@@ -4649,7 +4649,7 @@
       datum <em>Bogotá 1975</em> —en el registro, el datum 6218—, cuyo punto
       fundamental es el observatorio de Bogotá, hasta que lo sustituyó MAGNA-SIRGAS, cuyo sistema
       geográfico es EPSG:4686
-      <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m1-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset [Dataset]. Recuperado 9 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>; el de Bogotá 1975 es
+      <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m1-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>; el de Bogotá 1975 es
       EPSG:4218. Para pasar de él a WGS84 el registro EPSG no trae una transformación sino
       10. Dos son de tres parámetros, es decir, solo desplazan
       el centro del elipsoide: «Bogota 1975 to WGS 84 (1)», que lo mueve
@@ -4706,7 +4706,7 @@
           importan para leer los sistemas de referencia y medir sobre el elipsoide. <span
           data-afirma="c2-m1-16">Llega ya con <code>geopandas</code>, que lo instala como dependencia,
           así que la orden de abajo suele responder que ya está
-          <cite class="cita" data-ref="geopandas-install"><a href="#ref-m1-geopandas-install" title="GeoPandas developers. (s. f.). Installation. GeoPandas Documentation. Recuperado 11 de noviembre de 2026, de https://geopandas.org/en/stable/getting_started/install.html">(GeoPandas developers, s. f.)</a></cite></span>; se escribe porque los
+          <cite class="cita" data-ref="geopandas-install"><a href="#ref-m1-geopandas-install" title="GeoPandas developers. (s. f.). Installation. GeoPandas Documentation. Recuperado 8 de diciembre de 2026, de https://geopandas.org/en/stable/getting_started/install.html">(GeoPandas developers, s. f.)</a></cite></span>; se escribe porque los
           bloques lo importan por su nombre.</p>
         <pre><code class="language-r arranque"># Windows y macOS:
 install.packages("lwgeom",
@@ -4759,11 +4759,11 @@ print(round(g.inv(-74.0721, 4.7110, lo, la)[2], 2))
         <h4 style="margin:0;">Fuentes citadas en este módulo</h4>
         <!--FUENTES-MODULO:inicio-->
         <ul class="lista-fuentes">
-          <li id="ref-m1-geopandas-install">GeoPandas developers. (s. f.). <em>Installation</em>. GeoPandas Documentation. Recuperado 11 de noviembre de 2026, de <a target="_blank" rel="noopener" href="https://geopandas.org/en/stable/getting_started/install.html">https://geopandas.org/en/stable/getting_started/install.html</a></li>
-          <li id="ref-m1-iogp-epsg-dataset">International Association of Oil and Gas Producers. (s. f.). <em>EPSG Geodetic Parameter Dataset</em> [Dataset]. Recuperado 9 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://epsg.org/">https://epsg.org/</a></li>
+          <li id="ref-m1-geopandas-install">GeoPandas developers. (s. f.). <em>Installation</em>. GeoPandas Documentation. Recuperado 8 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://geopandas.org/en/stable/getting_started/install.html">https://geopandas.org/en/stable/getting_started/install.html</a></li>
+          <li id="ref-m1-iogp-epsg-dataset">International Association of Oil and Gas Producers. (s. f.). <em>EPSG Geodetic Parameter Dataset</em> (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://epsg.org/">https://epsg.org/</a></li>
           <li id="ref-m1-pebesma2016sf">Pebesma, E. (2016). <em>sf: Simple Features for R</em> (Versión 1.0.22) [Software]. The R Foundation. <a target="_blank" rel="noopener" href="https://doi.org/10.32614/cran.package.sf">https://doi.org/10.32614/cran.package.sf</a></li>
           <li id="ref-m1-pebesma2023spatial">Pebesma, E., y Bivand, R. (2023). <em>Spatial Data Science: With Applications in R</em>. Chapman and Hall/CRC. <a target="_blank" rel="noopener" href="https://doi.org/10.1201/9780429459016">https://doi.org/10.1201/9780429459016</a></li>
-          <li id="ref-m1-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper) [Professional Paper]. US Geological Survey.</li>
+          <li id="ref-m1-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper No. 1395). US Geological Survey. <a target="_blank" rel="noopener" href="https://doi.org/10.3133/pp1395">https://doi.org/10.3133/pp1395</a></li>
         </ul>
         <!--FUENTES-MODULO:fin-->
       </aside>
@@ -4805,7 +4805,7 @@ print(round(g.inv(-74.0721, 4.7110, lo, la)[2], 2))
       0.53&nbsp;m—. <span data-afirma="c2-m2-01">El grado de
       <em>latitud</em> se mide sobre el meridiano, de una latitud a la siguiente, y sería
       constante sobre una esfera; sobre el elipsoide crece un poco hacia el polo
-      <cite class="cita" data-ref="snyder1987map" data-loc="pp. 24–25"><a href="#ref-m2-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, pp. 24–25)</a></cite></span>, porque allí la
+      <cite class="cita" data-ref="snyder1987map" data-loc="pp. 24–25"><a href="#ref-m2-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, pp. 24–25)</a></cite></span>, porque allí la
       curvatura es menor (es la \(M\) del módulo 1 la que manda). El
       simulador enseña las dos: la primera en su vista inicial, y la segunda con el botón «El de
       latitud, de cerca», que pone los dos grados de latitud en su propia escala.</p>
@@ -4892,7 +4892,7 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
         <h4 style="margin:0;">Fuentes citadas en este módulo</h4>
         <!--FUENTES-MODULO:inicio-->
         <ul class="lista-fuentes">
-          <li id="ref-m2-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper) [Professional Paper]. US Geological Survey.</li>
+          <li id="ref-m2-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper No. 1395). US Geological Survey. <a target="_blank" rel="noopener" href="https://doi.org/10.3133/pp1395">https://doi.org/10.3133/pp1395</a></li>
         </ul>
         <!--FUENTES-MODULO:fin-->
       </aside>
@@ -4920,7 +4920,7 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
       </div>
 
       <p><span data-afirma="c2-m3-01">Una superficie que se curva en todas direcciones, como la de
-      la Tierra, no se puede desplegar sobre un plano sin deformarla <cite class="cita" data-ref="snyder1987map" data-loc="p. 3"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 3)</a></cite></span>. No es una
+      la Tierra, no se puede desplegar sobre un plano sin deformarla <cite class="cita" data-ref="snyder1987map" data-loc="p. 3"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 3)</a></cite></span>. No es una
       limitación de las herramientas: es un teorema, y sus consecuencias son las que hacen que
       no exista «el mapa correcto». Toda proyección conserva algunas propiedades y destruye
       otras, y la pregunta profesional nunca es cuál es la buena sino <em>qué estoy dispuesto
@@ -4932,7 +4932,7 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
       las áreas y deforma las formas. Una <strong>equidistante</strong> conserva las distancias,
       pero solo desde un punto o a lo largo de unas líneas concretas. Ninguna conserva las
       tres cosas, y ninguna conserva las dos primeras a la vez
-      <cite class="cita" data-ref="snyder1987map" data-loc="p. 4"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 4)</a></cite></span>.</p>
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 4"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 4)</a></cite></span>.</p>
 
       <div class="definition">
         <h3>La indicatriz de Tissot</h3>
@@ -4940,7 +4940,7 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
         análisis de la deformación de las proyecciones, y con él una forma de <em>verla</em>:
         un círculo infinitesimal del terreno se proyecta en el mapa como una elipse, que es un
         círculo si la proyección es conforme
-        <cite class="cita" data-ref="snyder1987map" data-loc="p. 20"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 20)</a></cite></span>. Basta
+        <cite class="cita" data-ref="snyder1987map" data-loc="p. 20"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 20)</a></cite></span>. Basta
         dibujar esa elipse sobre el mapa y mirarla. Si sale un círculo, en ese punto no hay deformación angular. Si sale una elipse muy
         alargada, la hay mucha. Y si sale grande, es que el área se está inflando. Los dos
         semiejes de esa elipse, \(a'\) el mayor y \(b'\) el menor, son la mayor y la menor
@@ -4948,7 +4948,7 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
         metro del terreno, según la dirección—, y lo dicen todo: <span data-afirma="c2-m3-04">la
         deformación angular máxima es \(\omega = 2\arcsin\frac{a'-b'}{a'+b'}\) y la
         <strong>escala de área</strong> es el producto \(s = a'\,b'\)
-        <cite class="cita" data-ref="snyder1987map" data-loc="p. 21; p. 24"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 21; p. 24)</a></cite></span>. <strong>Conforme</strong> equivale a \(\omega = 0\);
+        <cite class="cita" data-ref="snyder1987map" data-loc="p. 21; p. 24"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 21; p. 24)</a></cite></span>. <strong>Conforme</strong> equivale a \(\omega = 0\);
         <strong>equivalente</strong>, a \(s = 1\). (Las primas distinguen estos semiejes de los
         del elipsoide, \(a\) y \(b\), del módulo 1. Quien vaya a la fuente encontrará otra
         notación: allí los semiejes de la indicatriz se llaman \(a\) y \(b\), y
@@ -4965,7 +4965,7 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
       la latitud como si fueran coordenadas planas, que es lo que hace cualquier programa al
       que no se le dice nada. Eso ya es una proyección, <span data-afirma="c2-m3-05">la
       <strong>equirrectangular</strong> (o <em>plate carrée</em>)
-      <cite class="cita" data-ref="snyder1987map" data-loc="p. 90"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 90)</a></cite></span>: no hay mapa
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 90"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 90)</a></cite></span>: no hay mapa
       plano sin proyección, y esta se mide como las demás.</p>
 
       <div class="geomapa-controles" id="ctrl-cap2-proyecciones" role="group" aria-label="Elige la proyección del mapa"></div>
@@ -4980,7 +4980,7 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
       y Equal Earth las mantienen del mismo tamaño y las aplastan; Robinson no hace ni una
       cosa ni la otra. La azimutal equidistante, centrada en Bogotá, dibuja cada punto a su
       distancia de Bogotá: <span data-afirma="c2-m3-06">el círculo exterior es el antípoda de
-      Bogotá <cite class="cita" data-ref="snyder1987map" data-loc="p. 191"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 191)</a></cite></span>, a
+      Bogotá <cite class="cita" data-ref="snyder1987map" data-loc="p. 191"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 191)</a></cite></span>, a
       <strong>20 004</strong> km, y lo que queda cerca de él se
       estira a lo largo del borde, en cuñas. Eso que se ve, medido sobre las 30
       indicatrices de la rejilla y sobre los 177 países del conjunto
@@ -4999,16 +4999,16 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
 
       <p>La columna «Familia» trae, además de las tres clásicas, tres etiquetas que piden una
       frase. <span data-afirma="c2-m3-07">Robinson es una proyección <strong>de
-      compromiso</strong> <cite class="cita" data-ref="snyder1987map" data-loc="p. 34"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 34)</a></cite></span>:
+      compromiso</strong> <cite class="cita" data-ref="snyder1987map" data-loc="p. 34"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 34)</a></cite></span>:
       no conserva ni los ángulos ni las áreas, y reparte las dos deformaciones para que ninguna se
       dispare. <span data-afirma="c2-m3-08">Web Mercator aplica las fórmulas de Mercator sobre
       una esfera a coordenadas tomadas sobre el elipsoide
-      <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m3-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset [Dataset]. Recuperado 9 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>. Esa esfera es la del radio
+      <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m3-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>. Esa esfera es la del radio
       del ecuador, y sobre ella la proyección sería conforme, pero la mezcla le
       deja una deformación angular de 0.38485° y por eso no es
       <strong>ni conforme ni equivalente</strong>. Y <span data-afirma="c2-m3-09">Mollweide es
       <strong>equivalente sobre la esfera</strong>
-      <cite class="cita" data-ref="snyder1987map" data-loc="p. 249; p. 251"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 249; p. 251)</a></cite></span>: PROJ la calcula sobre una esfera del radio del ecuador, la misma de Web
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 249; p. 251"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 249; p. 251)</a></cite></span>: PROJ la calcula sobre una esfera del radio del ecuador, la misma de Web
       Mercator, y no sobre el elipsoide. Medida contra el elipsoide, su escala de área es la
       razón entre las dos superficies, \(a^2/(MN)\), y queda entre 0.99666 y
       1.00674: la huella de haber cambiado de superficie, no un defecto de la
@@ -5048,7 +5048,7 @@ print(f"{g.inv(0, 59.9139, 1, 59.9139)[2]:.2f}")
       equivalente a la vez</strong>. No es una casualidad de la muestra. <span
       data-afirma="c2-m3-10">Una proyección conforme tiene \(a' = b'\) en todo punto —una sola
       escala lineal, que se llama \(k\)—, así que su escala de área es \(s = k^2\)
-      <cite class="cita" data-ref="snyder1987map" data-loc="p. 44"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 44)</a></cite></span>; para que además fuera equivalente
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 44"><a href="#ref-m3-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 44)</a></cite></span>; para que además fuera equivalente
       haría falta \(k^2 = 1\), es decir escala 1 en todas partes y en todas las direcciones,
       y eso es una isometría — que es justo lo que la curvatura prohíbe. En la tabla se ve
       cumplirse: ninguna fila tiene a la vez la ω máxima en cero y la escala de área pegada
@@ -5095,8 +5095,8 @@ print(f"{f.meridional_scale:.5f} {f.areal_scale:.5f}")
         <h4 style="margin:0;">Fuentes citadas en este módulo</h4>
         <!--FUENTES-MODULO:inicio-->
         <ul class="lista-fuentes">
-          <li id="ref-m3-iogp-epsg-dataset">International Association of Oil and Gas Producers. (s. f.). <em>EPSG Geodetic Parameter Dataset</em> [Dataset]. Recuperado 9 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://epsg.org/">https://epsg.org/</a></li>
-          <li id="ref-m3-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper) [Professional Paper]. US Geological Survey.</li>
+          <li id="ref-m3-iogp-epsg-dataset">International Association of Oil and Gas Producers. (s. f.). <em>EPSG Geodetic Parameter Dataset</em> (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://epsg.org/">https://epsg.org/</a></li>
+          <li id="ref-m3-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper No. 1395). US Geological Survey. <a target="_blank" rel="noopener" href="https://doi.org/10.3133/pp1395">https://doi.org/10.3133/pp1395</a></li>
         </ul>
         <!--FUENTES-MODULO:fin-->
       </aside>
@@ -5129,15 +5129,15 @@ print(f"{f.meridional_scale:.5f} {f.areal_scale:.5f}")
       uno antes de teclearlo. <span data-afirma="c2-m4-02"><strong>EPSG:4326</strong> no es una
       proyección: es el sistema geográfico WGS84, en grados de latitud y longitud.
       <strong>EPSG:3857</strong> es el Web&nbsp;Mercator, que el registro destina a los mapas
-      web <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m4-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset [Dataset]. Recuperado 9 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>. Y para Colombia este capítulo compara dos
+      web <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m4-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>. Y para Colombia este capítulo compara dos
       proyectados: <strong>EPSG:3116</strong>, que el registro llama «MAGNA-SIRGAS / Colombia Bogota zone», y
       <strong>EPSG:9377</strong>, «MAGNA-SIRGAS 2018 / Origen-Nacional».</p>
 
       <p>No son dos sistemas nacionales entre los que elegir, y conviene saberlo antes de
       compararlos. <span data-afirma="c2-m4-03">EPSG:3116 es <strong>una zona</strong>, la de
       Bogotá; EPSG:9377 es el origen único, que el IGAC fijó para todo el país
-      <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m4-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset [Dataset]. Recuperado 9 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite>
-      <cite class="cita" data-ref="igac2020resolucion471" data-loc="tabla 1"><a href="#ref-m4-igac2020resolucion471" title="Instituto Geográfico Agustín Codazzi. (2020, mayo 11). Resolución 471 de 2020: por medio de la cual se establecen las especificaciones técnicas mínimas que deben tener los productos de la cartografía básica oficial de Colombia. Instituto Geográfico Agustín Codazzi. https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020">(Instituto Geográfico Agustín Codazzi, 2020, tabla 1)</a></cite></span>. La
+      <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m4-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite>
+      <cite class="cita" data-ref="igac2020resolucion471" data-loc="tabla 1"><a href="#ref-m4-igac2020resolucion471" title="Instituto Geográfico Agustín Codazzi. (2020, mayo 11). Resolución 471 de 2020: por medio de la cual se establecen las especificaciones técnicas mínimas que deben tener los productos de la cartografía básica oficial de Colombia. https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020">(Instituto Geográfico Agustín Codazzi, 2020, tabla 1)</a></cite></span>. La
       zona de Bogotá es una de las cinco
       —EPSG:3114 a EPSG:3118— en que el sistema anterior repartía
       el país, y su área de uso es una franja de 3.01° de longitud, de
@@ -5151,7 +5151,7 @@ print(f"{f.meridional_scale:.5f} {f.areal_scale:.5f}")
       <p>Los dos colombianos son <strong>transversas de Mercator</strong>: <span
       data-afirma="c2-m4-04">el Mercator del módulo 3 girado 90°, de modo que el papel del ecuador
       lo hace un meridiano, el <em>meridiano central</em>
-      <cite class="cita" data-ref="snyder1987map" data-loc="p. 48"><a href="#ref-m4-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 48)</a></cite></span>. Son conformes, como él, y se diferencian en dos cosas: dónde
+      <cite class="cita" data-ref="snyder1987map" data-loc="p. 48"><a href="#ref-m4-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 48)</a></cite></span>. Son conformes, como él, y se diferencian en dos cosas: dónde
       ponen el meridiano central y qué <strong>factor de escala</strong> \(k_0\) usan, que es
       la escala lineal \(k\) del módulo 3 justo sobre ese meridiano. <span
       data-afirma="c2-m4-05">3116 lo pone en el meridiano de la zona Bogotá (<em>Colombia Bogota
@@ -5160,10 +5160,10 @@ print(f"{f.meridional_scale:.5f} {f.areal_scale:.5f}")
       \(k_0\) están en el registro, en la ficha de la conversión de cada sistema: la
       18057 («Colombia MAGNA Bogota zone») para 3116, y la
       9376 («Colombia Transverse Mercator») para 9377
-      <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m4-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset [Dataset]. Recuperado 9 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>. <span
+      <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m4-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite></span>. <span
       data-afirma="c2-m4-06">Un \(k_0\) menor que uno encoge un poco el centro para que el
       exceso de los lados tarde más en aparecer: reparte el error de la transversa de Mercator
-      sobre una franja más ancha <cite class="cita" data-ref="snyder1987map" data-loc="p. 58"><a href="#ref-m4-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 58)</a></cite></span>.
+      sobre una franja más ancha <cite class="cita" data-ref="snyder1987map" data-loc="p. 58"><a href="#ref-m4-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 58)</a></cite></span>.
       La cuestión es cuánto, y eso se mide.</p>
 
       <div class="insight-box">
@@ -5277,7 +5277,7 @@ print(f"{f.meridional_scale:.5f} {f.areal_scale:.5f}")
             2.30° de su meridiano, a cada lado: la serie la
             sitúa con 0.009° de error. <span data-afirma="c2-m4-07">Entre
             las dos líneas 9377 encoge y fuera agranda, como la UTM con su \(k_0\) menor que uno
-            <cite class="cita" data-ref="snyder1987map" data-loc="p. 58"><a href="#ref-m4-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">(Snyder, 1987, p. 58)</a></cite></span>; y como el error crece con θ², empezar en
+            <cite class="cita" data-ref="snyder1987map" data-loc="p. 58"><a href="#ref-m4-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">(Snyder, 1987, p. 58)</a></cite></span>; y como el error crece con θ², empezar en
             −0.1599 % retrasa el punto en que se hace grande.
             Eso es <em>repartir</em> el error.</p>
         </div>
@@ -5425,10 +5425,10 @@ print(round(razon.min(), 6), round(k0 ** 2, 6))
         <h4 style="margin:0;">Fuentes citadas en este módulo</h4>
         <!--FUENTES-MODULO:inicio-->
         <ul class="lista-fuentes">
-          <li id="ref-m4-igac2020resolucion471">Instituto Geográfico Agustín Codazzi. (2020, mayo 11). <em>Resolución 471 de 2020: por medio de la cual se establecen las especificaciones técnicas mínimas que deben tener los productos de la cartografía básica oficial de Colombia</em>. Instituto Geográfico Agustín Codazzi. <a target="_blank" rel="noopener" href="https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020">https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020</a></li>
-          <li id="ref-m4-iogp-epsg-dataset">International Association of Oil and Gas Producers. (s. f.). <em>EPSG Geodetic Parameter Dataset</em> [Dataset]. Recuperado 9 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://epsg.org/">https://epsg.org/</a></li>
+          <li id="ref-m4-igac2020resolucion471">Instituto Geográfico Agustín Codazzi. (2020, mayo 11). <em>Resolución 471 de 2020: por medio de la cual se establecen las especificaciones técnicas mínimas que deben tener los productos de la cartografía básica oficial de Colombia</em>. <a target="_blank" rel="noopener" href="https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020">https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020</a></li>
+          <li id="ref-m4-iogp-epsg-dataset">International Association of Oil and Gas Producers. (s. f.). <em>EPSG Geodetic Parameter Dataset</em> (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://epsg.org/">https://epsg.org/</a></li>
           <li id="ref-m4-pebesma2023spatial">Pebesma, E., y Bivand, R. (2023). <em>Spatial Data Science: With Applications in R</em>. Chapman and Hall/CRC. <a target="_blank" rel="noopener" href="https://doi.org/10.1201/9780429459016">https://doi.org/10.1201/9780429459016</a></li>
-          <li id="ref-m4-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper) [Professional Paper]. US Geological Survey.</li>
+          <li id="ref-m4-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper No. 1395). US Geological Survey. <a target="_blank" rel="noopener" href="https://doi.org/10.3133/pp1395">https://doi.org/10.3133/pp1395</a></li>
         </ul>
         <!--FUENTES-MODULO:fin-->
       </aside>
@@ -5789,7 +5789,7 @@ print(f"{mun.to_crs(9377).area.sum() / 1e6:.2f}")
       página de códigos —aquí vale 87—, y <code>sf</code> escribe los
       textos en Latin-1, con un solo byte por vocal acentuada. <span
       data-afirma="c2-m7-03">Al releer, GDAL busca la codificación en el <code>.cpg</code> y, si
-      no lo hay, se guía por ese byte <cite class="cita" data-ref="gdal-doc-shapefile"><a href="#ref-m7-gdal-doc-shapefile" title="ESRI Shapefile / DBF. (s. f.). GDAL Documentation. Recuperado 9 de diciembre de 2026, de https://gdal.org/en/stable/drivers/vector/shapefile.html">(<em>ESRI Shapefile / DBF</em>, s. f.)</a></cite></span>,
+      no lo hay, se guía por ese byte <cite class="cita" data-ref="gdal-doc-shapefile"><a href="#ref-m7-gdal-doc-shapefile" title="GDAL. (s. f.). ESRI Shapefile / DBF. GDAL Documentation. Recuperado 8 de diciembre de 2026, de https://gdal.org/en/stable/drivers/vector/shapefile.html">(GDAL, s. f.)</a></cite></span>,
       y las tildes llegan: los 60 nombres de
       municipio vuelven iguales, 40 de ellos con tilde. Si se le pide
       que no lo use, esos 40 llegan rotos. Ahí está el riesgo: en
@@ -5828,7 +5828,7 @@ print(f"{mun.to_crs(9377).area.sum() / 1e6:.2f}")
       —«Field names abbreviated for ESRI Shapefile driver»— que no nombra qué campo quedó cómo. GDAL, que es
       quien escribe cuando el archivo sale de GeoPandas, hace otra cosa: <span
       data-afirma="c2-m7-04">corta en el décimo carácter
-      <cite class="cita" data-ref="gdal-doc-shapefile"><a href="#ref-m7-gdal-doc-shapefile" title="ESRI Shapefile / DBF. (s. f.). GDAL Documentation. Recuperado 9 de diciembre de 2026, de https://gdal.org/en/stable/drivers/vector/shapefile.html">(<em>ESRI Shapefile / DBF</em>, s. f.)</a></cite></span>, y solo los
+      <cite class="cita" data-ref="gdal-doc-shapefile"><a href="#ref-m7-gdal-doc-shapefile" title="GDAL. (s. f.). ESRI Shapefile / DBF. GDAL Documentation. Recuperado 8 de diciembre de 2026, de https://gdal.org/en/stable/drivers/vector/shapefile.html">(GDAL, s. f.)</a></cite></span>, y solo los
       5 largos, avisando de cada uno. Dos programas, dos
       nombres distintos para el mismo campo. Un guion que espere una columna llamada
       <code>departamento</code> no falla con un mensaje claro: falla con un
@@ -5912,7 +5912,7 @@ print("desercion_escolar_2024" in gpd.read_file(carpeta / "prueba.gpkg").columns
         <h4 style="margin:0;">Fuentes citadas en este módulo</h4>
         <!--FUENTES-MODULO:inicio-->
         <ul class="lista-fuentes">
-          <li id="ref-m7-gdal-doc-shapefile"><em>ESRI Shapefile / DBF</em>. (s. f.). GDAL Documentation. Recuperado 9 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://gdal.org/en/stable/drivers/vector/shapefile.html">https://gdal.org/en/stable/drivers/vector/shapefile.html</a></li>
+          <li id="ref-m7-gdal-doc-shapefile">GDAL. (s. f.). <em>ESRI Shapefile / DBF</em>. GDAL Documentation. Recuperado 8 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://gdal.org/en/stable/drivers/vector/shapefile.html">https://gdal.org/en/stable/drivers/vector/shapefile.html</a></li>
           <li id="ref-m7-mas2018analisis">Mas, J.-F. (2018). <em>Análisis espacial con R: Usa R como un Sistema de Información Geográfica</em>. European Scientific Institute. <a target="_blank" rel="noopener" href="https://eujournal.org/files/journals/1/books/JeanFrancoisMas.pdf">https://eujournal.org/files/journals/1/books/JeanFrancoisMas.pdf</a></li>
           <li id="ref-m7-moraga2019geospatial">Moraga, P. (2019). <em>Geospatial Health Data: Modeling and Visualization with R-INLA and Shiny</em>. Chapman and Hall/CRC. <a target="_blank" rel="noopener" href="https://doi.org/10.1201/9780429341823">https://doi.org/10.1201/9780429341823</a></li>
         </ul>
@@ -5959,7 +5959,7 @@ print("desercion_escolar_2024" in gpd.read_file(carpeta / "prueba.gpkg").columns
       <div class="definition">
         <h3>No son solo dos costumbres: el registro tiene una, y no es la de sf</h3>
         <p><span data-afirma="c2-m8-02">El registro EPSG define el sistema 4326 con <strong>la
-        latitud primero</strong> <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m8-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset [Dataset]. Recuperado 9 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite>
+        latitud primero</strong> <cite class="cita" data-ref="iogp-epsg-dataset"><a href="#ref-m8-iogp-epsg-dataset" title="International Association of Oil and Gas Producers. (s. f.). EPSG Geodetic Parameter Dataset (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de https://epsg.org/">(International Association of Oil and Gas Producers, s. f.)</a></cite>
         <cite class="cita" data-ref="pebesma2023spatial" data-loc="§2.5"><a href="#ref-m8-pebesma2023spatial" title="Pebesma, E., y Bivand, R. (2023). Spatial Data Science: With Applications in R. Chapman and Hall/CRC. https://doi.org/10.1201/9780429459016">(Pebesma y Bivand, 2023, §2.5)</a></cite></span>:
         sus ejes son, por este orden, «geodetic latitude (Lat)» y «geodetic longitude (Lon)».
         <span data-afirma="c2-m8-03"><code>sf</code> no le hace caso
@@ -6097,7 +6097,7 @@ print([round(v, 1) for v in sin.transform(4.7110, -74.0721)])
         <h4 style="margin:0;">Fuentes citadas en este módulo</h4>
         <!--FUENTES-MODULO:inicio-->
         <ul class="lista-fuentes">
-          <li id="ref-m8-iogp-epsg-dataset">International Association of Oil and Gas Producers. (s. f.). <em>EPSG Geodetic Parameter Dataset</em> [Dataset]. Recuperado 9 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://epsg.org/">https://epsg.org/</a></li>
+          <li id="ref-m8-iogp-epsg-dataset">International Association of Oil and Gas Producers. (s. f.). <em>EPSG Geodetic Parameter Dataset</em> (Versión 13.108) [Dataset]. Recuperado 8 de diciembre de 2026, de <a target="_blank" rel="noopener" href="https://epsg.org/">https://epsg.org/</a></li>
           <li id="ref-m8-pebesma2023spatial">Pebesma, E., y Bivand, R. (2023). <em>Spatial Data Science: With Applications in R</em>. Chapman and Hall/CRC. <a target="_blank" rel="noopener" href="https://doi.org/10.1201/9780429459016">https://doi.org/10.1201/9780429459016</a></li>
         </ul>
         <!--FUENTES-MODULO:fin-->
@@ -7065,14 +7065,14 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
         cita como caso descartado, del <strong>Ministerio de Educación Nacional</strong>. <span
         data-afirma="c2-m12-01">Los sistemas de referencia colombianos los fija el
         <strong>IGAC</strong>, que definió el origen único de la proyección cartográfica sobre el
-        marco MAGNA-SIRGAS <cite class="cita" data-ref="igac2020resolucion471" data-loc="tabla 1"><a href="#ref-m12-igac2020resolucion471" title="Instituto Geográfico Agustín Codazzi. (2020, mayo 11). Resolución 471 de 2020: por medio de la cual se establecen las especificaciones técnicas mínimas que deben tener los productos de la cartografía básica oficial de Colombia. Instituto Geográfico Agustín Codazzi. https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020">(Instituto Geográfico Agustín Codazzi, 2020, tabla 1)</a></cite></span>.
+        marco MAGNA-SIRGAS <cite class="cita" data-ref="igac2020resolucion471" data-loc="tabla 1"><a href="#ref-m12-igac2020resolucion471" title="Instituto Geográfico Agustín Codazzi. (2020, mayo 11). Resolución 471 de 2020: por medio de la cual se establecen las especificaciones técnicas mínimas que deben tener los productos de la cartografía básica oficial de Colombia. https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020">(Instituto Geográfico Agustín Codazzi, 2020, tabla 1)</a></cite></span>.
         <span data-afirma="c2-m12-02">La formulación de la indicatriz que este capítulo usa está en
-        <cite class="cita" data-ref="snyder1987map" data-loc="pp. 20–24" data-modo="narrativa"><a href="#ref-m12-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper) [Professional Paper]. US Geological Survey.">Snyder (1987, pp. 20–24)</a></cite></span>,
+        <cite class="cita" data-ref="snyder1987map" data-loc="pp. 20–24" data-modo="narrativa"><a href="#ref-m12-snyder1987map" title="Snyder, J. P. (1987). Map projections: A working manual (Professional Paper No. 1395). US Geological Survey. https://doi.org/10.3133/pp1395">Snyder (1987, pp. 20–24)</a></cite></span>,
         y <span data-afirma="c2-m12-03">la matriz de relaciones del módulo 10, la DE-9IM, con sus
         predicados y sus patrones, se explica en
         <cite class="cita" data-ref="pebesma2023spatial" data-loc="§3.2" data-modo="narrativa"><a href="#ref-m12-pebesma2023spatial" title="Pebesma, E., y Bivand, R. (2023). Spatial Data Science: With Applications in R. Chapman and Hall/CRC. https://doi.org/10.1201/9780429459016">Pebesma y Bivand (2023, §3.2)</a></cite></span>.
         Para una introducción general a los SIG, más allá de lo que el capítulo necesita, sirve
-        <cite class="cita" data-ref="burrough1998principles" data-modo="narrativa"><a href="#ref-m12-burrough1998principles" title="Burrough, P. A., McDonnell, R., y Burrough, P. A. (1998). Principles of geographical information systems. Oxford University Press.">Burrough et al. (1998)</a></cite>.</p>
+        <cite class="cita" data-ref="burrough1998principles" data-modo="narrativa"><a href="#ref-m12-burrough1998principles" title="Burrough, P. A., y McDonnell, R. (1998). Principles of geographical information systems. Oxford University Press.">Burrough y McDonnell (1998)</a></cite>.</p>
         <p style="margin-bottom:0;">Y la continuidad: el <a href="capitulo-1-datos-espaciales.html">capítulo 1</a>
         presentó los tres tipos de dato espacial y la primera ley de Tobler; el capítulo 3
         toma el relevo con la cartografía y el MAUP.</p>
@@ -7082,10 +7082,10 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
         <h4 style="margin:0;">Fuentes citadas en este módulo</h4>
         <!--FUENTES-MODULO:inicio-->
         <ul class="lista-fuentes">
-          <li id="ref-m12-burrough1998principles">Burrough, P. A., McDonnell, R., y Burrough, P. A. (1998). <em>Principles of geographical information systems</em>. Oxford University Press.</li>
-          <li id="ref-m12-igac2020resolucion471">Instituto Geográfico Agustín Codazzi. (2020, mayo 11). <em>Resolución 471 de 2020: por medio de la cual se establecen las especificaciones técnicas mínimas que deben tener los productos de la cartografía básica oficial de Colombia</em>. Instituto Geográfico Agustín Codazzi. <a target="_blank" rel="noopener" href="https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020">https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020</a></li>
+          <li id="ref-m12-burrough1998principles">Burrough, P. A., y McDonnell, R. (1998). <em>Principles of geographical information systems</em>. Oxford University Press.</li>
+          <li id="ref-m12-igac2020resolucion471">Instituto Geográfico Agustín Codazzi. (2020, mayo 11). <em>Resolución 471 de 2020: por medio de la cual se establecen las especificaciones técnicas mínimas que deben tener los productos de la cartografía básica oficial de Colombia</em>. <a target="_blank" rel="noopener" href="https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020">https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020</a></li>
           <li id="ref-m12-pebesma2023spatial">Pebesma, E., y Bivand, R. (2023). <em>Spatial Data Science: With Applications in R</em>. Chapman and Hall/CRC. <a target="_blank" rel="noopener" href="https://doi.org/10.1201/9780429459016">https://doi.org/10.1201/9780429459016</a></li>
-          <li id="ref-m12-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper) [Professional Paper]. US Geological Survey.</li>
+          <li id="ref-m12-snyder1987map">Snyder, J. P. (1987). <em>Map projections: A working manual</em> (Professional Paper No. 1395). US Geological Survey. <a target="_blank" rel="noopener" href="https://doi.org/10.3133/pp1395">https://doi.org/10.3133/pp1395</a></li>
         </ul>
         <!--FUENTES-MODULO:fin-->
       </aside>
