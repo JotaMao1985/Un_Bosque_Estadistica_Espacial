@@ -21,10 +21,12 @@
 #   cap2_sedes.csv         las 2 209 sedes de Bogotá como columnas (el CSV
 #                          del módulo 9, byte a byte)
 #
-# Y TRES QUE NO ESCRIBE, PORQUE YA ESTÁN PUBLICADOS: `taller2_sedes.gpkg`,
-# `taller2_localidades.gpkg` y `taller1_estaciones.gpkg`. Son copias sin
-# tocar de `bogota_colegios.gpkg`, `bogota_localidades.gpkg` y
-# `colombia_estaciones_clima.gpkg`, y los talleres están repartidos: aquí
+# Y CUATRO QUE NO ESCRIBE, PORQUE YA ESTÁN PUBLICADOS: `taller2_sedes.gpkg`,
+# `taller2_localidades.gpkg`, `taller1_estaciones.gpkg` y
+# `taller1_departamentos.gpkg`. Son copias sin tocar de `bogota_colegios.gpkg`,
+# `bogota_localidades.gpkg`, `colombia_estaciones_clima.gpkg` y
+# `colombia_adm1.gpkg` (los departamentos entran en R5 · T5.2: los leen los
+# ejercicios 3, 6 y 11), y los talleres están repartidos: aquí
 # solo se LEEN y se comprueba (anclas) que siguen siendo, vértice a vértice
 # y columna a columna, los de `datos/procesado/`, de donde salen las cifras.
 #
@@ -155,7 +157,8 @@ extracto_cap2 <- function(D, destino = "entrega/datos", proc = "datos/procesado"
   reutiliza <- list(
     sedes = c("taller2_sedes.gpkg", "bogota_colegios.gpkg"),
     localidades = c("taller2_localidades.gpkg", "bogota_localidades.gpkg"),
-    estaciones = c("taller1_estaciones.gpkg", "colombia_estaciones_clima.gpkg"))
+    estaciones = c("taller1_estaciones.gpkg", "colombia_estaciones_clima.gpkg"),
+    departamentos = c("taller1_departamentos.gpkg", "colombia_adm1.gpkg"))
   leidos <- list()
   for (k in names(reutiliza)) {
     a <- st_read(ruta(reutiliza[[k]][1]), quiet = TRUE)
@@ -230,6 +233,8 @@ extracto_cap2 <- function(D, destino = "entrega/datos", proc = "datos/procesado"
                         sin_geom(leidos$localidades), "reutilizado del Taller 2"),
     estaciones = ficha(ruta(reutiliza$estaciones[1]), nrow(leidos$estaciones),
                        sin_geom(leidos$estaciones), "reutilizado del Taller 1"),
+    departamentos = ficha(ruta(reutiliza$departamentos[1]), nrow(leidos$departamentos),
+                          sin_geom(leidos$departamentos), "reutilizado del Taller 1"),
     # D3, medido: el polígono completo que NO viaja y la simplificación
     simplificacion = list(keep = KEEP_CAP2, metodo = "rmapshaper::ms_simplify (Visvalingam)",
                           completo_mb = round(file.size(f_adm2) / 1e6, 1),
@@ -241,7 +246,8 @@ extracto_cap2 <- function(D, destino = "entrega/datos", proc = "datos/procesado"
   )
   nuevos <- c(f_mun, f_est, f_sed)
   E$mb_nuevos <- round(sum(file.size(nuevos)) / 1e6, 1)
-  for (k in c("municipios", "estaciones_csv", "sedes_csv", "sedes", "localidades", "estaciones"))
+  for (k in c("municipios", "estaciones_csv", "sedes_csv", "sedes", "localidades", "estaciones",
+              "departamentos"))
     message(sprintf("   %-28s %9.0f B · %d filas", E[[k]]$archivo, E[[k]]$bytes, E[[k]]$filas))
   message(sprintf("   extracto: %d de %d vértices; esfera − elipsoide %.2f km² (completo %.2f)",
                   ce$n_vertices, cc$n_vertices, ce$dif_esfera_km2, cc$dif_esfera_km2))
@@ -262,7 +268,7 @@ if (sys.nframe() == 0L) {
   E <- extracto_cap2(D2)
   viejo <- D$extracto
   clave <- function(x) vapply(c("municipios", "estaciones_csv", "sedes_csv", "sedes", "localidades",
-                                "estaciones"),
+                                "estaciones", "departamentos"),
                               function(k) paste(x[[k]]$archivo, x[[k]]$filas, x[[k]]$bytes),
                               character(1))
   if (!identical(clave(E), clave(viejo)))

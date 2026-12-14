@@ -1108,8 +1108,9 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
          f"<strong>{perturba(ig['geohash']['d_vecino_mediana_m'], 1)}"),
         # --- 3. En la solución de un ejercicio ------------------------
         ("una cifra de la solución del ejercicio 1",
-         f"<td>{f(S['e1']['solucion']['area_elipsoide_km2'][0])}, ",
-         f"<td>{perturba(S['e1']['solucion']['area_elipsoide_km2'][0])}, "),
+         # R5 · T5.2: el ejercicio 1 es ahora por departamento; su peor error continental en 3116.
+         f"<td>{f(S['e1']['solucion']['continente']['peor_3116_pct'])}, ",
+         f"<td>{perturba(S['e1']['solucion']['continente']['peor_3116_pct'])}, "),
         ("una cifra de la solución del ejercicio 5",
          f"<td>{f(S['e5']['solucion']['sigma_max_m'])}</td>",
          f"<td>{perturba(S['e5']['solucion']['sigma_max_m'])}</td>"),
@@ -1178,8 +1179,10 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
          "El segundo paso baja de la localidad a la sede.",
          "En la fase 0 se descubrió que el segundo paso baja de la localidad a la sede."),
         ("vuelve el tuteo a la lectura del ejercicio 1",
-         "Y 3857 queda por detrás de 9377 con los tres criterios",
-         "Y fíjate en 3857: queda por detrás de 9377 con los tres criterios", True),
+         # R5 · T5.2: la lectura del ejercicio 1 se rehízo por departamento; la frase tuteada se
+         # inyecta en la nueva.
+         "La recomendación vuelve a moverse, y por el motivo del módulo 4",
+         "Y fíjate en 3857: la recomendación vuelve a moverse, y por el motivo del módulo 4", True),
         # --- RONDA 4 DE LA MEJORA (las fuentes, 2026-12-09) -----------
         # Cada frase que la lectura del corpus tumbó vuelve a su sitio, y su PROHIBIDA
         # tiene que saltar. Las anclas son texto del HTML ensamblado, fuera de las <cite>.

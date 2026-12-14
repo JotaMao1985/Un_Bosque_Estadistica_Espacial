@@ -64,6 +64,8 @@ from __future__ import annotations
 import json
 import math
 import pathlib
+import re
+import subprocess
 import sys
 import warnings
 
@@ -2046,7 +2048,8 @@ def main() -> int:
     EXT = D["extracto"]
     ENT = RAIZ / EXT["carpeta"]
     md5 = lambda p: hashlib.md5(p.read_bytes()).hexdigest()
-    for k in ("municipios", "estaciones_csv", "sedes_csv", "sedes", "localidades", "estaciones"):
+    for k in ("municipios", "estaciones_csv", "sedes_csv", "sedes", "localidades", "estaciones",
+              "departamentos"):
         f = EXT[k]
         p = RAIZ / f["ruta"]
         b = p.stat().st_size if p.exists() else -1
@@ -2065,7 +2068,8 @@ def main() -> int:
             a.cierto(t["estacion"].tolist() == list(range(1, len(t) + 1)),
                      "extracto: la columna estacion es un número de orden de 1 a n", f"{t['estacion'].iloc[-1]}")
     for k, orig in (("sedes", "bogota_colegios.gpkg"), ("localidades", "bogota_localidades.gpkg"),
-                    ("estaciones", "colombia_estaciones_clima.gpkg")):
+                    ("estaciones", "colombia_estaciones_clima.gpkg"),
+                    ("departamentos", "colombia_adm1.gpkg")):
         f = EXT[k]
         x, y = gpd.read_file(RAIZ / f["ruta"]), gpd.read_file(PROCESADO / orig)
         cols = [c for c in y.columns if c != y.geometry.name]
@@ -2174,34 +2178,64 @@ def main() -> int:
              "el generador ejecutó sus controles de comportamiento (D6)",
              str(D["meta"]["controles_de_comportamiento"]))
     a.igual(S["meta"]["capitulo"], 2, "las soluciones son del capítulo 2")
-    a.igual(S["meta"]["n_ejercicios"], 5, "y son CINCO ejercicios (desviación declarada)")
+    a.igual(S["meta"]["n_ejercicios"], 11, "y son ONCE ejercicios (R5 · T5.2)")
     a.igual(S["meta"]["semilla"], D["meta"]["semilla"], "los dos guiones comparten semilla")
 
     # Los ejercicios: sus conclusiones se recalculan desde sus propias cifras
+    # y, desde R5 · T5.2, desde el extracto que leen, con pyproj y shapely.
+    gpd_ext = lambda k: gpd.read_file(RAIZ / EXT[k]["ruta"])
     e1 = S["e1"]["solucion"]
-    a.cierto(e1["la_isla_cambia_la_respuesta"] ==
-             (e1["elegido_continente"] != e1["elegido_con_isla"]),
-             "E1: «la isla cambia la respuesta» cuadra")
-    a.cierto(e1["elegido_continente"] == "EPSG:9377",
-             "E1: sobre el continente gana 9377, como su diseño promete")
-    # E1 (ronda 1): la lectura presenta 3116 como zona, mide la distancia de San Andrés y limita
-    # lo que dice de 3857 a lo que es cierto.
-    z1, w1 = e1["zona_3116"], e1["web_mercator"]
-    a.cierto(z1["nombre"] == pyproj.CRS(3116).name
-             and abs(z1["lon"][0] - au3.west) < 1e-9 and abs(z1["lon"][1] - au3.east) < 1e-9
-             and z1["isla_dentro"] is False,
-             "E1: 3116 es la zona Bogotá, y San Andrés queda fuera", z1["nombre"])
-    a.cierto(abs(z1["isla_dist_continente_km"] - min(d_islas)) < 0.05,
-             "E1: distancia de San Andrés al continente (km)", f"{z1['isla_dist_continente_km']:.2f}")
-    a.cierto(w1["pierde_frente_a_9377"] is True
-             and e1["peor_3857_pct"] > e1["peor_9377_pct"] and w1["mediano_pct"] > e1["mediano_9377_pct"]
-             and abs(w1["err_isla_pct"]) > e1["peor_9377_con_isla_pct"],
-             "E1: 3857 pierde frente a 9377 con los tres criterios")
-    a.cierto(w1["gana_a_3116_en_el_peor"] == (e1["peor_3857_pct"] < e1["peor_3116_pct"]),
-             "E1: «3857 gana a 3116 en el peor caso», recalculado",
-             f"{e1['peor_3857_pct']:.4f} vs {e1['peor_3116_pct']:.4f}")
-    a.cierto(e1["mediano_3116_pct"] < e1["mediano_9377_pct"],
-             "E1: con el error mediano de los tres gana 3116")
+    # E1 (R5 · T5.2): por departamento, y con cada uno en su zona. Se rehace
+    # entero sobre el extracto: el área geodésica con pyproj, la proyectada
+    # con cada CRS, y la zona por el meridiano central del registro.
+    ll1 = em.to_crs(4326)
+    dp1 = em["departamento"].values
+    ver1 = pd.Series([abs(GEOD.geometry_area_perimeter(g)[0]) for g in ll1.geometry]).groupby(dp1).sum()
+    err1 = lambda crs: 100 * (ll1.to_crs(crs).area.groupby(dp1).sum() / ver1 - 1)
+    e3116_1, e9377_1 = err1(3116), err1(9377)
+    isla1 = ver1.index.str.startswith("Archip")
+    zonas1 = np.array([3114, 3115, 3116, 3117, 3118])
+    mer1 = np.array([pyproj.CRS(int(z)).to_dict()["lon_0"] for z in zonas1])
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        lonc1 = ll1.dissolve(by="departamento").geometry.centroid.x
+    zona1 = zonas1[np.abs(lonc1.values[:, None] - mer1).argmin(axis=1)]
+    ez1 = pd.Series([100 * (ll1[dp1 == d].to_crs(int(z)).area.sum() / ver1[d] - 1)
+                     for d, z in zip(lonc1.index, zona1)], index=lonc1.index)
+    c1 = lambda e: (float(e[~isla1].abs().max()), float(e[~isla1].abs().median()))
+    C1 = e1["continente"]
+    a.igual(int((e9377_1.abs() < e3116_1.abs()).sum()), e1["gana_9377"], "E1: departamentos en que 9377 gana a 3116")
+    for etq, e, kp, km in (("3116", e3116_1, "peor_3116_pct", "mediano_3116_pct"),
+                           ("9377", e9377_1, "peor_9377_pct", "mediano_9377_pct"),
+                           ("su zona", ez1, "peor_zona_pct", "mediano_zona_pct")):
+        a.igual(c1(e)[0], C1[kp], f"E1: peor error continental de {etq} (%)", tol=1e-6)
+        a.igual(c1(e)[1], C1[km], f"E1: error mediano continental de {etq} (%)", tol=1e-6)
+    a.cierto(sorted(zip(lonc1.index, zona1.tolist())) == sorted(zip(e1["departamentos"], e1["zona"])),
+             "E1: la zona de cada departamento", f"{[int((zona1 == z).sum()) for z in zonas1]}")
+    a.cierto([int((zona1 == z).sum()) for z in zonas1] == e1["zonas"]["n_departamentos"],
+             "E1: departamentos por zona")
+    a.igual(int((ez1.abs() < e9377_1.abs()).sum()), e1["gana_zona"], "E1: departamentos en que su zona gana a 9377")
+    k1 = ver1.index[isla1][0]
+    a.cierto(abs(abs(e3116_1[k1]) - e1["isla"]["err_3116_pct"]) < 1e-6
+             and abs(abs(e9377_1[k1]) - e1["isla"]["err_9377_pct"]) < 1e-6
+             and abs(abs(ez1[k1]) - e1["isla"]["err_zona_pct"]) < 1e-6
+             and int(zona1[list(lonc1.index).index(k1)]) == e1["isla"]["zona"],
+             "E1: el archipiélago en 3116, 9377 y su zona", f"EPSG:{e1['isla']['zona']}")
+    au_isla = pyproj.CRS(e1["isla"]["zona"]).area_of_use
+    a.cierto(e1["isla"]["en_area_de_uso"] is False and not (au_isla.west <= lonc1[k1] <= au_isla.east),
+             "E1: el archipiélago, fuera del área de uso de su zona", f"{lonc1[k1]:.3f}")
+    a.cierto(C1["peor_zona_pct"] < C1["peor_9377_pct"] < C1["peor_3116_pct"]
+             and C1["mediano_zona_pct"] < C1["mediano_3116_pct"] < C1["mediano_9377_pct"],
+             "E1: el orden de los tres criterios que dice la lectura")
+    # Que no repite el módulo 4: ninguna cifra del ejercicio es una de las municipales.
+    m4 = {round(abs(x), 5) for x in [D["epsg"]["continente"][k] for k in ("max_3116_pct", "max_9377_pct",
+                                                                   "med_3116_pct", "med_9377_pct")]
+          + D["epsg"]["archipielago"]["err_3116_pct"] + D["epsg"]["archipielago"]["err_9377_pct"]}
+    e1v = {round(abs(v), 5) for v in [C1[k] for k in C1 if k.endswith("_pct")]
+           + [e1["isla"][k] for k in ("err_3116_pct", "err_9377_pct", "err_zona_pct")]}
+    a.cierto(not (m4 & e1v), "E1: ninguna cifra es una de las que publica el módulo 4", str(sorted(m4 & e1v)))
+    a.cierto(e1["extracto"]["mismas_respuestas"] is True and e1["extracto"]["dif_err_max_pp"] < 0.01,
+             "E1: el polígono completo no cambia ninguna respuesta", f"{e1['extracto']['dif_err_max_pp']:.5f} pp")
     e2 = S["e2"]["solucion"]
     a.cierto(all(e2["radios"][i]["n_cambian"] <= e2["radios"][i + 1]["n_cambian"]
                  for i in range(len(e2["radios"]) - 1)),
@@ -2249,11 +2283,126 @@ def main() -> int:
              f"{[r['con_s2'][0] for r in e2['radios']]} · {s2e['area_buffer_500_m2']:.5f} m²")
     a.igual(1000 * s2e["dist_500"], s2e["dist_500_mm"], "E2: esos «grados», en milímetros", tol=1e-6)
     e3 = S["e3"]["solucion"]
-    a.igual(e3["vp"] + e3["fn"], e3["n_invertidas"], "E3: la tabla de confusión cuadra")
-    a.igual(e3["vp"] + e3["fp"] + e3["fn"] + e3["vn"], e3["n"], "E3: y suma el total")
-    a.cierto(e3["solapan_las_cajas"] is False,
-             "E3: los rangos de lon y lat NO se solapan",
-             "por eso funciona")
+    # E3 (R5 · T5.2): las dos reglas, en el caso real y con los rangos solapados, rehechas con
+    # shapely sobre las filas que R invirtió (`filas_invertidas`, 1-based).
+    est3 = gpd_ext("estaciones").to_crs(4326)
+    dpt3 = gpd_ext("departamentos").to_crs(4326)
+    xy3 = np.column_stack([est3.geometry.x, est3.geometry.y])
+    malas3 = np.array(e3["filas_invertidas"]) - 1
+    # Las filas son las del sorteo que el enunciado le da al estudiante, no un dato que se
+    # crea porque viene de R: se vuelve a sortear con la semilla que el enunciado nombra.
+    _sem3 = re.findall(r"set\.seed\((\d+)\)", " ".join(S["e3"]["enunciado"])
+                       if isinstance(S["e3"]["enunciado"], list) else S["e3"]["enunciado"])
+    _k3 = round(0.12 * len(xy3))
+    _r3 = subprocess.run(["sh", str(RAIZ / "precalculo" / "rscript.sh"), "-e",
+                          f"set.seed({_sem3[0] if _sem3 else 'NA'}L); "
+                          f"cat(sort(sample({len(xy3)}, {_k3})))"],
+                         cwd=RAIZ, capture_output=True, text=True, timeout=120)
+    _sorteo3 = [int(v) for v in _r3.stdout.split()] if _r3.returncode == 0 else []
+    a.cierto(len(_sem3) == 1 and _sorteo3 == list(e3["filas_invertidas"]),
+             "E3: las filas invertidas son las del sorteo del enunciado",
+             f"semilla {_sem3} · {_r3.stderr.strip()[-80:] if _r3.returncode else len(_sorteo3)}")
+    verdad3 = np.isin(np.arange(len(xy3)), malas3)
+    norm3 = lambda t: t.lower().translate(str.maketrans("áéíóúÁÉÍÓÚ", "aeiouAEIOU"))
+    decl3 = np.array([norm3(t) for t in est3["departamento"]])
+    nom3 = np.array([norm3(t) for t in dpt3["shapeName"]])
+
+    def inv3(m):
+        m = m.copy(); m[malas3] = m[malas3][:, ::-1]; return m
+
+    def caja3(m, cj):
+        return ~((m[:, 0] >= cj[0]) & (m[:, 0] <= cj[1]) & (m[:, 1] >= cj[2]) & (m[:, 1] <= cj[3]))
+
+    def dpto3(m, geom):
+        ip, iq = geom.sindex.query(gpd.GeoSeries(gpd.points_from_xy(m[:, 0], m[:, 1]), crs=4326),
+                                   predicate="intersects")
+        dentro = np.zeros(len(m), bool)
+        dentro[ip[nom3[iq] == decl3[ip]]] = True
+        return ~dentro
+
+    def conf3(s, sucio, limpio):
+        arr = sucio.copy(); arr[s] = sucio[s][:, ::-1]
+        return ([int((s & verdad3).sum()), int((s & ~verdad3).sum()), int((~s & verdad3).sum())],
+                int((np.abs(arr - limpio).sum(axis=1) < 1e-9).sum()))
+
+    CJ3 = np.array(e3["caja"])
+    s3 = inv3(xy3)
+    rc, rcb = conf3(caja3(s3, CJ3), s3, xy3)
+    rd, rdb = conf3(dpto3(s3, dpt3.geometry), s3, xy3)
+    a.cierto(len(malas3) == e3["n_invertidas"] == round(0.12 * len(xy3)) and rc == e3["real"]["caja"]
+             and rd == e3["real"]["departamento"] and [rcb, rdb] == e3["real"]["bien"],
+             "E3: caja y departamento en el caso real", f"{rc} · {rd} · {[rcb, rdb]}")
+    D3 = round(xy3[:, 1].mean() - xy3[:, 0].mean())
+    xyd3 = xy3 + [D3, 0]
+    gd3 = gpd.GeoSeries(dpt3.geometry.translate(xoff=D3), crs=4326)
+    sd3 = inv3(xyd3)
+    dc, dcb = conf3(caja3(sd3, CJ3 + [D3, D3, 0, 0]), sd3, xyd3)
+    dd, ddb = conf3(dpto3(sd3, gd3), sd3, xyd3)
+    a.cierto(D3 == e3["desplazamiento_grados"] and dc == e3["desplazado"]["caja"]
+             and dd == e3["desplazado"]["departamento"] and [dcb, ddb] == e3["desplazado"]["bien"],
+             "E3: caja y departamento con los rangos solapados", f"Δ {D3} · {dc} · {dd}")
+    solapa = lambda cj: not (cj[1] < cj[2] or cj[3] < cj[0])
+    a.cierto(e3["solapan_las_cajas"] is solapa(CJ3) is False and e3["solapan_desplazadas"] is True
+             and solapa(CJ3 + [D3, D3, 0, 0]),
+             "E3: los rangos no se solapan, y desplazados sí")
+    a.cierto(dc[0] == 0 and dc[2] == e3["n_invertidas"] and 0 < dd[2] < dd[0],
+             "E3: desplazada, la caja se calla y el dpto. ve casi todas", f"{dc} · {dd}")
+    fnd3 = np.where(~dpto3(sd3, gd3) & verdad3)[0]
+    _ip, _iq = gd3.sindex.query(gpd.GeoSeries(gpd.points_from_xy(sd3[fnd3, 0], sd3[fnd3, 1]), crs=4326),
+                                predicate="intersects")
+    _primero = {}
+    for _a, _b in zip(_ip, _iq):
+        _primero[_a] = min(_b, _primero.get(_a, _b))          # el primer polígono, como dpto_de() en R
+    fn_suyo3 = len(fnd3) > 0 and all(_a in _primero and nom3[_primero[_a]] == decl3[fnd3[_a]]
+                                     for _a in range(len(fnd3)))
+    a.cierto(e3["desplazado"]["fn_caen_en_su_departamento"] is fn_suyo3 is True and len(fnd3) == dd[2],
+             "E3: las que se escapan caen en su propio departamento", str(len(fnd3)))
+    # (d) Verificación de la T5.2 (H1): la regla del municipio declarado, en el país desplazado.
+    mun3 = em.to_crs(4326)
+    sin3 = str.maketrans("áéíóúüñÁÉÍÓÚÜÑ", "aeiouunAEIOUUN")
+    cl3 = lambda ms, ds: np.array([f"{m.translate(sin3).lower()}|{d.translate(sin3).lower()}" for m, d in zip(ms, ds)])
+    km3, kp3 = cl3(est3["municipio"], est3["departamento"]), cl3(mun3["municipio"], mun3["departamento"])
+    gm3 = gpd.GeoSeries(mun3.geometry.translate(xoff=D3), crs=4326)
+    ipm, iqm = gm3.sindex.query(gpd.GeoSeries(gpd.points_from_xy(sd3[:, 0], sd3[:, 1]), crs=4326),
+                                predicate="intersects")
+    dentro_m = np.zeros(len(sd3), bool)
+    dentro_m[ipm[kp3[iqm] == km3[ipm]]] = True
+    smun3 = ~dentro_m
+    dm3, dmb3 = conf3(smun3, sd3, xyd3)
+    sinp3 = ~np.isin(km3, kp3)
+    M3 = e3["municipio"]
+    a.cierto(dm3 == e3["desplazado"]["municipio"] and dmb3 == e3["desplazado"]["bien_municipio"],
+             "E3: la regla del municipio, desplazada", f"{dm3} · bien {dmb3}")
+    a.cierto([int(sinp3.sum()), int((smun3 & ~verdad3 & sinp3).sum()), int((smun3 & ~verdad3 & ~sinp3).sum()),
+              int(smun3[fnd3].sum())] == [M3["sin_poligono"], M3["fp_nombre"], M3["fp_fuera"],
+                                          M3["caza_fn_departamento"]]
+             and M3["caza_fn_departamento"] == len(fnd3) > 0 and dm3[2] == 0 and dm3[1] > dd[1],
+             "E3: el municipio caza las que se escapan, con más FP", f"{M3['fp_nombre']} + {M3['fp_fuera']}")
+    # Reverificación (O5): de los FP por el nombre, los que son variantes de escritura.
+    def _lev(x, y):
+        fila = list(range(len(y) + 1))
+        for i, cx in enumerate(x, 1):
+            prev, fila[0] = fila[0], i
+            for j, cy in enumerate(y, 1):
+                prev, fila[j] = fila[j], min(fila[j] + 1, fila[j - 1] + 1, prev + (cx != cy))
+        return fila[-1]
+    _limpia = lambda t: re.sub(r"[^a-z ]", "", re.sub(r" *\(.*\)", "", t.translate(sin3).lower()))
+    _ipv, _iqv = mun3.sindex.query(est3.geometry, predicate="intersects")
+    _pv = {}
+    for _a, _b in zip(_ipv, _iqv):
+        _pv[_a] = min(_b, _pv.get(_a, _b))
+    def _variante(k):
+        if k not in _pv:
+            return False
+        x, y = _limpia(est3["municipio"].iloc[k]), _limpia(mun3["municipio"].iloc[_pv[k]])
+        return x in y or y in x or _lev(x, y) <= 2
+    var3 = sum(_variante(k) for k in np.where(smun3 & ~verdad3 & sinp3)[0])
+    a.cierto(var3 == M3["fp_nombre_variante"] > M3["fp_nombre"] / 2
+             and f"{M3['fp_nombre_variante']} de ellas son variantes de escritura" in S["e3"]["lectura"],
+             "E3: los FP por el nombre, casi todos variantes", f"{var3} de {M3['fp_nombre']}")
+    fp3 = np.where(dpto3(s3, dpt3.geometry) & ~verdad3)[0]
+    a.cierto(sorted(est3["estacion"].iloc[fp3]) == sorted(e3["falsos_positivos"]["estacion"]),
+             "E3: los falsos positivos son esas estaciones", str(len(fp3)))
     e4 = S["e4"]["solucion"]
     a.cierto(e4["vecino_intacto"] == (e4["n_cambia_vecino"] == 0),
              "E4: la bandera del vecino coincide con su conteo")
@@ -2328,6 +2477,202 @@ def main() -> int:
             "E5: el sigma redondeado al metro")
     a.igual(math.floor(e5["sigma_max_m"] - e5["k_prudencia"] * e5["ee_sigma_m"]),
             e5["sigma_prudente_m"], "E5: el sigma prudente, con su margen")
+    # E5 (R5 · T5.2, C2-16): la precisión exigida en decimales de coordenada, MEDIDA, y la misma
+    # que publica el módulo 9.
+    r5, red9 = e5["redondeo"], {r["decimales"]: r for r in D["posicional"]["redondeos"]}
+    a.cierto(all(abs(t - red9[d]["pct_cambian"]) < 1e-8 for d, t in zip(r5["decimales"], r5["tasa_pct"])),
+             "E5: el redondeo da las tasas del módulo 9", str(r5["tasa_pct"]))
+    a.igual(min(d for d, t in zip(r5["decimales"], r5["tasa_pct"]) if t <= e5["objetivo_pct"]),
+            r5["decimales_que_cumplen"], "E5: los decimales que cumplen el 1 %")
+    a.igual(red9[r5["decimales_que_cumplen"]]["desplaz_med_m"], r5["desplaz_med_3_m"],
+            "E5: el desplazamiento medio con esos decimales", tol=1e-9)
+    a.cierto("decimales_equivalentes" not in e5, "E5: sin el campo muerto de los decimales equivalentes")
+
+    # --- Los seis ejercicios nuevos (R5 · T5.2) -------------------------
+    a.cierto(sorted(k for k in S if k.startswith("e")) == sorted(f"e{k}" for k in range(1, 12)),
+             "las soluciones son e1 a e11")
+    a.cierto(all(isinstance(S[f"e{k}"].get("pista"), str) and S[f"e{k}"]["pista"].strip()
+                 and S[f"e{k}"].get("modulos")
+                 for k in range(1, 12)), "cada ejercicio trae pista y módulos")
+    cubre = {m for k in range(1, 12) for m in np.atleast_1d(S[f"e{k}"]["modulos"]).tolist()}
+    a.cierto(cubre == set(range(1, 12)), "entre todos cubren los módulos 1 a 11", str(sorted(cubre)))
+    # E6: el datum. pyproj elige su operación; se exige la misma cifra que R.
+    e6 = S["e6"]["solucion"]
+    lo6, la6 = xy3[:, 0], xy3[:, 1]
+    mal6 = lambda dest: pyproj.Transformer.from_crs(4326, dest, always_xy=True).transform(lo6, la6)
+    x6, y6 = mal6(4218)
+    d6 = np.array(GEOD.inv(lo6, la6, x6, y6)[2])
+    a.cierto(abs(d6.mean() - e6["d4218_m"]["media"]) < 1e-3 and abs(d6.min() - e6["d4218_m"]["min"]) < 1e-3
+             and abs(d6.max() - e6["d4218_m"]["max"]) < 1e-3
+             and est3["estacion"].iloc[d6.argmin()] == e6["d4218_m"]["estacion_min"]
+             and est3["estacion"].iloc[d6.argmax()] == e6["d4218_m"]["estacion_max"],
+             "E6: lo que mueve leer Bogotá 1975 como WGS84 (m)", f"{d6.mean():.3f} · {d6.min():.3f} · {d6.max():.3f}")
+    a.cierto(float(np.max(GEOD.inv(lo6, la6, *mal6(4686))[2])) < 1e-6 and e6["d4686_max_m"] < 1e-6,
+             "E6: con 4686 no se mueve nada")
+
+    def dpto6(x, y):
+        ip, iq = dpt3.sindex.query(gpd.GeoSeries(gpd.points_from_xy(x, y), crs=4326), predicate="intersects")
+        prim = pd.Series(iq, index=ip).groupby(level=0).min()
+        out = np.full(len(x), None, dtype=object)
+        out[prim.index] = dpt3["shapeName"].values[prim.values]
+        return out
+
+    a6, b6 = dpto6(lo6, la6), dpto6(x6, y6)
+    ch6 = np.array([u != v for u, v in zip(a6, b6)])
+    a.cierto(int(ch6.sum()) == e6["cambian"]["n"] and sum(u is None for u in a6) == e6["fuera_antes"]
+             and sum(c and v is None for c, v in zip(ch6, b6)) == e6["cambian"]["fuera"]
+             and sorted(est3["estacion"][ch6]) == sorted(e6["cambian"]["estacion"]),
+             "E6: estaciones que cambian de departamento por el error", f"{int(ch6.sum())}")
+    # E7: el vecino de las sedes con cuatro medidas.
+    e7 = S["e7"]["solucion"]
+    sed7 = gpd_ext("sedes")
+    ll7 = sed7.to_crs(4326).geometry
+    lo7, la7 = ll7.x.values, ll7.y.values
+    x7, y7 = sed7.geometry.x.values, sed7.geometry.y.values
+    n7 = len(lo7)
+    i7, j7 = np.triu_indices(n7, k=1)
+    R_S2 = D["medir"]["esfera_local"]["radio_s2_m"]
+
+    def hav(l1, p1, l2, p2):
+        l1, p1, l2, p2 = map(np.radians, (l1, p1, l2, p2))
+        h = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin((l2 - l1) / 2) ** 2
+        return 2 * R_S2 * np.arcsin(np.sqrt(h))
+
+    d7 = {"elipsoide": np.array(GEOD.inv(lo7[i7], la7[i7], lo7[j7], la7[j7])[2]),
+          "esfera": hav(lo7[i7], la7[i7], lo7[j7], la7[j7]),
+          "epsg9377": np.hypot(x7[i7] - x7[j7], y7[i7] - y7[j7]),
+          "grados": np.hypot(lo7[i7] - lo7[j7], la7[i7] - la7[j7])}
+    v7, m7 = {}, {}
+    for k7, dv in d7.items():
+        M = np.full((n7, n7), np.inf); M[i7, j7] = dv; M[j7, i7] = dv
+        v7[k7] = M.argmin(axis=1); m7[k7] = float(M[np.arange(n7), v7[k7]].mean())
+        if k7 == "elipsoide":
+            M7e = M
+        del M
+    m7["grados"] *= 111320
+    a.cierto({k: int((v7[k] != v7["elipsoide"]).sum()) for k in ("esfera", "epsg9377", "grados")} == e7["cambian"],
+             "E7: vecinos cambiados por la esfera, 9377 y los grados", str(e7["cambian"]))
+    a.cierto(all(abs(m7[k] - e7["d_vecino_media_m"][k]) < 1e-4 for k in m7),
+             "E7: la distancia media al vecino con cada medida (m)", f"{m7['elipsoide']:.3f}")
+    a.igual(int((M7e[np.arange(n7), v7["elipsoide"]] == 0).sum()), e7["n_en_cero"], "E7: sedes con otra en el mismo punto")
+    del M7e
+    c7 = (lo7.mean(), la7.mean())
+    t9377 = pyproj.Transformer.from_crs(4326, 9377, always_xy=True)
+
+    def plano7(l1, p1, l2, p2):
+        (xa, xb), (ya, yb) = t9377.transform([l1, l2], [p1, p2])
+        return math.hypot(xb - xa, yb - ya)
+
+    eo7 = lambda f: f(c7[0], c7[1], c7[0] + .01, c7[1]) / f(c7[0], c7[1], c7[0], c7[1] + .01)
+    el7 = eo7(lambda *p: GEOD.inv(*p)[2])
+    an7 = {"esfera": eo7(hav) / el7, "epsg9377": eo7(plano7) / el7,
+           "grados": eo7(lambda l1, p1, l2, p2: math.hypot(l2 - l1, p2 - p1)) / el7}
+    a.cierto(all(abs(an7[k] - e7["anisotropia"][k]) < 1e-6 for k in an7),
+             "E7: la anisotropía de cada medida frente al elipsoide", str({k: round(v, 5) for k, v in an7.items()}))
+    a.cierto(e7["cambian"]["epsg9377"] == 0 and abs(an7["epsg9377"] - 1) < 1e-4
+             and e7["hueco_max_pct"] / 100 < max(abs(v - 1) for v in an7.values()),
+             "E7: la conforme no cambia vecinos; el resto, casi empates")
+    # E8: la razón proyectada/geodésica por departamento.
+    e8 = S["e8"]["solucion"]
+    raz8 = pd.DataFrame({c: ll1.to_crs(c).area.groupby(dp1).sum() / ver1 for c in e8["crs"]})
+    a.cierto(np.allclose(raz8.median().values, e8["razon_mediana"], atol=1e-6, rtol=0)
+             and np.allclose((raz8.max() / raz8.min()).values, e8["mayor_entre_menor"], atol=1e-6, rtol=0),
+             "E8: medianas y separación de las cinco proyecciones",
+             " · ".join(f"{v:.5f}" for v in (raz8.max() / raz8.min()).values))
+    ee8 = raz8["EPSG:8857"]
+    a.cierto(abs(ee8.min() - e8["equal_earth"]["min"]) < 1e-6 and abs(ee8.max() - e8["equal_earth"]["max"]) < 1e-6
+             and ee8.idxmin() == e8["equal_earth"]["dpto_min"] and ee8.idxmax() == e8["equal_earth"]["dpto_max"]
+             and raz8["EPSG:3857"].idxmax() == e8["mercator"]["mas_inflado"]
+             and raz8["EPSG:3857"].idxmin() == e8["mercator"]["menos_inflado"],
+             "E8: los extremos de Equal Earth y de Web Mercator")
+    a.cierto(e8["elegida"] == e8["proyeccion"][int(np.argmin(e8["mayor_entre_menor"]))] == "Equal Earth",
+             "E8: la elegida es la que menos separa")
+    # H4 y H5: lo que queda de Equal Earth es de los bordes; Colombia, cerca del ecuador.
+    sep_ee = e8["mayor_entre_menor"][e8["proyeccion"].index("Equal Earth")]
+    a.cierto(0 <= e8["equal_earth"]["exceso_densificado"] < (sep_ee - 1) / 100
+             and f"baja a {1 + e8['equal_earth']['exceso_densificado']:.5f}." in S["e8"]["lectura"],
+             "E8: densificada, Equal Earth casi no separa", f"{e8['equal_earth']['exceso_densificado']:.2e}")
+    # Reverificación (O8): el exceso densificado, rehecho. Cada lado se parte en geodésicas de
+    # 2 km como mucho (`Geod.npts`, el equivalente de st_segmentize sobre lon/lat sin s2).
+    import math as _m8
+    from shapely.geometry import Polygon as _P8, MultiPolygon as _MP8
+    from shapely.ops import transform as _tf8
+    _tr8 = pyproj.Transformer.from_crs(4326, 8857, always_xy=True)
+
+    def _anillo8(c):
+        c = np.asarray(c); out = []
+        for (x0, y0), (x1, y1) in zip(c[:-1], c[1:]):
+            out.append((x0, y0))
+            k8 = _m8.ceil(GEOD.inv(x0, y0, x1, y1)[2] / 2000)
+            if k8 > 1:
+                out += GEOD.npts(x0, y0, x1, y1, k8 - 1)
+        return out + [tuple(c[-1])]
+
+    def _dens8(g):
+        ps = g.geoms if isinstance(g, _MP8) else [g]
+        return _MP8([_P8(_anillo8(q.exterior.coords), [_anillo8(i.coords) for i in q.interiors]) for q in ps])
+
+    dd8 = [_dens8(g) for g in ll1.geometry]
+    rd8 = (pd.Series([_tf8(_tr8.transform, g).area for g in dd8]).groupby(np.asarray(dp1)).sum()
+           / pd.Series([area_geod(g) for g in dd8]).groupby(np.asarray(dp1)).sum())
+    exc8 = float(rd8.max() / rd8.min() - 1)
+    a.cierto(abs(exc8 - e8["equal_earth"]["exceso_densificado"]) < 0.01 * e8["equal_earth"]["exceso_densificado"],
+             "E8: el exceso densificado de Equal Earth, rehecho", f"{exc8:.4e}")
+    a.igual(float(np.abs(ll1.total_bounds[[1, 3]]).max()), e8["lat_max_abs"],
+            "E8: la latitud más lejana del ecuador (°)", tol=1e-6)
+    # E9: los escritores no se rehacen aquí (son de R); se contrastan con el archivo leído.
+    e9 = S["e9"]["solucion"]
+    _cabe_latin1 = lambda t: all(ord(ch) < 256 for ch in t)
+    cols9 = [c for c in sed7.columns if c != sed7.geometry.name]
+    rotos9 = [s for s in sed7["nombre"] if isinstance(s, str) and not _cabe_latin1(s)]
+    F9 = e9["formatos"]
+    a.cierto(len(cols9) == e9["n_columnas"] and sum(len(c) > 10 for c in cols9) == F9["gdal"]["cambiados"]
+             and F9["shp"]["cambiados"] > F9["gdal"]["cambiados"] and e9["cortos_cambiados_sf"] > 0,
+             "E9: GDAL corta los nombres de más de 10; sf abrevia más", f"{F9['shp']['cambiados']} · {F9['gdal']['cambiados']}")
+    a.cierto(sorted(rotos9) == sorted(e9["rotos_sedes"]) and F9["shp"]["valores_rotos"] == len(rotos9) > 0
+             and F9["gdal"]["valores_rotos"] == F9["gpkg"]["valores_rotos"] == F9["geojson"]["valores_rotos"] == 0,
+             "E9: los nombres rotos son los que no caben en Latin-1", str(len(rotos9)))
+    a.cierto(all(F9[f]["na_estrato"] == int(sed7["estrato"].isna().sum()) == e9["na_estrato"] for f in F9),
+             "E9: los NA de estrato sobreviven en todos", str(e9["na_estrato"]))
+    a.cierto(e9["bytes"]["shp"] > max(e9["bytes"]["gpkg"], e9["bytes"]["geojson"]) and e9["shp_el_mas_pesado"] is True
+             and e9["bytes_dbf"] < e9["bytes"]["shp"],
+             "E9: el shapefile es el más pesado de los tres", str(e9["bytes"]))
+    # E10: la DE-9IM de las localidades, con shapely.
+    e10 = S["e10"]["solucion"]
+    import itertools as _it, collections as _co
+    g10 = list(gpd_ext("localidades").geometry)
+    nl10 = list(gpd_ext("localidades")["localidad"])
+    p10 = list(_it.combinations(range(len(g10)), 2))
+    mt10 = _co.Counter(g10[i].relate(g10[j]) for i, j in p10)
+    a.cierto(dict(mt10) == e10["matrices"] and len(p10) == e10["n_pares"]
+             and list(e10["matrices"]) == [m for m, _ in sorted(mt10.items(), key=lambda t: (-t[1], t[0]))],
+             "E10: las matrices DE-9IM de los pares, y su orden", str(dict(mt10)))
+    rod10 = [(nl10[i], nl10[j]) for i, j in p10 if g10[i].relate(g10[j]) == "FF2F1F212"]
+    a.cierto(len(rod10) == 1 and f"es la de {rod10[0][0]} y {rod10[0][1]}" in S["e10"]["lectura"],
+             "E10: la pareja rodeada que nombra la lectura", str(rod10))
+    cnt = lambda f: sum(bool(f(g10[i], g10[j])) for i, j in p10)
+    a.cierto([cnt(lambda u, v: u.relate_pattern(v, "F***1****")), cnt(lambda u, v: u.touches(v)),
+              cnt(lambda u, v: u.intersects(v))] == [e10["tocan_linea"], e10["touches"], e10["intersects"]],
+             "E10: F***1****, touches e intersects", f"{e10['tocan_linea']} · {e10['touches']} · {e10['intersects']}")
+    sol10 = [(i, j) for i, j in p10 if g10[i].overlaps(g10[j])]
+    a.cierto([[nl10[i], nl10[j]] for i, j in sol10] == e10["solapan"]["pares"]
+             and np.allclose([1e6 * g10[i].intersection(g10[j]).area for i, j in sol10], e10["solapan"]["area_mm2"],
+                             rtol=1e-4, atol=0),
+             "E10: los pares que se solapan y lo que comparten (mm²)", str(e10["solapan"]["area_mm2"]))
+    a.cierto(e10["touches"] + e10["solapan"]["n"] == e10["intersects"] and len(e10["huecos_mm2"]) > 0,
+             "E10: intersects = touches + los solapados")
+    # E11: el filtro de cajas, con el STRtree de shapely.
+    e11 = S["e11"]["solucion"]
+    for u in e11["uniones"]:
+        pq, qq = gpd_ext(u["puntos"]).geometry.values, gpd_ext(u["poligonos"]).geometry.values
+        arbol = shapely.STRtree(qq)
+        cand = arbol.query(pq).shape[1]
+        exac = arbol.query(pq, predicate="intersects").shape[1]
+        a.cierto([len(pq) * len(qq), cand, exac] == [u["posibles"], u["candidatos"], u["pertenencias"]]
+                 and abs(len(pq) * len(qq) / cand - u["reduccion"]) < 1e-8,
+                 f"E11: {u['puntos']} × {u['poligonos']}", f"{cand} candidatos")
+    a.cierto(all(np.diff([u["reduccion"] for u in sorted(e11["uniones"], key=lambda u: u["m"])]) > 0),
+             "E11: la reducción crece con el número de polígonos")
 
     return a.cierre()
 

@@ -1907,8 +1907,12 @@ solucion_cap1 <- function() {
 # puesto, el orden lon/lat, el buffer en grados— son los que de verdad se
 # cometen en la práctica. Un ejercicio más es barato; un estudiante que
 # reproyecta mal en el proyecto integrador, no.
+#
+# Y ONCE desde R5 · T5.2 (2026-12-11): el plan pidió práctica para los
+# módulos que no tenían (3, 5, 6, 7, 10 y 11), y van del 6 al 11, detrás
+# de los cinco de antes para no mover los números que la prosa cita.
 solucion_cap2 <- function() {
-  message("Capítulo 2 · los cinco ejercicios guiados")
+  message("Capítulo 2 · los once ejercicios guiados")
   set.seed(SEMILLA)
   E <- list()
 
@@ -1923,221 +1927,192 @@ solucion_cap2 <- function() {
   }
   area_elip <- function(x) con_s2(FALSE, as.numeric(st_area(x)))
   dist_elip <- function(a, b) con_s2(FALSE, as.numeric(st_distance(a, b, by_element = TRUE)))
+  # Los miles, con el espacio fino U+202F de todo el capítulo (`ent()` en el
+  # ensamblador): no deja partir la cifra entre dos líneas (C2-25, H10).
+  mil <- function(x) formatC(as.numeric(x), format = "d", big.mark = "\u202f")
+  f5 <- function(x) formatC(as.numeric(x), format = "f", digits = 5)
 
   # -------------------------------------------------------------------
-  # E1 · ¿Con qué CRS se mide un área, y cuánto cuesta equivocarse?
+  # E1 · Un informe de áreas por departamento
   #
-  # No repite el módulo 4: allí se ve el error de cada sistema sobre todo
-  # el país, y aquí el estudiante tiene que ELEGIR uno para tres
-  # municipios concretos y poner una cifra al coste de la elección.
+  # R5 · T5.2 (C2-06, C2-07, C2-08, X4). La versión anterior pedía tres
+  # municipios y el archipiélago, y el módulo 4 publica ya esa respuesta
+  # entera (el peor caso y la mediana de los municipios continentales, y los
+  # dos del archipiélago que la invierten). Ahora el objeto es OTRO, el
+  # departamento —que el módulo 4 no publica—, y hay una tercera opción que
+  # el módulo 4 no mide: poner cada departamento en su propia zona de
+  # MAGNA-SIRGAS. Es la opción que vuelve a mover la recomendación.
   # -------------------------------------------------------------------
-  message("  E1 · elegir el CRS para medir un área")
-  # R3 · T3.3 (D3): el ejercicio lee el EXTRACTO que el estudiante descarga,
-  # `entrega/datos/cap2_municipios.gpkg` (polígonos simplificados con
-  # rmapshaper, tres columnas, el orden de la MGN; lo escribe
-  # genera_datos_cap2.R). Antes leía `carga_municipios()`, que no viaja. Lo que
-  # la simplificación mueve se mide aquí, contra el polígono completo, y la
-  # lectura lo declara con las cifras que mide: cuánto se mueve el área de cada
-  # municipio (en km² y en %), cuánto cada error de sistema (en puntos), y que
-  # ninguna elección cambia. El orden de magnitud no se escribe aquí: sale en
-  # la lectura y depende de la simplificación.
+  message("  E1 · un informe de áreas por departamento")
   muni <- st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
   muni_completo <- carga_municipios()
   if (!identical(muni$divipola, muni_completo$divipola))
     stop("E1: el extracto no tiene los municipios de la capa completa en su orden")
-  muni_ll <- st_transform(muni, 4326)
-  cen <- st_coordinates(st_centroid(st_geometry(muni_ll)))
-  d_mc <- abs(cen[, 1] - (-74.0775079166667))     # al meridiano central de 3116
-  # Los tres del CONTINENTE: sobre el meridiano, a la distancia mediana y
-  # el más lejano. El archipiélago se deja fuera A PROPÓSITO y entra
-  # después: es la vuelta de tuerca del ejercicio.
-  insular <- substr(muni$divipola, 1, 2) == "88"
-  cand <- which(!insular)
-  i_cerca <- cand[which.min(d_mc[cand])]
-  i_lejos <- cand[which.max(d_mc[cand])]
-  i_medio <- cand[which.min(abs(d_mc[cand] - stats::median(d_mc[cand])))]
-  i_isla <- which(insular)[which.max(d_mc[insular])]
-  sel <- c(i_cerca, i_medio, i_lejos)
-
-  areas <- function(idx) {
-    ver <- area_elip(muni_ll[idx, ]) / 1e6
-    list(ver = ver,
-         a3116 = as.numeric(st_area(st_transform(muni_ll[idx, ], 3116))) / 1e6,
-         a9377 = as.numeric(st_area(st_transform(muni_ll[idx, ], 9377))) / 1e6,
-         a3857 = as.numeric(st_area(st_transform(muni_ll[idx, ], 3857))) / 1e6)
-  }
-  A <- areas(sel); Ai <- areas(i_isla)
-  err <- function(a, v) 100 * (a / v - 1)
-  # Lo mismo sobre el polígono completo, para declarar cuánto mueve el extracto.
-  muni_ll_c <- st_transform(muni_completo, 4326)
-  areas_c <- function(idx) {
-    ver <- area_elip(muni_ll_c[idx, ]) / 1e6
-    list(ver = ver,
-         a3116 = as.numeric(st_area(st_transform(muni_ll_c[idx, ], 3116))) / 1e6,
-         a9377 = as.numeric(st_area(st_transform(muni_ll_c[idx, ], 9377))) / 1e6,
-         a3857 = as.numeric(st_area(st_transform(muni_ll_c[idx, ], 3857))) / 1e6)
-  }
-  Ac <- areas_c(c(sel, i_isla)); Ae <- areas(c(sel, i_isla))
-  errs <- function(Z) c(err(Z$a3116, Z$ver), err(Z$a9377, Z$ver), err(Z$a3857, Z$ver))
-  dif_area <- abs(Ae$ver - Ac$ver)
-  e3 <- err(A$a3116, A$ver); e9 <- err(A$a9377, A$ver); e8 <- err(A$a3857, A$ver)
-  # y los mismos cuatro, añadiendo la isla
-  e3i <- c(e3, err(Ai$a3116, Ai$ver)); e9i <- c(e9, err(Ai$a9377, Ai$ver))
-  e8i <- c(e8, err(Ai$a3857, Ai$ver))
-  elige <- function(x3, x9) if (max(abs(x3)) < max(abs(x9))) "EPSG:3116" else "EPSG:9377"
-
-  # LO QUE LA LECTURA AFIRMA, MEDIDO (ronda 1 del capítulo 2, 2026-12-03).
-  # La lectura escribía a mano «700 km mar adentro», decía que 3857 «pierde
-  # con cualquiera de los tres criterios» —y con el peor caso de estos tres
-  # municipios queda por delante de 3116— y atribuía al IGAC el motivo del
-  # k = 0.9992, que ninguna fuente leída da. Ahora: la distancia se mide, la
-  # frase sobre 3857 se limita a lo que es cierto (pierde frente a 9377 con
-  # los tres) y el guion para si deja de serlo; y 3116 se presenta como lo
-  # que el registro dice que es, la zona Bogotá, con su área de uso.
+  ZONAS <- 3114:3118
   wkt_de <- function(codigo, patron) {
     w <- st_crs(codigo)$wkt
     regmatches(w, regexec(patron, w))[[1]][2]
   }
-  caja_3116 <- as.numeric(strsplit(wkt_de(3116, 'BBOX\\[([-0-9.,]+)\\]'), ",")[[1]])   # lat, lon, lat, lon
-  nombre_3116 <- wkt_de(3116, '^[A-Z]+CRS\\["([^"]+)"')
-  if (!grepl("Bogota zone", nombre_3116) || caja_3116[4] - caja_3116[2] > 3.5)
-    stop("E1: EPSG:3116 ya no es la zona Bogotá de unos 3° de ancho que la lectura describe")
-  isla_en_zona <- cen[i_isla, 1] >= caja_3116[2] && cen[i_isla, 1] <= caja_3116[4]
-  if (isla_en_zona) stop("E1: San Andrés cae dentro del área de uso de 3116 y la lectura dice que no")
-  if (cen[i_lejos, 1] >= caja_3116[2] && cen[i_lejos, 1] <= caja_3116[4])
-    stop("E1: el municipio continental más lejano cae dentro del área de uso de 3116 y la lectura dice que no")
-  muni_9377 <- st_transform(muni, 9377)
-  cont_9377 <- st_union(st_geometry(muni_9377)[!insular])
-  tramo <- st_coordinates(st_transform(st_cast(
-    st_nearest_points(st_geometry(muni_9377)[i_isla], cont_9377), "POINT"), 4326))
-  pt <- function(lo, la) st_sfc(st_point(c(lo, la)), crs = 4326)
-  dist_isla_km <- dist_elip(pt(tramo[1, 1], tramo[1, 2]), pt(tramo[2, 1], tramo[2, 2])) / 1000
-  pierde_3857 <- c(peor = max(abs(e8)) > max(abs(e9)),
-                   mediano = stats::median(abs(e8)) > stats::median(abs(e9)),
-                   con_isla = max(abs(e8i)) > max(abs(e9i)))
-  if (!all(pierde_3857))
-    stop("E1: 3857 ya no pierde frente a 9377 con los tres criterios, y la lectura lo afirma")
-  if (!(stats::median(abs(e3)) < stats::median(abs(e9))))
-    stop("E1: con el error mediano de los tres ya no gana 3116, y la lectura lo afirma")
-  if (!(abs(cen[i_isla, 1] - (-74.0775079166667)) < abs(cen[i_isla, 1] - (-73))))
-    stop("E1: San Andrés ya no queda más cerca del meridiano de 3116 que del de 9377")
+  meridiano <- vapply(ZONAS, function(z)
+    as.numeric(sub(".*\\+lon_0=([-0-9.]+) .*", "\\1", st_crs(z)$proj4string)), numeric(1))
+  nombre_zona <- vapply(ZONAS, wkt_de, "", patron = '^[A-Z]+CRS\\["([^"]+)"')
+  caja_zona <- t(vapply(ZONAS, function(z)
+    as.numeric(strsplit(wkt_de(z, 'BBOX\\[([-0-9.,]+)\\]'), ",")[[1]]), numeric(4)))   # lat, lon, lat, lon
+  if (!all(grepl("^MAGNA-SIRGAS / Colombia .* zone$", nombre_zona)) || any(diff(meridiano) != 3))
+    stop("E1: 3114-3118 ya no son las cinco zonas de MAGNA-SIRGAS, a 3° una de otra")
+  por_dpto <- function(m) {
+    ll <- st_transform(m, 4326)
+    dp <- m$departamento
+    suma <- function(a) tapply(a, dp, sum)
+    ver <- suma(area_elip(ll))
+    err <- function(crs) 100 * (suma(as.numeric(st_area(st_transform(ll, crs)))) / ver - 1)
+    lon_c <- con_s2(FALSE, vapply(split(st_geometry(ll), dp), function(g)
+      suppressWarnings(st_coordinates(st_centroid(st_union(g))))[1], numeric(1)))
+    dist_mer <- abs(outer(lon_c, meridiano, "-"))
+    zona <- ZONAS[apply(dist_mer, 1, which.min)]
+    # cuánto le falta a cada departamento para cambiar de zona (grados)
+    holgura <- apply(dist_mer, 1, function(d) diff(sort(d))[1])
+    ez <- vapply(seq_along(ver), function(k) {
+      i <- dp == names(ver)[k]
+      100 * (sum(as.numeric(st_area(st_transform(ll[i, ], zona[k])))) / ver[k] - 1)
+    }, numeric(1))
+    list(nombre = names(ver), ver = as.numeric(ver), e3116 = as.numeric(err(3116)),
+         e9377 = as.numeric(err(9377)), ezona = ez, zona = zona, lon_c = as.numeric(lon_c),
+         holgura = as.numeric(holgura))
+  }
+  P <- por_dpto(muni); Pc <- por_dpto(muni_completo)
+  if (!identical(P$zona, Pc$zona)) stop("E1: el extracto cambia la zona de algún departamento")
+  if (min(P$holgura) < 0.001)
+    stop("E1: algún centroide queda a menos de 0.001° de cambiar de zona: la asignación no es estable")
+  isla <- grepl("^Archip", P$nombre)
+  if (sum(isla) != 1L) stop("E1: no hay exactamente un departamento insular")
+  ab <- function(x) abs(x[!isla])
+  resumen <- function(x) c(peor = max(ab(x)), mediano = stats::median(ab(x)))
+  r3 <- resumen(P$e3116); r9 <- resumen(P$e9377); rz <- resumen(P$ezona)
+  gana_9377 <- sum(abs(P$e9377) < abs(P$e3116))
+  gana_zona <- sum(abs(P$ezona) < abs(P$e9377))
+  i_isla <- which(isla)
+  z_isla <- which(ZONAS == P$zona[i_isla])
+  isla_en_su_zona <- P$lon_c[i_isla] >= caja_zona[z_isla, 2] && P$lon_c[i_isla] <= caja_zona[z_isla, 4]
+  peor_de <- function(x) P$nombre[!isla][which.max(ab(x))]
+  # Lo que la lectura afirma, medido: la zona propia gana el peor caso y la
+  # mediana continentales; 9377 gana a 3116 el peor caso y pierde la mediana;
+  # el archipiélago es el peor de 3116 y de 9377; y fuera del área de uso de su zona.
+  if (!(rz["peor"] < r9["peor"] && rz["mediano"] < r3["mediano"] && r9["peor"] < r3["peor"] &&
+        r3["mediano"] < r9["mediano"]))
+    stop("E1: el orden de los tres criterios ya no es el que la lectura describe")
+  if (!(abs(P$e3116[i_isla]) > max(ab(P$e3116)) && abs(P$e9377[i_isla]) > max(ab(P$e9377))))
+    stop("E1: el archipiélago ya no es el peor departamento de 3116 y de 9377")
+  if (isla_en_su_zona) stop("E1: el archipiélago cae dentro del área de uso de su zona, y la lectura dice que no")
+  if (!(abs(P$ezona[i_isla]) < abs(P$e3116[i_isla]) && abs(P$ezona[i_isla]) < abs(P$e9377[i_isla])))
+    stop("E1: en el archipiélago su zona ya no se equivoca menos que 3116 y 9377")
+  dif_pp <- max(abs(c(P$e3116 - Pc$e3116, P$e9377 - Pc$e9377, P$ezona - Pc$ezona)))
+  rc <- list(r3 = resumen(Pc$e3116), r9 = resumen(Pc$e9377), rz = resumen(Pc$ezona))
+  mismo_orden <- rc$rz["peor"] < rc$r9["peor"] && rc$r9["peor"] < rc$r3["peor"] &&
+    rc$rz["mediano"] < rc$r3["mediano"] && rc$r3["mediano"] < rc$r9["mediano"] &&
+    sum(abs(Pc$e9377) < abs(Pc$e3116)) == gana_9377 && sum(abs(Pc$ezona) < abs(Pc$e9377)) == gana_zona
+  if (!mismo_orden) stop("E1: con el polígono completo las respuestas ya no son las del extracto")
+  n_zona <- vapply(ZONAS, function(z) sum(P$zona == z), integer(1))
+  ndp <- length(P$nombre)
 
   E$e1 <- list(
-    titulo = "Tres municipios, cuatro sistemas y una decisión que cambia",
+    titulo = "Un informe de áreas por departamento",
+    modulos = c(4L),
     enunciado = paste(
-      "Carga la capa municipal `cap2_municipios.gpkg` (el extracto que enlaza",
-      "este módulo, con los polígonos simplificados) y quédate con los",
-      "municipios CONTINENTALES cuyos centroides estén: (a) sobre el",
-      "meridiano central de EPSG:3116, (b) a la distancia mediana de él y",
-      "(c) lo más lejos posible. Calcula el área de los tres en EPSG:3116,",
-      "EPSG:9377 y EPSG:3857, y compárala con el área geodésica sobre el",
-      "elipsoide (`sf_use_s2(FALSE)` y `st_area` sobre lon/lat). ¿Qué",
-      "sistema elegirías para un informe nacional si el criterio es el",
-      "PEOR error? Ahora añade San Andrés a los tres. ¿Cambia tu",
-      "respuesta? ¿Y si el criterio fuera el error MEDIANO en lugar del",
-      "peor?"),
+      "El módulo 4 comparó EPSG:3116 y EPSG:9377 municipio a municipio. Aquí el",
+      "encargo es otro: un informe con el área de cada DEPARTAMENTO. Con",
+      "`cap2_municipios.gpkg` (el extracto simplificado), calcula el área de cada",
+      "departamento como la suma de la de sus municipios, sobre el elipsoide",
+      "(`sf_use_s2(FALSE)` y `st_area` sobre lon/lat), en EPSG:3116 y en",
+      sprintf("EPSG:9377. (a) ¿En cuántos de los %d departamentos se equivoca menos 9377?", ndp),
+      "(b) Sin el archipiélago de San Andrés, ¿cuál es el peor error y el",
+      "mediano de cada uno? (c) Ahora pon cada departamento en su propia zona de",
+      "MAGNA-SIRGAS (de EPSG:3114 a EPSG:3118): la de meridiano central más",
+      "cercano a la longitud del centroide del departamento. ¿Cuántos van a",
+      "cada zona, cuál es el peor error y el mediano sin el archipiélago, y en cuántos",
+      "departamentos se equivoca menos que 9377? (d) ¿Qué pasa con el archipiélago? ¿Con",
+      "qué área harías el informe? Y si las áreas tuvieran que salir de una capa plana",
+      "—porque en ella se cortan, se unen o se bufferizan—, ¿qué sistema usarías, y cuál",
+      "para un mapa del país entero?"),
+    pista = paste(
+      "El meridiano central de cada zona está en su definición: `st_crs(3114)$proj4string`",
+      "lo trae como `+lon_0`. Para el centroide basta la unión de los municipios de cada",
+      "departamento en lon/lat. Y el error de un departamento sale de sumar ANTES de",
+      "dividir: el área proyectada del departamento entre su área geodésica."),
     pasos = list(
-      list(paso = "Municipio sobre el meridiano central",
-           valor = sprintf("%s (%s), a %.4f°", muni$municipio[i_cerca],
-                           muni$departamento[i_cerca], d_mc[i_cerca])),
-      list(paso = "Municipio a la distancia mediana",
-           valor = sprintf("%s (%s), a %.4f°", muni$municipio[i_medio],
-                           muni$departamento[i_medio], d_mc[i_medio])),
-      list(paso = "Municipio continental más lejano",
-           valor = sprintf("%s (%s), a %.4f°", muni$municipio[i_lejos],
-                           muni$departamento[i_lejos], d_mc[i_lejos])),
-      list(paso = "Área geodésica de los tres (km²)", valor = r10(A$ver)),
-      list(paso = "Error de EPSG:3116 en los tres (%)", valor = r10(e3)),
-      list(paso = "Error de EPSG:9377 en los tres (%)", valor = r10(e9)),
-      list(paso = "Error de EPSG:3857 en los tres (%)", valor = r10(e8)),
-      list(paso = "Peor error de cada uno, sin la isla (%)",
-           valor = r10(c(max(abs(e3)), max(abs(e9)), max(abs(e8))))),
-      list(paso = "Error mediano de cada uno, sin la isla (%)",
-           valor = r10(c(stats::median(abs(e3)), stats::median(abs(e9)), stats::median(abs(e8))))),
-      list(paso = "Error de 3116, 9377 y 3857 en San Andrés (%)",
-           valor = r10(c(err(Ai$a3116, Ai$ver), err(Ai$a9377, Ai$ver), err(Ai$a3857, Ai$ver)))),
-      list(paso = "Peor error de 3116 y 9377 añadiendo San Andrés (%)",
-           valor = r10(c(max(abs(e3i)), max(abs(e9i))))),
-      list(paso = "¿Cambia la elección por el peor error al añadir San Andrés?",
-           valor = sprintf("%s: de %s a %s", if (elige(e3, e9) != elige(e3i, e9i)) "sí" else "no",
-                           elige(e3, e9), elige(e3i, e9i)))
+      list(paso = "Departamentos", valor = as.integer(ndp)),
+      list(paso = "(a) Departamentos en que 9377 se equivoca menos que 3116",
+           valor = as.integer(gana_9377)),
+      list(paso = "(b) Peor error sin el archipiélago: 3116 y 9377 (%)",
+           valor = r10(c(r3["peor"], r9["peor"]))),
+      list(paso = "(b) Error mediano sin el archipiélago: 3116 y 9377 (%)",
+           valor = r10(c(r3["mediano"], r9["mediano"]))),
+      list(paso = "(c) Departamentos en cada zona, de 3114 a 3118", valor = n_zona),
+      list(paso = "(c) Cada uno en su zona: peor y mediano sin el archipiélago (%)",
+           valor = r10(c(rz["peor"], rz["mediano"]))),
+      list(paso = "(c) Departamentos en que su zona se equivoca menos que 9377",
+           valor = as.integer(gana_zona)),
+      list(paso = "(d) El archipiélago en 3116, en 9377 y en su zona (%)",
+           valor = r10(abs(c(P$e3116[i_isla], P$e9377[i_isla], P$ezona[i_isla])))),
+      list(paso = "(d) Su zona, y si el archipiélago cae en su área de uso",
+           valor = sprintf("EPSG:%d; %s", P$zona[i_isla], if (isla_en_su_zona) "sí" else "no"))
     ),
     solucion = list(
-      municipios = muni$municipio[sel], departamentos = muni$departamento[sel],
-      grados_al_meridiano = r10(d_mc[sel]),
-      area_elipsoide_km2 = r10(A$ver),
-      area_3116_km2 = r10(A$a3116), area_9377_km2 = r10(A$a9377),
-      area_3857_km2 = r10(A$a3857),
-      err_3116_pct = r10(e3), err_9377_pct = r10(e9), err_3857_pct = r10(e8),
-      peor_3116_pct = r10(max(abs(e3))), peor_9377_pct = r10(max(abs(e9))),
-      peor_3857_pct = r10(max(abs(e8))),
-      mediano_3116_pct = r10(stats::median(abs(e3))),
-      mediano_9377_pct = r10(stats::median(abs(e9))),
-      # LO NUEVO DE LA RONDA 1 VA AGRUPADO, y no suelto al lado de lo demás: el
-      # auditor de prosa da por buena cualquier razón entre dos cifras sueltas
-      # del mismo objeto, así que cada cifra suelta de más le ensancha el punto
-      # ciego (medido en genera_cap2.R, donde se publica `registro`).
-      web_mercator = list(mediano_pct = r10(stats::median(abs(e8))),
-                          err_isla_pct = r10(err(Ai$a3857, Ai$ver)),
-                          pierde_frente_a_9377 = as.logical(all(pierde_3857)),
-                          # con el peor caso de estos tres, ¿3857 queda por delante de 3116?
-                          gana_a_3116_en_el_peor = as.logical(max(abs(e8)) < max(abs(e3)))),
-      # 3116 es una ZONA: su nombre y su área de uso, leídos del registro
-      zona_3116 = list(nombre = nombre_3116, lon = c(caja_3116[2], caja_3116[4]),
-                       isla_dentro = as.logical(isla_en_zona),
-                       isla_dist_continente_km = r10(dist_isla_km)),
-      elegido_continente = elige(e3, e9),
-      isla = muni$municipio[i_isla],
-      isla_grados_al_meridiano = r10(d_mc[i_isla]),
-      err_3116_isla_pct = r10(err(Ai$a3116, Ai$ver)),
-      err_9377_isla_pct = r10(err(Ai$a9377, Ai$ver)),
-      peor_3116_con_isla_pct = r10(max(abs(e3i))),
-      peor_9377_con_isla_pct = r10(max(abs(e9i))),
-      elegido_con_isla = elige(e3i, e9i),
-      # LA CIFRA QUE HACE EL EJERCICIO: ¿cambia la respuesta al añadir un
-      # solo municipio? Se recalcula, no se afirma.
-      la_isla_cambia_la_respuesta = as.logical(elige(e3, e9) != elige(e3i, e9i)),
-      # R3 · T3.3 (D3): lo que la simplificación del extracto mueve, en los
-      # cuatro municipios del ejercicio, frente al polígono completo.
-      extracto = list(dif_area_max_km2 = r10(max(dif_area)),
-                      dif_area_max_pct = r10(100 * max(dif_area / Ac$ver)),
-                      dif_err_max_pp = r10(max(abs(errs(Ae) - errs(Ac)))),
-                      elige_igual = as.logical(
-                        elige(e3, e9) == elige(err(Ac$a3116[1:3], Ac$ver[1:3]), err(Ac$a9377[1:3], Ac$ver[1:3])) &&
-                        elige(e3i, e9i) == elige(err(Ac$a3116, Ac$ver), err(Ac$a9377, Ac$ver))))
+      n_departamentos = as.integer(ndp),
+      departamentos = P$nombre,
+      area_elipsoide_km2 = r10(P$ver / 1e6),
+      err_3116_pct = r10(P$e3116), err_9377_pct = r10(P$e9377), err_zona_pct = r10(P$ezona),
+      zona = as.integer(P$zona),
+      gana_9377 = as.integer(gana_9377),
+      continente = list(peor_3116_pct = r10(r3[["peor"]]), peor_9377_pct = r10(r9[["peor"]]),
+                        peor_zona_pct = r10(rz[["peor"]]),
+                        mediano_3116_pct = r10(r3[["mediano"]]), mediano_9377_pct = r10(r9[["mediano"]]),
+                        mediano_zona_pct = r10(rz[["mediano"]]),
+                        peor_3116 = peor_de(P$e3116), peor_9377 = peor_de(P$e9377),
+                        peor_zona = peor_de(P$ezona)),
+      zonas = list(codigo = ZONAS, meridiano = r10(meridiano), nombre = nombre_zona,
+                   n_departamentos = n_zona, holgura_min_grados = r10(min(P$holgura))),
+      gana_zona = as.integer(gana_zona),
+      isla = list(nombre = P$nombre[i_isla], err_3116_pct = r10(abs(P$e3116[i_isla])),
+                  err_9377_pct = r10(abs(P$e9377[i_isla])), err_zona_pct = r10(abs(P$ezona[i_isla])),
+                  zona = as.integer(P$zona[i_isla]), en_area_de_uso = as.logical(isla_en_su_zona)),
+      # Lo que la simplificación del extracto mueve, frente al polígono completo.
+      extracto = list(dif_err_max_pp = r10(dif_pp), mismas_respuestas = as.logical(mismo_orden))
     ),
     lectura = paste(
-      "EPSG:3116 es exacto donde se definió —sobre su meridiano central el",
-      "error de área es cero por construcción, porque k = 1— y se degrada",
-      "al alejarse. No es un sistema nacional: el registro EPSG lo llama",
-      sprintf("«%s», una de las cinco zonas de MAGNA-SIRGAS, y su área de uso", nombre_3116),
-      sprintf("va de la longitud %.2f a la %.2f. El municipio más lejano del", caja_3116[2], caja_3116[4]),
-      "ejercicio está fuera de ella, así que lo que se mide ahí es qué pasa",
-      "al usar una zona lejos de su franja. EPSG:9377 renuncia al cero del",
-      sprintf("meridiano, con k₀ = %s (leído del registro): encoge un poco el centro y a cambio el",
-              format(as.numeric(sub(".*\\+k=([0-9.]+) .*", "\\1", st_crs(9377)$proj4string)))),
-      "exceso de los lados tarda más en aparecer. Por eso gana cuando el",
-      "criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO de",
-      "estos tres municipios, porque paga el factor de escala en todas",
-      "partes; y pierde también, del revés, en cuanto entra San Andrés: la",
-      sprintf("isla está a %s km del continente, fuera del área de uso de 3116,",
-              format(round(dist_isla_km), big.mark = " ")),
-      "y aun así le queda más cerca el meridiano de 3116 que el de 9377.",
-      "Basta ese municipio para dar la vuelta a la recomendación, y con",
-      "Providencia, el otro del archipiélago, pasa lo mismo (módulo 4). Ese",
-      "es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene",
-      "respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO.",
-      "El curso trabaja en EPSG:9377 por la extensión: de los dos, es el",
-      "único cuya área de uso es el país entero. Y 3857 queda por detrás",
-      "de 9377 con los tres criterios. Es un sistema para",
-      "teselas de mapa web, no para medir.",
-      sprintf(paste("Una nota sobre las cifras: salen del extracto, con los polígonos",
-                    "simplificados. Frente al polígono completo, el área de estos cuatro",
-                    "municipios se mueve como mucho %s km² (un %s %%) y cada error de",
-                    "sistema, como mucho %s puntos porcentuales; ninguna elección cambia."),
-              formatC(max(dif_area), format = "f", digits = 5),
-              formatC(100 * max(dif_area / Ac$ver), format = "f", digits = 5),
-              formatC(max(abs(errs(Ae) - errs(Ac))), format = "f", digits = 5)))
+      sprintf(paste("Por departamento, 9377 se equivoca menos que 3116 en %d de %d, y el reparto",
+                    "por criterios es el del módulo 4 a otra escala: 9377 gana el peor caso continental",
+                    "(%s %% frente a %s %%, el de 3116 en %s) y pierde la mediana (%s %% frente a %s %%),",
+                    "porque su factor de escala se paga en todas partes. La tercera opción gana las dos:",
+                    "con cada departamento en la zona de meridiano más cercano, el peor error continental",
+                    "baja a %s %% y el mediano a %s %%, y se equivoca menos que 9377 en %d de los %d. Una",
+                    "zona de 3° de ancho deja a todo departamento cerca de su meridiano; un solo sistema",
+                    "para el país no puede."),
+              gana_9377, ndp, formatC(r9[["peor"]], format = "f", digits = 5),
+              formatC(r3[["peor"]], format = "f", digits = 5), peor_de(P$e3116),
+              formatC(r9[["mediano"]], format = "f", digits = 5),
+              formatC(r3[["mediano"]], format = "f", digits = 5),
+              formatC(rz[["peor"]], format = "f", digits = 5),
+              formatC(rz[["mediano"]], format = "f", digits = 5), gana_zona, ndp),
+      sprintf(paste("El archipiélago es el peor de 3116 y de 9377 (%s %% y %s %%). Su zona, la",
+                    "%s, lo deja en %s %%, aunque según el registro EPSG el archipiélago queda fuera",
+                    "del área de uso de esa zona, como de las otras cuatro: es la más cercana, no la suya."),
+              formatC(abs(P$e3116[i_isla]), format = "f", digits = 5),
+              formatC(abs(P$e9377[i_isla]), format = "f", digits = 5),
+              sprintf("EPSG:%d", P$zona[i_isla]),
+              formatC(abs(P$ezona[i_isla]), format = "f", digits = 5)),
+      "La recomendación vuelve a moverse, y por el motivo del módulo 4: cambió el PARA QUÉ.",
+      "Para el informe, la referencia ya está calculada: el área sobre el elipsoide, contra la",
+      "que se midió todo el ejercicio. Un área que solo se publica puede salir de ahí, siempre",
+      "que el informe diga sobre qué superficie se midió, como pide la regla operativa del",
+      "módulo 6. Su primera parte, proyectar antes de medir, manda en cuanto la",
+      "geometría se opera en el plano: si las áreas tienen que salir de una capa en la que se",
+      "cortan, se unen o se bufferizan, cada departamento en su zona; para un mapa o un cálculo",
+      "del país entero, donde todo tiene que estar en un mismo plano, 9377, cuya área de uso es",
+      "el país entero.",
+      sprintf(paste("Las cifras salen del extracto. Frente al polígono completo, cada error se",
+                    "mueve como mucho %s puntos porcentuales, y ninguna respuesta cambia."),
+              formatC(dif_pp, format = "f", digits = 5)))
   )
 
   # -------------------------------------------------------------------
@@ -2223,9 +2198,11 @@ solucion_cap2 <- function() {
 
   E$e2 <- list(
     titulo = "Un buffer de 500 metros que no mide 500 metros",
+    modulos = c(2L, 6L, 10L),
     enunciado = paste(
-      "Con las 2 209 sedes educativas de Bogotá, cuenta para cada una",
-      "cuántas otras caen dentro de un radio de 200, 500 y 1 000 m.",
+      sprintf("Con las %s sedes educativas de Bogotá, cuenta para cada una", mil(nrow(cole2))),
+      sprintf("cuántas otras caen dentro de un radio de %s, %s y %s m.", mil(RADIOS[1]), mil(RADIOS[2]),
+              mil(RADIOS[3])),
       "Hazlo dos veces: (a) proyectando a EPSG:9377 y usando",
       "`st_buffer(x, r)` en metros, y (b) dejando el objeto en EPSG:4326,",
       "apagando s2 con `sf_use_s2(FALSE)` y usando",
@@ -2236,13 +2213,17 @@ solucion_cap2 <- function() {
       "norte a sur y de este a oeste, a la latitud de Bogotá y a la de",
       "Oslo (59.9139°). Y para terminar: repite el apartado (b) SIN apagar",
       "s2. ¿Qué cambia, y por qué?"),
+    pista = paste(
+      "Cuenta los vecinos con `lengths(st_intersects(buffers, puntos)) - 1`: el -1 quita a la",
+      "propia sede. Para el alcance real, mide con `st_distance` sobre el elipsoide la distancia",
+      "entre un punto y el que está `(500/1000)/111.32` grados al norte, y al este."),
     pasos = list(
       list(paso = "Sedes", valor = nrow(cole2)),
       list(paso = "Radio 200 m · sedes con la cuenta cambiada",
            valor = as.integer(buf[[1]]$n_cambian)),
       list(paso = "Radio 500 m · sedes con la cuenta cambiada",
            valor = as.integer(buf[[2]]$n_cambian)),
-      list(paso = "Radio 1 000 m · sedes con la cuenta cambiada",
+      list(paso = sprintf("Radio %s m · sedes con la cuenta cambiada", mil(RADIOS[3])),
            valor = as.integer(buf[[3]]$n_cambian)),
       list(paso = "Un grado de latitud y uno de longitud a la latitud de Bogotá (km)",
            valor = r10(c(km_grado_lat(mean(lat2)), km_grado_lon(mean(lat2))))),
@@ -2250,7 +2231,8 @@ solucion_cap2 <- function() {
            valor = r10(c(radio_ns_m(mean(lat2)), radio_eo_m(mean(lat2))))),
       list(paso = "Los mismos, a la latitud de Oslo (m)",
            valor = r10(c(radio_ns_m(LAT_OSLO), radio_eo_m(LAT_OSLO)))),
-      list(paso = "Sin apagar s2 · sedes con la cuenta cambiada a 200, 500 y 1 000 m",
+      list(paso = sprintf("Sin apagar s2 · sedes con la cuenta cambiada a %s, %s y %s m",
+                          mil(RADIOS[1]), mil(RADIOS[2]), mil(RADIOS[3])),
            valor = vapply(buf, function(b) b$con_s2[1], integer(1))),
       list(paso = "Sin apagar s2 · área de un buffer «de 500 m» (m²)",
            valor = r10(area_s2_m2))
@@ -2302,9 +2284,7 @@ solucion_cap2 <- function() {
       "apagar s2, `st_buffer` sobre longitud y latitud toma el número como",
       sprintf("METROS, así que %.5f ya no son grados sino metros —%.1f milímetros—,", d500, 1000 * d500),
       sprintf("el buffer ocupa %.5f m² (s2 lo arma con celdas, así que no es el área de un círculo de ese radio) y la cuenta sale cambiada en %s, %s y %s sedes.",
-              area_s2_m2, format(buf[[1]]$con_s2[1], big.mark = " "),
-              format(buf[[2]]$con_s2[1], big.mark = " "),
-              format(buf[[3]]$con_s2[1], big.mark = " ")),
+              area_s2_m2, mil(buf[[1]]$con_s2[1]), mil(buf[[2]]$con_s2[1]), mil(buf[[3]]$con_s2[1])),
       "El mismo código hace dos cosas distintas según un interruptor que",
       "no aparece en la línea: es el módulo 6, dentro de un buffer.")
   )
@@ -2312,80 +2292,225 @@ solucion_cap2 <- function() {
   # -------------------------------------------------------------------
   # E3 · Cazar coordenadas invertidas sin saber cuáles son
   #
-  # Es la versión útil del módulo 8: no «mira qué pasa si inviertes»,
-  # sino «te dan un archivo sucio, encuentra los sucios y di con qué
-  # seguridad». Y obliga a distinguir precisión de exhaustividad.
+  # R5 · T5.2 (C2-17, X3). El módulo 8 promete que este ejercicio mide
+  # cuándo funciona la regla de detección y cuándo no, y la versión anterior
+  # solo medía el caso en que funciona: la caja de Colombia acertaba de pleno
+  # y el fallo se AFIRMABA en la lectura, con un país de ejemplo sin fuente.
+  # Ahora hay dos reglas —la caja y el departamento declarado— y dos casos
+  # medidos: el real, y uno con los rangos solapados, construido desplazando
+  # en longitud las estaciones, los departamentos y la caja.
   # -------------------------------------------------------------------
   message("  E3 · cazar las coordenadas invertidas")
-  # Las estaciones del IDEAM las usan E3 y E4; se cargan una vez aquí.
+  # Las estaciones del IDEAM las usan E3, E4 y E6; se cargan una vez aquí.
   est <- st_transform(st_read("entrega/datos/taller1_estaciones.gpkg",     # = colombia_estaciones_clima.gpkg (R3 · T3.3)
                               quiet = TRUE), 4326)
+  dptos <- st_transform(st_read("entrega/datos/taller1_departamentos.gpkg", quiet = TRUE), 4326)
   xy <- st_coordinates(est)
   n <- nrow(xy)
   set.seed(SEMILLA)
   malas <- sort(sample(n, round(0.12 * n)))       # el 12 % viene invertido
-  sucio <- xy
-  sucio[malas, ] <- xy[malas, c(2, 1)]
-  # La regla: Colombia cabe entera en esta caja, y es pública.
-  CAJA <- c(lon_min = -82.0, lon_max = -66.5, lat_min = -4.5, lat_max = 13.5)
-  sospecha <- !(sucio[, 1] >= CAJA["lon_min"] & sucio[, 1] <= CAJA["lon_max"] &
-                sucio[, 2] >= CAJA["lat_min"] & sucio[, 2] <= CAJA["lat_max"])
   verdad <- seq_len(n) %in% malas
-  vp <- sum(sospecha & verdad); fp <- sum(sospecha & !verdad)
-  fn <- sum(!sospecha & verdad); vn <- sum(!sospecha & !verdad)
-  # Y la comprobación que cierra el ciclo: invertir las sospechosas, ¿las
-  # devuelve a su sitio?
-  arreglado <- sucio
-  arreglado[sospecha, ] <- sucio[sospecha, c(2, 1)]
-  bien_arreglados <- sum(abs(arreglado - xy) < 1e-9) / 2
+  invierte <- function(m) { m[malas, ] <- m[malas, c(2, 1)]; m }
+  CAJA <- c(lon_min = -82.0, lon_max = -66.5, lat_min = -4.5, lat_max = 13.5)
+  regla_caja <- function(m, caja) !(m[, 1] >= caja[1] & m[, 1] <= caja[2] &
+                                      m[, 2] >= caja[3] & m[, 2] <= caja[4])
+  # El nombre sin tildes ni mayúsculas: la capa escribe «Bolivar», el IDEAM «Bolívar».
+  normal <- function(x) tolower(chartr("áéíóúÁÉÍÓÚ", "aeiouAEIOU", x))
+  declarado <- normal(est$departamento)
+  nombre_dpto <- normal(dptos$shapeName)
+  if (!all(declarado %in% nombre_dpto))
+    stop("E3: algún departamento declarado no tiene polígono con su nombre en taller1_departamentos")
+  # el polígono en que cae cada punto (NA si en ninguno), con s2 apagado: el plano lon/lat
+  dpto_de <- function(m, geom) {
+    p <- st_sfc(lapply(seq_len(nrow(m)), function(i) st_point(m[i, ])), crs = 4326)
+    i <- con_s2(FALSE, st_intersects(p, geom))
+    vapply(i, function(z) if (length(z)) nombre_dpto[z[1]] else NA_character_, "")
+  }
+  regla_dpto <- function(m, geom) { d <- dpto_de(m, geom); is.na(d) | d != declarado }
+  conf <- function(s) as.integer(c(vp = sum(s & verdad), fp = sum(s & !verdad), fn = sum(!s & verdad)))
+  bien_tras <- function(sucio, s, limpio) {
+    a <- sucio; a[s, ] <- sucio[s, c(2, 1)]
+    as.integer(sum(rowSums(abs(a - limpio)) < 1e-9))
+  }
+  sucio <- invierte(xy)
+  s_caja <- regla_caja(sucio, CAJA)
+  s_dpto <- regla_dpto(sucio, st_geometry(dptos))
+  # Los falsos positivos del departamento, sin invertir nada: dónde cae la
+  # estación según la capa frente a lo que declara su columna.
+  fp_i <- which(s_dpto & !verdad)
+  cae <- dpto_de(xy, st_geometry(dptos))[fp_i]
+  if (!all(is.na(cae) | cae != declarado[fp_i]))
+    stop("E3: un falso positivo del departamento sí cae en su departamento declarado")
+  orig <- dptos$shapeName[match(cae, nombre_dpto)]
+  tipo_fp <- paste0(est$departamento[fp_i], " → ", ifelse(is.na(orig), "ningún polígono", orig))
+  tabla_fp <- sort(table(tipo_fp), decreasing = TRUE)
+  fp_txt <- paste(sprintf("%s (%d)", names(tabla_fp), as.integer(tabla_fp)), collapse = "; ")
+
+  # El caso de rangos solapados: todo se desplaza DESP grados en longitud,
+  # lo que lleva la longitud media sobre la latitud media.
+  DESP <- round(mean(xy[, 2]) - mean(xy[, 1]))
+  xy_d <- xy; xy_d[, 1] <- xy_d[, 1] + DESP
+  geom_d <- st_geometry(dptos) + c(DESP, 0); st_crs(geom_d) <- 4326
+  caja_d <- CAJA + c(DESP, DESP, 0, 0)
+  solapan <- function(cj) !(cj[2] < cj[3] || cj[4] < cj[1])
+  if (solapan(CAJA) || !solapan(caja_d))
+    stop("E3: la caja real solapa sus rangos, o la desplazada no")
+  sucio_d <- invierte(xy_d)
+  sd_caja <- regla_caja(sucio_d, caja_d)
+  sd_dpto <- regla_dpto(sucio_d, geom_d)
+  # las invertidas que la regla del departamento no ve: ¿caen en su propio departamento?
+  fn_d <- which(!sd_dpto & verdad)
+  fn_en_el_suyo <- all(dpto_de(sucio_d, geom_d)[fn_d] == declarado[fn_d])
+  K <- list(real = list(caja = conf(s_caja), dpto = conf(s_dpto),
+                        bien = c(bien_tras(sucio, s_caja, xy), bien_tras(sucio, s_dpto, xy))),
+            desplazado = list(caja = conf(sd_caja), dpto = conf(sd_dpto),
+                              bien = c(bien_tras(sucio_d, sd_caja, xy_d), bien_tras(sucio_d, sd_dpto, xy_d))))
+  # Lo que la lectura afirma, medido.
+  if (!(identical(K$real$caja, c(length(malas), 0L, 0L)) && K$real$dpto[1] == length(malas) &&
+        K$real$dpto[2] > 0L))
+    stop("E3: en el caso real la caja ya no acierta de pleno, o el departamento ya no da falsos positivos")
+  if (!(K$desplazado$caja[1] == 0L && K$desplazado$dpto[1] > K$desplazado$dpto[3] &&
+        K$desplazado$dpto[3] > 0L && fn_en_el_suyo))
+    stop("E3: con los rangos solapados la caja ya no se calla del todo, o el departamento ya no ve la mayoría ",
+         "y deja escapar las que caen en su propio departamento")
+  if (K$desplazado$dpto[2] != K$real$dpto[2]) stop("E3: los falsos positivos cambian al desplazar, y la lectura dice que no")
+  # (d) Una regla más fina, la del MUNICIPIO declarado (verificación de la T5.2, H1).
+  # La lectura decía que las filas que se le escapan al departamento no las
+  # distingue «ninguna regla geométrica»; el municipio las caza, y a cambio
+  # hereda más desacuerdos de las fuentes: los nombres escritos de otra forma
+  # y los puntos que caen fuera del polígono que declaran.
+  normal_m <- function(x) tolower(chartr("áéíóúüñÁÉÍÓÚÜÑ", "aeiouunAEIOUUN", x))
+  mun3 <- st_transform(muni, 4326)
+  km3 <- paste(normal_m(est$municipio), normal_m(est$departamento), sep = "|")
+  kp3 <- paste(normal_m(mun3$municipio), normal_m(mun3$departamento), sep = "|")
+  sin_pol3 <- !(km3 %in% kp3)
+  geom_m_d <- st_geometry(mun3) + c(DESP, 0); st_crs(geom_m_d) <- 4326
+  regla_mun <- function(m, geom) {
+    p <- st_sfc(lapply(seq_len(nrow(m)), function(i) st_point(m[i, ])), crs = 4326)
+    i <- con_s2(FALSE, st_intersects(p, geom))
+    !vapply(seq_along(i), function(k) any(kp3[i[[k]]] == km3[k]), logical(1))
+  }
+  sd_mun <- regla_mun(sucio_d, geom_m_d)
+  K$desplazado$mun <- conf(sd_mun)
+  K$desplazado$bien_mun <- bien_tras(sucio_d, sd_mun, xy_d)
+  fp_nombre3 <- as.integer(sum(sd_mun & !verdad & sin_pol3))
+  fp_fuera3 <- as.integer(sum(sd_mun & !verdad & !sin_pol3))
+  caza3 <- as.integer(sum(sd_mun[fn_d]))
+  # Reverificación de la T5.2 (O5): los FP «por el nombre» son casi todos variantes de
+  # escritura. Cuenta los que tienen el punto en un municipio cuyo nombre, sin paréntesis
+  # ni signos, contiene al declarado, está contenido en él o difiere en dos letras o menos
+  # (Becerrill/Becerril, Tumaco/San Andrés de Tumaco, Bogotá/Bogotá, D.C.).
+  limpia3 <- function(x) gsub("[^a-z ]", "", sub(" *\\(.*\\)", "", normal_m(x)))
+  en_mun3 <- con_s2(FALSE, st_intersects(st_geometry(est), st_geometry(mun3)))
+  variante3 <- vapply(seq_len(n), function(k) {
+    if (!length(en_mun3[[k]])) return(FALSE)
+    a <- limpia3(est$municipio[k]); b <- limpia3(mun3$municipio[en_mun3[[k]][1]])
+    grepl(a, b, fixed = TRUE) || grepl(b, a, fixed = TRUE) || adist(a, b) <= 2
+  }, logical(1))
+  fp_variante3 <- as.integer(sum(sd_mun & !verdad & sin_pol3 & variante3))
+  if (!(K$desplazado$mun[3] == 0L && caza3 == length(fn_d) && length(fn_d) > 0L &&
+        K$desplazado$mun[2] > K$desplazado$dpto[2] && fp_nombre3 > 0L && fp_fuera3 > 0L &&
+        fp_variante3 > fp_nombre3 / 2))
+    stop("E3: la regla del municipio ya no caza todas las que se escapan al departamento, o ya no ",
+         "señala más filas buenas que él, por nombre y por punto")
+  tabla_fp_filas <- lapply(seq_along(tabla_fp), function(k)
+    list(paso = sprintf("(b) Falsos positivos: %s", names(tabla_fp)[k]), valor = as.integer(tabla_fp[[k]])))
+  pr <- function(k) r10(k[1] / (k[1] + k[2]))
+  ex <- function(k) r10(k[1] / (k[1] + k[3]))
 
   E$e3 <- list(
     titulo = "Un archivo con el 12 % de las filas invertidas",
+    modulos = c(8L),
     enunciado = paste(
-      "Toma las 361 estaciones del IDEAM e invierte la longitud y la",
-      "latitud del 12 % de las filas, elegidas al azar con `set.seed(2026)`.",
-      "Ahora olvida cuáles invertiste. Escribe una regla que las señale",
-      "usando solo la caja envolvente de Colombia (lon de -82.0 a -66.5;",
-      "lat de -4.5 a 13.5) y calcula sus verdaderos positivos, falsos",
-      "positivos, falsos negativos, precisión y exhaustividad. Después",
-      "invierte las señaladas y comprueba cuántas filas quedan bien.",
-      "¿Por qué funciona tan bien AQUÍ, y en qué país fallaría?"),
-    pasos = list(
+      sprintf("Toma las %d estaciones del IDEAM (`taller1_estaciones.gpkg`, pasadas a EPSG:4326)", n),
+      "e invierte la longitud y la latitud del 12 % de las filas, elegidas con",
+      "`set.seed(2026)` y `sample()`. Olvida cuáles invertiste y señálalas con dos reglas:",
+      "(a) la caja de Colombia (longitud de -82.0 a -66.5, latitud de -4.5 a 13.5); y (b) la",
+      "del departamento declarado: una fila es sospechosa si su punto no cae en el polígono",
+      "de `taller1_departamentos.gpkg` que lleva el nombre de su columna `departamento`",
+      "(compara los nombres sin tildes ni mayúsculas, con s2 apagado). Para cada regla da los",
+      "verdaderos positivos, los falsos positivos y los falsos negativos (VP, FP y FN), y cuántas",
+      "filas quedan bien tras invertir las señaladas. ¿De dónde salen los falsos positivos de (b)?",
+      sprintf("(c) Construye ahora un país en el que los dos rangos se solapen: suma %d° a todas", DESP),
+      "las longitudes —de las estaciones, de los departamentos y de la caja— y repite (a) y",
+      "(b). ¿Qué regla aguanta, y cuáles se le escapan? (d) En ese mismo país prueba una regla",
+      "más fina, la del municipio declarado: con `cap2_municipios.gpkg`, una fila es sospechosa",
+      "si su punto no cae en el polígono de su `municipio` y su `departamento` (compara sin",
+      "tildes, eñes ni mayúsculas; si el nombre no está en la capa, también es sospechosa).",
+      "¿Cuántas de las que se escapaban a (b) caza, y a qué precio?"),
+    pista = paste(
+      "Para desplazar un polígono basta sumarle un vector a la geometría:",
+      sprintf("`st_geometry(x) + c(%d, 0)`, y volver a ponerle el CRS. Una fila invertida que la", DESP),
+      "regla del departamento no ve tiene que caer, invertida, dentro de su propio",
+      "departamento: compruébalo."),
+    # Verificación de la T5.2 (H3): en el teléfono la tabla no parte sus celdas, y la de
+    # los falsos positivos, en una sola, la llevaba a 1 115 px. Una fila por tipo.
+    pasos = c(list(
       list(paso = "Filas totales", valor = as.integer(n)),
       list(paso = "Filas invertidas a propósito", valor = as.integer(length(malas))),
-      list(paso = "Filas señaladas por la regla", valor = as.integer(sum(sospecha))),
-      list(paso = "Verdaderos positivos", valor = as.integer(vp)),
-      list(paso = "Falsos positivos", valor = as.integer(fp)),
-      list(paso = "Falsos negativos", valor = as.integer(fn)),
-      list(paso = "Filas correctas tras invertir las señaladas",
-           valor = as.integer(bien_arreglados))
-    ),
+      list(paso = "(a) Caja: VP, FP y FN", valor = K$real$caja),
+      list(paso = "(b) Departamento: VP, FP y FN", valor = K$real$dpto),
+      list(paso = "Filas bien tras invertir las señaladas: caja y departamento", valor = K$real$bien)),
+      tabla_fp_filas, list(
+      list(paso = "(c) Desplazamiento en longitud (grados)", valor = as.integer(DESP)),
+      list(paso = "(c) Caja, desplazada: VP, FP y FN", valor = K$desplazado$caja),
+      list(paso = "(c) Departamento, desplazado: VP, FP y FN", valor = K$desplazado$dpto),
+      list(paso = "(c) Filas bien tras invertir: caja y departamento", valor = K$desplazado$bien),
+      list(paso = "(d) Municipio, desplazado: VP, FP y FN", valor = K$desplazado$mun),
+      list(paso = "(d) Sus FP: nombre que no está en la capa, y punto fuera", valor = c(fp_nombre3, fp_fuera3)),
+      list(paso = "(d) De las FN del departamento en (c), las que caza", valor = caza3),
+      list(paso = "(d) Filas bien tras invertir las señaladas", valor = K$desplazado$bien_mun)
+    )),
     solucion = list(
       n = as.integer(n), n_invertidas = as.integer(length(malas)),
       pct_invertidas = r10(100 * length(malas) / n),
+      filas_invertidas = as.integer(malas),          # para que el auditor lo rehaga sin el generador de R
       caja = as.numeric(CAJA),
-      vp = as.integer(vp), fp = as.integer(fp), fn = as.integer(fn), vn = as.integer(vn),
-      precision = r10(if (vp + fp > 0) vp / (vp + fp) else NA_real_),
-      exhaustividad = r10(vp / (vp + fn)),
-      n_arregladas_bien = as.integer(bien_arreglados),
-      pct_arregladas_bien = r10(100 * bien_arreglados / n),
-      # el porqué: invertir saca a Colombia de su caja SIEMPRE, porque la
-      # caja de longitudes y la de latitudes NO SE SOLAPAN
-      solapan_las_cajas = as.logical(
-        !(CAJA["lon_max"] < CAJA["lat_min"] || CAJA["lat_max"] < CAJA["lon_min"]))
+      real = list(caja = K$real$caja, departamento = K$real$dpto, bien = K$real$bien,
+                  precision = c(pr(K$real$caja), pr(K$real$dpto)),
+                  exhaustividad = c(ex(K$real$caja), ex(K$real$dpto))),
+      falsos_positivos = list(n = length(fp_i), estacion = est$estacion[fp_i],
+                              declarado = est$departamento[fp_i], cae_en = orig, resumen = fp_txt),
+      desplazamiento_grados = as.integer(DESP),
+      desplazado = list(caja = K$desplazado$caja, departamento = K$desplazado$dpto,
+                        bien = K$desplazado$bien,
+                        fn_caen_en_su_departamento = as.logical(fn_en_el_suyo),
+                        municipio = K$desplazado$mun, bien_municipio = K$desplazado$bien_mun),
+      municipio = list(sin_poligono = as.integer(sum(sin_pol3)), fp_nombre = fp_nombre3,
+                       fp_fuera = fp_fuera3, caza_fn_departamento = caza3,
+                       fp_nombre_variante = fp_variante3),
+      # el porqué de la caja: invertir saca a Colombia de su caja SIEMPRE, porque
+      # el intervalo de longitudes y el de latitudes no se solapan; desplazados, sí
+      solapan_las_cajas = as.logical(solapan(CAJA)),
+      solapan_desplazadas = as.logical(solapan(caja_d))
     ),
     lectura = paste(
-      "La regla acierta de pleno, y conviene entender por qué: el",
-      "intervalo de longitudes de Colombia y el de latitudes NO SE",
-      "SOLAPAN —uno vive en los negativos de dos cifras y el otro entre",
-      "-4.5 y 13.5—, así que invertir saca al punto de la caja sin",
-      "excepción. Donde esa condición no se cumple, la regla se calla:",
-      "en un país que ocupe longitudes y latitudes del mismo rango (Chad,",
-      "por ejemplo, o cualquier punto cerca del meridiano de Greenwich y",
-      "del ecuador a la vez) hay filas invertidas que caen dentro del",
-      "país y no hay forma geométrica de distinguirlas. Ahí la única",
-      "defensa es la de la fuente: que el CSV declare el orden y que",
-      "alguien lo lea.")
+      sprintf(paste("En el caso real la caja acierta de pleno: %d de %d, sin un falso positivo. Funciona",
+                    "porque el intervalo de longitudes de Colombia y el de latitudes no se solapan, así",
+                    "que invertir saca al punto de la caja sin excepción. La regla del departamento también",
+                    "las ve todas, pero señala además %d filas que están bien, y ninguna es un error de"),
+              K$real$caja[1], length(malas), K$real$dpto[2]),
+      sprintf("coordenadas: la columna declara un departamento y la capa pone el punto en otro (%s).", fp_txt),
+      "Una regla fina compara dos fuentes, y hereda los desacuerdos de las dos.",
+      sprintf(paste("Con los rangos solapados, la caja se calla: %d verdaderos positivos y %d filas",
+                    "invertidas que deja pasar, porque una fila invertida ya cae dentro de la caja. La del",
+                    "departamento aguanta: ve %d de las %d, con los mismos %d falsos positivos, y deja",
+                    "escapar %d que, invertidas, caen dentro de su propio departamento: esas son las",
+                    "que la regla del departamento no distingue."),
+              K$desplazado$caja[1], K$desplazado$caja[3], K$desplazado$dpto[1], length(malas),
+              K$desplazado$dpto[2], K$desplazado$dpto[3]),
+      sprintf(paste("Una más fina, la del municipio declarado, las caza: %d de %d, y ninguna invertida",
+                    "se le escapa. Pero señala %d filas que están bien. En %d, el municipio que",
+                    "declaran no aparece con ese nombre en la capa: %d de ellas son variantes de",
+                    "escritura cuyo punto cae en el municipio del nombre parecido, un coste del cotejo",
+                    "por cadena que una tabla de equivalencias quitaría. Y en %d, su punto cae fuera",
+                    "del polígono que declara: ese es el precio de la finura, porque cuanto más fina la",
+                    "regla, más desacuerdos de las fuentes hereda. A la regla del municipio solo se le",
+                    "escaparía una fila que, invertida, cayera dentro de su propio municipio; aquí no hay",
+                    "ninguna, pero nada impide que la haya. Cada regla tiene su escala, y lo que cae por",
+                    "debajo de ella solo lo para la fuente: que el archivo declare el orden de las",
+                    "columnas y que alguien lo lea."),
+              caza3, length(fn_d), K$desplazado$mun[2], fp_nombre3, fp_variante3, fp_fuera3))
   )
 
   # -------------------------------------------------------------------
@@ -2464,6 +2589,7 @@ solucion_cap2 <- function() {
 
   E$e4 <- list(
     titulo = "El vecino más próximo aguanta; el umbral de vecindad, no",
+    modulos = c(2L, 6L),
     enunciado = paste(
       "Para las 361 estaciones del IDEAM calcula dos matrices de",
       "distancias: la euclídea sobre las columnas de longitud y latitud,",
@@ -2476,9 +2602,13 @@ solucion_cap2 <- function() {
       "`longlat = FALSE`— y en el otro en metros, y cuenta en cuántos PARES",
       "discrepan las dos definiciones y en qué sentido. Explica por qué",
       "los dos resultados son tan distintos."),
+    pista = paste(
+      "`as.matrix(dist(coordenadas))` da la euclídea sobre grados. Para no contar dos veces cada",
+      "par ni a cada estación consigo misma, quédate con `upper.tri()`. Y mira el cociente entre",
+      "la distancia en km y la distancia en grados de cada par: ¿cuánto mide de verdad un grado?"),
     pasos = list(
-      list(paso = "Estaciones y pares",
-           valor = sprintf("%d estaciones, %d pares", n, sum(arriba))),
+      list(paso = "Estaciones", valor = as.integer(n)),
+      list(paso = "Pares de estaciones", valor = as.integer(sum(arriba))),
       list(paso = "Estaciones a las que les cambia el vecino más próximo",
            valor = as.integer(sum(cambian))),
       list(paso = "Correlación entre las dos matrices de distancia",
@@ -2532,7 +2662,7 @@ solucion_cap2 <- function() {
       "casi no está deformado, y el orden aguanta. El umbral es una pregunta",
       "de MAGNITUD, y ahí lo que falla es la constante de la conversión.",
       sprintf("Entre los %s pares, un grado mide de %.2f a %.2f km, con mediana",
-              format(sum(arriba), big.mark = " "), min(km_grado_par), max(km_grado_par)),
+              mil(sum(arriba)), min(km_grado_par), max(km_grado_par)),
       sprintf("%.2f: los 111.32 km del ecuador quedan por encima de todos. El", km_grado_med),
       "umbral en grados se queda entonces corto siempre: en los cuatro",
       "cortes, todos los pares que discrepan son vecinos por la geodésica",
@@ -2543,7 +2673,7 @@ solucion_cap2 <- function() {
               umb[[4]]$variantes[1]),
       "Por eso una definición de vecindad por distancia es más frágil que",
       "una por k vecinos, y por eso la distancia tiene que ir en metros.",
-      "Es la decisión que abre el capítulo 6: dnearneigh contra knearneigh",
+      "Es la decisión que abre el capítulo 6: `dnearneigh` contra `knearneigh`",
       "no es cuestión de gusto.")
   )
 
@@ -2610,6 +2740,29 @@ solucion_cap2 <- function() {
     stop(sprintf("E5: con 400 réplicas la tasa en sigma_max es %.4f %%, a más de dos errores del 1 %%: ",
                  100 * mean(rep_max)), "la lectura dice que cae a un lado u otro según la semilla")
   sigma_prudente <- floor(sigma_max - K_PRUDENCIA * ee_sigma)
+  # R5 · T5.2 (C2-16): la pregunta «¿qué precisión de geocodificación estás
+  # exigiendo?» se contesta también en DECIMALES DE COORDENADA, que es como
+  # llega un archivo. Antes se calculaba `decimales_equivalentes` (un
+  # logaritmo) y no se publicaba. Ahora se MIDE: las coordenadas se redondean
+  # en lon/lat a 2, 3 y 4 decimales y se cuenta cuántas sedes cambian de
+  # localidad. Son las cifras que el módulo 9 publica (`posicional.redondeos`),
+  # y se exige que coincidan.
+  xyll <- st_coordinates(st_transform(cole, 4326))
+  DEC5 <- c(2L, 3L, 4L)
+  tasa_red <- vapply(DEC5, function(d) {
+    p <- st_transform(st_as_sf(data.frame(x = round(xyll[, 1], d), y = round(xyll[, 2], d)),
+                               coords = c("x", "y"), crs = 4326), st_crs(cole))
+    nv <- st_join(p, loc["cod_loca"], join = st_within)$cod_loca
+    100 * mean((is.na(verdad_loc) != is.na(nv)) |
+                 (!is.na(verdad_loc) & !is.na(nv) & verdad_loc != nv))
+  }, numeric(1))
+  red9 <- jsonlite::fromJSON(file.path(SALIDAS, "cap2_datos.json"))$posicional$redondeos
+  if (!all(abs(tasa_red - red9$pct_cambian[match(DEC5, red9$decimales)]) < 1e-8))
+    stop("E5: el redondeo ya no da las tasas que publica el módulo 9")
+  dec_cumple <- min(DEC5[tasa_red <= 100 * OBJETIVO])
+  if (!(dec_cumple == 3L && tasa_red[DEC5 == 2L] > 100 * OBJETIVO))
+    stop("E5: ya no son tres decimales los que cumplen el 1 % y dos los que no, y la lectura lo afirma")
+  desp3 <- red9$desplaz_med_m[red9$decimales == 3L]
   # «solo las dos primeras cifras son del dato»: un sigma de dos cifras
   # enteras y un error del orden del metro.
   if (!(sigma_max >= 10 && sigma_max < 100 && ee_sigma >= 0.5 && ee_sigma < 5))
@@ -2618,23 +2771,31 @@ solucion_cap2 <- function() {
 
   E$e5 <- list(
     titulo = "Un requisito, y la tolerancia que implica",
+    modulos = c(9L),
     enunciado = paste(
       "El requisito del proyecto es: «como mucho el 1 % de las sedes",
       "puede quedar asignado a una localidad que no es la suya». Con las",
-      "2 209 sedes de Bogotá y las 20 localidades, añade a las",
+      sprintf("%s sedes de Bogotá y las %d localidades, añade a las", mil(nrow(cole)), nrow(loc)),
       "coordenadas un ruido gaussiano isótropo de desviación sigma metros",
       "y estima, promediando 40 realizaciones, la proporción de sedes que",
       "cambian de localidad. Barre sigma y despeja el mayor valor que",
       "cumple el requisito. ¿Qué precisión de geocodificación estás",
-      "exigiendo, entonces?"),
+      "exigiendo, entonces? Tradúcela a decimales de coordenada: redondea la",
+      "longitud y la latitud de las sedes a 2, 3 y 4 decimales y mide qué",
+      "proporción cambia de localidad."),
+    pista = paste(
+      "`st_join(puntos, localidades, join = st_within)` asigna la localidad; una sede que el",
+      "ruido saca de todas las localidades también cuenta como mal asignada. Cada tasa del",
+      "barrido lleva su error de Monte Carlo: antes de afinar sigma, mira cuánto se mueve la",
+      "tasa al repetirla."),
     pasos = list(
-      list(paso = "Sedes y localidades",
-           valor = sprintf("%d sedes, %d localidades", nrow(cole), nrow(loc))),
+      list(paso = "Sedes", valor = as.integer(nrow(cole))),
+      list(paso = "Localidades", valor = as.integer(nrow(loc))),
       list(paso = "Sigma barridos (m)", valor = rejilla),
-      list(paso = "Tasa de reasignación en cada uno (%)", valor = r10(100 * tasas)),
+      list(paso = "Tasa de reasignación en cada uno (%)", valor = r10(100 * tasas), decimales = 2L),
       list(paso = "Objetivo", valor = "1 % de reasignación"),
       list(paso = "Sigma donde se detiene la bisección (m)", valor = r10(sigma_max)),
-      list(paso = "Tasa en ese sigma, con 400 réplicas (%)", valor = r10(100 * mean(rep_max))),
+      list(paso = "Tasa en ese sigma, con 400 réplicas (%)", valor = r10(100 * mean(rep_max)), decimales = 2L),
       list(paso = "Error de Monte Carlo de cada tasa del barrido, con 40 réplicas (puntos)",
            valor = r10(100 * ee_40)),
       list(paso = sprintf("Lo que sube la tasa por metro entre %d y %d m (puntos)",
@@ -2644,7 +2805,11 @@ solucion_cap2 <- function() {
            valor = r10(ee_sigma)),
       list(paso = "Sigma máximo admisible (m)",
            valor = sprintf("unos %d; %d si el 1 %% es un límite duro",
-                           as.integer(round(sigma_max)), as.integer(sigma_prudente)))
+                           as.integer(round(sigma_max)), as.integer(sigma_prudente))),
+      list(paso = "Redondeando a 2, 3 y 4 decimales: sedes en otra localidad (%)",
+           valor = r10(tasa_red)),
+      list(paso = "Decimales de coordenada que cumplen el requisito, como mínimo",
+           valor = as.integer(dec_cumple))
     ),
     solucion = list(
       n_sedes = nrow(cole), n_localidades = nrow(loc),
@@ -2657,9 +2822,9 @@ solucion_cap2 <- function() {
       ee_sigma_m = r10(ee_sigma), ancho_biseccion_m = r10(hi - lo),
       sigma_redondeado_m = as.integer(round(sigma_max)),
       k_prudencia = K_PRUDENCIA, sigma_prudente_m = as.integer(sigma_prudente),
-      # traducido a decimales de coordenada geográfica, que es como lo
-      # entrega un geocodificador
-      decimales_equivalentes = r10(log10(111320 / sigma_max)),
+      # traducido a decimales de coordenada geográfica, MEDIDO redondeando
+      redondeo = list(decimales = DEC5, tasa_pct = r10(tasa_red), decimales_que_cumplen = dec_cumple,
+                      desplaz_med_3_m = r10(desp3)),
       n_replicas = 40L
     ),
     lectura = paste(
@@ -2679,40 +2844,646 @@ solucion_cap2 <- function() {
         as.integer(round(sigma_max)), sigma_max, 100 * ee_40, 100 * pendiente,
         ee_sigma, hi - lo, 100 * mean(rep_max), as.integer(K_PRUDENCIA),
         as.integer(sigma_prudente)),
+      sprintf(paste(
+        "En decimales de coordenada, que es como suele llegar un archivo, el requisito pide %d:",
+        "redondear a %d mueve las sedes %s m de media y deja el %s %% en otra localidad, y",
+        "redondear a %d deja el %s %%. La curva del módulo 9 dibuja la línea del 1 %% de este",
+        "ejercicio, y el cruce se lee allí."),
+        dec_cumple, dec_cumple, formatC(desp3, format = "f", digits = 1),
+        formatC(tasa_red[DEC5 == dec_cumple], format = "f", digits = 5), dec_cumple - 1L,
+        formatC(tasa_red[DEC5 == dec_cumple - 1L], format = "f", digits = 5)),
       "Ese es el valor del ejercicio: los requisitos se",
       "escriben en unidades de resultado («1 % mal asignado») y las",
-      "fuentes se compran en unidades de posición («precisión de nivel de",
-      "calle»), y traducir de unas a otras es trabajo, no intuición. La",
+      "fuentes se describen en unidades de posición (metros de error, decimales",
+      "de coordenada), y traducir de unas a otras es trabajo, no intuición. La",
       "traducción además no es universal: depende de la GEOMETRÍA de las",
       "unidades, así que el mismo requisito sobre municipios grandes",
       "toleraría un error mucho mayor. Es la contracara del sesgo del",
       "módulo 9.")
   )
 
-  E$meta <- list(capitulo = 2L, semilla = SEMILLA, n_ejercicios = 5L,
+  # =====================================================================
+  # R5 · T5.2 — SEIS EJERCICIOS NUEVOS, uno por módulo sin práctica
+  #
+  # El plan pide práctica para los módulos 3, 5, 6, 7, 10 y 11. Van en el
+  # orden de los módulos y a continuación de los cinco que ya había, porque
+  # la prosa de los módulos y las retroalimentaciones del cuestionario citan
+  # el ejercicio 1, el 3, el 4 y el 5 por su número. Cada uno lee solo el
+  # extracto publicado y lleva `modulos`, que el ensamblador imprime.
+  # =====================================================================
+
+  # -------------------------------------------------------------------
+  # E6 · El datum que mueve y el que no (módulos 1 y 5; X6)
+  # -------------------------------------------------------------------
+  message("  E6 · el datum que mueve y el que no")
+  reetiqueta <- function(destino) {
+    b <- st_transform(st_geometry(est), destino)
+    st_set_crs(st_set_crs(b, NA), 4326)      # se leen como si fueran WGS84
+  }
+  d4218 <- dist_elip(st_geometry(est), reetiqueta(4218))
+  d4686 <- dist_elip(st_geometry(est), reetiqueta(4686))
+  dpto_en <- function(g) {
+    i <- con_s2(FALSE, st_intersects(g, st_geometry(dptos)))
+    vapply(i, function(z) if (length(z)) dptos$shapeName[z[1]] else NA_character_, "")
+  }
+  antes6 <- dpto_en(st_geometry(est)); despues6 <- dpto_en(reetiqueta(4218))
+  cambia6 <- which(xor(is.na(antes6), is.na(despues6)) |
+                     (!is.na(antes6) & !is.na(despues6) & antes6 != despues6))
+  al_mar6 <- sum(is.na(despues6[cambia6]) & !is.na(antes6[cambia6]))
+  entran6 <- sum(!is.na(despues6[cambia6]) & is.na(antes6[cambia6]))
+  fuera_antes6 <- sum(is.na(antes6))
+  # D6: lo que el ejercicio afirma de PROJ. 4218 es otro datum y mueve
+  # cientos de metros; 4686 es MAGNA-SIRGAS, que PROJ une a WGS84 con una
+  # transformación nula (la operación que el módulo 5 publica).
+  if (!(min(d4218) > 100 && max(d4686) < 1e-6))
+    stop("E6: 4218 ya no mueve cientos de metros, o 4686 ya no deja las estaciones donde estaban")
+  i_min6 <- which.min(d4218); i_max6 <- which.max(d4218)
+  # Reverificación (O9): el departamento con el nombre de la capa, el mismo de las filas (c).
+  donde <- function(i) sprintf("%s (%s)", est$estacion[i],
+                               if (is.na(antes6[i])) est$departamento[i] else antes6[i])
+  # Verificación de la T5.2 (H3): las seis en una celda llevaban la tabla a 2 167 px en
+  # el teléfono. Una fila por estación, con lo que le pasa.
+  cambia_filas <- lapply(cambia6, function(i) list(
+    paso = sprintf("(c) %s", est$estacion[i]),
+    valor = if (is.na(despues6[i])) sprintf("sale de %s", antes6[i])
+            else if (is.na(antes6[i])) sprintf("entra en %s", despues6[i])
+            else sprintf("%s → %s", antes6[i], despues6[i])))
+  E$e6 <- list(
+    titulo = "El datum que mueve y el que no",
+    modulos = c(1L, 5L),
+    enunciado = paste(
+      sprintf("Las %d estaciones de `taller1_estaciones.gpkg` están en MAGNA-SIRGAS. Simula el", n),
+      "error de un archivo viejo: pásalas a EPSG:4326, transfórmalas a EPSG:4218 (el datum",
+      "Bogotá 1975) y ponles la etiqueta 4326 sin transformar, con `st_set_crs` (vaciándola",
+      "antes con `NA`). (a) ¿Cuánto se mueve cada estación sobre el elipsoide: media, mínimo",
+      "y máximo, y cuáles son la que menos y la que más? (b) Repite con EPSG:4686, el",
+      "MAGNA-SIRGAS geográfico. ¿Qué cambia, y por qué? (c) Con `taller1_departamentos.gpkg`,",
+      "¿a cuántas estaciones les cambia el departamento por el error de (a), contando las que",
+      "salen de todo polígono o entran en uno?"),
+    pista = paste(
+      "El desplazamiento es la distancia, con `sf_use_s2(FALSE)`, entre cada estación y su",
+      "copia mal etiquetada: `st_distance(a, b, by_element = TRUE)`. En (c), un punto que no",
+      "cae en ningún polígono devuelve una lista vacía en `st_intersects`."),
+    pasos = c(list(
+      list(paso = "Estaciones", valor = as.integer(n)),
+      list(paso = "(a) Desplazamiento con 4218: medio, mínimo y máximo (m)",
+           valor = r10(c(mean(d4218), min(d4218), max(d4218)))),
+      list(paso = "(a) La que menos se mueve", valor = est$estacion[i_min6]),
+      list(paso = "(a) La que más se mueve", valor = est$estacion[i_max6]),
+      list(paso = "(b) Desplazamiento máximo con 4686 (m)", valor = r10(max(d4686))),
+      list(paso = "Estaciones que ya caen fuera de todo polígono sin el error",
+           valor = as.integer(fuera_antes6)),
+      list(paso = "(c) Estaciones a las que el error les cambia el polígono",
+           valor = as.integer(length(cambia6))),
+      list(paso = "(c) De ellas, las que salen de todo polígono y las que entran en uno",
+           valor = as.integer(c(al_mar6, entran6)))),
+      cambia_filas),
+    solucion = list(
+      n = as.integer(n),
+      d4218_m = list(media = r10(mean(d4218)), min = r10(min(d4218)), max = r10(max(d4218)),
+                     estacion_min = est$estacion[i_min6], estacion_max = est$estacion[i_max6],
+                     dpto_min = est$departamento[i_min6], dpto_max = est$departamento[i_max6]),
+      d4686_max_m = r10(max(d4686)),
+      fuera_antes = as.integer(fuera_antes6),
+      cambian = list(n = as.integer(length(cambia6)), fuera = as.integer(al_mar6),
+                     entran = as.integer(entran6),
+                     estacion = est$estacion[cambia6], antes = antes6[cambia6],
+                     despues = despues6[cambia6])
+    ),
+    lectura = paste(
+      sprintf(paste("Leer coordenadas de Bogotá 1975 como si fueran WGS84 mueve cada estación entre",
+                    "%s y %s m, %s de media: la operación es legal y el número es plausible. El desplazamiento no es uniforme, porque la transformación cambia con el",
+                    "lugar (módulo 1): la que menos se mueve es %s y la que más, %s."),
+              f5(min(d4218)), f5(max(d4218)), f5(mean(d4218)), donde(i_min6), donde(i_max6)),
+      sprintf(paste("Con 4686 el desplazamiento máximo es de %s m: son dos datums, pero la",
+                    "transformación que PROJ tiene entre MAGNA-SIRGAS y WGS84 es la operación nula,",
+                    "porque el registro los da por coincidentes dentro de su exactitud declarada",
+                    "(módulo 5), y la etiqueta equivocada no mueve nada. Equivocarse de",
+                    "etiqueta solo cuesta cuando las dos etiquetas son datums distintos (módulo 5)."),
+              f5(max(d4686))),
+      sprintf(paste("Y el error de (a) cambia el resultado de una operación, no solo una coordenada:",
+                    "a %d estaciones les cambia el polígono en que caen: %d salen de todo polígono,",
+                    "%d entran en uno y las demás pasan a otro departamento. Son estaciones cerca de",
+                    "un límite o de la costa, y en un conteo por departamento ya serían otro número."),
+              length(cambia6), al_mar6, entran6))
+  )
+
+  # -------------------------------------------------------------------
+  # E7 · Escala frente a anisotropía (módulos 2 y 6; X5)
+  #
+  # Sobre las sedes de Bogotá, el vecino más próximo con cuatro medidas de
+  # distancia, contra el elipsoide. Un error de ESCALA igual en todas las
+  # direcciones no cambia ningún orden; uno que distingue direcciones
+  # (anisótropo) cambia los vecinos casi empatados.
+  # -------------------------------------------------------------------
+  message("  E7 · escala frente a anisotropía")
+  sedes7 <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+  ll7 <- st_transform(sedes7, 4326)
+  n7 <- nrow(sedes7)
+  mat <- function(x) { m <- matrix(as.numeric(x), n7); diag(m) <- Inf; m }
+  M7 <- list(elipsoide = mat(con_s2(FALSE, st_distance(ll7))),
+             esfera = mat(con_s2(TRUE, st_distance(ll7))),
+             epsg9377 = mat(st_distance(st_transform(sedes7, 9377))),
+             grados = mat(as.matrix(dist(st_coordinates(ll7)))))
+  vec <- lapply(M7, function(m) apply(m, 1, which.min))
+  dvec <- vapply(names(M7), function(k) mean(M7[[k]][cbind(seq_len(n7), vec[[k]])]), numeric(1))
+  dvec["grados"] <- dvec["grados"] * 111320
+  cambian7 <- vapply(vec[-1], function(v) sum(v != vec$elipsoide), integer(1))
+  # La anisotropía de cada medida frente al elipsoide, a la latitud media de
+  # las sedes: lo que mide un tramo este-oeste entre lo que mide uno norte-sur,
+  # dividido por lo mismo sobre el elipsoide.
+  c7 <- colMeans(st_coordinates(ll7)); h <- 0.01
+  tramo <- function(dx, dy) st_sfc(st_point(c7), st_point(c7 + c(dx, dy)), crs = 4326)
+  mide <- list(
+    elipsoide = function(t) con_s2(FALSE, as.numeric(st_distance(t[1], t[2]))),
+    esfera = function(t) con_s2(TRUE, as.numeric(st_distance(t[1], t[2]))),
+    epsg9377 = function(t) as.numeric(st_distance(st_transform(t, 9377)[1], st_transform(t, 9377)[2])),
+    grados = function(t) sqrt(sum((st_coordinates(t)[2, ] - st_coordinates(t)[1, ])^2)))
+  eo_ns <- vapply(mide, function(f) f(tramo(h, 0)) / f(tramo(0, h)), numeric(1))
+  aniso <- eo_ns[-1] / eo_ns["elipsoide"]
+  # en las sedes que cambian, cuánto más lejos está el vecino elegido que el verdadero
+  hueco <- unlist(lapply(names(vec)[-1], function(k) {
+    i <- which(vec[[k]] != vec$elipsoide)
+    M7$elipsoide[cbind(i, vec[[k]][i])] / M7$elipsoide[cbind(i, vec$elipsoide[i])] - 1
+  }))
+  en_cero <- sum(M7$elipsoide[cbind(seq_len(n7), vec$elipsoide)] == 0)
+  # Lo que la lectura afirma, medido: la conforme (9377) no cambia ningún
+  # vecino y es la única casi isótropa; las otras dos cambian alguno; y todo
+  # cambio es un casi empate, con un hueco menor que la anisotropía mayor.
+  if (!(cambian7["epsg9377"] == 0L && all(cambian7[c("esfera", "grados")] > 0L)))
+    stop("E7: 9377 cambia algún vecino, o la esfera o los grados ya no cambian ninguno")
+  if (!(abs(aniso["epsg9377"] - 1) < 1e-4 && all(abs(aniso[c("esfera", "grados")] - 1) > 1e-3)))
+    stop("E7: 9377 ya no es casi isótropo frente al elipsoide, o la esfera o los grados sí lo son")
+  if (!(max(hueco) < max(abs(aniso - 1))))
+    stop("E7: algún vecino cambiado no es un casi empate más estrecho que la anisotropía")
+  E$e7 <- list(
+    titulo = "Escala frente a anisotropía: el vecino más próximo de cada sede",
+    modulos = c(2L, 6L),
+    enunciado = paste(
+      sprintf("Con las %s sedes de `taller2_sedes.gpkg`, busca el vecino más próximo de cada una", mil(n7)),
+      "con cuatro medidas de distancia: sobre el elipsoide (lon/lat y `sf_use_s2(FALSE)`), que",
+      "es la referencia; sobre la esfera (lon/lat con s2 encendido); en EPSG:9377; y la euclídea",
+      "sobre las columnas de longitud y latitud. (a) ¿A cuántas sedes les cambia el vecino frente",
+      "al elipsoide con cada una? (b) ¿Cuánto mide la distancia media al vecino con cada una (la",
+      "de grados, por 111\u202f320 m)? (c) Mide, a la latitud media de las sedes, cuánto mide un tramo",
+      "este-oeste entre uno norte-sur con cada medida, dividido entre lo mismo sobre el elipsoide.",
+      "¿Qué medidas cambian vecinos, y por qué no las que solo se equivocan de escala?"),
+    pista = paste(
+      "Para (c) basta un tramo de 0.01° en cada dirección desde el centro de las sedes. Un",
+      "cociente de 1 quiere decir que la medida trata igual las dos direcciones. Ojo con las",
+      "sedes que comparten punto: su vecino está a distancia cero con cualquier medida."),
+    pasos = list(
+      list(paso = "Sedes", valor = as.integer(n7)),
+      list(paso = "Sedes con otra en el mismo punto (vecino a 0 m)", valor = as.integer(en_cero)),
+      list(paso = "(a) Vecinos cambiados frente al elipsoide: esfera, 9377 y grados",
+           valor = as.integer(cambian7)),
+      list(paso = "(b) Distancia media al vecino: elipsoide, esfera, 9377 y grados (m)",
+           valor = r10(dvec)),
+      list(paso = "(c) Anisotropía frente al elipsoide: esfera, 9377 y grados", valor = r10(aniso)),
+      list(paso = "En las sedes que cambian, el vecino elegido está más lejos que el verdadero, como mucho (%)",
+           valor = r10(100 * max(hueco)))
+    ),
+    solucion = list(
+      n = as.integer(n7), n_en_cero = as.integer(en_cero),
+      medidas = names(M7),
+      cambian = as.list(cambian7),
+      d_vecino_media_m = as.list(setNames(r10(dvec), names(dvec))),
+      escala = as.list(setNames(r10(dvec[-1] / dvec["elipsoide"]), names(dvec)[-1])),
+      anisotropia = as.list(setNames(r10(aniso), names(aniso))),
+      hueco_max_pct = r10(100 * max(hueco)),
+      lat_media = r10(c7[2])
+    ),
+    lectura = paste(
+      sprintf(paste("EPSG:9377 no cambia ningún vecino aunque mida las distancias un %s %% más",
+                    "cortas que el elipsoide: es conforme, y a esta escala un error que encoge igual",
+                    "en todas las direcciones no altera ningún orden. Su cociente de (c) es %s."),
+              f5(100 * (1 - dvec["epsg9377"] / dvec["elipsoide"])), f5(aniso["epsg9377"])),
+      sprintf(paste("La esfera y los grados sí cambian vecinos (%d y %d), y lo que comparten no es",
+                    "el error de escala sino la anisotropía: la esfera mide el tramo este-oeste,",
+                    "frente al norte-sur, con un cociente de %s, y los grados, de %s. En los vecinos",
+                    "cambiados el elegido está como mucho un %s %% más lejos que el verdadero: son",
+                    "casi empates, que una medida que trata distinto las dos direcciones desempata",
+                    "al revés."),
+              cambian7["esfera"], cambian7["grados"], f5(aniso["esfera"]), f5(aniso["grados"]),
+              f5(100 * max(hueco))),
+      "Es la otra mitad del ejercicio 4: allí el umbral fallaba por la escala, que con el",
+      "orden no hace nada; aquí el orden falla, poco, por la anisotropía.")
+  )
+
+  # -------------------------------------------------------------------
+  # E8 · Elegir familia midiendo (módulo 3)
+  # -------------------------------------------------------------------
+  message("  E8 · elegir la familia midiendo")
+  ll8 <- st_transform(muni, 4326)
+  ref8 <- tapply(area_elip(ll8), muni$departamento, sum)
+  CRS8 <- list(c("Web Mercator", "EPSG:3857"), c("MAGNA-SIRGAS Origen Nacional", "EPSG:9377"),
+               c("Equal Earth", "EPSG:8857"), c("Robinson", "ESRI:54030"),
+               c("Azimutal equidistante (Bogotá)",
+                 "+proj=aeqd +lat_0=4.711 +lon_0=-74.0721 +ellps=WGS84 +units=m +no_defs"))
+  raz8 <- lapply(CRS8, function(cr)
+    tapply(as.numeric(st_area(st_transform(ll8, cr[2]))), muni$departamento, sum) / ref8)
+  sep8 <- vapply(raz8, function(r) max(r) / min(r), numeric(1))
+  med8 <- vapply(raz8, stats::median, numeric(1))
+  nom8 <- vapply(CRS8, `[`, "", 1)
+  i_ee <- which(nom8 == "Equal Earth")
+  i_me <- which(nom8 == "Web Mercator")
+  if (which.min(sep8) != i_ee) stop("E8: Equal Earth ya no es la que menos separa a los departamentos")
+  if (!(abs(med8[i_ee] - 1) < 1e-3 && abs(med8[which(nom8 == "Robinson")] - 1) > 0.1))
+    stop("E8: Equal Earth ya no conserva la escala de las áreas, o Robinson ya no la cambia en más de un 10 %")
+  if (!(sep8[which(nom8 == "Robinson")] < sep8[i_me]))
+    stop("E8: Robinson ya no separa menos que Web Mercator, y la lectura lo afirma")
+  # Verificación de la T5.2 (H4): lo que le queda a Equal Earth no es de la
+  # proyección, sino de los bordes simplificados del extracto, que el elipsoide
+  # lee como geodésicas y el plano como rectas. Densificados cada 2 km, se va.
+  ll8d <- con_s2(FALSE, st_segmentize(ll8, units::set_units(2, km)))
+  ref8d <- tapply(area_elip(ll8d), muni$departamento, sum)
+  r8d <- tapply(as.numeric(st_area(st_transform(ll8d, CRS8[[i_ee]][2]))), muni$departamento, sum) / ref8d
+  sep8d <- max(r8d) / min(r8d)
+  if (!(sep8d - 1 < (sep8[i_ee] - 1) / 100))
+    stop("E8: densificar los bordes ya no lleva la separación de Equal Earth a casi nada")
+  # H5: Mercator separa poco porque Colombia está CERCA del ecuador.
+  lat8 <- max(abs(st_bbox(ll8)[c("ymin", "ymax")]))
+  if (!(lat8 < 15)) stop("E8: el extracto ya no queda a menos de 15° del ecuador")
+  E$e8 <- list(
+    titulo = "Elegir la familia de proyección midiendo",
+    modulos = c(3L),
+    enunciado = paste(
+      "Vas a publicar un mapa de densidad por departamento (casos por km²) con el área medida",
+      "sobre el propio mapa. Con `cap2_municipios.gpkg`, mide el área de cada departamento",
+      "(la suma de sus municipios) sobre el elipsoide y en cinco proyecciones: Web Mercator",
+      "(EPSG:3857), MAGNA-SIRGAS Origen Nacional (EPSG:9377), Equal Earth (EPSG:8857), Robinson",
+      "(ESRI:54030) y la azimutal equidistante centrada en Bogotá",
+      "(`+proj=aeqd +lat_0=4.711 +lon_0=-74.0721`). Para cada una calcula la razón entre el área",
+      "proyectada y la geodésica en cada departamento. (a) ¿Cuál es la razón mediana? (b) ¿Cuánto",
+      "vale la mayor entre la menor, que es lo que la proyección por sí sola puede inflar la",
+      "densidad de un departamento frente a otro? (c) ¿Qué familia elegirías, y por qué no",
+      "importa que una proyección encoja todas las áreas por igual?"),
+    pista = paste(
+      "Una densidad comparada entre departamentos no cambia si todas las áreas se multiplican",
+      "por el mismo número: lo que importa es cuánto se separan las razones entre sí, no su",
+      "nivel."),
+    pasos = list(
+      list(paso = "Departamentos", valor = as.integer(length(ref8))),
+      list(paso = "(a) Razón mediana: 3857, 9377, Equal Earth, Robinson y azimutal",
+           valor = r10(med8)),
+      list(paso = "(b) Mayor entre menor: 3857, 9377, Equal Earth, Robinson y azimutal",
+           valor = r10(sep8)),
+      list(paso = "(b) Web Mercator: el departamento más inflado y el menos",
+           valor = sprintf("%s; %s", names(which.max(raz8[[i_me]])), names(which.min(raz8[[i_me]])))),
+      list(paso = "(b) Equal Earth: razón mínima y máxima",
+           valor = r10(range(raz8[[i_ee]]))),
+      list(paso = "(c) La que menos separa a los departamentos",
+           valor = sprintf("%s (%s), de igual área", nom8[i_ee], CRS8[[i_ee]][2]))
+    ),
+    solucion = list(
+      n_departamentos = as.integer(length(ref8)),
+      proyeccion = nom8, crs = vapply(CRS8, `[`, "", 2),
+      razon_mediana = r10(med8), mayor_entre_menor = r10(sep8),
+      mercator = list(mas_inflado = names(which.max(raz8[[i_me]])),
+                      menos_inflado = names(which.min(raz8[[i_me]]))),
+      equal_earth = list(min = r10(min(raz8[[i_ee]])), max = r10(max(raz8[[i_ee]])),
+                         dpto_min = names(which.min(raz8[[i_ee]])), dpto_max = names(which.max(raz8[[i_ee]])),
+                         # el exceso sobre 1 y no la razón: 1.0000009 a seis decimales es
+                         # 1.000001, la cifra que prueba_texto inyecta como defecto de la
+                         # razón mínima de 9377 (1.0000001), y el índice la absorbería
+                         exceso_densificado = r10(sep8d - 1)),
+      lat_max_abs = r10(lat8),
+      elegida = nom8[i_ee]
+    ),
+    lectura = paste(
+      sprintf(paste("Equal Earth es la que menos separa a los departamentos: la mayor de sus razones",
+                    "entre la menor vale %s, de %s en %s a %s en %s. Es de igual área, y lo que queda es",
+                    "pequeño frente a las demás: %s para Web Mercator, %s para 9377, %s para Robinson y %s",
+                    "para la azimutal. Y lo que le queda no es de la proyección: los bordes del extracto",
+                    "simplificado se leen como geodésicas sobre el elipsoide y como rectas en el plano.",
+                    "Densificándolos cada 2 km, la separación de Equal Earth baja a %s."),
+              f5(sep8[i_ee]), f5(min(raz8[[i_ee]])), names(which.min(raz8[[i_ee]])),
+              f5(max(raz8[[i_ee]])), names(which.max(raz8[[i_ee]])), f5(sep8[i_me]),
+              f5(sep8[nom8 == "MAGNA-SIRGAS Origen Nacional"]), f5(sep8[nom8 == "Robinson"]),
+              f5(sep8[nom8 == "Azimutal equidistante (Bogotá)"]), f5(sep8d)),
+      sprintf(paste("Robinson encoge todas las áreas, con una razón mediana de %s, y aun así separa",
+                    "menos a los departamentos que Web Mercator, cuya mediana es %s: para comparar",
+                    "densidades lo que cuenta es la separación, no el nivel. Mercator separa poco",
+                    "aquí porque Colombia está cerca del ecuador, a %.0f° de él como mucho; el más",
+                    "inflado es %s, y el mismo mapa sobre un país lejos del ecuador separaría mucho",
+                    "más (módulo 3)."),
+              f5(med8[nom8 == "Robinson"]), f5(med8[i_me]), lat8, names(which.max(raz8[[i_me]]))),
+      "Ninguna de las conformes ni de las de compromiso conserva el área; para un mapa de",
+      "densidad, la familia se elige por la propiedad que el mapa necesita, y aquí es la de",
+      "igual área.")
+  )
+
+  # -------------------------------------------------------------------
+  # E9 · Tres formatos, dos escritores (módulo 7; X2)
+  # -------------------------------------------------------------------
+  message("  E9 · tres formatos y dos escritores")
+  sedes9 <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+  cols9 <- setdiff(names(sedes9), attr(sedes9, "sf_column"))
+  txt9 <- cols9[vapply(cols9, function(cl) is.character(sedes9[[cl]]), logical(1))]
+  log9 <- cols9[vapply(cols9, function(cl) is.logical(sedes9[[cl]]), logical(1))]
+  dir9 <- tempfile("e9_"); dir.create(dir9)
+  on.exit(unlink(dir9, recursive = TRUE), add = TRUE)
+  aviso9 <- character()
+  withCallingHandlers(
+    st_write(sedes9, file.path(dir9, "sedes.shp"), quiet = TRUE),
+    warning = function(w) { aviso9 <<- c(aviso9, conditionMessage(w)); invokeRestart("muffleWarning") })
+  st_write(sedes9, file.path(dir9, "sedes.gpkg"), quiet = TRUE)
+  st_write(sedes9, file.path(dir9, "sedes.geojson"), quiet = TRUE)
+  # GDAL sin sf, con la codificación UTF-8 declarada: lo que hace geopandas.
+  gdal_utils("vectortranslate", "entrega/datos/taller2_sedes.gpkg", file.path(dir9, "gdal.shp"),
+             options = c("-lco", "ENCODING=UTF-8"), quiet = TRUE)
+  lee9 <- function(f) {
+    r <- suppressWarnings(st_read(file.path(dir9, f), quiet = TRUE))
+    nm <- setdiff(names(r), attr(r, "sf_column"))
+    if (length(nm) != length(cols9)) stop("E9: ", f, " no conserva el número de columnas")
+    rotos <- sum(vapply(seq_along(txt9), function(k) {
+      a <- r[[nm[match(txt9[k], cols9)]]]; b <- sedes9[[txt9[k]]]
+      sum(xor(is.na(a), is.na(b)) | (!is.na(a) & !is.na(b) & a != b))
+    }, numeric(1)))
+    list(cambiados = as.integer(sum(nm != cols9)),
+         tipo_logico = unique(vapply(nm[match(log9, cols9)], function(cl) class(r[[cl]])[1], "")),
+         na_estrato = as.integer(sum(is.na(r[[nm[match("estrato", cols9)]]]))),
+         valores_rotos = as.integer(rotos))
+  }
+  nm_sf9 <- setdiff(names(suppressWarnings(st_read(file.path(dir9, "sedes.shp"), quiet = TRUE))), "geometry")
+  cortos_sf9 <- as.integer(sum(nm_sf9 != cols9 & nchar(cols9) <= 10))
+  R9 <- lapply(c(shp = "sedes.shp", gpkg = "sedes.gpkg", geojson = "sedes.geojson", gdal = "gdal.shp"), lee9)
+  peso <- function(base) sum(file.size(list.files(dir9, paste0("^", base, "\\."), full.names = TRUE)))
+  bytes9 <- c(shp = peso("sedes") - file.size(file.path(dir9, "sedes.gpkg")) -
+                file.size(file.path(dir9, "sedes.geojson")),
+              gpkg = file.size(file.path(dir9, "sedes.gpkg")),
+              geojson = file.size(file.path(dir9, "sedes.geojson")))
+  dbf9 <- file.size(file.path(dir9, "sedes.dbf"))
+  partes_shp <- sort(list.files(dir9, "^sedes\\.(shp|shx|dbf|prj|cpg)$"))
+  # Los nombres de sede que el shapefile de sf rompe, y el carácter que los rompe.
+  fuera_latin1 <- which(is.na(iconv(sedes9$nombre, "UTF-8", "latin1")))
+  caracter9 <- unique(unlist(lapply(sedes9$nombre[fuera_latin1], function(s) {
+    ch <- strsplit(s, "")[[1]]; ch[is.na(iconv(ch, "UTF-8", "latin1"))]
+  })))
+  # D6: lo que la lectura afirma de sf y de GDAL.
+  if (!(cortos_sf9 > 0L && R9$shp$cambiados > R9$gdal$cambiados && R9$gdal$cambiados > 0L && any(grepl("abbreviated", aviso9))))
+    stop("E9: sf ya no abrevia más nombres que GDAL, o ya no avisa")
+  if (!(identical(R9$shp$tipo_logico, "integer") && identical(R9$gpkg$tipo_logico, "logical")))
+    stop("E9: el lógico ya no vuelve como entero del shapefile y como lógico del GeoPackage")
+  if (!(R9$shp$valores_rotos == length(fuera_latin1) && length(fuera_latin1) > 0L &&
+        R9$gdal$valores_rotos == 0L && R9$gpkg$valores_rotos == 0L && R9$geojson$valores_rotos == 0L))
+    stop("E9: los nombres rotos ya no son exactamente los que no caben en Latin-1, solo en el shapefile de sf")
+  if (!(all(vapply(R9, `[[`, 0L, "na_estrato") == sum(is.na(sedes9$estrato)))))
+    stop("E9: algún formato pierde o inventa NA en estrato")
+  if (!(which.max(bytes9) == 1L)) stop("E9: el shapefile ya no es el más pesado de los tres")
+  E$e9 <- list(
+    titulo = "Tres formatos y dos escritores",
+    modulos = c(7L),
+    enunciado = paste(
+      sprintf("Escribe las %s sedes de `taller2_sedes.gpkg` en shapefile, GeoPackage y GeoJSON con", mil(nrow(sedes9))),
+      "`st_write`, y léelas de vuelta. Para cada formato: (a) ¿cuántos nombres de columna",
+      sprintf("cambian, de %d? (b) ¿Con qué tipo vuelven las columnas lógicas? (c) ¿Cuántos `NA` de", length(cols9)),
+      "`estrato` sobreviven, y cuántos valores de texto vuelven distintos? (d) ¿Cuánto pesa cada",
+      "archivo (el shapefile, sumando sus partes)? (e) Escribe el shapefile otra vez sin sf,",
+      "con GDAL y la codificación UTF-8 declarada, que es lo que hace geopandas: ¿qué cambia?"),
+    pista = paste(
+      "Para (e), en R: `gdal_utils(\"vectortranslate\", origen, destino, options = c(\"-lco\",",
+      "\"ENCODING=UTF-8\"))`. Para encontrar el carácter que no viaja, `iconv(x, \"UTF-8\",",
+      "\"latin1\")` devuelve `NA` en lo que no cabe en Latin-1."),
+    pasos = list(
+      list(paso = "Sedes y columnas", valor = as.integer(c(nrow(sedes9), length(cols9)))),
+      list(paso = "(a) Nombres cambiados: shapefile de sf, GeoPackage y GeoJSON",
+           valor = as.integer(c(R9$shp$cambiados, R9$gpkg$cambiados, R9$geojson$cambiados))),
+      list(paso = "(b) Tipo de las lógicas al volver: shapefile, GeoPackage y GeoJSON",
+           valor = sprintf("%s, %s y %s", R9$shp$tipo_logico, R9$gpkg$tipo_logico, R9$geojson$tipo_logico)),
+      list(paso = "(c) NA de estrato que sobreviven, en los tres",
+           valor = as.integer(c(R9$shp$na_estrato, R9$gpkg$na_estrato, R9$geojson$na_estrato))),
+      list(paso = "(c) Valores de texto que vuelven distintos: shapefile, GeoPackage y GeoJSON",
+           valor = as.integer(c(R9$shp$valores_rotos, R9$gpkg$valores_rotos, R9$geojson$valores_rotos))),
+      list(paso = "(d) Bytes: shapefile (sus partes), GeoPackage y GeoJSON", valor = as.integer(bytes9)),
+      list(paso = "(e) GDAL con UTF-8: nombres cambiados y valores de texto distintos",
+           valor = as.integer(c(R9$gdal$cambiados, R9$gdal$valores_rotos)))
+    ),
+    solucion = list(
+      n = as.integer(nrow(sedes9)), n_columnas = as.integer(length(cols9)),
+      columnas_logicas = log9, columnas_texto = txt9,
+      formatos = R9, bytes = as.list(bytes9), partes_shp = partes_shp,
+      aviso_sf = unique(aviso9),
+      rotos_caracter = caracter9, rotos_sedes = sedes9$nombre[fuera_latin1],
+      na_estrato = as.integer(sum(is.na(sedes9$estrato))),
+      cortos_cambiados_sf = cortos_sf9, bytes_dbf = as.integer(dbf9),
+      shp_el_mas_pesado = TRUE
+    ),
+    lectura = paste(
+      sprintf(paste("El shapefile de sf cambia %d de los %d nombres de columna, %d de ellos de diez",
+                    "caracteres o menos, que cabían: abrevia quitando letras, y avisa. GDAL solo corta",
+                    "los que pasan de diez y cambia %d. Las lógicas vuelven del",
+                    "shapefile como enteras, y del GeoPackage y del GeoJSON, como lógicas. Los %d `NA` de",
+                    "`estrato` sobreviven en los tres formatos."),
+              R9$shp$cambiados, length(cols9), cortos_sf9, R9$gdal$cambiados, sum(is.na(sedes9$estrato))),
+      sprintf(paste("La codificación es la trampa nueva. Las tildes viajan en el shapefile de sf, pero",
+                    "%d nombres de sede vuelven cambiados: llevan «%s», que no existe en Latin-1. Con GDAL",
+                    "y UTF-8 declarada no se rompe ninguno."),
+              length(fuera_latin1), paste(caracter9, collapse = "», «")),
+      sprintf(paste("Y aquí el shapefile es el archivo más pesado: %s bytes entre sus partes, frente a",
+                    "%s del GeoPackage y %s del GeoJSON. Con puntos la geometría pesa poco y manda la",
+                    "tabla: el .dbf son %s de esos bytes. Con los polígonos del módulo 7 era al revés:",
+                    "cuál formato pesa menos depende del dato."),
+              mil(bytes9["shp"]), mil(bytes9["gpkg"]), mil(bytes9["geojson"]), mil(dbf9)))
+  )
+
+  # -------------------------------------------------------------------
+  # E10 · La DE-9IM de las localidades (módulo 10; X1)
+  # -------------------------------------------------------------------
+  message("  E10 · la DE-9IM de las localidades")
+  loc10 <- st_read("entrega/datos/taller2_localidades.gpkg", quiet = TRUE)
+  m10 <- nrow(loc10)
+  R10 <- st_relate(loc10, loc10)
+  arriba10 <- upper.tri(R10)
+  # H13: el orden, explícito y el mismo que el del Python (cuenta decreciente, y a
+  # igual cuenta la cadena en orden alfabético).
+  t10 <- table(R10[arriba10])
+  tabla10 <- t10[order(-as.integer(t10), names(t10))]
+  # H15: la matriz de un solo par, la de una localidad rodeada por otra.
+  rodea10 <- which(R10 == "FF2F1F212" & arriba10, arr.ind = TRUE)
+  cuenta_patron <- function(p) as.integer(sum(st_relate(loc10, loc10, pattern = p, sparse = FALSE)[arriba10]))
+  tocan_linea <- cuenta_patron("F***1****")
+  toca <- as.integer(sum(st_touches(loc10, loc10, sparse = FALSE)[arriba10]))
+  corta <- as.integer(sum(st_intersects(loc10, loc10, sparse = FALSE)[arriba10]))
+  solap <- which(st_overlaps(loc10, loc10, sparse = FALSE) & arriba10, arr.ind = TRUE)
+  solap <- solap[order(solap[, 1], solap[, 2]), , drop = FALSE]
+  area_solap <- vapply(seq_len(nrow(solap)), function(k)
+    as.numeric(st_area(st_intersection(st_geometry(loc10)[solap[k, 1]], st_geometry(loc10)[solap[k, 2]]))),
+    numeric(1))
+  par_txt <- function(ij) sprintf("%s–%s", loc10$localidad[ij[1]], loc10$localidad[ij[2]])
+  solap_txt <- paste(vapply(seq_len(nrow(solap)), function(k) par_txt(solap[k, ]), ""), collapse = "; ")
+  esquinas <- which(R10 == "FF2F01212" & arriba10, arr.ind = TRUE)
+  union10 <- st_union(loc10)
+  huecos <- unlist(lapply(st_geometry(st_cast(union10, "POLYGON")), function(p)
+    if (length(p) > 1) vapply(p[-1], function(r) as.numeric(st_area(st_sfc(st_polygon(list(r)), crs = st_crs(loc10)))),
+                              numeric(1)) else NULL))
+  if (!all(st_is_valid(loc10))) stop("E10: hay localidades inválidas")
+  if (nrow(rodea10) != 1L || as.integer(tabla10[["FF2F1F212"]]) != 1L)
+    stop("E10: la matriz FF2F1F212 ya no es la de un solo par")
+  if (!(nrow(solap) > 0 && max(area_solap) < 1 && toca + nrow(solap) == corta &&
+        tocan_linea + nrow(esquinas) == toca))
+    stop("E10: los solapes ya no son astillas de menos de 1 m², o las cuentas de los predicados ya no cuadran")
+  E$e10 <- list(
+    titulo = "Quién es vecina de quién: la DE-9IM de las localidades",
+    modulos = c(10L),
+    enunciado = paste(
+      sprintf("Con las %d localidades de `taller2_localidades.gpkg`, calcula la matriz DE-9IM de cada", m10),
+      "par con `st_relate`. (a) ¿Cuántos pares hay, y cuántas matrices distintas salen, con",
+      "cuántos pares cada una? (b) ¿Cuántos pares son vecinos por el patrón `F***1****` (comparten",
+      "un tramo de borde) y cuántos para `st_touches`? (c) ¿Cuántos pares se SOLAPAN, cuáles, y",
+      "cuánta superficie comparten? (d) ¿Cuántos pares devuelve `st_intersects`, y qué definición",
+      "de vecindad usarías para una matriz de pesos?"),
+    pista = paste(
+      "`st_relate(x, x)` devuelve una matriz de cadenas: quédate con el triángulo superior.",
+      "Un par que se solapa tiene un 2 en la primera casilla (interior con interior): ni",
+      "`st_touches` ni `F***1****` lo cuentan, aunque las dos localidades sean vecinas."),
+    pasos = list(
+      list(paso = "Localidades, todas válidas", valor = as.integer(m10)),
+      list(paso = "(a) Pares", valor = as.integer(sum(arriba10))),
+      list(paso = "(a) Matrices distintas, con sus pares",
+           valor = paste(sprintf("%s (%d)", names(tabla10), as.integer(tabla10)), collapse = "; ")),
+      list(paso = "(b) Vecinos por F***1**** y por st_touches", valor = c(tocan_linea, toca)),
+      list(paso = "(c) Pares que se solapan", valor = as.integer(nrow(solap))),
+      list(paso = "(c) Cuáles", valor = solap_txt),
+      list(paso = "(c) Superficie que comparten (mm²)", valor = r10(1e6 * area_solap)),
+      list(paso = "(d) Pares para st_intersects", valor = corta),
+      list(paso = "Huecos de la unión", valor = as.integer(length(huecos))),
+      list(paso = "Área de los huecos (mm²)", valor = r10(1e6 * huecos))
+    ),
+    solucion = list(
+      n = as.integer(m10), n_pares = as.integer(sum(arriba10)),
+      matrices = as.list(setNames(as.integer(tabla10), names(tabla10))),
+      tocan_linea = tocan_linea, touches = toca, intersects = corta,
+      solapan = list(n = as.integer(nrow(solap)),
+                     pares = lapply(seq_len(nrow(solap)), function(k) loc10$localidad[solap[k, ]]),
+                     area_mm2 = r10(1e6 * area_solap)),
+      esquinas = lapply(seq_len(nrow(esquinas)), function(k) loc10$localidad[esquinas[k, ]]),
+      huecos_mm2 = r10(1e6 * huecos)
+    ),
+    lectura = paste(
+      sprintf(paste("De %d pares, %d no se tocan (%s) y el resto se reparte en pocas matrices. %d",
+                    "comparten un tramo de borde, %d se tocan solo en un punto, y %s se solapan:",
+                    "%s, con %s mm² en común: astillas, dos polígonos que debían encajar y se pisan.",
+                    "La unión de las localidades deja además %d huecos."),
+              sum(arriba10), as.integer(tabla10[names(tabla10) == "FF2FF1212"]), "FF2FF1212",
+              tocan_linea, nrow(esquinas), nrow(solap), solap_txt,
+              paste(f5(1e6 * area_solap), collapse = " y "), length(huecos)),
+      sprintf(paste("La consecuencia está en la vecindad. `st_touches` da %d pares y `F***1****`, %d:",
+                    "los dos dejan fuera los %d que se solapan, porque exigen que los interiores no se",
+                    "corten, y esas localidades son vecinas. `st_intersects` da %d, que son los de",
+                    "`st_touches` más los solapados. Para una matriz de pesos lo seguro es preguntar",
+                    "si dos polígonos se cortan y no si se tocan, o arreglar antes las astillas;",
+                    "el capítulo 6 construye esas matrices."),
+              toca, tocan_linea, nrow(solap), corta),
+      sprintf(paste("La matriz %s, la de un solo par, es la de %s y %s. Su sexta casilla es F:",
+                    "el borde de %s no toca el exterior de %s, así que todo su contorno está sobre el",
+                    "de la otra, que la rodea."),
+              "FF2F1F212", loc10$localidad[rodea10[1, 1]], loc10$localidad[rodea10[1, 2]],
+              loc10$localidad[rodea10[1, 1]], loc10$localidad[rodea10[1, 2]]))
+  )
+
+  # -------------------------------------------------------------------
+  # E11 · Cuánto ahorra el índice espacial (módulo 11)
+  # -------------------------------------------------------------------
+  message("  E11 · cuánto ahorra el índice espacial")
+  capa <- list(sedes = st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE),
+               localidades = st_read("entrega/datos/taller2_localidades.gpkg", quiet = TRUE),
+               estaciones = st_read("entrega/datos/taller1_estaciones.gpkg", quiet = TRUE),
+               departamentos = st_read("entrega/datos/taller1_departamentos.gpkg", quiet = TRUE),
+               municipios = muni)
+  if (!all(vapply(capa, function(x) isTRUE(st_crs(x)$epsg == 9377L), logical(1))))
+    stop("E11: alguna capa ya no viene en EPSG:9377")
+  une <- function(pt, pol) {
+    p <- capa[[pt]]; q <- capa[[pol]]
+    xy11 <- st_coordinates(p)
+    cj <- t(vapply(st_geometry(q), function(g) as.numeric(st_bbox(g)), numeric(4)))
+    cand <- sum(vapply(seq_len(nrow(xy11)), function(i)
+      sum(xy11[i, 1] >= cj[, 1] & xy11[i, 1] <= cj[, 3] & xy11[i, 2] >= cj[, 2] & xy11[i, 2] <= cj[, 4]),
+      integer(1)))
+    exactos <- sum(lengths(st_intersects(p, q)))
+    list(puntos = pt, poligonos = pol, n = nrow(p), m = nrow(q),
+         posibles = as.numeric(nrow(p)) * nrow(q), candidatos = as.integer(cand),
+         pertenencias = as.integer(exactos),
+         reduccion = r10(as.numeric(nrow(p)) * nrow(q) / cand), por_punto = r10(cand / nrow(p)))
+  }
+  J11 <- list(une("sedes", "localidades"), une("estaciones", "departamentos"),
+              une("estaciones", "municipios"), une("sedes", "municipios"))
+  red11 <- vapply(J11, `[[`, 0, "reduccion"); pp11 <- vapply(J11, `[[`, 0, "por_punto")
+  m11 <- vapply(J11, `[[`, 0, "m")
+  # La primera unión es la del módulo 11, que sale de genera_cap2.R: tienen que coincidir.
+  ig11 <- jsonlite::fromJSON(file.path(SALIDAS, "cap2_datos.json"))$ingenieria$join
+  if (!(J11[[1]]$posibles == ig11$pares_fuerza_bruta && J11[[1]]$candidatos == ig11$pares_tras_cajas &&
+        J11[[1]]$pertenencias == ig11$aciertos_exactos))
+    stop("E11: la unión de sedes y localidades ya no da los pares del módulo 11")
+  if (!(all(diff(red11[order(m11)]) > 0) && max(pp11) < 3))
+    stop("E11: la reducción ya no crece con el número de polígonos, o algún punto pasa de 3 candidatos")
+  etq11 <- vapply(J11, function(j) sprintf("%s × %s", j$puntos, j$poligonos), "")
+  fila11 <- function(k) list(paso = sprintf("(a) %s: pares posibles, candidatos tras las cajas y pertenencias",
+                                            etq11[k]),
+                             valor = c(J11[[k]]$posibles, J11[[k]]$candidatos, J11[[k]]$pertenencias))
+  E$e11 <- list(
+    titulo = "Cuánto ahorra el índice espacial",
+    modulos = c(11L),
+    enunciado = paste(
+      "El módulo 11 midió cuánto filtra la caja envolvente al unir las sedes con las",
+      "localidades. Repite la cuenta con cuatro uniones de puntos en polígonos: sedes ×",
+      "localidades, estaciones × departamentos, estaciones × municipios (`cap2_municipios.gpkg`)",
+      "y sedes × municipios. (a) Para cada una: pares posibles (puntos por polígonos), pares",
+      "candidatos (el punto cae en la caja del polígono) y pertenencias reales",
+      "(`st_intersects`). (b) ¿Cuánto reduce el filtro de cajas el trabajo, en cada una, y",
+      "cuántos candidatos le quedan a cada punto? (c) ¿De qué depende el ahorro?"),
+    pista = paste(
+      "La caja de cada polígono sale de `st_bbox`; un punto es candidato de un polígono si cae",
+      "dentro de su caja, borde incluido. En Python, el árbol `shapely.STRtree(polígonos)` y su",
+      "método `.query(puntos)` devuelven exactamente esos pares."),
+    pasos = c(lapply(seq_along(J11), fila11), list(
+      list(paso = "(b) Reducción (posibles entre candidatos), en las cuatro", valor = r10(red11)),
+      list(paso = "(b) Candidatos por punto, en las cuatro", valor = r10(pp11)),
+      list(paso = "(c) Polígonos de cada unión", valor = as.integer(m11)))),
+    solucion = list(uniones = J11, reduccion_crece_con_m = TRUE),
+    lectura = paste(
+      sprintf(paste("El filtro de cajas deja a cada punto con %s a %s candidatos, haya %s polígonos o %s:",
+                    "un punto cae en la caja de su polígono y en la de unos pocos vecinos, y en ninguna",
+                    "más. Por eso la reducción crece con el número de polígonos: de %s con las %d",
+                    "localidades a %s con los %s municipios. Con pocos polígonos grandes el índice ahorra",
+                    "poco; con muchos pequeños, casi todo."),
+              f5(min(pp11)), f5(max(pp11)), mil(min(m11)), mil(max(m11)),
+              f5(red11[1]), J11[[1]]$m, f5(red11[4]), mil(J11[[4]]$m)),
+      "La comprobación exacta, la de `st_intersects`, solo hace falta sobre los candidatos:",
+      "es la idea del índice espacial del módulo 11.")
+  )
+
+  E$meta <- list(capitulo = 2L, semilla = SEMILLA, n_ejercicios = 11L,
                  generado = format(Sys.Date()), r = R.version.string)
 
   write_json(E, file.path(SALIDAS, "cap2_soluciones.json"),
              auto_unbox = TRUE, digits = 10, pretty = TRUE, na = "null")
   kb <- file.size(file.path(SALIDAS, "cap2_soluciones.json")) / 1024
   message(sprintf("\ncap2_soluciones.json  %.1f KB", kb))
-  message(sprintf("  E1 · peor error continental: 3116 %.5f %% · 9377 %.5f %% · 3857 %.5f %% -> %s",
-                  E$e1$solucion$peor_3116_pct, E$e1$solucion$peor_9377_pct,
-                  E$e1$solucion$peor_3857_pct, E$e1$solucion$elegido_continente))
-  message(sprintf("       añadiendo %s la respuesta pasa a %s (¿cambia? %s)",
-                  E$e1$solucion$isla, E$e1$solucion$elegido_con_isla,
-                  E$e1$solucion$la_isla_cambia_la_respuesta))
+  message(sprintf("  E1 · por departamento: 9377 gana en %d; su zona gana a 9377 en %d",
+                  E$e1$solucion$gana_9377, E$e1$solucion$gana_zona))
   message(sprintf("  E2 · el buffer en grados cambia la cuenta de %d sedes a 500 m (%.4f %%) y %d a 1 km",
                   E$e2$solucion$radios[[2]]$n_cambian, E$e2$solucion$radios[[2]]$pct_cambian,
                   E$e2$solucion$radios[[3]]$n_cambian))
-  message(sprintf("  E3 · precisión %.5f, exhaustividad %.5f; %d de %d filas quedan bien",
-                  E$e3$solucion$precision, E$e3$solucion$exhaustividad,
-                  E$e3$solucion$n_arregladas_bien, E$e3$solucion$n))
+  message(sprintf("  E3 · caja real %s · departamento real %s · desplazados %s y %s",
+                  paste(E$e3$solucion$real$caja, collapse = "/"), paste(E$e3$solucion$real$departamento, collapse = "/"),
+                  paste(E$e3$solucion$desplazado$caja, collapse = "/"),
+                  paste(E$e3$solucion$desplazado$departamento, collapse = "/")))
   message(sprintf("  E4 · vecino más próximo: %d cambian · umbral de 200 km: %d pares discrepan (%.4f %% de los vecinos)",
                   E$e4$solucion$n_cambia_vecino, E$e4$solucion$umbrales[[4]]$discrepan,
                   E$e4$solucion$umbrales[[4]]$pct_sobre_los_vecinos))
-  message(sprintf("  E5 · sigma máximo para el 1 %%: %.4f m (%.4f decimales de coordenada)",
-                  E$e5$solucion$sigma_max_m, E$e5$solucion$decimales_equivalentes))
+  message(sprintf("  E5 · sigma máximo para el 1 %%: %.4f m (%d decimales de coordenada)",
+                  E$e5$solucion$sigma_max_m, E$e5$solucion$redondeo$decimales_que_cumplen))
+  message(sprintf("  E6 · datum: %.2f m de media, %d estaciones cambian de departamento",
+                  E$e6$solucion$d4218_m$media, E$e6$solucion$cambian$n))
+  message(sprintf("  E7 · vecinos cambiados: esfera %d, 9377 %d, grados %d",
+                  E$e7$solucion$cambian$esfera, E$e7$solucion$cambian$epsg9377, E$e7$solucion$cambian$grados))
+  message(sprintf("  E8 · mayor/menor de Equal Earth %.6f", E$e8$solucion$mayor_entre_menor[3]))
+  message(sprintf("  E9 · sf cambia %d nombres, GDAL %d", E$e9$solucion$formatos$shp$cambiados,
+                  E$e9$solucion$formatos$gdal$cambiados))
+  message(sprintf("  E10 · touches %d, F***1**** %d, solapan %d", E$e10$solucion$touches,
+                  E$e10$solucion$tocan_linea, E$e10$solucion$solapan$n))
+  message(sprintf("  E11 · reducciones %s", paste(sprintf("%.3f", vapply(E$e11$solucion$uniones, `[[`, 0, "reduccion")), collapse = ", ")))
   invisible(E)
 }
 

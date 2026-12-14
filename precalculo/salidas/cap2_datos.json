@@ -1203,6 +1203,22 @@
       "kb": 156,
       "mb": 0.2
     },
+    "departamentos": {
+      "archivo": "taller1_departamentos.gpkg",
+      "ruta": "entrega/datos/taller1_departamentos.gpkg",
+      "que": "reutilizado del Taller 1",
+      "filas": 33,
+      "columnas": [
+        "shapeName",
+        "shapeISO",
+        "shapeID",
+        "shapeGroup",
+        "shapeType"
+      ],
+      "bytes": 5214208,
+      "kb": 5214,
+      "mb": 5.2
+    },
     "simplificacion": {
       "keep": 0.04,
       "metodo": "rmapshaper::ms_simplify (Visvalingam)",
@@ -1233,6 +1249,6 @@
       "dif_esfera_pct": [0.44, 0.44]
     },
     "mb_nuevos": 4.6,
-    "n_anclas": 14
+    "n_anclas": 15
   }
 }

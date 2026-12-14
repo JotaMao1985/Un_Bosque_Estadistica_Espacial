@@ -1,106 +1,95 @@
 {
   "e1": {
-    "titulo": "Tres municipios, cuatro sistemas y una decisión que cambia",
-    "enunciado": "Carga la capa municipal `cap2_municipios.gpkg` (el extracto que enlaza este módulo, con los polígonos simplificados) y quédate con los municipios CONTINENTALES cuyos centroides estén: (a) sobre el meridiano central de EPSG:3116, (b) a la distancia mediana de él y (c) lo más lejos posible. Calcula el área de los tres en EPSG:3116, EPSG:9377 y EPSG:3857, y compárala con el área geodésica sobre el elipsoide (`sf_use_s2(FALSE)` y `st_area` sobre lon/lat). ¿Qué sistema elegirías para un informe nacional si el criterio es el PEOR error? Ahora añade San Andrés a los tres. ¿Cambia tu respuesta? ¿Y si el criterio fuera el error MEDIANO en lugar del peor?",
+    "titulo": "Un informe de áreas por departamento",
+    "modulos": 4,
+    "enunciado": "El módulo 4 comparó EPSG:3116 y EPSG:9377 municipio a municipio. Aquí el encargo es otro: un informe con el área de cada DEPARTAMENTO. Con `cap2_municipios.gpkg` (el extracto simplificado), calcula el área de cada departamento como la suma de la de sus municipios, sobre el elipsoide (`sf_use_s2(FALSE)` y `st_area` sobre lon/lat), en EPSG:3116 y en EPSG:9377. (a) ¿En cuántos de los 33 departamentos se equivoca menos 9377? (b) Sin el archipiélago de San Andrés, ¿cuál es el peor error y el mediano de cada uno? (c) Ahora pon cada departamento en su propia zona de MAGNA-SIRGAS (de EPSG:3114 a EPSG:3118): la de meridiano central más cercano a la longitud del centroide del departamento. ¿Cuántos van a cada zona, cuál es el peor error y el mediano sin el archipiélago, y en cuántos departamentos se equivoca menos que 9377? (d) ¿Qué pasa con el archipiélago? ¿Con qué área harías el informe? Y si las áreas tuvieran que salir de una capa plana —porque en ella se cortan, se unen o se bufferizan—, ¿qué sistema usarías, y cuál para un mapa del país entero?",
+    "pista": "El meridiano central de cada zona está en su definición: `st_crs(3114)$proj4string` lo trae como `+lon_0`. Para el centroide basta la unión de los municipios de cada departamento en lon/lat. Y el error de un departamento sale de sumar ANTES de dividir: el área proyectada del departamento entre su área geodésica.",
     "pasos": [
       {
-        "paso": "Municipio sobre el meridiano central",
-        "valor": "Cubarral (Meta), a 0.0023°"
+        "paso": "Departamentos",
+        "valor": 33
       },
       {
-        "paso": "Municipio a la distancia mediana",
-        "valor": "Marulanda (Caldas), a 1.2057°"
+        "paso": "(a) Departamentos en que 9377 se equivoca menos que 3116",
+        "valor": 16
       },
       {
-        "paso": "Municipio continental más lejano",
-        "valor": "La Guadalupe (Guainía), a 7.0760°"
+        "paso": "(b) Peor error sin el archipiélago: 3116 y 9377 (%)",
+        "valor": [0.8762485383, 0.5765863243]
       },
       {
-        "paso": "Área geodésica de los tres (km²)",
-        "valor": [1157.7373027037, 376.6182221041, 1161.1184381658]
+        "paso": "(b) Error mediano sin el archipiélago: 3116 y 9377 (%)",
+        "valor": [0.0814072431, 0.1106444614]
       },
       {
-        "paso": "Error de EPSG:3116 en los tres (%)",
-        "valor": [0.0008398833, 0.0442745434, 1.5498414876]
+        "paso": "(c) Departamentos en cada zona, de 3114 a 3118",
+        "valor": [1, 9, 15, 6, 2]
       },
       {
-        "paso": "Error de EPSG:9377 en los tres (%)",
-        "valor": [-0.1238464946, -0.0014417303, 0.948771488]
+        "paso": "(c) Cada uno en su zona: peor y mediano sin el archipiélago (%)",
+        "valor": [0.0832385829, 0.0401938118]
       },
       {
-        "paso": "Error de EPSG:3857 en los tres (%)",
-        "valor": [1.118760939, 1.508125663, 0.7346280277]
+        "paso": "(c) Departamentos en que su zona se equivoca menos que 9377",
+        "valor": 27
       },
       {
-        "paso": "Peor error de cada uno, sin la isla (%)",
-        "valor": [1.5498414876, 0.948771488, 1.508125663]
+        "paso": "(d) El archipiélago en 3116, en 9377 y en su zona (%)",
+        "valor": [1.6507203104, 2.0035827905, 0.0652172713]
       },
       {
-        "paso": "Error mediano de cada uno, sin la isla (%)",
-        "valor": [0.0442745434, 0.1238464946, 1.118760939]
-      },
-      {
-        "paso": "Error de 3116, 9377 y 3857 en San Andrés (%)",
-        "valor": [1.724245898, 2.0889618695, 5.5905661396]
-      },
-      {
-        "paso": "Peor error de 3116 y 9377 añadiendo San Andrés (%)",
-        "valor": [1.724245898, 2.0889618695]
-      },
-      {
-        "paso": "¿Cambia la elección por el peor error al añadir San Andrés?",
-        "valor": "sí: de EPSG:9377 a EPSG:3116"
+        "paso": "(d) Su zona, y si el archipiélago cae en su área de uso",
+        "valor": "EPSG:3114; no"
       }
     ],
     "solucion": {
-      "municipios": ["Cubarral", "Marulanda", "La Guadalupe"],
-      "departamentos": ["Meta", "Caldas", "Guainía"],
-      "grados_al_meridiano": [0.0022576562, 1.2056727477, 7.0759656398],
-      "area_elipsoide_km2": [1157.7373027037, 376.6182221041, 1161.1184381658],
-      "area_3116_km2": [1157.7470263459, 376.7849681024, 1179.1139334403],
-      "area_9377_km2": [1156.3034856378, 376.6127922849, 1172.1347988488],
-      "area_3857_km2": [1170.6896154228, 382.298098163, 1169.6483396469],
-      "err_3116_pct": [0.0008398833, 0.0442745434, 1.5498414876],
-      "err_9377_pct": [-0.1238464946, -0.0014417303, 0.948771488],
-      "err_3857_pct": [1.118760939, 1.508125663, 0.7346280277],
-      "peor_3116_pct": 1.5498414876,
-      "peor_9377_pct": 0.948771488,
-      "peor_3857_pct": 1.508125663,
-      "mediano_3116_pct": 0.0442745434,
-      "mediano_9377_pct": 0.1238464946,
-      "web_mercator": {
-        "mediano_pct": 1.118760939,
-        "err_isla_pct": 5.5905661396,
-        "pierde_frente_a_9377": true,
-        "gana_a_3116_en_el_peor": true
+      "n_departamentos": 33,
+      "departamentos": ["Amazonas", "Antioquia", "Arauca", "Archipiélago de San Andrés, Providencia y Santa Catalina", "Atlántico", "Bogotá, D.C.", "Bolívar", "Boyacá", "Caldas", "Caquetá", "Casanare", "Cauca", "Cesar", "Chocó", "Córdoba", "Cundinamarca", "Guainía", "Guaviare", "Huila", "La Guajira", "Magdalena", "Meta", "Nariño", "Norte de Santander", "Putumayo", "Quindio", "Risaralda", "Santander", "Sucre", "Tolima", "Valle del Cauca", "Vaupés", "Vichada"],
+      "area_elipsoide_km2": [109224.2633299468, 62751.9054901257, 23777.6214587902, 49.0238310315, 3315.0134379031, 1623.1224792064, 26710.8742169244, 23125.4585141727, 7421.9246370077, 90066.6996021694, 44304.548934499, 31168.8877564076, 22561.3868187142, 48230.9399591141, 25064.5115117407, 22370.7289169325, 70672.1204203704, 55499.6656714688, 18128.359339544, 20602.263717363, 23133.4943137917, 85465.8710867698, 31356.3925859452, 21845.1370311928, 25944.6710513561, 1931.9727115421, 3552.2669983257, 30557.5281292877, 10586.6290229419, 24127.6545635134, 20627.9926575941, 53088.0631558309, 99374.8081493795],
+      "err_3116_pct": [0.2501280962, 0.0832385829, 0.3092483496, 1.6507203104, 0.0238494624, 0.0006340611, 0.0121970751, 0.040998464, 0.0494054547, 0.0396928292, 0.2040288583, 0.2389345389, 0.0111425241, 0.2523761128, 0.0923615179, 0.0056792447, 0.8762485383, 0.1368049171, 0.0769414198, 0.0917030687, 0.0039514618, 0.0684664129, 0.4493630899, 0.0461220408, 0.1182859385, 0.0795759032, 0.0959418967, 0.0167595058, 0.0341743476, 0.0467385953, 0.1882734926, 0.3912958709, 0.6964519441],
+      "err_9377_pct": [-0.0448353753, 0.0551529372, -0.0190413305, 2.0035827905, -0.0451689534, -0.1171470092, -0.085420034, -0.1474905554, 0.0052264724, -0.0925442527, -0.0831046124, 0.2960490247, -0.1501255601, 0.3146910178, 0.078122264, -0.117594612, 0.4009034597, -0.1164525024, 0.0518875018, -0.1385221721, -0.1097590793, -0.1287776704, 0.5765863243, -0.1563989545, 0.1115298435, 0.0608503621, 0.0869726854, -0.1466205547, -0.0246748279, -0.0003575198, 0.2245609364, 0.03356543, 0.2621325107],
+      "err_zona_pct": [0.0521375432, 0.0832385829, 0.0165251994, 0.0652172713, 0.0238494624, 0.0006340611, 0.0121970751, 0.040998464, 0.0494054547, 0.0396928292, 0.025976773, 0.0095329139, 0.0111425241, 0.0050217941, 0.0536675808, 0.0056792447, 0.0406947945, 0.0541326774, 0.0755985893, 0.066083014, 0.0039514618, 0.0684664129, 0.026449394, 0.0461220408, 0.0669443704, 0.0590593935, 0.0476090659, 0.0167595058, 0.0341743476, 0.0467385953, 0.0155520561, 0.0194578471, 0.0805165553],
+      "zona": [3117, 3116, 3117, 3114, 3116, 3116, 3116, 3116, 3116, 3116, 3117, 3115, 3116, 3115, 3115, 3116, 3118, 3117, 3115, 3117, 3116, 3116, 3115, 3116, 3115, 3115, 3115, 3116, 3116, 3116, 3115, 3117, 3118],
+      "gana_9377": 16,
+      "continente": {
+        "peor_3116_pct": 0.8762485383,
+        "peor_9377_pct": 0.5765863243,
+        "peor_zona_pct": 0.0832385829,
+        "mediano_3116_pct": 0.0814072431,
+        "mediano_9377_pct": 0.1106444614,
+        "mediano_zona_pct": 0.0401938118,
+        "peor_3116": "Guainía",
+        "peor_9377": "Nariño",
+        "peor_zona": "Antioquia"
       },
-      "zona_3116": {
-        "nombre": "MAGNA-SIRGAS / Colombia Bogota zone",
-        "lon": [-75.59, -72.58],
-        "isla_dentro": false,
-        "isla_dist_continente_km": 635.2147360174
+      "zonas": {
+        "codigo": [3114, 3115, 3116, 3117, 3118],
+        "meridiano": [-80.0775079167, -77.0775079167, -74.0775079167, -71.0775079167, -68.0775079167],
+        "nombre": ["MAGNA-SIRGAS / Colombia Far West zone", "MAGNA-SIRGAS / Colombia West zone", "MAGNA-SIRGAS / Colombia Bogota zone", "MAGNA-SIRGAS / Colombia East Central zone", "MAGNA-SIRGAS / Colombia East zone"],
+        "n_departamentos": [1, 9, 15, 6, 2],
+        "holgura_min_grados": 0.0137120079
       },
-      "elegido_continente": "EPSG:9377",
-      "isla": "San Andrés",
-      "isla_grados_al_meridiano": 7.6400625741,
-      "err_3116_isla_pct": 1.724245898,
-      "err_9377_isla_pct": 2.0889618695,
-      "peor_3116_con_isla_pct": 1.724245898,
-      "peor_9377_con_isla_pct": 2.0889618695,
-      "elegido_con_isla": "EPSG:3116",
-      "la_isla_cambia_la_respuesta": true,
+      "gana_zona": 27,
+      "isla": {
+        "nombre": "Archipiélago de San Andrés, Providencia y Santa Catalina",
+        "err_3116_pct": 1.6507203104,
+        "err_9377_pct": 2.0035827905,
+        "err_zona_pct": 0.0652172713,
+        "zona": 3114,
+        "en_area_de_uso": false
+      },
       "extracto": {
-        "dif_area_max_km2": 0.3585079475,
-        "dif_area_max_pct": 1.3461427209,
-        "dif_err_max_pp": 0.0002798697,
-        "elige_igual": true
+        "dif_err_max_pp": 0.0004933252,
+        "mismas_respuestas": true
       }
     },
-    "lectura": "EPSG:3116 es exacto donde se definió —sobre su meridiano central el error de área es cero por construcción, porque k = 1— y se degrada al alejarse. No es un sistema nacional: el registro EPSG lo llama «MAGNA-SIRGAS / Colombia Bogota zone», una de las cinco zonas de MAGNA-SIRGAS, y su área de uso va de la longitud -75.59 a la -72.58. El municipio más lejano del ejercicio está fuera de ella, así que lo que se mide ahí es qué pasa al usar una zona lejos de su franja. EPSG:9377 renuncia al cero del meridiano, con k₀ = 0.9992 (leído del registro): encoge un poco el centro y a cambio el exceso de los lados tarda más en aparecer. Por eso gana cuando el criterio es el peor error continental. Pero pierde cuando el criterio es el error MEDIANO de estos tres municipios, porque paga el factor de escala en todas partes; y pierde también, del revés, en cuanto entra San Andrés: la isla está a 635 km del continente, fuera del área de uso de 3116, y aun así le queda más cerca el meridiano de 3116 que el de 9377. Basta ese municipio para dar la vuelta a la recomendación, y con Providencia, el otro del archipiélago, pasa lo mismo (módulo 4). Ese es el resultado que hay que llevarse: «¿qué CRS uso?» no tiene respuesta sin decir PARA QUÉ, SOBRE QUÉ EXTENSIÓN y CON QUÉ CRITERIO. El curso trabaja en EPSG:9377 por la extensión: de los dos, es el único cuya área de uso es el país entero. Y 3857 queda por detrás de 9377 con los tres criterios. Es un sistema para teselas de mapa web, no para medir. Una nota sobre las cifras: salen del extracto, con los polígonos simplificados. Frente al polígono completo, el área de estos cuatro municipios se mueve como mucho 0.35851 km² (un 1.34614 %) y cada error de sistema, como mucho 0.00028 puntos porcentuales; ninguna elección cambia."
+    "lectura": "Por departamento, 9377 se equivoca menos que 3116 en 16 de 33, y el reparto por criterios es el del módulo 4 a otra escala: 9377 gana el peor caso continental (0.57659 % frente a 0.87625 %, el de 3116 en Guainía) y pierde la mediana (0.11064 % frente a 0.08141 %), porque su factor de escala se paga en todas partes. La tercera opción gana las dos: con cada departamento en la zona de meridiano más cercano, el peor error continental baja a 0.08324 % y el mediano a 0.04019 %, y se equivoca menos que 9377 en 27 de los 33. Una zona de 3° de ancho deja a todo departamento cerca de su meridiano; un solo sistema para el país no puede. El archipiélago es el peor de 3116 y de 9377 (1.65072 % y 2.00358 %). Su zona, la EPSG:3114, lo deja en 0.06522 %, aunque según el registro EPSG el archipiélago queda fuera del área de uso de esa zona, como de las otras cuatro: es la más cercana, no la suya. La recomendación vuelve a moverse, y por el motivo del módulo 4: cambió el PARA QUÉ. Para el informe, la referencia ya está calculada: el área sobre el elipsoide, contra la que se midió todo el ejercicio. Un área que solo se publica puede salir de ahí, siempre que el informe diga sobre qué superficie se midió, como pide la regla operativa del módulo 6. Su primera parte, proyectar antes de medir, manda en cuanto la geometría se opera en el plano: si las áreas tienen que salir de una capa en la que se cortan, se unen o se bufferizan, cada departamento en su zona; para un mapa o un cálculo del país entero, donde todo tiene que estar en un mismo plano, 9377, cuya área de uso es el país entero. Las cifras salen del extracto. Frente al polígono completo, cada error se mueve como mucho 0.00049 puntos porcentuales, y ninguna respuesta cambia."
   },
   "e2": {
     "titulo": "Un buffer de 500 metros que no mide 500 metros",
-    "enunciado": "Con las 2 209 sedes educativas de Bogotá, cuenta para cada una cuántas otras caen dentro de un radio de 200, 500 y 1 000 m. Hazlo dos veces: (a) proyectando a EPSG:9377 y usando `st_buffer(x, r)` en metros, y (b) dejando el objeto en EPSG:4326, apagando s2 con `sf_use_s2(FALSE)` y usando `st_buffer(x, (r/1000)/111.32)`, que es la conversión de kilómetros a grados en el ecuador. ¿A cuántas sedes les cambia la cuenta con cada radio? ¿La cuenta equivocada sale de más o de menos, y por qué? Después mide cuánto alcanza de verdad ese buffer en grados, de norte a sur y de este a oeste, a la latitud de Bogotá y a la de Oslo (59.9139°). Y para terminar: repite el apartado (b) SIN apagar s2. ¿Qué cambia, y por qué?",
+    "modulos": [2, 6, 10],
+    "enunciado": "Con las 2 209 sedes educativas de Bogotá, cuenta para cada una cuántas otras caen dentro de un radio de 200, 500 y 1 000 m. Hazlo dos veces: (a) proyectando a EPSG:9377 y usando `st_buffer(x, r)` en metros, y (b) dejando el objeto en EPSG:4326, apagando s2 con `sf_use_s2(FALSE)` y usando `st_buffer(x, (r/1000)/111.32)`, que es la conversión de kilómetros a grados en el ecuador. ¿A cuántas sedes les cambia la cuenta con cada radio? ¿La cuenta equivocada sale de más o de menos, y por qué? Después mide cuánto alcanza de verdad ese buffer en grados, de norte a sur y de este a oeste, a la latitud de Bogotá y a la de Oslo (59.9139°). Y para terminar: repite el apartado (b) SIN apagar s2. ¿Qué cambia, y por qué?",
+    "pista": "Cuenta los vecinos con `lengths(st_intersects(buffers, puntos)) - 1`: el -1 quita a la propia sede. Para el alcance real, mide con `st_distance` sobre el elipsoide la distancia entre un punto y el que está `(500/1000)/111.32` grados al norte, y al este.",
     "pasos": [
       {
         "paso": "Sedes",
@@ -115,7 +104,7 @@
         "valor": 161
       },
       {
-        "paso": "Radio 1 000 m · sedes con la cuenta cambiada",
+        "paso": "Radio 1 000 m · sedes con la cuenta cambiada",
         "valor": 399
       },
       {
@@ -131,7 +120,7 @@
         "valor": [500.4081079018, 251.2797777781]
       },
       {
-        "paso": "Sin apagar s2 · sedes con la cuenta cambiada a 200, 500 y 1 000 m",
+        "paso": "Sin apagar s2 · sedes con la cuenta cambiada a 200, 500 y 1 000 m",
         "valor": [1462, 2111, 2160]
       },
       {
@@ -195,11 +184,13 @@
       },
       "cuenta_de_menos": true
     },
-    "lectura": "Con s2 apagado, el buffer en grados no mide 500 m en ninguna dirección: a la latitud de Bogotá alcanza 496.68 m de norte a sur y 498.37 m de este a oeste. Queda corto por los dos lados, y cada lado tiene su causa. 111.32 km es lo que mide un grado de LONGITUD en el ECUADOR. De norte a sur el buffer se queda corto por esa constante: aquí el grado de latitud mide 110.58 km, no 111.32. De este a oeste se queda corto por el coseno de la latitud, que en Bogotá resta poco, la mitad que lo otro: el grado de longitud mide 110.96 km (módulo 2). Las dos cosas empujan en el mismo sentido, y por eso el error es sistemático y no aleatorio: la cuenta en grados nunca sale de más, siempre de menos, porque se quedan fuera los vecinos que estaban justo en el borde; y CRECE con el radio, porque cuanto mayor es el círculo más vecinos hay cerca de su borde (27, 161 y 399 sedes con la cuenta cambiada). El coseno solo manda lejos del ecuador: a la latitud de Oslo el mismo buffer alcanza 500.41 m de norte a sur y solo 251.28 m de este a oeste, la mitad de lo que dice — y ese código se escribe una vez cerca del ecuador y se reutiliza en otra parte. Y lo del último apartado: sin apagar s2, `st_buffer` sobre longitud y latitud toma el número como METROS, así que 0.00449 ya no son grados sino metros —4.5 milímetros—, el buffer ocupa 0.00034 m² (s2 lo arma con celdas, así que no es el área de un círculo de ese radio) y la cuenta sale cambiada en 1 462, 2 111 y 2 160 sedes. El mismo código hace dos cosas distintas según un interruptor que no aparece en la línea: es el módulo 6, dentro de un buffer."
+    "lectura": "Con s2 apagado, el buffer en grados no mide 500 m en ninguna dirección: a la latitud de Bogotá alcanza 496.68 m de norte a sur y 498.37 m de este a oeste. Queda corto por los dos lados, y cada lado tiene su causa. 111.32 km es lo que mide un grado de LONGITUD en el ECUADOR. De norte a sur el buffer se queda corto por esa constante: aquí el grado de latitud mide 110.58 km, no 111.32. De este a oeste se queda corto por el coseno de la latitud, que en Bogotá resta poco, la mitad que lo otro: el grado de longitud mide 110.96 km (módulo 2). Las dos cosas empujan en el mismo sentido, y por eso el error es sistemático y no aleatorio: la cuenta en grados nunca sale de más, siempre de menos, porque se quedan fuera los vecinos que estaban justo en el borde; y CRECE con el radio, porque cuanto mayor es el círculo más vecinos hay cerca de su borde (27, 161 y 399 sedes con la cuenta cambiada). El coseno solo manda lejos del ecuador: a la latitud de Oslo el mismo buffer alcanza 500.41 m de norte a sur y solo 251.28 m de este a oeste, la mitad de lo que dice — y ese código se escribe una vez cerca del ecuador y se reutiliza en otra parte. Y lo del último apartado: sin apagar s2, `st_buffer` sobre longitud y latitud toma el número como METROS, así que 0.00449 ya no son grados sino metros —4.5 milímetros—, el buffer ocupa 0.00034 m² (s2 lo arma con celdas, así que no es el área de un círculo de ese radio) y la cuenta sale cambiada en 1 462, 2 111 y 2 160 sedes. El mismo código hace dos cosas distintas según un interruptor que no aparece en la línea: es el módulo 6, dentro de un buffer."
   },
   "e3": {
     "titulo": "Un archivo con el 12 % de las filas invertidas",
-    "enunciado": "Toma las 361 estaciones del IDEAM e invierte la longitud y la latitud del 12 % de las filas, elegidas al azar con `set.seed(2026)`. Ahora olvida cuáles invertiste. Escribe una regla que las señale usando solo la caja envolvente de Colombia (lon de -82.0 a -66.5; lat de -4.5 a 13.5) y calcula sus verdaderos positivos, falsos positivos, falsos negativos, precisión y exhaustividad. Después invierte las señaladas y comprueba cuántas filas quedan bien. ¿Por qué funciona tan bien AQUÍ, y en qué país fallaría?",
+    "modulos": 8,
+    "enunciado": "Toma las 361 estaciones del IDEAM (`taller1_estaciones.gpkg`, pasadas a EPSG:4326) e invierte la longitud y la latitud del 12 % de las filas, elegidas con `set.seed(2026)` y `sample()`. Olvida cuáles invertiste y señálalas con dos reglas: (a) la caja de Colombia (longitud de -82.0 a -66.5, latitud de -4.5 a 13.5); y (b) la del departamento declarado: una fila es sospechosa si su punto no cae en el polígono de `taller1_departamentos.gpkg` que lleva el nombre de su columna `departamento` (compara los nombres sin tildes ni mayúsculas, con s2 apagado). Para cada regla da los verdaderos positivos, los falsos positivos y los falsos negativos (VP, FP y FN), y cuántas filas quedan bien tras invertir las señaladas. ¿De dónde salen los falsos positivos de (b)? (c) Construye ahora un país en el que los dos rangos se solapen: suma 80° a todas las longitudes —de las estaciones, de los departamentos y de la caja— y repite (a) y (b). ¿Qué regla aguanta, y cuáles se le escapan? (d) En ese mismo país prueba una regla más fina, la del municipio declarado: con `cap2_municipios.gpkg`, una fila es sospechosa si su punto no cae en el polígono de su `municipio` y su `departamento` (compara sin tildes, eñes ni mayúsculas; si el nombre no está en la capa, también es sospechosa). ¿Cuántas de las que se escapaban a (b) caza, y a qué precio?",
+    "pista": "Para desplazar un polígono basta sumarle un vector a la geometría: `st_geometry(x) + c(80, 0)`, y volver a ponerle el CRS. Una fila invertida que la regla del departamento no ve tiene que caer, invertida, dentro de su propio departamento: compruébalo.",
     "pasos": [
       {
         "paso": "Filas totales",
@@ -210,50 +201,116 @@
         "valor": 43
       },
       {
-        "paso": "Filas señaladas por la regla",
-        "valor": 43
+        "paso": "(a) Caja: VP, FP y FN",
+        "valor": [43, 0, 0]
       },
       {
-        "paso": "Verdaderos positivos",
-        "valor": 43
+        "paso": "(b) Departamento: VP, FP y FN",
+        "valor": [43, 5, 0]
       },
       {
-        "paso": "Falsos positivos",
-        "valor": 0
+        "paso": "Filas bien tras invertir las señaladas: caja y departamento",
+        "valor": [361, 356]
       },
       {
-        "paso": "Falsos negativos",
-        "valor": 0
+        "paso": "(b) Falsos positivos: Cundinamarca → Bogota Capital District",
+        "valor": 3
       },
       {
-        "paso": "Filas correctas tras invertir las señaladas",
-        "valor": 361
+        "paso": "(b) Falsos positivos: Bolívar → ningún polígono",
+        "valor": 1
+      },
+      {
+        "paso": "(b) Falsos positivos: Santander → Boyacá",
+        "valor": 1
+      },
+      {
+        "paso": "(c) Desplazamiento en longitud (grados)",
+        "valor": 80
+      },
+      {
+        "paso": "(c) Caja, desplazada: VP, FP y FN",
+        "valor": [0, 0, 43]
+      },
+      {
+        "paso": "(c) Departamento, desplazado: VP, FP y FN",
+        "valor": [36, 5, 7]
+      },
+      {
+        "paso": "(c) Filas bien tras invertir: caja y departamento",
+        "valor": [318, 349]
+      },
+      {
+        "paso": "(d) Municipio, desplazado: VP, FP y FN",
+        "valor": [43, 32, 0]
+      },
+      {
+        "paso": "(d) Sus FP: nombre que no está en la capa, y punto fuera",
+        "valor": [18, 14]
+      },
+      {
+        "paso": "(d) De las FN del departamento en (c), las que caza",
+        "valor": 7
+      },
+      {
+        "paso": "(d) Filas bien tras invertir las señaladas",
+        "valor": 329
       }
     ],
     "solucion": {
       "n": 361,
       "n_invertidas": 43,
       "pct_invertidas": 11.9113573407,
+      "filas_invertidas": [12, 35, 42, 45, 68, 79, 100, 101, 108, 110, 111, 121, 133, 136, 157, 164, 173, 176, 201, 221, 229, 233, 235, 236, 252, 259, 264, 273, 287, 290, 294, 300, 304, 306, 312, 314, 317, 320, 322, 344, 345, 347, 361],
       "caja": [-82, -66.5, -4.5, 13.5],
-      "vp": 43,
-      "fp": 0,
-      "fn": 0,
-      "vn": 318,
-      "precision": 1,
-      "exhaustividad": 1,
-      "n_arregladas_bien": 361,
-      "pct_arregladas_bien": 100,
-      "solapan_las_cajas": false
+      "real": {
+        "caja": [43, 0, 0],
+        "departamento": [43, 5, 0],
+        "bien": [361, 356],
+        "precision": [1, 0.8958333333],
+        "exhaustividad": [1, 1]
+      },
+      "falsos_positivos": {
+        "n": 5,
+        "estacion": ["Aeropuerto Rafael Nuñez", "Aeropuerto El Dorado Catam   AUT", "Hacienda Las Vegas", "Universidad Agropecuaria Udca", "Capitanejo"],
+        "declarado": ["Bolívar", "Cundinamarca", "Cundinamarca", "Cundinamarca", "Santander"],
+        "cae_en": [null, "Bogota Capital District", "Bogota Capital District", "Bogota Capital District", "Boyacá"],
+        "resumen": "Cundinamarca → Bogota Capital District (3); Bolívar → ningún polígono (1); Santander → Boyacá (1)"
+      },
+      "desplazamiento_grados": 80,
+      "desplazado": {
+        "caja": [0, 0, 43],
+        "departamento": [36, 5, 7],
+        "bien": [318, 349],
+        "fn_caen_en_su_departamento": true,
+        "municipio": [43, 32, 0],
+        "bien_municipio": 329
+      },
+      "municipio": {
+        "sin_poligono": 20,
+        "fp_nombre": 18,
+        "fp_fuera": 14,
+        "caza_fn_departamento": 7,
+        "fp_nombre_variante": 17
+      },
+      "solapan_las_cajas": false,
+      "solapan_desplazadas": true
     },
-    "lectura": "La regla acierta de pleno, y conviene entender por qué: el intervalo de longitudes de Colombia y el de latitudes NO SE SOLAPAN —uno vive en los negativos de dos cifras y el otro entre -4.5 y 13.5—, así que invertir saca al punto de la caja sin excepción. Donde esa condición no se cumple, la regla se calla: en un país que ocupe longitudes y latitudes del mismo rango (Chad, por ejemplo, o cualquier punto cerca del meridiano de Greenwich y del ecuador a la vez) hay filas invertidas que caen dentro del país y no hay forma geométrica de distinguirlas. Ahí la única defensa es la de la fuente: que el CSV declare el orden y que alguien lo lea."
+    "lectura": "En el caso real la caja acierta de pleno: 43 de 43, sin un falso positivo. Funciona porque el intervalo de longitudes de Colombia y el de latitudes no se solapan, así que invertir saca al punto de la caja sin excepción. La regla del departamento también las ve todas, pero señala además 5 filas que están bien, y ninguna es un error de coordenadas: la columna declara un departamento y la capa pone el punto en otro (Cundinamarca → Bogota Capital District (3); Bolívar → ningún polígono (1); Santander → Boyacá (1)). Una regla fina compara dos fuentes, y hereda los desacuerdos de las dos. Con los rangos solapados, la caja se calla: 0 verdaderos positivos y 43 filas invertidas que deja pasar, porque una fila invertida ya cae dentro de la caja. La del departamento aguanta: ve 36 de las 43, con los mismos 5 falsos positivos, y deja escapar 7 que, invertidas, caen dentro de su propio departamento: esas son las que la regla del departamento no distingue. Una más fina, la del municipio declarado, las caza: 7 de 7, y ninguna invertida se le escapa. Pero señala 32 filas que están bien. En 18, el municipio que declaran no aparece con ese nombre en la capa: 17 de ellas son variantes de escritura cuyo punto cae en el municipio del nombre parecido, un coste del cotejo por cadena que una tabla de equivalencias quitaría. Y en 14, su punto cae fuera del polígono que declara: ese es el precio de la finura, porque cuanto más fina la regla, más desacuerdos de las fuentes hereda. A la regla del municipio solo se le escaparía una fila que, invertida, cayera dentro de su propio municipio; aquí no hay ninguna, pero nada impide que la haya. Cada regla tiene su escala, y lo que cae por debajo de ella solo lo para la fuente: que el archivo declare el orden de las columnas y que alguien lo lea."
   },
   "e4": {
     "titulo": "El vecino más próximo aguanta; el umbral de vecindad, no",
+    "modulos": [2, 6],
     "enunciado": "Para las 361 estaciones del IDEAM calcula dos matrices de distancias: la euclídea sobre las columnas de longitud y latitud, y la geodésica sobre el elipsoide, con `sf_use_s2(FALSE)` y `st_distance`. Primero: ¿a cuántas estaciones les cambia el vecino MÁS PRÓXIMO? Segundo: define vecindad por umbral a 25, 50, 100 y 200 km: en un caso con la distancia en grados y el umbral pasado a grados como `km/111.32` —esa distancia en unidades de coordenada es la que usa `spdep::dnearneigh` sobre una matriz de coordenadas con `longlat = FALSE`— y en el otro en metros, y cuenta en cuántos PARES discrepan las dos definiciones y en qué sentido. Explica por qué los dos resultados son tan distintos.",
+    "pista": "`as.matrix(dist(coordenadas))` da la euclídea sobre grados. Para no contar dos veces cada par ni a cada estación consigo misma, quédate con `upper.tri()`. Y mira el cociente entre la distancia en km y la distancia en grados de cada par: ¿cuánto mide de verdad un grado?",
     "pasos": [
       {
-        "paso": "Estaciones y pares",
-        "valor": "361 estaciones, 64980 pares"
+        "paso": "Estaciones",
+        "valor": 361
+      },
+      {
+        "paso": "Pares de estaciones",
+        "valor": 64980
       },
       {
         "paso": "Estaciones a las que les cambia el vecino más próximo",
@@ -356,15 +413,21 @@
       "vecino_intacto": true,
       "umbral_falla": true
     },
-    "lectura": "El vecino más próximo no cambia para ninguna estación, y el umbral discrepa en 107 pares a 200 km. Las dos cosas salen del mismo dato y no se contradicen. El vecino más próximo es una pregunta de ORDEN: sobrevive a cualquier deformación que no altere el ranking, y a la latitud media de las estaciones (5.45°) un grado de longitud mide 1.0021 veces uno de latitud sobre el elipsoide: el plano de los grados casi no está deformado, y el orden aguanta. El umbral es una pregunta de MAGNITUD, y ahí lo que falla es la constante de la conversión. Entre los 64 980 pares, un grado mide de 108.60 a 111.31 km, con mediana 110.61: los 111.32 km del ecuador quedan por encima de todos. El umbral en grados se queda entonces corto siempre: en los cuatro cortes, todos los pares que discrepan son vecinos por la geodésica que el umbral en grados deja fuera, y ninguno al revés. Es un sesgo de escala, no ruido alrededor del corte, y crece con el umbral porque cuanto más lejos está el corte más pares hay cerca de él. Convirtiendo con la mediana de los propios datos, las discrepancias a 200 km bajan a 18. Por eso una definición de vecindad por distancia es más frágil que una por k vecinos, y por eso la distancia tiene que ir en metros. Es la decisión que abre el capítulo 6: dnearneigh contra knearneigh no es cuestión de gusto."
+    "lectura": "El vecino más próximo no cambia para ninguna estación, y el umbral discrepa en 107 pares a 200 km. Las dos cosas salen del mismo dato y no se contradicen. El vecino más próximo es una pregunta de ORDEN: sobrevive a cualquier deformación que no altere el ranking, y a la latitud media de las estaciones (5.45°) un grado de longitud mide 1.0021 veces uno de latitud sobre el elipsoide: el plano de los grados casi no está deformado, y el orden aguanta. El umbral es una pregunta de MAGNITUD, y ahí lo que falla es la constante de la conversión. Entre los 64 980 pares, un grado mide de 108.60 a 111.31 km, con mediana 110.61: los 111.32 km del ecuador quedan por encima de todos. El umbral en grados se queda entonces corto siempre: en los cuatro cortes, todos los pares que discrepan son vecinos por la geodésica que el umbral en grados deja fuera, y ninguno al revés. Es un sesgo de escala, no ruido alrededor del corte, y crece con el umbral porque cuanto más lejos está el corte más pares hay cerca de él. Convirtiendo con la mediana de los propios datos, las discrepancias a 200 km bajan a 18. Por eso una definición de vecindad por distancia es más frágil que una por k vecinos, y por eso la distancia tiene que ir en metros. Es la decisión que abre el capítulo 6: `dnearneigh` contra `knearneigh` no es cuestión de gusto."
   },
   "e5": {
     "titulo": "Un requisito, y la tolerancia que implica",
-    "enunciado": "El requisito del proyecto es: «como mucho el 1 % de las sedes puede quedar asignado a una localidad que no es la suya». Con las 2 209 sedes de Bogotá y las 20 localidades, añade a las coordenadas un ruido gaussiano isótropo de desviación sigma metros y estima, promediando 40 realizaciones, la proporción de sedes que cambian de localidad. Barre sigma y despeja el mayor valor que cumple el requisito. ¿Qué precisión de geocodificación estás exigiendo, entonces?",
+    "modulos": 9,
+    "enunciado": "El requisito del proyecto es: «como mucho el 1 % de las sedes puede quedar asignado a una localidad que no es la suya». Con las 2 209 sedes de Bogotá y las 20 localidades, añade a las coordenadas un ruido gaussiano isótropo de desviación sigma metros y estima, promediando 40 realizaciones, la proporción de sedes que cambian de localidad. Barre sigma y despeja el mayor valor que cumple el requisito. ¿Qué precisión de geocodificación estás exigiendo, entonces? Tradúcela a decimales de coordenada: redondea la longitud y la latitud de las sedes a 2, 3 y 4 decimales y mide qué proporción cambia de localidad.",
+    "pista": "`st_join(puntos, localidades, join = st_within)` asigna la localidad; una sede que el ruido saca de todas las localidades también cuenta como mal asignada. Cada tasa del barrido lleva su error de Monte Carlo: antes de afinar sigma, mira cuánto se mueve la tasa al repetirla.",
     "pasos": [
       {
-        "paso": "Sedes y localidades",
-        "valor": "2209 sedes, 20 localidades"
+        "paso": "Sedes",
+        "valor": 2209
+      },
+      {
+        "paso": "Localidades",
+        "valor": 20
       },
       {
         "paso": "Sigma barridos (m)",
@@ -372,7 +435,8 @@
       },
       {
         "paso": "Tasa de reasignación en cada uno (%)",
-        "valor": [0.1810774106, 0.5160706202, 0.892937981, 1.4203259393, 1.9861928474, 3.0771842463, 5.4198732458]
+        "valor": [0.1810774106, 0.5160706202, 0.892937981, 1.4203259393, 1.9861928474, 3.0771842463, 5.4198732458],
+        "decimales": 2
       },
       {
         "paso": "Objetivo",
@@ -384,7 +448,8 @@
       },
       {
         "paso": "Tasa en ese sigma, con 400 réplicas (%)",
-        "valor": 1.0040742417
+        "valor": 1.0040742417,
+        "decimales": 2
       },
       {
         "paso": "Error de Monte Carlo de cada tasa del barrido, con 40 réplicas (puntos)",
@@ -401,6 +466,14 @@
       {
         "paso": "Sigma máximo admisible (m)",
         "valor": "unos 52; 49 si el 1 % es un límite duro"
+      },
+      {
+        "paso": "Redondeando a 2, 3 y 4 decimales: sedes en otra localidad (%)",
+        "valor": [8.1937528293, 0.4979628791, 0.1358080579]
+      },
+      {
+        "paso": "Decimales de coordenada que cumplen el requisito, como mínimo",
+        "valor": 3
       }
     ],
     "solucion": {
@@ -420,16 +493,466 @@
       "sigma_redondeado_m": 52,
       "k_prudencia": 2,
       "sigma_prudente_m": 49,
-      "decimales_equivalentes": 3.3293318973,
+      "redondeo": {
+        "decimales": [2, 3, 4],
+        "tasa_pct": [8.1937528293, 0.4979628791, 0.1358080579],
+        "decimales_que_cumplen": 3,
+        "desplaz_med_3_m": 42.3854704101
+      },
       "n_replicas": 40
     },
-    "lectura": "El requisito «1 % mal asignado» se traduce en una tolerancia de unas pocas decenas de metros, unos 52, que es MÁS EXIGENTE de lo que suena. La bisección se detiene en 52.14844 m, pero de esas cifras solo las dos primeras son del dato. Con 40 réplicas cada tasa del barrido lleva un error de Monte Carlo de 0.028 puntos y cerca del 1 % la tasa sube 0.0211 puntos por metro, así que el sigma despejado se mueve del orden de 1.3 m de una semilla a otra. La bisección afina hasta 0.098 m, por debajo de lo que el ruido deja ver. Por lo mismo, la tasa medida en ese sigma con 400 réplicas, 1.004 %, está pegada al 1 % y cae a un lado u otro según la semilla. Si el requisito es un límite duro, lo prudente es dejar 2 errores de margen: 49 m. Ese es el valor del ejercicio: los requisitos se escriben en unidades de resultado («1 % mal asignado») y las fuentes se compran en unidades de posición («precisión de nivel de calle»), y traducir de unas a otras es trabajo, no intuición. La traducción además no es universal: depende de la GEOMETRÍA de las unidades, así que el mismo requisito sobre municipios grandes toleraría un error mucho mayor. Es la contracara del sesgo del módulo 9."
+    "lectura": "El requisito «1 % mal asignado» se traduce en una tolerancia de unas pocas decenas de metros, unos 52, que es MÁS EXIGENTE de lo que suena. La bisección se detiene en 52.14844 m, pero de esas cifras solo las dos primeras son del dato. Con 40 réplicas cada tasa del barrido lleva un error de Monte Carlo de 0.028 puntos y cerca del 1 % la tasa sube 0.0211 puntos por metro, así que el sigma despejado se mueve del orden de 1.3 m de una semilla a otra. La bisección afina hasta 0.098 m, por debajo de lo que el ruido deja ver. Por lo mismo, la tasa medida en ese sigma con 400 réplicas, 1.004 %, está pegada al 1 % y cae a un lado u otro según la semilla. Si el requisito es un límite duro, lo prudente es dejar 2 errores de margen: 49 m. En decimales de coordenada, que es como suele llegar un archivo, el requisito pide 3: redondear a 3 mueve las sedes 42.4 m de media y deja el 0.49796 % en otra localidad, y redondear a 2 deja el 8.19375 %. La curva del módulo 9 dibuja la línea del 1 % de este ejercicio, y el cruce se lee allí. Ese es el valor del ejercicio: los requisitos se escriben en unidades de resultado («1 % mal asignado») y las fuentes se describen en unidades de posición (metros de error, decimales de coordenada), y traducir de unas a otras es trabajo, no intuición. La traducción además no es universal: depende de la GEOMETRÍA de las unidades, así que el mismo requisito sobre municipios grandes toleraría un error mucho mayor. Es la contracara del sesgo del módulo 9."
+  },
+  "e6": {
+    "titulo": "El datum que mueve y el que no",
+    "modulos": [1, 5],
+    "enunciado": "Las 361 estaciones de `taller1_estaciones.gpkg` están en MAGNA-SIRGAS. Simula el error de un archivo viejo: pásalas a EPSG:4326, transfórmalas a EPSG:4218 (el datum Bogotá 1975) y ponles la etiqueta 4326 sin transformar, con `st_set_crs` (vaciándola antes con `NA`). (a) ¿Cuánto se mueve cada estación sobre el elipsoide: media, mínimo y máximo, y cuáles son la que menos y la que más? (b) Repite con EPSG:4686, el MAGNA-SIRGAS geográfico. ¿Qué cambia, y por qué? (c) Con `taller1_departamentos.gpkg`, ¿a cuántas estaciones les cambia el departamento por el error de (a), contando las que salen de todo polígono o entran en uno?",
+    "pista": "El desplazamiento es la distancia, con `sf_use_s2(FALSE)`, entre cada estación y su copia mal etiquetada: `st_distance(a, b, by_element = TRUE)`. En (c), un punto que no cae en ningún polígono devuelve una lista vacía en `st_intersects`.",
+    "pasos": [
+      {
+        "paso": "Estaciones",
+        "valor": 361
+      },
+      {
+        "paso": "(a) Desplazamiento con 4218: medio, mínimo y máximo (m)",
+        "valor": [486.2446581461, 454.7368821402, 514.2869884234]
+      },
+      {
+        "paso": "(a) La que menos se mueve",
+        "valor": "Aeropuerto Sesquicentenario"
+      },
+      {
+        "paso": "(a) La que más se mueve",
+        "valor": "Aeropuerto Puerto Carreño"
+      },
+      {
+        "paso": "(b) Desplazamiento máximo con 4686 (m)",
+        "valor": 1e-10
+      },
+      {
+        "paso": "Estaciones que ya caen fuera de todo polígono sin el error",
+        "valor": 2
+      },
+      {
+        "paso": "(c) Estaciones a las que el error les cambia el polígono",
+        "valor": 6
+      },
+      {
+        "paso": "(c) De ellas, las que salen de todo polígono y las que entran en uno",
+        "valor": [3, 0]
+      },
+      {
+        "paso": "(c) Arboletes",
+        "valor": "sale de Antioquia"
+      },
+      {
+        "paso": "(c) Aeropuerto Sesquicentenario",
+        "valor": "sale de Archipiélago de San Andrés, Providencia y Santa Catalina"
+      },
+      {
+        "paso": "(c) Puerto Boyacá",
+        "valor": "Boyacá → Antioquia"
+      },
+      {
+        "paso": "(c) Bellavista",
+        "valor": "Caldas → Risaralda"
+      },
+      {
+        "paso": "(c) Amargal",
+        "valor": "sale de Chocó"
+      },
+      {
+        "paso": "(c) La Tagua",
+        "valor": "Putumayo → Caquetá"
+      }
+    ],
+    "solucion": {
+      "n": 361,
+      "d4218_m": {
+        "media": 486.2446581461,
+        "min": 454.7368821402,
+        "max": 514.2869884234,
+        "estacion_min": "Aeropuerto Sesquicentenario",
+        "estacion_max": "Aeropuerto Puerto Carreño",
+        "dpto_min": "Archipiélago de San Andres, Providencia y Santa Catalina",
+        "dpto_max": "Vichada"
+      },
+      "d4686_max_m": 1e-10,
+      "fuera_antes": 2,
+      "cambian": {
+        "n": 6,
+        "fuera": 3,
+        "entran": 0,
+        "estacion": ["Arboletes", "Aeropuerto Sesquicentenario", "Puerto Boyacá", "Bellavista", "Amargal", "La Tagua"],
+        "antes": ["Antioquia", "Archipiélago de San Andrés, Providencia y Santa Catalina", "Boyacá", "Caldas", "Chocó", "Putumayo"],
+        "despues": [null, null, "Antioquia", "Risaralda", null, "Caquetá"]
+      }
+    },
+    "lectura": "Leer coordenadas de Bogotá 1975 como si fueran WGS84 mueve cada estación entre 454.73688 y 514.28699 m, 486.24466 de media: la operación es legal y el número es plausible. El desplazamiento no es uniforme, porque la transformación cambia con el lugar (módulo 1): la que menos se mueve es Aeropuerto Sesquicentenario (Archipiélago de San Andrés, Providencia y Santa Catalina) y la que más, Aeropuerto Puerto Carreño (Vichada). Con 4686 el desplazamiento máximo es de 0.00000 m: son dos datums, pero la transformación que PROJ tiene entre MAGNA-SIRGAS y WGS84 es la operación nula, porque el registro los da por coincidentes dentro de su exactitud declarada (módulo 5), y la etiqueta equivocada no mueve nada. Equivocarse de etiqueta solo cuesta cuando las dos etiquetas son datums distintos (módulo 5). Y el error de (a) cambia el resultado de una operación, no solo una coordenada: a 6 estaciones les cambia el polígono en que caen: 3 salen de todo polígono, 0 entran en uno y las demás pasan a otro departamento. Son estaciones cerca de un límite o de la costa, y en un conteo por departamento ya serían otro número."
+  },
+  "e7": {
+    "titulo": "Escala frente a anisotropía: el vecino más próximo de cada sede",
+    "modulos": [2, 6],
+    "enunciado": "Con las 2 209 sedes de `taller2_sedes.gpkg`, busca el vecino más próximo de cada una con cuatro medidas de distancia: sobre el elipsoide (lon/lat y `sf_use_s2(FALSE)`), que es la referencia; sobre la esfera (lon/lat con s2 encendido); en EPSG:9377; y la euclídea sobre las columnas de longitud y latitud. (a) ¿A cuántas sedes les cambia el vecino frente al elipsoide con cada una? (b) ¿Cuánto mide la distancia media al vecino con cada una (la de grados, por 111 320 m)? (c) Mide, a la latitud media de las sedes, cuánto mide un tramo este-oeste entre uno norte-sur con cada medida, dividido entre lo mismo sobre el elipsoide. ¿Qué medidas cambian vecinos, y por qué no las que solo se equivocan de escala?",
+    "pista": "Para (c) basta un tramo de 0.01° en cada dirección desde el centro de las sedes. Un cociente de 1 quiere decir que la medida trata igual las dos direcciones. Ojo con las sedes que comparten punto: su vecino está a distancia cero con cualquier medida.",
+    "pasos": [
+      {
+        "paso": "Sedes",
+        "valor": 2209
+      },
+      {
+        "paso": "Sedes con otra en el mismo punto (vecino a 0 m)",
+        "valor": 61
+      },
+      {
+        "paso": "(a) Vecinos cambiados frente al elipsoide: esfera, 9377 y grados",
+        "valor": [4, 0, 3]
+      },
+      {
+        "paso": "(b) Distancia media al vecino: elipsoide, esfera, 9377 y grados (m)",
+        "valor": [218.4558442826, 218.9355333914, 218.3240911908, 219.5314267972]
+      },
+      {
+        "paso": "(c) Anisotropía frente al elipsoide: esfera, 9377 y grados",
+        "valor": [0.9933492009, 0.9999983113, 0.9966097401]
+      },
+      {
+        "paso": "En las sedes que cambian, el vecino elegido está más lejos que el verdadero, como mucho (%)",
+        "valor": 0.1462629819
+      }
+    ],
+    "solucion": {
+      "n": 2209,
+      "n_en_cero": 61,
+      "medidas": ["elipsoide", "esfera", "epsg9377", "grados"],
+      "cambian": {
+        "esfera": 4,
+        "epsg9377": 0,
+        "grados": 3
+      },
+      "d_vecino_media_m": {
+        "elipsoide": 218.4558442826,
+        "esfera": 218.9355333914,
+        "epsg9377": 218.3240911908,
+        "grados": 219.5314267972
+      },
+      "escala": {
+        "esfera": 1.0021958172,
+        "epsg9377": 0.9993968891,
+        "grados": 1.0049235694
+      },
+      "anisotropia": {
+        "esfera": 0.9933492009,
+        "epsg9377": 0.9999983113,
+        "grados": 0.9966097401
+      },
+      "hueco_max_pct": 0.1462629819,
+      "lat_media": 4.6359447587
+    },
+    "lectura": "EPSG:9377 no cambia ningún vecino aunque mida las distancias un 0.06031 % más cortas que el elipsoide: es conforme, y a esta escala un error que encoge igual en todas las direcciones no altera ningún orden. Su cociente de (c) es 1.00000. La esfera y los grados sí cambian vecinos (4 y 3), y lo que comparten no es el error de escala sino la anisotropía: la esfera mide el tramo este-oeste, frente al norte-sur, con un cociente de 0.99335, y los grados, de 0.99661. En los vecinos cambiados el elegido está como mucho un 0.14626 % más lejos que el verdadero: son casi empates, que una medida que trata distinto las dos direcciones desempata al revés. Es la otra mitad del ejercicio 4: allí el umbral fallaba por la escala, que con el orden no hace nada; aquí el orden falla, poco, por la anisotropía."
+  },
+  "e8": {
+    "titulo": "Elegir la familia de proyección midiendo",
+    "modulos": 3,
+    "enunciado": "Vas a publicar un mapa de densidad por departamento (casos por km²) con el área medida sobre el propio mapa. Con `cap2_municipios.gpkg`, mide el área de cada departamento (la suma de sus municipios) sobre el elipsoide y en cinco proyecciones: Web Mercator (EPSG:3857), MAGNA-SIRGAS Origen Nacional (EPSG:9377), Equal Earth (EPSG:8857), Robinson (ESRI:54030) y la azimutal equidistante centrada en Bogotá (`+proj=aeqd +lat_0=4.711 +lon_0=-74.0721`). Para cada una calcula la razón entre el área proyectada y la geodésica en cada departamento. (a) ¿Cuál es la razón mediana? (b) ¿Cuánto vale la mayor entre la menor, que es lo que la proyección por sí sola puede inflar la densidad de un departamento frente a otro? (c) ¿Qué familia elegirías, y por qué no importa que una proyección encoja todas las áreas por igual?",
+    "pista": "Una densidad comparada entre departamentos no cambia si todas las áreas se multiplican por el mismo número: lo que importa es cuánto se separan las razones entre sí, no su nivel.",
+    "pasos": [
+      {
+        "paso": "Departamentos",
+        "valor": 33
+      },
+      {
+        "paso": "(a) Razón mediana: 3857, 9377, Equal Earth, Robinson y azimutal",
+        "valor": [1.0146179475, 0.9998095867, 1.0000000565, 0.8228712667, 1.0006833606]
+      },
+      {
+        "paso": "(b) Mayor entre menor: 3857, 9377, Equal Earth, Robinson y azimutal",
+        "valor": [1.0517501523, 1.0216336523, 1.0006230529, 1.0176152774, 1.0062069743]
+      },
+      {
+        "paso": "(b) Web Mercator: el departamento más inflado y el menos",
+        "valor": "Archipiélago de San Andrés, Providencia y Santa Catalina; Putumayo"
+      },
+      {
+        "paso": "(b) Equal Earth: razón mínima y máxima",
+        "valor": [0.9997164176, 1.0003392937]
+      },
+      {
+        "paso": "(c) La que menos separa a los departamentos",
+        "valor": "Equal Earth (EPSG:8857), de igual área"
+      }
+    ],
+    "solucion": {
+      "n_departamentos": 33,
+      "proyeccion": ["Web Mercator", "MAGNA-SIRGAS Origen Nacional", "Equal Earth", "Robinson", "Azimutal equidistante (Bogotá)"],
+      "crs": ["EPSG:3857", "EPSG:9377", "EPSG:8857", "ESRI:54030", "+proj=aeqd +lat_0=4.711 +lon_0=-74.0721 +ellps=WGS84 +units=m +no_defs"],
+      "razon_mediana": [1.0146179475, 0.9998095867, 1.0000000565, 0.8228712667, 1.0006833606],
+      "mayor_entre_menor": [1.0517501523, 1.0216336523, 1.0006230529, 1.0176152774, 1.0062069743],
+      "mercator": {
+        "mas_inflado": "Archipiélago de San Andrés, Providencia y Santa Catalina",
+        "menos_inflado": "Putumayo"
+      },
+      "equal_earth": {
+        "min": 0.9997164176,
+        "max": 1.0003392937,
+        "dpto_min": "Vichada",
+        "dpto_max": "Meta",
+        "exceso_densificado": 9.212e-07
+      },
+      "lat_max_abs": 13.3944963286,
+      "elegida": "Equal Earth"
+    },
+    "lectura": "Equal Earth es la que menos separa a los departamentos: la mayor de sus razones entre la menor vale 1.00062, de 0.99972 en Vichada a 1.00034 en Meta. Es de igual área, y lo que queda es pequeño frente a las demás: 1.05175 para Web Mercator, 1.02163 para 9377, 1.01762 para Robinson y 1.00621 para la azimutal. Y lo que le queda no es de la proyección: los bordes del extracto simplificado se leen como geodésicas sobre el elipsoide y como rectas en el plano. Densificándolos cada 2 km, la separación de Equal Earth baja a 1.00000. Robinson encoge todas las áreas, con una razón mediana de 0.82287, y aun así separa menos a los departamentos que Web Mercator, cuya mediana es 1.01462: para comparar densidades lo que cuenta es la separación, no el nivel. Mercator separa poco aquí porque Colombia está cerca del ecuador, a 13° de él como mucho; el más inflado es Archipiélago de San Andrés, Providencia y Santa Catalina, y el mismo mapa sobre un país lejos del ecuador separaría mucho más (módulo 3). Ninguna de las conformes ni de las de compromiso conserva el área; para un mapa de densidad, la familia se elige por la propiedad que el mapa necesita, y aquí es la de igual área."
+  },
+  "e9": {
+    "titulo": "Tres formatos y dos escritores",
+    "modulos": 7,
+    "enunciado": "Escribe las 2 209 sedes de `taller2_sedes.gpkg` en shapefile, GeoPackage y GeoJSON con `st_write`, y léelas de vuelta. Para cada formato: (a) ¿cuántos nombres de columna cambian, de 16? (b) ¿Con qué tipo vuelven las columnas lógicas? (c) ¿Cuántos `NA` de `estrato` sobreviven, y cuántos valores de texto vuelven distintos? (d) ¿Cuánto pesa cada archivo (el shapefile, sumando sus partes)? (e) Escribe el shapefile otra vez sin sf, con GDAL y la codificación UTF-8 declarada, que es lo que hace geopandas: ¿qué cambia?",
+    "pista": "Para (e), en R: `gdal_utils(\"vectortranslate\", origen, destino, options = c(\"-lco\", \"ENCODING=UTF-8\"))`. Para encontrar el carácter que no viaja, `iconv(x, \"UTF-8\", \"latin1\")` devuelve `NA` en lo que no cabe en Latin-1.",
+    "pasos": [
+      {
+        "paso": "Sedes y columnas",
+        "valor": [2209, 16]
+      },
+      {
+        "paso": "(a) Nombres cambiados: shapefile de sf, GeoPackage y GeoJSON",
+        "valor": [10, 0, 0]
+      },
+      {
+        "paso": "(b) Tipo de las lógicas al volver: shapefile, GeoPackage y GeoJSON",
+        "valor": "integer, logical y logical"
+      },
+      {
+        "paso": "(c) NA de estrato que sobreviven, en los tres",
+        "valor": [261, 261, 261]
+      },
+      {
+        "paso": "(c) Valores de texto que vuelven distintos: shapefile, GeoPackage y GeoJSON",
+        "valor": [2, 0, 0]
+      },
+      {
+        "paso": "(d) Bytes: shapefile (sus partes), GeoPackage y GeoJSON",
+        "valor": [2603409, 663552, 1200078]
+      },
+      {
+        "paso": "(e) GDAL con UTF-8: nombres cambiados y valores de texto distintos",
+        "valor": [2, 0]
+      }
+    ],
+    "solucion": {
+      "n": 2209,
+      "n_columnas": 16,
+      "columnas_logicas": ["en_urbana", "en_ventana_dc"],
+      "columnas_texto": ["dane_sede", "dane_est", "nombre", "establecim", "sector", "clase", "caracter", "calendario", "genero", "zona", "estrato_txt", "cod_loca", "localidad"],
+      "formatos": {
+        "shp": {
+          "cambiados": 10,
+          "tipo_logico": "integer",
+          "na_estrato": 261,
+          "valores_rotos": 2
+        },
+        "gpkg": {
+          "cambiados": 0,
+          "tipo_logico": "logical",
+          "na_estrato": 261,
+          "valores_rotos": 0
+        },
+        "geojson": {
+          "cambiados": 0,
+          "tipo_logico": "logical",
+          "na_estrato": 261,
+          "valores_rotos": 0
+        },
+        "gdal": {
+          "cambiados": 2,
+          "tipo_logico": "integer",
+          "na_estrato": 261,
+          "valores_rotos": 0
+        }
+      },
+      "bytes": {
+        "shp": 2603409,
+        "gpkg": 663552,
+        "geojson": 1200078
+      },
+      "partes_shp": ["sedes.dbf", "sedes.prj", "sedes.shp", "sedes.shx"],
+      "aviso_sf": ["Field names abbreviated for ESRI Shapefile driver", "GDAL Message 1: One or several characters couldn't be converted correctly from UTF-8 to ISO-8859-1.  This warning will not be emitted anymore."],
+      "rotos_caracter": "–",
+      "rotos_sedes": ["SEDE D – JORGE ELIECER GAITAN", "SEDE D – PARAISO MIRADOR"],
+      "na_estrato": 261,
+      "cortos_cambiados_sf": 8,
+      "bytes_dbf": 2523224,
+      "shp_el_mas_pesado": true
+    },
+    "lectura": "El shapefile de sf cambia 10 de los 16 nombres de columna, 8 de ellos de diez caracteres o menos, que cabían: abrevia quitando letras, y avisa. GDAL solo corta los que pasan de diez y cambia 2. Las lógicas vuelven del shapefile como enteras, y del GeoPackage y del GeoJSON, como lógicas. Los 261 `NA` de `estrato` sobreviven en los tres formatos. La codificación es la trampa nueva. Las tildes viajan en el shapefile de sf, pero 2 nombres de sede vuelven cambiados: llevan «–», que no existe en Latin-1. Con GDAL y UTF-8 declarada no se rompe ninguno. Y aquí el shapefile es el archivo más pesado: 2 603 409 bytes entre sus partes, frente a 663 552 del GeoPackage y 1 200 078 del GeoJSON. Con puntos la geometría pesa poco y manda la tabla: el .dbf son 2 523 224 de esos bytes. Con los polígonos del módulo 7 era al revés: cuál formato pesa menos depende del dato."
+  },
+  "e10": {
+    "titulo": "Quién es vecina de quién: la DE-9IM de las localidades",
+    "modulos": 10,
+    "enunciado": "Con las 20 localidades de `taller2_localidades.gpkg`, calcula la matriz DE-9IM de cada par con `st_relate`. (a) ¿Cuántos pares hay, y cuántas matrices distintas salen, con cuántos pares cada una? (b) ¿Cuántos pares son vecinos por el patrón `F***1****` (comparten un tramo de borde) y cuántos para `st_touches`? (c) ¿Cuántos pares se SOLAPAN, cuáles, y cuánta superficie comparten? (d) ¿Cuántos pares devuelve `st_intersects`, y qué definición de vecindad usarías para una matriz de pesos?",
+    "pista": "`st_relate(x, x)` devuelve una matriz de cadenas: quédate con el triángulo superior. Un par que se solapa tiene un 2 en la primera casilla (interior con interior): ni `st_touches` ni `F***1****` lo cuentan, aunque las dos localidades sean vecinas.",
+    "pasos": [
+      {
+        "paso": "Localidades, todas válidas",
+        "valor": 20
+      },
+      {
+        "paso": "(a) Pares",
+        "valor": 190
+      },
+      {
+        "paso": "(a) Matrices distintas, con sus pares",
+        "valor": "FF2FF1212 (147); FF2F11212 (38); 212111212 (2); FF2F01212 (2); FF2F1F212 (1)"
+      },
+      {
+        "paso": "(b) Vecinos por F***1**** y por st_touches",
+        "valor": [39, 41]
+      },
+      {
+        "paso": "(c) Pares que se solapan",
+        "valor": 2
+      },
+      {
+        "paso": "(c) Cuáles",
+        "valor": "Chapinero–Santa Fe; Fontibon–Engativa"
+      },
+      {
+        "paso": "(c) Superficie que comparten (mm²)",
+        "valor": [0.2266496721, 0.1397889131]
+      },
+      {
+        "paso": "(d) Pares para st_intersects",
+        "valor": 43
+      },
+      {
+        "paso": "Huecos de la unión",
+        "valor": 2
+      },
+      {
+        "paso": "Área de los huecos (mm²)",
+        "valor": [1964.3080703114, 488.7542729828]
+      }
+    ],
+    "solucion": {
+      "n": 20,
+      "n_pares": 190,
+      "matrices": {
+        "FF2FF1212": 147,
+        "FF2F11212": 38,
+        "212111212": 2,
+        "FF2F01212": 2,
+        "FF2F1F212": 1
+      },
+      "tocan_linea": 39,
+      "touches": 41,
+      "intersects": 43,
+      "solapan": {
+        "n": 2,
+        "pares": [
+          ["Chapinero", "Santa Fe"],
+          ["Fontibon", "Engativa"]
+        ],
+        "area_mm2": [0.2266496721, 0.1397889131]
+      },
+      "esquinas": [
+        ["Barrios Unidos", "Usaquen"],
+        ["Chapinero", "Suba"]
+      ],
+      "huecos_mm2": [1964.3080703114, 488.7542729828]
+    },
+    "lectura": "De 190 pares, 147 no se tocan (FF2FF1212) y el resto se reparte en pocas matrices. 39 comparten un tramo de borde, 2 se tocan solo en un punto, y 2 se solapan: Chapinero–Santa Fe; Fontibon–Engativa, con 0.22665 y 0.13979 mm² en común: astillas, dos polígonos que debían encajar y se pisan. La unión de las localidades deja además 2 huecos. La consecuencia está en la vecindad. `st_touches` da 41 pares y `F***1****`, 39: los dos dejan fuera los 2 que se solapan, porque exigen que los interiores no se corten, y esas localidades son vecinas. `st_intersects` da 43, que son los de `st_touches` más los solapados. Para una matriz de pesos lo seguro es preguntar si dos polígonos se cortan y no si se tocan, o arreglar antes las astillas; el capítulo 6 construye esas matrices. La matriz FF2F1F212, la de un solo par, es la de La Candelaria y Santa Fe. Su sexta casilla es F: el borde de La Candelaria no toca el exterior de Santa Fe, así que todo su contorno está sobre el de la otra, que la rodea."
+  },
+  "e11": {
+    "titulo": "Cuánto ahorra el índice espacial",
+    "modulos": 11,
+    "enunciado": "El módulo 11 midió cuánto filtra la caja envolvente al unir las sedes con las localidades. Repite la cuenta con cuatro uniones de puntos en polígonos: sedes × localidades, estaciones × departamentos, estaciones × municipios (`cap2_municipios.gpkg`) y sedes × municipios. (a) Para cada una: pares posibles (puntos por polígonos), pares candidatos (el punto cae en la caja del polígono) y pertenencias reales (`st_intersects`). (b) ¿Cuánto reduce el filtro de cajas el trabajo, en cada una, y cuántos candidatos le quedan a cada punto? (c) ¿De qué depende el ahorro?",
+    "pista": "La caja de cada polígono sale de `st_bbox`; un punto es candidato de un polígono si cae dentro de su caja, borde incluido. En Python, el árbol `shapely.STRtree(polígonos)` y su método `.query(puntos)` devuelven exactamente esos pares.",
+    "pasos": [
+      {
+        "paso": "(a) sedes × localidades: pares posibles, candidatos tras las cajas y pertenencias",
+        "valor": [44180, 3978, 2208]
+      },
+      {
+        "paso": "(a) estaciones × departamentos: pares posibles, candidatos tras las cajas y pertenencias",
+        "valor": [11913, 762, 359]
+      },
+      {
+        "paso": "(a) estaciones × municipios: pares posibles, candidatos tras las cajas y pertenencias",
+        "valor": [405042, 740, 359]
+      },
+      {
+        "paso": "(a) sedes × municipios: pares posibles, candidatos tras las cajas y pertenencias",
+        "valor": [2478498, 2878, 2209]
+      },
+      {
+        "paso": "(b) Reducción (posibles entre candidatos), en las cuatro",
+        "valor": [11.106083459, 15.6338582677, 547.3540540541, 861.1876302988]
+      },
+      {
+        "paso": "(b) Candidatos por punto, en las cuatro",
+        "valor": [1.8008148483, 2.1108033241, 2.0498614958, 1.3028519692]
+      },
+      {
+        "paso": "(c) Polígonos de cada unión",
+        "valor": [20, 33, 1122, 1122]
+      }
+    ],
+    "solucion": {
+      "uniones": [
+        {
+          "puntos": "sedes",
+          "poligonos": "localidades",
+          "n": 2209,
+          "m": 20,
+          "posibles": 44180,
+          "candidatos": 3978,
+          "pertenencias": 2208,
+          "reduccion": 11.106083459,
+          "por_punto": 1.8008148483
+        },
+        {
+          "puntos": "estaciones",
+          "poligonos": "departamentos",
+          "n": 361,
+          "m": 33,
+          "posibles": 11913,
+          "candidatos": 762,
+          "pertenencias": 359,
+          "reduccion": 15.6338582677,
+          "por_punto": 2.1108033241
+        },
+        {
+          "puntos": "estaciones",
+          "poligonos": "municipios",
+          "n": 361,
+          "m": 1122,
+          "posibles": 405042,
+          "candidatos": 740,
+          "pertenencias": 359,
+          "reduccion": 547.3540540541,
+          "por_punto": 2.0498614958
+        },
+        {
+          "puntos": "sedes",
+          "poligonos": "municipios",
+          "n": 2209,
+          "m": 1122,
+          "posibles": 2478498,
+          "candidatos": 2878,
+          "pertenencias": 2209,
+          "reduccion": 861.1876302988,
+          "por_punto": 1.3028519692
+        }
+      ],
+      "reduccion_crece_con_m": true
+    },
+    "lectura": "El filtro de cajas deja a cada punto con 1.30285 a 2.11080 candidatos, haya 20 polígonos o 1 122: un punto cae en la caja de su polígono y en la de unos pocos vecinos, y en ninguna más. Por eso la reducción crece con el número de polígonos: de 11.10608 con las 20 localidades a 861.18763 con los 1 122 municipios. Con pocos polígonos grandes el índice ahorra poco; con muchos pequeños, casi todo. La comprobación exacta, la de `st_intersects`, solo hace falta sobre los candidatos: es la idea del índice espacial del módulo 11."
   },
   "meta": {
     "capitulo": 2,
     "semilla": 2026,
-    "n_ejercicios": 5,
-    "generado": "2026-12-08",
+    "n_ejercicios": 11,
+    "generado": "2026-12-13",
     "r": "R version 4.4.1 (2024-06-14)"
   }
 }
