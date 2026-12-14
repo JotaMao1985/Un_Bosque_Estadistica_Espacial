@@ -25,7 +25,8 @@ declaradas aquí porque el Checkpoint 1 exige declararlas:
      bloque de 4 «trampas de CRS» a mitad de capítulo, después del
      módulo 6. Motivo: este capítulo cubre DOS semanas de clase y sus
      errores son los que de verdad se cometen en la práctica.
-  2. **5 ejercicios guiados en vez de 4.**
+  2. **5 ejercicios guiados en vez de 4.** Desde R5 · T5.2 (2026-12-11), once: el plan
+     pidió práctica para los módulos que no la tenían.
 
 Y LA REGLA DEL RITMO (§9.1 del plan), que aquí rige entera: ningún módulo
 abre pidiendo trabajo · todo componente interactivo va con dos párrafos,
@@ -43,7 +44,8 @@ import os
 import re
 import pathlib
 import sys
-from baraja_opciones import baraja_documento
+from baraja_opciones import baraja_documento, baraja_repartida, posiciones_cargadas
+from baraja_opciones import _bloques as _bloques_js, _fin as _fin_js
 import genera_referencias  # noqa: E402  (R4: las citas y las listas, generadas)
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -282,6 +284,76 @@ def quiz_html(ident, titulo, bajada):
         </div>
       </div>
 """
+
+
+# =====================================================================
+# R5 · T5.1: de qué trata cada pregunta de las dos autoevaluaciones
+#
+# Una fila por pregunta, en el orden de QUIZ_JS: el módulo al que remite, el
+# tema que tiene que aparecer en lo que se pregunta (enunciado y opciones) y
+# en la prosa de ese módulo, y una frase del enunciado que lo ancla al caso.
+# Las entradillas de los dos cuestionarios —cuántas preguntas, de qué
+# módulos— se escriben desde aquí, y `guardas_del_quiz()` comprueba que esta
+# tabla y QUIZ_JS cuentan lo mismo. Revisión C5 (C2-21): el cuestionario final
+# decía «sobre los once módulos anteriores» y no tocaba el 8, el 10 ni el 11.
+# =====================================================================
+TEMAS_QUIZ = {
+    "cap2-trampas": [
+        (3, "conforme", "proyección nueva"),
+        (4, "factor de escala", "transversa de Mercator"),
+        (5, "st_set_crs", "declara EPSG:4326"),
+        (6, "sf_use_s2", "st_area()"),
+    ],
+    "cap2-final": [
+        (1, "datum", "Bogotá 1975"),
+        (2, "correlación", "fórmula euclídea"),
+        (3, "equal earth", "densidad de población"),
+        (7, "shapefile", "st_write"),
+        (8, "st_as_sf", 'coords = c("lat", "lon")'),
+        (8, "coma decimal", "as.numeric"),
+        (9, "redondeo", "decimales"),
+        (9, "borde", "cambian de localidad"),
+        (10, "inválida", "suma de sus áreas"),
+        (10, "st_relate", "st_touches"),
+        (11, "geohash", "están cerca"),
+        (11, "filtro de cajas", "fuerza bruta"),
+    ],
+}
+_EN_LETRA = {1: "una", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho",
+             9: "nueve", 10: "diez", 11: "once", 12: "doce", 13: "trece", 14: "catorce", 15: "quince"}
+
+
+def _en_letra(k: int) -> str:
+    return _EN_LETRA[k]
+
+
+def _tramos(modulos) -> str:
+    """«1 a 3 y 7 a 11»: los módulos, en tramos seguidos."""
+    ms, tramos = sorted(set(modulos)), []
+    for m in ms:
+        if tramos and m == tramos[-1][1] + 1:
+            tramos[-1][1] = m
+        else:
+            tramos.append([m, m])
+    piezas = [f"{a}" if a == b else f"{a} y {b}" if b == a + 1 else f"{a} a {b}" for a, b in tramos]
+    return piezas[0] if len(piezas) == 1 else ", ".join(piezas[:-1]) + " y " + piezas[-1]
+
+
+def _cubre(clave: str) -> list[int]:
+    return [m for m, _, _ in TEMAS_QUIZ[clave]]
+
+
+N_TRAMPAS, N_FINAL = len(TEMAS_QUIZ["cap2-trampas"]), len(TEMAS_QUIZ["cap2-final"])
+CUBRE_TRAMPAS, CUBRE_FINAL = _tramos(_cubre("cap2-trampas")), _tramos(_cubre("cap2-final"))
+_solo_t = sorted(set(_cubre("cap2-trampas")) - set(_cubre("cap2-final")))
+_comun_t = sorted(set(_cubre("cap2-trampas")) & set(_cubre("cap2-final")))
+# Revisión de la T5.1: «los del 3 al 6 tienen además las suyas» sugería que el 4, el 5 y el 6 salen
+# también en el cuestionario final, y no salen.
+SOLO_TRAMPAS = ("los del " + _tramos(_solo_t).replace(" a ", " al ") + " se preguntan en las trampas del módulo 6"
+                + ((", que traen además " + _en_letra(len(_comun_t)) + " del " + _tramos(_comun_t))
+                   if _comun_t else ""))
+if len(set(_cubre("cap2-trampas"))) != N_TRAMPAS:
+    sys.exit("PARADO: T5.1 · el bloque de trampas ya no lleva una pregunta por módulo, y su entradilla lo dice")
 
 
 def mapa_html(ident, titulo=None, controles=False):
@@ -1283,7 +1355,8 @@ MOD4 = cabecera(
       <p>La lección no es «usa 9377» ni «usa 3116». Es que la pregunta «¿qué CRS uso?» no
       tiene respuesta sin decir <em>para qué</em>, <em>sobre qué extensión</em> y <em>con qué
       criterio</em> —peor caso o caso típico—, y que cambiar cualquiera de las tres cosas puede
-      invertir la recomendación. El ejercicio 1 del módulo 12 hace ese recorrido entero.</p>
+      invertir la recomendación. El ejercicio 1 del módulo 12 hace el recorrido con otro objeto, el
+      departamento, y con una tercera opción que mueve otra vez la respuesta.</p>
 
       <div class="definition">
         <h3>El sistema de trabajo del curso: EPSG:9377</h3>
@@ -1577,11 +1650,12 @@ print(f"{mun.to_crs(9377).area.sum() / 1e6:.2f}")
 #&gt; ''' + n(_cx['suma_9377_km2'], 2))}
       <p>Hasta aquí el sistema de referencia. La segunda mitad del capítulo es el otro frente
       por el que un dato espacial se estropea sin avisar: cómo se guarda, cómo se lee y de
-      dónde salieron las coordenadas. Antes de seguir, cuatro preguntas para comprobar que las
-      trampas de esta primera mitad han quedado claras.</p>
+      dónde salieron las coordenadas. Antes de seguir, {_en_letra(N_TRAMPAS)} preguntas, una por
+      módulo del {CUBRE_TRAMPAS.replace(' a ', ' al ')}, para comprobar que las trampas de esta primera
+      mitad han quedado claras.</p>
 
-{quiz_html('cap2-trampas', 'Cuatro trampas de CRS',
-           'Las cuatro equivocaciones de la primera mitad del capítulo. Sin nota.')}
+{quiz_html('cap2-trampas', _en_letra(N_TRAMPAS).capitalize() + ' trampas de CRS',
+           'Una por módulo, del ' + CUBRE_TRAMPAS.replace(' a ', ' al ') + '. Sin nota.')}
 
       <p>Si alguna no ha salido, el número del módulo que la contesta va en la
       retroalimentación. Y ahora sí, los formatos.</p>
@@ -1843,9 +1917,10 @@ MOD8 = cabecera(
       <p>Que el desastre sea tan grande es, paradójicamente, una suerte: aquí el error se ve a
       simple vista en cuanto alguien pinta el mapa. El caso peligroso es el país cuyos rangos
       de longitud y de latitud <em>se solapan</em>, donde una fila invertida puede caer dentro
-      del propio territorio y no hay forma geométrica de distinguirla. El ejercicio 3 del
-      módulo 12 construye la regla de detección y mide exactamente cuándo funciona y cuándo
-      no.</p>
+      del propio territorio y una caja envolvente ya no la distingue. El ejercicio 3 del
+      módulo 12 lo mide: compara la regla de la caja con una más fina, la del departamento que
+      declara cada fila, en el caso real y en uno con los rangos solapados; en este último prueba
+      además la del municipio, y cuenta lo que se le escapa a cada una y lo que señala de más.</p>
 
       <div class="warning-box">
         <h3>El segundo error, y este es muy de aquí: la coma decimal</h3>
@@ -2701,8 +2776,13 @@ print(len(gpd.sjoin(cole, locs, predicate="within")))
 # =====================================================================
 # MÓDULO 12 · Autoevaluación y ejercicios guiados
 # =====================================================================
-def valor_paso(v):
+def valor_paso(v, dec=None):
     """El valor de un paso de solución, formateado SEGÚN SU TIPO.
+
+    R5 · T5.2 (C2-25): un paso puede traer `decimales`, y entonces una medida
+    se publica con los que sostiene. Son las tasas de Monte Carlo del
+    ejercicio 5, cuyo error es de centésimas de punto: cinco decimales ahí
+    prometen una precisión que el dato no tiene.
 
     El mismo arreglo que el capítulo 1, y por el mismo motivo: el `else`
     metía por un solo embudo medidas y conteos, y el capítulo publicaba
@@ -2719,11 +2799,11 @@ def valor_paso(v):
     if isinstance(v, str):
         return v
     if isinstance(v, list):
-        return ", ".join(valor_paso(x) for x in v)
+        return ", ".join(valor_paso(x, dec) for x in v)
     if isinstance(v, int):          # conteos: 2 209 sedes, 43 filas, 0 falsos positivos
         return ent(v)
     if isinstance(v, float):        # medidas: cinco decimales, como manda D10
-        return n(v)
+        return n(v) if dec is None else n(v, dec)
     return str(v)
 
 
@@ -2736,26 +2816,45 @@ def _codigo(texto):
     return re.sub(r"`([^`]+)`", lambda m: "<code>" + _html.escape(m.group(1)) + "</code>", texto)
 
 
-def ejercicio(k, e):
-    """Un ejercicio guiado, con su pista y su solución calculada.
+def _une(xs):
+    """«a», «a y b», «a, b y c»."""
+    xs = list(xs)
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1]
+
+
+def ejercicio(k, e, codigo=""):
+    """Un ejercicio guiado, con su pista, su solución calculada y su código.
 
     El marcado es el del capítulo 1 y no un `<details>`: el motor de la
     plantilla espera botones con `aria-expanded`/`aria-controls`, y un
     `<details>` deja esa comprobación de accesibilidad sin sujeto —el
     auditor de prosa lo cazó, informando «0 botones».
+
+    R5 · T5.2: como en el capítulo 1, el ejercicio dice de qué módulo es
+    (`modulos`, que escribe R), trae una pista y, detrás de la lectura, el
+    código en R y en Python que da las cifras de la tabla.
     """
     pasos = "\n".join(
         f"""            <tr><th scope="row">{p['paso']}</th><td>{
-            valor_paso(p['valor'])}</td></tr>"""
+            valor_paso(p['valor'], p.get('decimales'))}</td></tr>"""
         for p in e["pasos"])
+    mods = e["modulos"] if isinstance(e["modulos"], list) else [e["modulos"]]
+    de = f"{'Módulo' if len(mods) == 1 else 'Módulos'} {_une([str(m) for m in mods])}"
     return f"""
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">{k}.</span><strong>{e['titulo']}.</strong>
+            <span class="ejercicio-modulo text-sm">({de}.)</span>
             {_codigo(e['enunciado'])}</p>
           <div class="ejercicio-acciones">
+            <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap2-e{k}-pista">
+              <i class="fas fa-lightbulb" aria-hidden="true"></i> Pista <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </button>
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap2-e{k}-sol">
               <i class="fas fa-key" aria-hidden="true"></i> Solución <i class="fas fa-chevron-down" aria-hidden="true"></i>
             </button>
+          </div>
+          <div class="ejercicio-panel pista" id="cap2-e{k}-pista" hidden>
+            <p style="margin:0;">{_codigo(e['pista'])}</p>
           </div>
           <div class="ejercicio-panel solucion" id="cap2-e{k}-sol" hidden>
             <table>
@@ -2766,9 +2865,1033 @@ def ejercicio(k, e):
               </tbody>
             </table>
             <p class="ejercicio-lectura">{_codigo(e['lectura'])}</p>
-          </div>
+{codigo}          </div>
         </div>
 """
+
+
+# ---------------------------------------------------------------------
+# R5 · T5.2: el código de cada ejercicio, como en el capítulo 1
+# ---------------------------------------------------------------------
+# Cada solución lleva, detrás de su lectura, el código que da las cifras de
+# su tabla, en R y en Python. El de R hace las mismas operaciones que
+# `genera_soluciones.R`, con la misma semilla, y sus `#>` son campos del
+# JSON de soluciones: `verifica_bloques.py` los ejecuta y los contrasta,
+# también con `--fuera`, que corre cada bloque solo y sin más datos que
+# `entrega/datos/`. En Python, lo que no sortea nada da las mismas cifras; lo
+# que sortea (E3 y E5) da otras parecidas —numpy y R no comparten
+# generador—, y entonces se imprime la conclusión, que es la misma.
+#
+# El código se escribe tal cual, con «campo» donde va un valor del JSON.
+# `codigo_ejercicio()` para el ensamblado si queda un «campo» sin rellenar.
+def codigo_ejercicio(etiqueta, r_code, py_code, **campos):
+    def rellena(s):
+        for k, v in campos.items():
+            s = s.replace(f"«{k}»", str(v))
+        if "«" in s:
+            sys.exit(f"PARADO: queda un campo sin rellenar en el código de «{etiqueta}»: "
+                     f"{s[s.index('«'):s.index('«') + 30]!r}")
+        return _html.escape(s.strip("\n"), quote=False)
+    return tabs(etiqueta, rellena(r_code), rellena(py_code))
+
+
+def _f5(x):
+    return f"{float(x):.5f}"
+
+
+_E = {k: S[f"e{k}"]["solucion"] for k in range(1, 12)}
+
+# --- E1 -----------------------------------------------------------------
+_c1 = _E[1]["continente"]
+_z1 = _E[1]["zonas"]
+CODIGO_E1 = codigo_ejercicio(
+    "El ejercicio 1: el área de cada departamento en 3116, en 9377 y en su zona",
+    r"""
+library(sf)
+
+mun <- st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
+ll <- st_transform(mun, 4326)
+sf_use_s2(FALSE)                   # la referencia: el área sobre el elipsoide
+dp <- mun$departamento
+suma <- function(a) tapply(a, dp, sum)
+ver <- suma(as.numeric(st_area(ll)))
+err <- function(crs) 100 * (suma(as.numeric(st_area(st_transform(ll, crs)))) / ver - 1)
+e3116 <- err(3116)
+e9377 <- err(9377)
+isla <- grepl("^Archip", names(ver))
+resumen <- function(e) sprintf("peor %.5f | mediano %.5f", max(abs(e[!isla])), median(abs(e[!isla])))
+
+# (a) y (b)
+cat(sprintf("9377 se equivoca menos en %d de %d\n", sum(abs(e9377) < abs(e3116)), length(ver)))
+cat("3116:", resumen(e3116), "\n")
+cat("9377:", resumen(e9377), "\n")
+#> 9377 se equivoca menos en «gana» de «n»
+#> 3116: peor «p3» | mediano «m3»
+#> 9377: peor «p9» | mediano «m9»
+
+# (c) cada departamento en la zona de meridiano central más cercano
+zonas <- 3114:3118
+meridiano <- sapply(zonas, function(z)
+  as.numeric(sub(".*\\+lon_0=([-0-9.]+) .*", "\\1", st_crs(z)$proj4string)))
+lon_c <- sapply(split(st_geometry(ll), dp), function(g)
+  st_coordinates(suppressWarnings(st_centroid(st_union(g))))[1])
+zona <- zonas[apply(abs(outer(lon_c, meridiano, "-")), 1, which.min)]
+ezona <- sapply(seq_along(ver), function(k) {
+  a <- st_area(st_transform(ll[dp == names(ver)[k], ], zona[k]))
+  100 * (sum(as.numeric(a)) / ver[k] - 1)
+})
+cat("por zona:", table(factor(zona, levels = zonas)), "\n")
+cat("su zona:", resumen(ezona), "| gana a 9377 en", sum(abs(ezona) < abs(e9377)), "\n")
+#> por zona: «por_zona»
+#> su zona: peor «pz» | mediano «mz» | gana a 9377 en «gz»
+
+# (d) el archipiélago
+cat(sprintf("archipiélago: 3116 %.5f | 9377 %.5f | EPSG:%d %.5f\n",
+            abs(e3116[isla]), abs(e9377[isla]), zona[isla], abs(ezona[isla])))
+#> archipiélago: 3116 «i3» | 9377 «i9» | EPSG:«iz_cod» «iz»
+""",
+    r"""
+import warnings
+import numpy as np
+import pandas as pd
+import geopandas as gpd
+from pyproj import CRS, Geod
+
+mun = gpd.read_file("entrega/datos/cap2_municipios.gpkg")
+ll = mun.to_crs(4326)
+dp = mun["departamento"].values
+geod = Geod(ellps="WGS84")         # la referencia: el área sobre el elipsoide
+ver = pd.Series([abs(geod.geometry_area_perimeter(g)[0]) for g in ll.geometry]).groupby(dp).sum()
+
+
+def err(crs):
+    return 100 * (ll.to_crs(crs).area.groupby(dp).sum() / ver - 1)
+
+
+e3116, e9377 = err(3116), err(9377)
+isla = ver.index.str.startswith("Archip")
+
+
+def resumen(e):
+    c = e[~isla].abs()
+    return f"peor {c.max():.5f} | mediano {c.median():.5f}"
+
+
+# (a) y (b)
+print(f"9377 se equivoca menos en {(e9377.abs() < e3116.abs()).sum()} de {len(ver)}")
+print("3116:", resumen(e3116))
+print("9377:", resumen(e9377))
+#> 9377 se equivoca menos en «gana» de «n»
+#> 3116: peor «p3» | mediano «m3»
+#> 9377: peor «p9» | mediano «m9»
+
+# (c) cada departamento en la zona de meridiano central más cercano
+zonas = np.array([3114, 3115, 3116, 3117, 3118])
+meridiano = np.array([CRS(int(z)).to_dict()["lon_0"] for z in zonas])
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")            # el centroide en lon/lat, a sabiendas
+    lon_c = ll.dissolve(by="departamento").geometry.centroid.x
+zona = zonas[np.abs(lon_c.values[:, None] - meridiano).argmin(axis=1)]
+ezona = pd.Series([100 * (ll[dp == d].to_crs(int(z)).area.sum() / ver[d] - 1)
+                   for d, z in zip(lon_c.index, zona)], index=lon_c.index)
+print("por zona:", *[int((zona == z).sum()) for z in zonas])
+print("su zona:", resumen(ezona), "| gana a 9377 en", int((ezona.abs() < e9377.abs()).sum()))
+#> por zona: «por_zona»
+#> su zona: peor «pz» | mediano «mz» | gana a 9377 en «gz»
+
+# (d) el archipiélago
+k = ver.index[isla][0]
+print(f"archipiélago: 3116 {abs(e3116[k]):.5f} | 9377 {abs(e9377[k]):.5f} | "
+      f"EPSG:{zona[isla][0]} {abs(ezona[k]):.5f}")
+#> archipiélago: 3116 «i3» | 9377 «i9» | EPSG:«iz_cod» «iz»
+""",
+    gana=_E[1]["gana_9377"], n=_E[1]["n_departamentos"],
+    p3=_f5(_c1["peor_3116_pct"]), m3=_f5(_c1["mediano_3116_pct"]),
+    p9=_f5(_c1["peor_9377_pct"]), m9=_f5(_c1["mediano_9377_pct"]),
+    por_zona=" ".join(str(x) for x in _z1["n_departamentos"]),
+    pz=_f5(_c1["peor_zona_pct"]), mz=_f5(_c1["mediano_zona_pct"]), gz=_E[1]["gana_zona"],
+    i3=_f5(_E[1]["isla"]["err_3116_pct"]), i9=_f5(_E[1]["isla"]["err_9377_pct"]),
+    iz_cod=_E[1]["isla"]["zona"], iz=_f5(_E[1]["isla"]["err_zona_pct"]))
+
+# --- E2 -----------------------------------------------------------------
+_r2 = _E[2]["radios"]
+_a2 = _E[2]["alcance_m"]
+CODIGO_E2 = codigo_ejercicio(
+    "El ejercicio 2: el buffer en metros, el buffer en grados y el alcance real",
+    r"""
+library(sf)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+m <- st_transform(sedes, 9377)
+ll <- st_transform(sedes, 4326)
+vecinos <- function(b, p) lengths(st_intersects(b, p)) - 1L   # -1: la propia sede
+
+for (r in c(200, 500, 1000)) {
+  bien <- vecinos(st_buffer(st_geometry(m), r), st_geometry(m))
+  sf_use_s2(FALSE)                                              # (b): s2 apagado
+  grados <- vecinos(suppressWarnings(st_buffer(st_geometry(ll), (r / 1000) / 111.32)),
+                    st_geometry(ll))
+  sf_use_s2(TRUE)                                               # y sin apagarlo
+  s2 <- vecinos(st_buffer(st_geometry(ll), (r / 1000) / 111.32), st_geometry(ll))
+  cat(sprintf("%d m | cambian %d (de menos %d, de más %d) | sin apagar s2: %d\n", r,
+              sum(grados != bien), sum(grados < bien), sum(grados > bien), sum(s2 != bien)))
+}
+#> 200 m | cambian «c200» (de menos «m200», de más «x200») | sin apagar s2: «s200»
+#> 500 m | cambian «c500» (de menos «m500», de más «x500») | sin apagar s2: «s500»
+#> 1000 m | cambian «c1000» (de menos «m1000», de más «x1000») | sin apagar s2: «s1000»
+
+# Hasta dónde llega de verdad el buffer "de 500 m" en grados, sobre el elipsoide
+sf_use_s2(FALSE)
+xy <- st_coordinates(ll)
+alcance <- function(lat) {
+  lon <- mean(xy[, 1]); d <- 0.5 / 111.32
+  p <- function(x, y) st_sfc(st_point(c(x, y)), crs = 4326)
+  c(as.numeric(st_distance(p(lon, lat), p(lon, lat + d))),
+    as.numeric(st_distance(p(lon, lat), p(lon + d, lat))))
+}
+cat(sprintf("Bogotá: %.5f y %.5f | Oslo: %.5f y %.5f\n", alcance(mean(xy[, 2]))[1],
+            alcance(mean(xy[, 2]))[2], alcance(59.9139)[1], alcance(59.9139)[2]))
+#> Bogotá: «nsb» y «eob» | Oslo: «nso» y «eoo»
+""",
+    r"""
+import numpy as np
+import geopandas as gpd
+from pyproj import Geod
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+m = sedes.to_crs(9377).geometry
+ll = sedes.to_crs(4326).geometry
+
+
+def vecinos(buffers, puntos):
+    # cuántos puntos caen en cada buffer, sin contar la propia sede
+    i, _ = puntos.sindex.query(buffers, predicate="intersects")
+    return np.bincount(i, minlength=len(buffers)) - 1
+
+
+# shapely aproxima el círculo con 16 segmentos por cuadrante; GEOS en sf, con 30
+for r in (200, 500, 1000):
+    bien = vecinos(m.buffer(r, resolution=30), m)
+    grados = vecinos(ll.buffer((r / 1000) / 111.32, resolution=30), ll)   # el plano lon/lat
+    print(f"{r} m | cambian {(grados != bien).sum()} (de menos {(grados < bien).sum()}, "
+          f"de más {(grados > bien).sum()})")
+#> 200 m | cambian «c200» (de menos «m200», de más «x200»)
+#> 500 m | cambian «c500» (de menos «m500», de más «x500»)
+#> 1000 m | cambian «c1000» (de menos «m1000», de más «x1000»)
+
+# Hasta dónde llega de verdad el buffer "de 500 m" en grados, sobre el elipsoide
+geod = Geod(ellps="WGS84")
+lon, d = ll.x.mean(), 0.5 / 111.32
+
+
+def alcance(lat):
+    return (geod.inv(lon, lat, lon, lat + d)[2], geod.inv(lon, lat, lon + d, lat)[2])
+
+
+ns_b, eo_b = alcance(ll.y.mean())
+ns_o, eo_o = alcance(59.9139)
+print(f"Bogotá: {ns_b:.5f} y {eo_b:.5f} | Oslo: {ns_o:.5f} y {eo_o:.5f}")
+#> Bogotá: «nsb» y «eob» | Oslo: «nso» y «eoo»
+""",
+    **{f"c{r['radio_m']}": r["n_cambian"] for r in _r2},
+    **{f"m{r['radio_m']}": r["sentido"][0] for r in _r2},
+    **{f"x{r['radio_m']}": r["sentido"][1] for r in _r2},
+    **{f"s{r['radio_m']}": r["con_s2"][0] for r in _r2},
+    nsb=_f5(_a2["ns_bogota"]), eob=_f5(_a2["eo_bogota"]), nso=_f5(_a2["ns_oslo"]), eoo=_f5(_a2["eo_oslo"]))
+
+# --- E3 -----------------------------------------------------------------
+_k3r, _k3d = _E[3]["real"], _E[3]["desplazado"]
+CODIGO_E3 = codigo_ejercicio(
+    "El ejercicio 3: la caja, el departamento y el municipio, en el caso real y con los rangos solapados",
+    r"""
+library(sf)
+
+est <- st_transform(st_read("entrega/datos/taller1_estaciones.gpkg", quiet = TRUE), 4326)
+dpt <- st_transform(st_read("entrega/datos/taller1_departamentos.gpkg", quiet = TRUE), 4326)
+sf_use_s2(FALSE)                     # el plano lon/lat, como la caja
+xy <- st_coordinates(est)
+set.seed(2026)
+malas <- sort(sample(nrow(xy), round(0.12 * nrow(xy))))
+verdad <- seq_len(nrow(xy)) %in% malas
+invierte <- function(m) { m[malas, ] <- m[malas, 2:1]; m }
+normal <- function(x) tolower(chartr("áéíóúÁÉÍÓÚ", "aeiouAEIOU", x))
+
+caja <- function(m, cj) !(m[, 1] >= cj[1] & m[, 1] <= cj[2] & m[, 2] >= cj[3] & m[, 2] <= cj[4])
+dpto <- function(m, geom) {
+  i <- st_intersects(st_as_sf(data.frame(m), coords = 1:2, crs = 4326), geom)
+  !mapply(function(z, d) any(normal(dpt$shapeName[z]) == d), i, normal(est$departamento))
+}
+cuenta <- function(s, m, limpio) {
+  a <- m; a[s, ] <- m[s, 2:1]                  # invertir las señaladas
+  sprintf("VP %d FP %d FN %d | bien %d", sum(s & verdad), sum(s & !verdad),
+          sum(!s & verdad), sum(rowSums(abs(a - limpio)) < 1e-9))
+}
+
+CAJA <- c(-82, -66.5, -4.5, 13.5)
+sucio <- invierte(xy)
+cat("(a) caja:", cuenta(caja(sucio, CAJA), sucio, xy), "\n")
+cat("(b) departamento:", cuenta(dpto(sucio, st_geometry(dpt)), sucio, xy), "\n")
+#> (a) caja: VP «rc_vp» FP «rc_fp» FN «rc_fn» | bien «rc_b»
+#> (b) departamento: VP «rd_vp» FP «rd_fp» FN «rd_fn» | bien «rd_b»
+
+# (c) todo desplazado en longitud hasta que los dos rangos se solapan
+D <- round(mean(xy[, 2]) - mean(xy[, 1]))
+xy_d <- xy
+xy_d[, 1] <- xy_d[, 1] + D
+geom_d <- st_geometry(dpt) + c(D, 0)
+st_crs(geom_d) <- 4326
+sucio_d <- invierte(xy_d)
+cat("(c) D =", D, "\n")
+cat("    caja:", cuenta(caja(sucio_d, CAJA + c(D, D, 0, 0)), sucio_d, xy_d), "\n")
+cat("    departamento:", cuenta(dpto(sucio_d, geom_d), sucio_d, xy_d), "\n")
+#> (c) D = «desp»
+#>     caja: VP «dc_vp» FP «dc_fp» FN «dc_fn» | bien «dc_b»
+#>     departamento: VP «dd_vp» FP «dd_fp» FN «dd_fn» | bien «dd_b»
+
+# (d) la regla del municipio declarado, en el país desplazado
+mun <- st_transform(st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE), 4326)
+normal_m <- function(x) tolower(chartr("áéíóúüñÁÉÍÓÚÜÑ", "aeiouunAEIOUUN", x))
+clave <- paste(normal_m(est$municipio), normal_m(est$departamento), sep = "|")
+clave_mun <- paste(normal_m(mun$municipio), normal_m(mun$departamento), sep = "|")
+geom_m <- st_geometry(mun) + c(D, 0)
+st_crs(geom_m) <- 4326
+i <- st_intersects(st_as_sf(data.frame(sucio_d), coords = 1:2, crs = 4326), geom_m)
+s_mun <- !mapply(function(z, k) any(clave_mun[z] == k), i, clave)
+cat("(d) municipio:", cuenta(s_mun, sucio_d, xy_d), "\n")
+cat("    FP por el nombre:", sum(s_mun & !verdad & !clave %in% clave_mun),
+    "| por el punto:", sum(s_mun & !verdad & clave %in% clave_mun), "\n")
+#> (d) municipio: VP «dm_vp» FP «dm_fp» FN «dm_fn» | bien «dm_b»
+#>     FP por el nombre: «fpn» | por el punto: «fpf»
+""",
+    r"""
+import numpy as np
+import geopandas as gpd
+from shapely import affinity
+
+est = gpd.read_file("entrega/datos/taller1_estaciones.gpkg").to_crs(4326)
+dpt = gpd.read_file("entrega/datos/taller1_departamentos.gpkg").to_crs(4326)
+xy = np.column_stack([est.geometry.x, est.geometry.y])
+# numpy y R no comparten generador: con la misma semilla salen OTRAS 43 filas,
+# así que se imprime lo que concluye el ejercicio y no las cuentas de R.
+rng = np.random.default_rng(2026)
+malas = np.sort(rng.choice(len(xy), round(0.12 * len(xy)), replace=False))
+verdad = np.isin(np.arange(len(xy)), malas)
+
+
+def invierte(m):
+    m = m.copy()
+    m[malas] = m[malas][:, ::-1]
+    return m
+
+
+def normal(s):
+    return s.lower().translate(str.maketrans("áéíóú", "aeiou"))
+
+
+declarado = np.array([normal(d) for d in est["departamento"]])
+nombres = np.array([normal(d) for d in dpt["shapeName"]])
+
+
+def caja(m, cj):
+    return ~((m[:, 0] >= cj[0]) & (m[:, 0] <= cj[1]) & (m[:, 1] >= cj[2]) & (m[:, 1] <= cj[3]))
+
+
+def dpto(m, geom):
+    pts = gpd.GeoSeries(gpd.points_from_xy(m[:, 0], m[:, 1]), crs=4326)
+    i_pt, i_pol = geom.sindex.query(pts, predicate="intersects")
+    dentro = np.zeros(len(m), bool)
+    dentro[i_pt[nombres[i_pol] == declarado[i_pt]]] = True
+    return ~dentro
+
+
+CAJA = np.array([-82, -66.5, -4.5, 13.5])
+sucio = invierte(xy)
+s_caja, s_dpto = caja(sucio, CAJA), dpto(sucio, dpt.geometry)
+print("(a) la caja las ve todas, sin falsos positivos:", bool((s_caja == verdad).all()))
+print("(b) el departamento las ve todas:", bool(s_dpto[verdad].all()),
+      "| y señala filas buenas:", bool(s_dpto[~verdad].any()))
+#> (a) la caja las ve todas, sin falsos positivos: True
+#> (b) el departamento las ve todas: True | y señala filas buenas: True
+
+# (c) todo desplazado en longitud hasta que los dos rangos se solapan
+D = round(xy[:, 1].mean() - xy[:, 0].mean())
+xy_d = xy + [D, 0]
+geom_d = dpt.geometry.apply(lambda g: affinity.translate(g, xoff=D))
+sucio_d = invierte(xy_d)
+sd_caja = caja(sucio_d, CAJA + [D, D, 0, 0])
+sd_dpto = dpto(sucio_d, gpd.GeoSeries(geom_d, crs=4326))
+print("(c) la caja deja pasar la mayoría:", bool((~sd_caja[verdad]).mean() > 0.5))
+print("    el departamento ve la mayoría:", bool(sd_dpto[verdad].mean() > 0.5))
+#> (c) la caja deja pasar la mayoría: True
+#>     el departamento ve la mayoría: True
+
+# (d) la regla del municipio declarado, en el país desplazado
+mun = gpd.read_file("entrega/datos/cap2_municipios.gpkg").to_crs(4326)
+sin_tildes = str.maketrans("áéíóúüñ", "aeiouun")
+
+
+def claves(municipios, departamentos):
+    return np.array([f"{m.lower().translate(sin_tildes)}|{d.lower().translate(sin_tildes)}"
+                     for m, d in zip(municipios, departamentos)])
+
+
+clave = claves(est["municipio"], est["departamento"])
+clave_mun = claves(mun["municipio"], mun["departamento"])
+geom_m = gpd.GeoSeries(mun.geometry.apply(lambda g: affinity.translate(g, xoff=D)), crs=4326)
+pts = gpd.GeoSeries(gpd.points_from_xy(sucio_d[:, 0], sucio_d[:, 1]), crs=4326)
+i_pt, i_pol = geom_m.sindex.query(pts, predicate="intersects")
+dentro = np.zeros(len(xy), bool)
+dentro[i_pt[clave_mun[i_pol] == clave[i_pt]]] = True
+s_mun = ~dentro
+# Con el sorteo de numpy puede escaparse alguna: la que, invertida, cae dentro de su propio
+# municipio, por debajo de la escala de esta regla.
+print("(d) el municipio caza la mayoría de las que el departamento deja pasar:",
+      bool(s_mun[verdad & ~sd_dpto].mean() > 0.5))
+print("    y señala más filas buenas que él:", bool((s_mun & ~verdad).sum() > (sd_dpto & ~verdad).sum()))
+#> (d) el municipio caza la mayoría de las que el departamento deja pasar: True
+#>     y señala más filas buenas que él: True
+""",
+    rc_vp=_k3r["caja"][0], rc_fp=_k3r["caja"][1], rc_fn=_k3r["caja"][2], rc_b=_k3r["bien"][0],
+    rd_vp=_k3r["departamento"][0], rd_fp=_k3r["departamento"][1], rd_fn=_k3r["departamento"][2],
+    rd_b=_k3r["bien"][1], desp=_E[3]["desplazamiento_grados"],
+    dc_vp=_k3d["caja"][0], dc_fp=_k3d["caja"][1], dc_fn=_k3d["caja"][2], dc_b=_k3d["bien"][0],
+    dd_vp=_k3d["departamento"][0], dd_fp=_k3d["departamento"][1], dd_fn=_k3d["departamento"][2],
+    dd_b=_k3d["bien"][1],
+    dm_vp=_k3d["municipio"][0], dm_fp=_k3d["municipio"][1], dm_fn=_k3d["municipio"][2],
+    dm_b=_k3d["bien_municipio"], fpn=_E[3]["municipio"]["fp_nombre"], fpf=_E[3]["municipio"]["fp_fuera"])
+
+# --- E4 -----------------------------------------------------------------
+_u4 = {u["umbral_km"]: u for u in _E[4]["umbrales"]}
+_kg4 = _E[4]["km_por_grado"]
+CODIGO_E4 = codigo_ejercicio(
+    "El ejercicio 4: el vecino más próximo y el umbral, en grados y sobre el elipsoide",
+    r"""
+library(sf)
+
+est <- st_transform(st_read("entrega/datos/taller1_estaciones.gpkg", quiet = TRUE), 4326)
+xy <- st_coordinates(est)
+sf_use_s2(FALSE)                                  # la geodésica, sobre el elipsoide
+D_real <- matrix(as.numeric(st_distance(est)), nrow(xy))
+D_grad <- as.matrix(dist(xy))                     # la euclídea sobre los grados
+diag(D_real) <- Inf
+diag(D_grad) <- Inf
+cat("vecino más próximo cambiado:",
+    sum(apply(D_grad, 1, which.min) != apply(D_real, 1, which.min)), "\n")
+#> vecino más próximo cambiado: «nn»
+
+arriba <- upper.tri(D_real)
+for (km in c(25, 50, 100, 200)) {
+  g <- D_grad[arriba] <= km / 111.32
+  r <- D_real[arriba] <= km * 1000
+  cat(sprintf("%d km: discrepan %d (fuera %d, de más %d)\n", km, sum(g != r), sum(!g & r), sum(g & !r)))
+}
+#> 25 km: discrepan «d25» (fuera «f25», de más «x25»)
+#> 50 km: discrepan «d50» (fuera «f50», de más «x50»)
+#> 100 km: discrepan «d100» (fuera «f100», de más «x100»)
+#> 200 km: discrepan «d200» (fuera «f200», de más «x200»)
+
+km_grado <- (D_real[arriba] / 1000) / D_grad[arriba]
+cat(sprintf("km por grado: %.5f, %.5f y %.5f\n", min(km_grado), median(km_grado), max(km_grado)))
+cat("a 200 km, convirtiendo con la mediana:",
+    sum((D_grad[arriba] <= 200 / median(km_grado)) != (D_real[arriba] <= 200 * 1000)), "\n")
+#> km por grado: «kmin», «kmed» y «kmax»
+#> a 200 km, convirtiendo con la mediana: «v200»
+""",
+    r"""
+import numpy as np
+import geopandas as gpd
+from pyproj import Geod
+
+est = gpd.read_file("entrega/datos/taller1_estaciones.gpkg").to_crs(4326)
+lon, lat = est.geometry.x.values, est.geometry.y.values
+n = len(lon)
+i, j = np.triu_indices(n, k=1)                   # cada par una vez
+d_real = Geod(ellps="WGS84").inv(lon[i], lat[i], lon[j], lat[j])[2]   # el elipsoide
+d_grad = np.hypot(lon[i] - lon[j], lat[i] - lat[j])                    # los grados
+
+
+def vecino(d):
+    m = np.full((n, n), np.inf)
+    m[i, j] = m[j, i] = d
+    return m.argmin(axis=1)
+
+
+print("vecino más próximo cambiado:", int((vecino(d_grad) != vecino(d_real)).sum()))
+#> vecino más próximo cambiado: «nn»
+
+for km in (25, 50, 100, 200):
+    g, r = d_grad <= km / 111.32, d_real <= km * 1000
+    print(f"{km} km: discrepan {(g != r).sum()} (fuera {(~g & r).sum()}, de más {(g & ~r).sum()})")
+#> 25 km: discrepan «d25» (fuera «f25», de más «x25»)
+#> 50 km: discrepan «d50» (fuera «f50», de más «x50»)
+#> 100 km: discrepan «d100» (fuera «f100», de más «x100»)
+#> 200 km: discrepan «d200» (fuera «f200», de más «x200»)
+
+km_grado = (d_real / 1000) / d_grad
+med = np.median(km_grado)
+print(f"km por grado: {km_grado.min():.5f}, {med:.5f} y {km_grado.max():.5f}")
+print("a 200 km, convirtiendo con la mediana:", int(((d_grad <= 200 / med) != (d_real <= 200 * 1000)).sum()))
+#> km por grado: «kmin», «kmed» y «kmax»
+#> a 200 km, convirtiendo con la mediana: «v200»
+""",
+    nn=_E[4]["n_cambia_vecino"],
+    **{f"d{k}": u["discrepan"] for k, u in _u4.items()},
+    **{f"f{k}": u["sentido"][0] for k, u in _u4.items()},
+    **{f"x{k}": u["sentido"][1] for k, u in _u4.items()},
+    kmin=_f5(_kg4["rango"][0]), kmed=_f5(_kg4["mediana"]), kmax=_f5(_kg4["rango"][1]),
+    v200=_u4[200]["variantes"][0])
+
+# --- E5 -----------------------------------------------------------------
+_e5 = _E[5]
+CODIGO_E5 = codigo_ejercicio(
+    "El ejercicio 5: el barrido de sigma, la bisección y el redondeo a decimales",
+    r"""
+library(sf)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)   # en EPSG:9377
+loc <- st_read("entrega/datos/taller2_localidades.gpkg", quiet = TRUE)
+xy <- st_coordinates(sedes)
+verdad <- st_join(sedes["dane_sede"], loc["cod_loca"], join = st_within)$cod_loca
+mal <- function(nueva) mean((is.na(verdad) != is.na(nueva)) |
+                              (!is.na(verdad) & !is.na(nueva) & verdad != nueva))
+tasa <- function(sigma, nrep = 40L) mean(vapply(seq_len(nrep), function(k) {
+  p <- st_as_sf(data.frame(x = xy[, 1] + rnorm(nrow(xy), 0, sigma),
+                           y = xy[, 2] + rnorm(nrow(xy), 0, sigma)),
+                coords = c("x", "y"), crs = st_crs(sedes))
+  mal(st_join(p, loc["cod_loca"], join = st_within)$cod_loca)
+}, numeric(1)))
+
+set.seed(2026)
+rejilla <- c(10, 25, 50, 75, 100, 150, 250)
+tasas <- vapply(rejilla, tasa, numeric(1))
+cat("tasas (%):", sprintf("%.2f", 100 * tasas), "\n")
+#> tasas (%): «tasas»
+lo <- max(rejilla[tasas <= 0.01]); hi <- min(rejilla[tasas > 0.01])
+for (i in 1:8) {                                   # bisección entre los dos nodos
+  mid <- (lo + hi) / 2
+  if (tasa(mid) <= 0.01) lo <- mid else hi <- mid
+}
+cat(sprintf("sigma donde se detiene la bisección: %.5f m\n", lo))
+#> sigma donde se detiene la bisección: «sigma» m
+
+# En decimales de coordenada: redondear lon y lat y volver a asignar
+ll <- st_coordinates(st_transform(sedes, 4326))
+for (d in c(2, 3, 4)) {
+  p <- st_transform(st_as_sf(data.frame(x = round(ll[, 1], d), y = round(ll[, 2], d)),
+                             coords = c("x", "y"), crs = 4326), st_crs(sedes))
+  cat(sprintf("%d decimales: %.5f %%\n", d, 100 * mal(st_join(p, loc["cod_loca"], join = st_within)$cod_loca)))
+}
+#> 2 decimales: «r2» %
+#> 3 decimales: «r3» %
+#> 4 decimales: «r4» %
+""",
+    r"""
+import numpy as np
+import pandas as pd
+import geopandas as gpd
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")           # en EPSG:9377
+loc = gpd.read_file("entrega/datos/taller2_localidades.gpkg")
+
+
+def asigna(puntos):
+    # la localidad de cada punto, o None si no cae en ninguna
+    j = gpd.sjoin(gpd.GeoDataFrame(geometry=puntos, crs=sedes.crs), loc[["cod_loca", "geometry"]],
+                  how="left", predicate="within")
+    return j.groupby(level=0)["cod_loca"].first().reindex(range(len(puntos))).values
+
+
+verdad = asigna(sedes.geometry.values)
+
+
+def mal(nueva):
+    a, b = pd.Series(verdad), pd.Series(nueva)
+    return float(((a.isna() != b.isna()) | (a.notna() & b.notna() & (a != b))).mean())
+
+
+# El ruido: numpy no reproduce los números de R, así que se imprime la conclusión.
+rng = np.random.default_rng(2026)
+x, y = sedes.geometry.x.values, sedes.geometry.y.values
+
+
+def tasa(sigma, nrep=40):
+    return np.mean([mal(asigna(gpd.points_from_xy(x + rng.normal(0, sigma, len(x)),
+                                                  y + rng.normal(0, sigma, len(y)))))
+                    for _ in range(nrep)])
+
+
+print("con 50 m se cumple el 1 % y con 75 m no:", bool(tasa(50) <= 0.01 < tasa(75)))
+#> con 50 m se cumple el 1 % y con 75 m no: True
+
+# En decimales de coordenada, sin azar: las mismas cifras que en R
+ll = sedes.to_crs(4326).geometry
+for d in (2, 3, 4):
+    p = gpd.GeoSeries(gpd.points_from_xy(ll.x.round(d), ll.y.round(d)), crs=4326).to_crs(sedes.crs)
+    print(f"{d} decimales: {100 * mal(asigna(p.values)):.5f} %")
+#> 2 decimales: «r2» %
+#> 3 decimales: «r3» %
+#> 4 decimales: «r4» %
+""",
+    tasas=" ".join(f"{t:.2f}" for t in _e5["tasa_pct"]), sigma=_f5(_e5["sigma_max_m"]),
+    r2=_f5(_e5["redondeo"]["tasa_pct"][0]), r3=_f5(_e5["redondeo"]["tasa_pct"][1]),
+    r4=_f5(_e5["redondeo"]["tasa_pct"][2]))
+
+# --- E6 -----------------------------------------------------------------
+_d6 = _E[6]["d4218_m"]
+CODIGO_E6 = codigo_ejercicio(
+    "El ejercicio 6: el datum Bogotá 1975 leído como WGS84, y MAGNA-SIRGAS",
+    r"""
+library(sf)
+
+est <- st_transform(st_read("entrega/datos/taller1_estaciones.gpkg", quiet = TRUE), 4326)
+dpt <- st_transform(st_read("entrega/datos/taller1_departamentos.gpkg", quiet = TRUE), 4326)
+sf_use_s2(FALSE)                                  # las distancias, sobre el elipsoide
+mal_leida <- function(destino) {
+  b <- st_transform(st_geometry(est), destino)
+  st_set_crs(st_set_crs(b, NA), 4326)             # la etiqueta equivocada
+}
+d4218 <- as.numeric(st_distance(st_geometry(est), mal_leida(4218), by_element = TRUE))
+d4686 <- as.numeric(st_distance(st_geometry(est), mal_leida(4686), by_element = TRUE))
+cat(sprintf("4218: media %.5f | mínimo %.5f | máximo %.5f\n", mean(d4218), min(d4218), max(d4218)))
+cat(est$estacion[which.min(d4218)], "|", est$estacion[which.max(d4218)], "\n")
+cat(sprintf("4686: máximo %.5f\n", max(d4686)))
+#> 4218: media «med» | mínimo «min» | máximo «max»
+#> «est_min» | «est_max»
+#> 4686: máximo «m4686»
+
+# (c) el departamento de cada estación, antes y después del error
+dpto <- function(g) vapply(st_intersects(g, dpt), function(z)
+  if (length(z)) dpt$shapeName[z[1]] else NA_character_, "")
+antes <- dpto(st_geometry(est))
+despues <- dpto(mal_leida(4218))
+cambia <- xor(is.na(antes), is.na(despues)) | (!is.na(antes) & !is.na(despues) & antes != despues)
+cat("fuera de todo polígono sin el error:", sum(is.na(antes)), "| cambian:", sum(cambia),
+    "| salen:", sum(cambia & is.na(despues)), "\n")
+#> fuera de todo polígono sin el error: «fuera» | cambian: «cambian» | salen: «salen»
+""",
+    r"""
+import numpy as np
+import pandas as pd
+import geopandas as gpd
+from pyproj import Geod, Transformer
+
+est = gpd.read_file("entrega/datos/taller1_estaciones.gpkg").to_crs(4326)
+dpt = gpd.read_file("entrega/datos/taller1_departamentos.gpkg").to_crs(4326)
+lon, lat = est.geometry.x.values, est.geometry.y.values
+geod = Geod(ellps="WGS84")
+
+
+def mal_leida(destino):
+    # las coordenadas en el otro datum, que luego se leen como si fueran WGS84
+    return Transformer.from_crs(4326, destino, always_xy=True).transform(lon, lat)
+
+
+x18, y18 = mal_leida(4218)
+d4218 = geod.inv(lon, lat, x18, y18)[2]
+d4686 = geod.inv(lon, lat, *mal_leida(4686))[2]
+print(f"4218: media {d4218.mean():.5f} | mínimo {d4218.min():.5f} | máximo {d4218.max():.5f}")
+print(est["estacion"].iloc[d4218.argmin()], "|", est["estacion"].iloc[d4218.argmax()])
+print(f"4686: máximo {d4686.max():.5f}")
+#> 4218: media «med» | mínimo «min» | máximo «max»
+#> «est_min» | «est_max»
+#> 4686: máximo «m4686»
+
+
+# (c) el departamento de cada estación, antes y después del error
+def dpto(x, y):
+    pts = gpd.GeoSeries(gpd.points_from_xy(x, y), crs=4326)
+    i_pt, i_pol = dpt.sindex.query(pts, predicate="intersects")
+    primero = pd.Series(i_pol, index=i_pt).groupby(level=0).min()   # el primer polígono, como en R
+    sale = np.full(len(x), None, dtype=object)
+    sale[primero.index] = dpt["shapeName"].values[primero.values]
+    return sale
+
+
+antes, despues = dpto(lon, lat), dpto(x18, y18)
+cambia = np.array([a != b for a, b in zip(antes, despues)])
+print("fuera de todo polígono sin el error:", sum(a is None for a in antes), "| cambian:", int(cambia.sum()),
+      "| salen:", int(sum(c and d is None for c, d in zip(cambia, despues))))
+#> fuera de todo polígono sin el error: «fuera» | cambian: «cambian» | salen: «salen»
+""",
+    med=_f5(_d6["media"]), min=_f5(_d6["min"]), max=_f5(_d6["max"]),
+    est_min=_d6["estacion_min"], est_max=_d6["estacion_max"], m4686=_f5(_E[6]["d4686_max_m"]),
+    fuera=_E[6]["fuera_antes"], cambian=_E[6]["cambian"]["n"], salen=_E[6]["cambian"]["fuera"])
+
+# --- E7 -----------------------------------------------------------------
+_e7 = _E[7]
+CODIGO_E7 = codigo_ejercicio(
+    "El ejercicio 7: el vecino más próximo de cada sede con cuatro medidas de distancia",
+    r"""
+library(sf)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)   # en EPSG:9377
+ll <- st_transform(sedes, 4326)
+n <- nrow(sedes)
+mat <- function(x) { m <- matrix(as.numeric(x), n); diag(m) <- Inf; m }
+sf_use_s2(FALSE); D_elip <- mat(st_distance(ll))   # la referencia
+sf_use_s2(TRUE);  D_esf <- mat(st_distance(ll))    # la esfera de s2
+D_9377 <- mat(st_distance(sedes))
+D_grad <- mat(as.matrix(dist(st_coordinates(ll))))
+vecino <- function(D) apply(D, 1, which.min)
+v <- lapply(list(esfera = D_esf, epsg9377 = D_9377, grados = D_grad), vecino)
+cat("cambian:", sapply(v, function(x) sum(x != vecino(D_elip))), "\n")
+#> cambian: «c_esf» «c_9377» «c_grad»
+
+media <- function(D) mean(D[cbind(seq_len(n), vecino(D))])
+cat(sprintf("distancia media al vecino: %.5f | %.5f | %.5f | %.5f\n", media(D_elip), media(D_esf),
+            media(D_9377), media(D_grad) * 111320))
+#> distancia media al vecino: «m_elip» | «m_esf» | «m_9377» | «m_grad»
+
+# (c) un tramo este-oeste entre uno norte-sur, con cada medida, dividido por el del elipsoide
+c0 <- colMeans(st_coordinates(ll))
+tramo <- function(dx, dy) st_sfc(st_point(c0), st_point(c0 + c(dx, dy)), crs = 4326)
+eo_ns <- function(f) f(tramo(0.01, 0)) / f(tramo(0, 0.01))
+elip <- function(t) { sf_use_s2(FALSE); as.numeric(st_distance(t[1], t[2])) }
+esf <- function(t) { sf_use_s2(TRUE); as.numeric(st_distance(t[1], t[2])) }
+plano <- function(t) { p <- st_transform(t, 9377); as.numeric(st_distance(p[1], p[2])) }
+grad <- function(t) sqrt(sum(diff(st_coordinates(t)[, 1:2])^2))
+cat(sprintf("anisotropía: %.5f | %.5f | %.5f\n", eo_ns(esf) / eo_ns(elip),
+            eo_ns(plano) / eo_ns(elip), eo_ns(grad) / eo_ns(elip)))
+#> anisotropía: «a_esf» | «a_9377» | «a_grad»
+""",
+    r"""
+import numpy as np
+import geopandas as gpd
+from pyproj import Geod
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")           # en EPSG:9377
+ll = sedes.to_crs(4326).geometry
+lon, lat = ll.x.values, ll.y.values
+x, y = sedes.geometry.x.values, sedes.geometry.y.values
+n = len(lon)
+i, j = np.triu_indices(n, k=1)
+geod = Geod(ellps="WGS84")
+
+
+def esfera(lo1, la1, lo2, la2):
+    # gran círculo sobre una esfera (haversine); el radio no cambia ningún orden
+    lo1, la1, lo2, la2 = map(np.radians, (lo1, la1, lo2, la2))
+    h = np.sin((la2 - la1) / 2) ** 2 + np.cos(la1) * np.cos(la2) * np.sin((lo2 - lo1) / 2) ** 2
+    return 2 * np.arcsin(np.sqrt(h))
+
+
+d = {"elipsoide": geod.inv(lon[i], lat[i], lon[j], lat[j])[2],
+     "esfera": esfera(lon[i], lat[i], lon[j], lat[j]),
+     "9377": np.hypot(x[i] - x[j], y[i] - y[j]),
+     "grados": np.hypot(lon[i] - lon[j], lat[i] - lat[j])}
+
+
+def matriz(v):
+    m = np.full((n, n), np.inf)
+    m[i, j] = m[j, i] = v
+    return m
+
+
+M = {k: matriz(v) for k, v in d.items()}
+vecino = {k: m.argmin(axis=1) for k, m in M.items()}
+print("cambian:", *[int((vecino[k] != vecino["elipsoide"]).sum()) for k in ("esfera", "9377", "grados")])
+#> cambian: «c_esf» «c_9377» «c_grad»
+
+media = {k: M[k][np.arange(n), vecino[k]].mean() for k in M}
+print(f"distancia media al vecino: {media['elipsoide']:.5f} | {media['9377']:.5f} | "
+      f"{media['grados'] * 111320:.5f}")
+#> distancia media al vecino: «m_elip» | «m_9377» | «m_grad»
+
+# (c) un tramo este-oeste entre uno norte-sur, con cada medida, dividido por el del elipsoide
+c0, h = (lon.mean(), lat.mean()), 0.01
+from pyproj import Transformer
+a9377 = Transformer.from_crs(4326, 9377, always_xy=True)
+
+
+def eo_ns(f):
+    return f(c0[0], c0[1], c0[0] + h, c0[1]) / f(c0[0], c0[1], c0[0], c0[1] + h)
+
+
+def plano(lo1, la1, lo2, la2):
+    (x1, x2), (y1, y2) = a9377.transform([lo1, lo2], [la1, la2])
+    return np.hypot(x2 - x1, y2 - y1)
+
+
+elip = eo_ns(lambda *p: geod.inv(*p)[2])
+print(f"anisotropía: {eo_ns(esfera) / elip:.5f} | {eo_ns(plano) / elip:.5f} | "
+      f"{eo_ns(lambda a, b, c, e: np.hypot(c - a, e - b)) / elip:.5f}")
+#> anisotropía: «a_esf» | «a_9377» | «a_grad»
+""",
+    c_esf=_e7["cambian"]["esfera"], c_9377=_e7["cambian"]["epsg9377"], c_grad=_e7["cambian"]["grados"],
+    m_elip=_f5(_e7["d_vecino_media_m"]["elipsoide"]), m_esf=_f5(_e7["d_vecino_media_m"]["esfera"]),
+    m_9377=_f5(_e7["d_vecino_media_m"]["epsg9377"]), m_grad=_f5(_e7["d_vecino_media_m"]["grados"]),
+    a_esf=_f5(_e7["anisotropia"]["esfera"]), a_9377=_f5(_e7["anisotropia"]["epsg9377"]),
+    a_grad=_f5(_e7["anisotropia"]["grados"]))
+
+# --- E8 -----------------------------------------------------------------
+_e8 = _E[8]
+CODIGO_E8 = codigo_ejercicio(
+    "El ejercicio 8: la razón entre el área proyectada y la geodésica, departamento a departamento",
+    r"""
+library(sf)
+
+mun <- st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
+ll <- st_transform(mun, 4326)
+sf_use_s2(FALSE)                                 # la referencia: el elipsoide
+dp <- mun$departamento
+ref <- tapply(as.numeric(st_area(ll)), dp, sum)
+crs <- c(mercator = "EPSG:3857", magna = "EPSG:9377", equal_earth = "EPSG:8857",
+         robinson = "ESRI:54030",
+         azimutal = "+proj=aeqd +lat_0=4.711 +lon_0=-74.0721 +ellps=WGS84 +units=m +no_defs")
+razon <- sapply(crs, function(cr) tapply(as.numeric(st_area(st_transform(ll, cr))), dp, sum) / ref)
+cat("mediana:", sprintf("%.5f", apply(razon, 2, median)), "\n")
+cat("mayor entre menor:", sprintf("%.5f", apply(razon, 2, max) / apply(razon, 2, min)), "\n")
+cat(sprintf("Equal Earth: de %.5f a %.5f\n", min(razon[, "equal_earth"]), max(razon[, "equal_earth"])))
+#> mediana: «med»
+#> mayor entre menor: «sep»
+#> Equal Earth: de «ee_min» a «ee_max»
+""",
+    r"""
+import geopandas as gpd
+import pandas as pd
+from pyproj import Geod
+
+mun = gpd.read_file("entrega/datos/cap2_municipios.gpkg")
+ll = mun.to_crs(4326)
+dp = mun["departamento"].values
+geod = Geod(ellps="WGS84")                       # la referencia: el elipsoide
+ref = pd.Series([abs(geod.geometry_area_perimeter(g)[0]) for g in ll.geometry]).groupby(dp).sum()
+crs = {"mercator": "EPSG:3857", "magna": "EPSG:9377", "equal_earth": "EPSG:8857",
+       "robinson": "ESRI:54030",
+       "azimutal": "+proj=aeqd +lat_0=4.711 +lon_0=-74.0721 +ellps=WGS84 +units=m +no_defs"}
+razon = pd.DataFrame({k: ll.to_crs(c).area.groupby(dp).sum() / ref for k, c in crs.items()})
+print("mediana:", *[f"{v:.5f}" for v in razon.median()])
+print("mayor entre menor:", *[f"{v:.5f}" for v in razon.max() / razon.min()])
+print(f"Equal Earth: de {razon['equal_earth'].min():.5f} a {razon['equal_earth'].max():.5f}")
+#> mediana: «med»
+#> mayor entre menor: «sep»
+#> Equal Earth: de «ee_min» a «ee_max»
+""",
+    med=" ".join(_f5(v) for v in _e8["razon_mediana"]), sep=" ".join(_f5(v) for v in _e8["mayor_entre_menor"]),
+    ee_min=_f5(_e8["equal_earth"]["min"]), ee_max=_f5(_e8["equal_earth"]["max"]))
+
+# --- E9 -----------------------------------------------------------------
+_e9 = _E[9]
+_f9 = _e9["formatos"]
+CODIGO_E9 = codigo_ejercicio(
+    "El ejercicio 9: las sedes en shapefile, GeoPackage y GeoJSON, de ida y vuelta",
+    r"""
+library(sf)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+cols <- setdiff(names(sedes), attr(sedes, "sf_column"))
+texto <- cols[sapply(cols, function(cl) is.character(sedes[[cl]]))]
+logicas <- cols[sapply(cols, function(cl) is.logical(sedes[[cl]]))]
+dir <- tempfile(); dir.create(dir)
+st_write(sedes, file.path(dir, "sedes.shp"), quiet = TRUE)        # sf avisa al abreviar
+st_write(sedes, file.path(dir, "sedes.gpkg"), quiet = TRUE)
+st_write(sedes, file.path(dir, "sedes.geojson"), quiet = TRUE)
+gdal_utils("vectortranslate", "entrega/datos/taller2_sedes.gpkg", file.path(dir, "gdal.shp"),
+           options = c("-lco", "ENCODING=UTF-8"), quiet = TRUE)    # (e) GDAL con UTF-8
+
+vuelta <- function(f) {
+  r <- st_read(file.path(dir, f), quiet = TRUE)
+  nm <- setdiff(names(r), attr(r, "sf_column"))
+  distintos <- sum(sapply(texto, function(cl) {
+    a <- r[[nm[match(cl, cols)]]]; b <- sedes[[cl]]
+    sum(xor(is.na(a), is.na(b)) | (!is.na(a) & !is.na(b) & a != b))
+  }))
+  sprintf("%s: nombres %d | lógicas %s | NA de estrato %d | textos distintos %d", f,
+          sum(nm != cols), class(r[[nm[match(logicas[1], cols)]]])[1],
+          sum(is.na(r[[nm[match("estrato", cols)]]])), distintos)
+}
+for (f in c("sedes.shp", "sedes.gpkg", "sedes.geojson", "gdal.shp")) cat(vuelta(f), "\n")
+#> sedes.shp: nombres «n_shp» | lógicas integer | NA de estrato «na» | textos distintos «t_shp»
+#> sedes.gpkg: nombres «n_gpkg» | lógicas logical | NA de estrato «na» | textos distintos «t_gpkg»
+#> sedes.geojson: nombres «n_geojson» | lógicas logical | NA de estrato «na» | textos distintos «t_geojson»
+#> gdal.shp: nombres «n_gdal» | lógicas integer | NA de estrato «na» | textos distintos «t_gdal»
+
+partes <- list.files(dir, "^sedes\\.(shp|shx|dbf|prj|cpg)$", full.names = TRUE)
+cat("bytes:", sum(file.size(partes)), file.size(file.path(dir, "sedes.gpkg")),
+    file.size(file.path(dir, "sedes.geojson")), "\n")
+#> bytes: «b_shp» «b_gpkg» «b_geojson»
+""",
+    r"""
+import pathlib
+import tempfile
+import warnings
+import geopandas as gpd
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+cols = [c for c in sedes.columns if c != "geometry"]
+texto = [c for c in cols if sedes[c].dtype == object]
+d = pathlib.Path(tempfile.mkdtemp())
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")              # GDAL avisa de los nombres que corta
+    for f in ("sedes.shp", "sedes.gpkg", "sedes.geojson"):
+        sedes.to_file(d / f)
+
+
+def vuelta(f):
+    r = gpd.read_file(d / f)
+    nm = [c for c in r.columns if c != "geometry"]
+    distintos = sum(int(((r[nm[cols.index(c)]] != sedes[c]) & sedes[c].notna()).sum()) for c in texto)
+    return (f"{f}: nombres {sum(a != b for a, b in zip(nm, cols))} | "
+            f"NA de estrato {int(r[nm[cols.index('estrato')]].isna().sum())} | textos distintos {distintos}")
+
+
+for f in ("sedes.shp", "sedes.gpkg", "sedes.geojson"):
+    print(vuelta(f))
+#> sedes.shp: nombres «n_gdal» | NA de estrato «na» | textos distintos «t_gdal»
+#> sedes.gpkg: nombres «n_gpkg» | NA de estrato «na» | textos distintos «t_gpkg»
+#> sedes.geojson: nombres «n_geojson» | NA de estrato «na» | textos distintos «t_geojson»
+
+shp = sum(p.stat().st_size for p in d.glob("sedes.*") if p.suffix in (".shp", ".shx", ".dbf", ".prj", ".cpg"))
+print("el shapefile es el más pesado:", shp > max((d / "sedes.gpkg").stat().st_size,
+                                                  (d / "sedes.geojson").stat().st_size))
+#> el shapefile es el más pesado: True
+""",
+    n_shp=_f9["shp"]["cambiados"], n_gpkg=_f9["gpkg"]["cambiados"], n_geojson=_f9["geojson"]["cambiados"],
+    n_gdal=_f9["gdal"]["cambiados"], na=_e9["na_estrato"],
+    t_shp=_f9["shp"]["valores_rotos"], t_gpkg=_f9["gpkg"]["valores_rotos"],
+    t_geojson=_f9["geojson"]["valores_rotos"], t_gdal=_f9["gdal"]["valores_rotos"],
+    b_shp=_e9["bytes"]["shp"], b_gpkg=_e9["bytes"]["gpkg"], b_geojson=_e9["bytes"]["geojson"])
+
+# --- E10 ----------------------------------------------------------------
+_e10 = _E[10]
+CODIGO_E10 = codigo_ejercicio(
+    "El ejercicio 10: la matriz DE-9IM de cada par de localidades",
+    r"""
+library(sf)
+
+loc <- st_read("entrega/datos/taller2_localidades.gpkg", quiet = TRUE)
+arriba <- upper.tri(diag(nrow(loc)))
+R <- st_relate(loc, loc)
+tb <- table(R[arriba])
+tb <- tb[order(-as.integer(tb), names(tb))]          # cuenta, y a empate la cadena
+cat(sprintf("%s %d", names(tb), as.integer(tb)), sep = "\n")
+#> «tabla_py»
+cuenta <- function(m) sum(m[arriba])
+cat("F***1****:", cuenta(st_relate(loc, loc, pattern = "F***1****", sparse = FALSE)),
+    "| st_touches:", cuenta(st_touches(loc, loc, sparse = FALSE)),
+    "| st_overlaps:", cuenta(st_overlaps(loc, loc, sparse = FALSE)),
+    "| st_intersects:", cuenta(st_intersects(loc, loc, sparse = FALSE)), "\n")
+#> F***1****: «linea» | st_touches: «touches» | st_overlaps: «solapan» | st_intersects: «corta»
+
+s <- which(st_overlaps(loc, loc, sparse = FALSE) & arriba, arr.ind = TRUE)
+s <- s[order(s[, 1]), , drop = FALSE]
+for (k in seq_len(nrow(s))) {
+  a <- st_area(st_intersection(st_geometry(loc)[s[k, 1]], st_geometry(loc)[s[k, 2]]))
+  cat(sprintf("%s y %s: %.5f mm²\n", loc$localidad[s[k, 1]], loc$localidad[s[k, 2]], 1e6 * as.numeric(a)))
+}
+#> «solape_1»
+#> «solape_2»
+""",
+    r"""
+import collections
+import itertools
+import geopandas as gpd
+
+loc = gpd.read_file("entrega/datos/taller2_localidades.gpkg")
+g = list(loc.geometry)
+pares = list(itertools.combinations(range(len(g)), 2))
+matrices = collections.Counter(g[i].relate(g[j]) for i, j in pares)
+for m, k in sorted(matrices.items(), key=lambda t: (-t[1], t[0])):   # cuenta, y a empate la cadena
+    print(m, k)
+#> «tabla_py»
+print("F***1****:", sum(g[i].relate_pattern(g[j], "F***1****") for i, j in pares),
+      "| touches:", sum(g[i].touches(g[j]) for i, j in pares),
+      "| overlaps:", sum(g[i].overlaps(g[j]) for i, j in pares),
+      "| intersects:", sum(g[i].intersects(g[j]) for i, j in pares))
+#> F***1****: «linea» | touches: «touches» | overlaps: «solapan» | intersects: «corta»
+
+for i, j in pares:
+    if g[i].overlaps(g[j]):
+        print(f"{loc['localidad'][i]} y {loc['localidad'][j]}: {1e6 * g[i].intersection(g[j]).area:.5f} mm²")
+#> «solape_1»
+#> «solape_2»
+""",
+    tabla_py="\n#> ".join(f"{m} {k}" for m, k in _e10["matrices"].items()),
+    linea=_e10["tocan_linea"], touches=_e10["touches"], solapan=_e10["solapan"]["n"], corta=_e10["intersects"],
+    solape_1=f"{_e10['solapan']['pares'][0][0]} y {_e10['solapan']['pares'][0][1]}: {_f5(_e10['solapan']['area_mm2'][0])} mm²",
+    solape_2=f"{_e10['solapan']['pares'][1][0]} y {_e10['solapan']['pares'][1][1]}: {_f5(_e10['solapan']['area_mm2'][1])} mm²")
+
+# --- E11 ----------------------------------------------------------------
+_u11 = _E[11]["uniones"]
+CODIGO_E11 = codigo_ejercicio(
+    "El ejercicio 11: pares posibles, candidatos tras las cajas y pertenencias, en cuatro uniones",
+    r"""
+library(sf)
+
+capa <- list(sedes = "taller2_sedes.gpkg", localidades = "taller2_localidades.gpkg",
+             estaciones = "taller1_estaciones.gpkg", departamentos = "taller1_departamentos.gpkg",
+             municipios = "cap2_municipios.gpkg")
+capa <- lapply(capa, function(f) st_read(file.path("entrega/datos", f), quiet = TRUE))  # todas en 9377
+
+une <- function(pt, pol) {
+  p <- capa[[pt]]; q <- capa[[pol]]
+  xy <- st_coordinates(p)
+  cj <- t(sapply(st_geometry(q), function(g) as.numeric(st_bbox(g))))   # xmin, ymin, xmax, ymax
+  cand <- sum(sapply(seq_len(nrow(xy)), function(i)
+    sum(xy[i, 1] >= cj[, 1] & xy[i, 1] <= cj[, 3] & xy[i, 2] >= cj[, 2] & xy[i, 2] <= cj[, 4])))
+  posibles <- nrow(p) * nrow(q)
+  cat(sprintf("%s × %s: %d posibles | %d candidatos | %d pertenencias | ×%.5f | %.5f por punto\n",
+              pt, pol, posibles, cand, sum(lengths(st_intersects(p, q))), posibles / cand, cand / nrow(p)))
+}
+une("sedes", "localidades")
+une("estaciones", "departamentos")
+une("estaciones", "municipios")
+une("sedes", "municipios")
+«salida_r»
+""",
+    r"""
+import geopandas as gpd
+import shapely
+
+d = "entrega/datos/"
+capa = {k: gpd.read_file(d + f) for k, f in
+        {"sedes": "taller2_sedes.gpkg", "localidades": "taller2_localidades.gpkg",
+         "estaciones": "taller1_estaciones.gpkg", "departamentos": "taller1_departamentos.gpkg",
+         "municipios": "cap2_municipios.gpkg"}.items()}
+
+
+def une(pt, pol):
+    p, q = capa[pt].geometry.values, capa[pol].geometry.values
+    arbol = shapely.STRtree(q)                       # el índice: un R-tree de cajas
+    cand = arbol.query(p).shape[1]                   # punto en la caja, borde incluido
+    exactos = arbol.query(p, predicate="intersects").shape[1]
+    posibles = len(p) * len(q)
+    print(f"{pt} × {pol}: {posibles} posibles | {cand} candidatos | {exactos} pertenencias | "
+          f"×{posibles / cand:.5f} | {cand / len(p):.5f} por punto")
+
+
+une("sedes", "localidades")
+une("estaciones", "departamentos")
+une("estaciones", "municipios")
+une("sedes", "municipios")
+«salida_r»
+""",
+    salida_r="\n".join(
+        f"#> {u['puntos']} × {u['poligonos']}: {int(u['posibles'])} posibles | {u['candidatos']} candidatos | "
+        f"{u['pertenencias']} pertenencias | ×{_f5(u['reduccion'])} | {_f5(u['por_punto'])} por punto"
+        for u in _u11))
+
+CODIGOS = [CODIGO_E1, CODIGO_E2, CODIGO_E3, CODIGO_E4, CODIGO_E5, CODIGO_E6,
+           CODIGO_E7, CODIGO_E8, CODIGO_E9, CODIGO_E10, CODIGO_E11]
+
+
+# R5 · T5.2: qué archivos del extracto lee cada ejercicio, LEÍDO de su código
+# (no escrito a mano), y los módulos que cubren entre todos.
+N_EJERCICIOS = S["meta"]["n_ejercicios"]
+_CLAVE_DE = {EX[c]["archivo"]: c for c in ("municipios", "sedes", "localidades", "estaciones", "departamentos")}
+LEE_EJ = {k: sorted({_CLAVE_DE[f] for f in re.findall(r"[a-z0-9_]+\.gpkg", _html.unescape(CODIGOS[k - 1]))
+                     if f in _CLAVE_DE}) for k in range(1, N_EJERCICIOS + 1)}
+MODULOS_EJ = sorted({m for k in range(1, N_EJERCICIOS + 1)
+                     for m in (S[f"e{k}"]["modulos"] if isinstance(S[f"e{k}"]["modulos"], list)
+                               else [S[f"e{k}"]["modulos"]])})
+
+
+def _quienes(clave):
+    """«, que leen los ejercicios 1, 8 y 11» (verificación de la T5.2, H12: iba entre paréntesis,
+    pegado al del tamaño del archivo)."""
+    ks = [k for k in range(1, N_EJERCICIOS + 1) if clave in LEE_EJ[k]]
+    return (f", que leen los ejercicios {_une([str(k) for k in ks])}" if len(ks) > 1
+            else f", que lee el ejercicio {ks[0]}")
 
 
 # R3 · T3.1 (C2-cierre): el cierre vuelve a la tesis con la cifra de cada módulo, toda del JSON.
@@ -2824,27 +3947,32 @@ _TABLA_COSTES = f"""      <div class="tabla-caja">
 """
 MOD12 = cabecera(
     12, "Autoevaluación y ejercicios guiados", "Check yourself",
-    "Comprobar lo aprendido y resolver cinco problemas completos con su solución calculada."
+    f"Comprobar lo aprendido y resolver {_en_letra(N_EJERCICIOS)} problemas completos con su solución calculada."
 ) + f"""
-      <p>Ocho preguntas sobre lo que el capítulo ha medido. No hay ninguna que se conteste
-      recordando una definición: todas piden decidir algo, que es para lo que sirve saber esto.
-      Cada opción, acertada o no, viene con su explicación y con el módulo al que volver.</p>
+      <p>{_en_letra(N_FINAL).capitalize()} preguntas sobre lo que el capítulo ha medido, de los
+      módulos {CUBRE_FINAL}; {SOLO_TRAMPAS}. Ninguna se contesta recordando una cifra: piden decidir qué hacer,
+      prever qué va a pasar o leer un resultado, que es para lo que sirve saber esto. Cada
+      opción, acertada o no, viene con su explicación y con el módulo al que volver.</p>
 
 {quiz_html('cap2-final', 'Autoevaluación del capítulo 2',
-           'Ocho preguntas sobre los once módulos anteriores.')}
+           _en_letra(N_FINAL).capitalize() + ' preguntas sobre los módulos ' + CUBRE_FINAL + '.')}
 
-      <p>Y cinco ejercicios guiados. Los cinco parten de datos del curso y los cinco tienen la
-      solución calculada en R, paso a paso: conviene intentar cada uno antes de abrirla, porque
-      el valor está en el camino y no en la cifra final.</p>
+      <p>Y {_en_letra(N_EJERCICIOS)} ejercicios guiados, que entre todos recorren los módulos
+      {_tramos(MODULOS_EJ)}; cada uno dice de cuál es. Todos parten de datos del curso y todos
+      tienen la solución calculada en R, paso a paso, con el código en R y en Python que da sus
+      cifras: conviene intentar cada uno antes de abrirla, porque el valor está en el camino y no
+      en la cifra final.</p>
 
 {nota_datos(
-    "Los ejercicios leen los archivos que enlazan los módulos: el 1, la capa municipal "
-    f"simplificada, {enlace_datos('municipios')}; el 2 y el 5, las sedes y las localidades del Taller 2, "
-    f"{enlace_datos('sedes')} y {enlace_datos('localidades')}; el 3 y el 4, las estaciones del Taller 1, "
-    f"{enlace_datos('estaciones')}. La solución del 1 se calculó sobre esa misma capa simplificada, y su "
-    "lectura dice cuánto se aparta del polígono completo. "
-    f"{FRASE_TERCEROS} los límites municipales son {ATRIB_DANE}; {ATRIB_IDEAM}; {ATRIB_SED}; {ATRIB_SDP}.")}
-{''.join(ejercicio(k, S[f'e{k}']) for k in range(1, 6))}
+    "Los ejercicios leen cinco archivos: la capa municipal simplificada, "
+    f"{enlace_datos('municipios')}{_quienes('municipios')}; las sedes y las localidades del Taller 2, "
+    f"{enlace_datos('sedes')}{_quienes('sedes')}, y {enlace_datos('localidades')}{_quienes('localidades')}; "
+    f"y las estaciones y los departamentos del Taller 1, {enlace_datos('estaciones')}{_quienes('estaciones')}, "
+    f"y {enlace_datos('departamentos')}{_quienes('departamentos')}. Las soluciones que miden áreas "
+    "municipales se calcularon sobre esa misma capa simplificada, y la lectura del 1 dice cuánto se aparta "
+    f"del polígono completo. {FRASE_TERCEROS} los límites municipales y departamentales son {ATRIB_DANE}; "
+    f"{ATRIB_IDEAM}; {ATRIB_SED}; {ATRIB_SDP}.")}
+{''.join(ejercicio(k, S[f'e{k}'], CODIGOS[k - 1]) for k in range(1, N_EJERCICIOS + 1))}
       <h3>Lo que costó cada equivocación</h3>
 
       <p>El módulo 1 anunció la tesis del capítulo: poner un dato en su sitio tiene un coste
@@ -2920,7 +4048,7 @@ TITULOS = [
     ("Error posicional, y quién lo paga", "El sesgo de la geocodificación", "17 min"),
     ("Validación topológica", "st_is_valid, DE-9IM y buffer", "16 min"),
     ("Ingeniería de datos geoespaciales", "Índices, join y geohash", "12 min"),
-    ("Autoevaluación y ejercicios", "8 preguntas y 5 ejercicios", "17 min"),
+    ("Autoevaluación y ejercicios", f"{N_FINAL} preguntas y {N_EJERCICIOS} ejercicios", "27 min"),
 ]
 COURSE_DATA = (
     "    const courseData = {\n      modules: [\n"
@@ -4164,46 +5292,103 @@ SIMULADORES_JS = r"""
 # =====================================================================
 QUIZ_JS = r"""
     // ----------------------------------------------------------------
-    // Bloque de mitad de capítulo: cuatro trampas de CRS, después del
-    // módulo 6. Es una desviación del molde del capítulo 1 (8 preguntas
-    // en total) decidida por Javier el 2026-08-04: el capítulo cubre dos
+    // Las dos autoevaluaciones. Ninguna cifra está escrita: todas salen de
+    // DATOS_CAP2 y SOL_CAP2 (R5 · T5.1 del capítulo 2, 2026-12-11). Las
+    // guardas de `guardas_del_quiz()` leen esto ya barajado y pintado:
+    // longitudes, letras, absolutos, módulos, temas y cifras.
+    // ----------------------------------------------------------------
+
+    // El gráfico de la pregunta del módulo 3: entre qué valores va la escala
+    // de área s de cada proyección en la rejilla del módulo, sobre un eje
+    // logarítmico, con la línea de s = 1 más oscura.
+    function graficoEscalaArea2(canvas) {
+      const t = DATOS_CAP2.proyecciones.tabla;
+      // En el teléfono el lienzo mide unos 225 px: los nombres largos van en
+      // varias líneas, y el eje se ciñe a los datos, con media década de aire.
+      const enLineas = nm => nm.split(' ').reduce((ls, w) =>
+        (ls.length && (ls[ls.length - 1] + ' ' + w).length <= 14 ? (ls[ls.length - 1] += ' ' + w, ls) : [...ls, w]), []);
+      return new Chart(canvas, {
+        type: 'bar',
+        data: { labels: t.nombre.map(enLineas), datasets: [{
+          label: 'escala de área s, de la mínima a la máxima',
+          data: t.nombre.map((_, i) => [t.s_min[i], t.s_max[i]]),
+          backgroundColor: '#FF6600', borderSkipped: false, barPercentage: 0.5 }, {
+          // Una barra de [s_min, s_max] casi vacía no se ve, y con un largo
+          // mínimo asomaría a un solo lado de 1: las que apenas se apartan de
+          // s = 1 van como un rombo en su centro (geométrico).
+          type: 'scatter', label: 'escala de área casi constante',
+          // Una cifra por fila (o null): con `indexAxis: 'y'` la posición en
+          // la lista es la fila, como en las barras.
+          data: t.nombre.map((_, i) => t.s_max[i] / t.s_min[i] < 1.02 ? Math.sqrt(t.s_min[i] * t.s_max[i]) : null),
+          pointStyle: 'rectRot', pointRadius: 5, backgroundColor: '#FF6600', borderColor: '#9A3412' }] },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { display: false },
+            tooltip: { callbacks: { label: c => {
+              const i = c.dataIndex;
+              return 's de ' + n5(t.s_min[i], 3) + ' a ' + n5(t.s_max[i], 3);
+            } } } },
+          scales: {
+            x: { type: 'logarithmic',
+                 min: Math.min(...t.s_min) / Math.sqrt(10), max: Math.max(...t.s_max) * Math.sqrt(10),
+                 title: { display: true, text: 'escala de área s (eje logarítmico)' },
+                 // Solo las marcas 1, 2 y 5 de cada década: el eje logarítmico
+                 // de Chart.js rotula todas, y se pisan.
+                 ticks: { maxRotation: 0, autoSkip: false,
+                          callback: v => [1, 2, 5].some(k => Math.abs(v / 10 ** Math.floor(Math.log10(v) + 1e-9) - k) < 1e-6)
+                            ? String(v) : '' },
+                 grid: { color: c => c.tick && c.tick.value === 1 ? 'rgba(1, 40, 32, 0.85)' : 'rgba(148, 163, 184, 0.2)',
+                         lineWidth: c => c.tick && c.tick.value === 1 ? 2 : 1 } },
+            y: { ticks: { autoSkip: false, font: { family: 'Fira Code', size: 10 } } } } }
+      });
+    }
+    function descripcionEscalaArea2() {
+      const t = DATOS_CAP2.proyecciones.tabla;
+      return 'Gráfico de barras horizontales, una por proyección del módulo 3. Cada barra va de la escala '
+        + 'de área mínima a la máxima de la proyección en la rejilla del módulo, sobre un eje logarítmico '
+        + 'en el que una línea más oscura marca s = 1, donde el área no cambia; las que apenas se apartan '
+        + 'de s = 1 van como un rombo: '
+        + t.nombre.map((nm, i) => nm + ', de ' + n5(t.s_min[i], 2) + ' a ' + n5(t.s_max[i], 2)).join('; ') + '.';
+    }
+
+    // ----------------------------------------------------------------
+    // Bloque de mitad de capítulo: las trampas de CRS, después del módulo
+    // 6, una por módulo del 3 al 6. Es una desviación del molde del
+    // capítulo 1 decidida por Javier el 2026-08-04: el capítulo cubre dos
     // semanas y sus errores son los que se cometen en la práctica.
-    // Ninguna cifra está escrita: todas salen de DATOS_CAP2.
     // ----------------------------------------------------------------
     AUTOEVALUACIONES['cap2-trampas'] = [
       {
-        tipo: 'opcion', modulo: 5,
-        pregunta: 'Recibes un GeoPackage cuyas coordenadas son claramente metros, pero el archivo '
-          + 'declara EPSG:4326. Sabes que en realidad está en EPSG:9377. ¿Qué haces?',
-        pista: 'Pregúntate qué está mal: ¿las coordenadas, o la etiqueta?',
+        tipo: 'opcion', modulo: 3,
+        pregunta: 'Un colega propone una proyección nueva que, según él, conserva a la vez los ángulos '
+          + 'y las áreas en todo el planeta. ¿Qué le contestas?',
+        pista: 'Piensa en qué implica ser conforme para la escala de área.',
         opciones: [
-          { texto: 'st_set_crs(x, 9377): la etiqueta está mal, las coordenadas están bien.', correcta: true,
-            retro: 'Eso es. st_set_crs es la herramienta correcta justo aquí: cuando el dato está bien '
-              + 'y lo que miente es el metadato. Si además lo quieres en grados, DESPUÉS st_transform.' },
-          { texto: 'st_transform(x, 9377): hay que reproyectar a 9377.', correcta: false,
-            retro: 'st_transform tomaría esos metros COMO SI fueran grados y los recalcularía desde ahí. '
-              + 'El resultado sería un objeto en 9377 con la geometría destruida. Módulo 5.' },
-          { texto: 'Nada: 4326 y 9377 describen el mismo elipsoide.', correcta: false,
-            retro: 'Ni eso: 4326 usa el elipsoide ' + DATOS_CAP2.registro.e4326.elipsoide + ' (1/f = '
-              + n5(DATOS_CAP2.registro.e4326.aplanamiento_inv, 9) + ') y 9377 el '
-              + DATOS_CAP2.registro.e9377.elipsoide + ' (1/f = '
-              + n5(DATOS_CAP2.registro.e9377.aplanamiento_inv, 9) + '): mismo semieje mayor y '
-              + n5(DATOS_CAP2.registro.dif_b_wgs84_grs80_mm, 3) + ' mm de diferencia en el menor. '
-              + 'Y lo que aquí importa es otra cosa: uno es geográfico y el otro proyectado, '
-              + 'y las unidades son distintas. Módulos 1 y 4.' },
-          { texto: 'st_transform(x, 4326) para dejarlo en grados de verdad.', correcta: false,
-            retro: 'Mismo problema: partiría de una etiqueta falsa. Primero se corrige la etiqueta. Módulo 5.' }
+          { texto: 'Que no puede existir: ser conforme y equivalente a la vez es no deformar nada.', correcta: true,
+            retro: 'Exacto. Es la imposibilidad que el módulo 3 deduce, y el capítulo la comprueba sobre las seis '
+              + 'proyecciones: ninguna sale con las dos banderas. Conforme obliga a s = k² en todo punto, y '
+              + 's = 1 pediría k = 1 en todas partes, una isometría que la curvatura prohíbe.' },
+          { texto: 'Que puede funcionar si la limita a una región pequeña, donde casi no se deforma.', correcta: false,
+            retro: 'En una región pequeña la deformación se hace despreciable, pero no cero; y la propuesta '
+              + 'era «en todo el planeta». Módulo 3.' },
+          { texto: 'Que ya existe: Equal Earth conserva las áreas y deforma poco los ángulos.', correcta: false,
+            retro: 'Equal Earth es equivalente (s = 1), pero su deformación angular llega a '
+              + n5(DATOS_CAP2.proyecciones.tabla.omega_max_grados[3], 1) + '°: no conserva los ángulos. Módulo 3.' },
+          { texto: 'Que ya existe: Mercator conserva los ángulos y, cerca del ecuador, las áreas.', correcta: false,
+            retro: 'Cerca del ecuador la escala de área de Mercator se acerca a 1, pero crece con la latitud '
+              + 'hasta ' + n5(DATOS_CAP2.proyecciones.tabla.s_max[0], 2) + ' en la rejilla: no es equivalente. Módulo 3.' }
         ],
-        retroAcierto: 'La regla: st_set_crs arregla metadatos, st_transform mueve coordenadas.',
-        retroFallo: 'Reetiquetar y reproyectar hacen cosas opuestas.'
+        retroAcierto: 'No es una limitación tecnológica: ninguna proyección, tampoco una por inventar, puede tener las dos.',
+        retroFallo: 'Conforme y equivalente son incompatibles, y el módulo 3 lo deduce de la escala de área.'
       },
       {
         tipo: 'numerica', modulo: 4,
         pregunta: 'EPSG:9377 es una transversa de Mercator con factor de escala k₀ = '
           + DATOS_CAP2.epsg.panel_tm.k0.e9377 + '. '
-          + '¿Por debajo de qué valor no puede bajar la razón de área de ningún municipio?',
+          + '¿Por debajo de qué valor no puede bajar la razón de área de ningún municipio? Da cuatro decimales.',
         pista: 'Es conforme: la escala de área es el cuadrado de la lineal.',
-        respuesta: DATOS_CAP2.epsg.panel_tm.k0.e9377_al_cuadrado, tolerancia: 0.00005,
+        // El motor escribe `respuesta` tal cual al fallar: con los seis decimales del capítulo.
+        respuesta: Number(n5(DATOS_CAP2.epsg.panel_tm.k0.e9377_al_cuadrado, 6)), tolerancia: 0.00005,
         unidad: '',
         retroAcierto: 'k₀² = ' + n5(DATOS_CAP2.epsg.panel_tm.k0.e9377_al_cuadrado, 6) + '. Y el capítulo lo mide '
           + 'sobre los ' + miles(DATOS_CAP2.epsg.n_municipios) + ' municipios: la mínima sale '
@@ -4212,53 +5397,59 @@ QUIZ_JS = r"""
           + 'así que la de área es s = k². En el meridiano central k vale k₀, y es su mínimo. Módulo 4.'
       },
       {
+        tipo: 'opcion', modulo: 5,
+        pregunta: 'Recibes un GeoPackage cuyas coordenadas son claramente metros, pero el archivo '
+          + 'declara EPSG:4326. Sabes que en realidad está en EPSG:9377. ¿Qué haces?',
+        pista: 'Pregúntate qué está mal: ¿las coordenadas, o la etiqueta?',
+        opciones: [
+          { texto: 'st_set_crs(x, 9377): la etiqueta miente, y las coordenadas ya están bien.', correcta: true,
+            retro: 'Eso es. st_set_crs es la herramienta justo aquí: el dato está bien y lo que miente es el '
+              + 'metadato. sf avisará de que cambiar el CRS no reproyecta, y aquí eso es lo que se quiere. '
+              + 'Si además lo quieres en grados, después st_transform.' },
+          { texto: 'st_transform(x, 9377): las coordenadas tienen que pasar al sistema 9377.', correcta: false,
+            retro: 'st_transform tomaría esos metros COMO SI fueran grados y los recalcularía desde ahí. '
+              + 'El resultado sería un objeto en 9377 con la geometría destruida. Módulo 5.' },
+          { texto: 'Nada: 4326 y 9377 usan el mismo elipsoide, y el resultado no cambia.', correcta: false,
+            retro: 'Ni eso: 4326 usa el elipsoide ' + DATOS_CAP2.registro.e4326.elipsoide + ' (1/f = '
+              + n5(DATOS_CAP2.registro.e4326.aplanamiento_inv, 9) + ') y 9377 el '
+              + DATOS_CAP2.registro.e9377.elipsoide + ' (1/f = '
+              + n5(DATOS_CAP2.registro.e9377.aplanamiento_inv, 9) + '): mismo semieje mayor y '
+              + n5(DATOS_CAP2.registro.dif_b_wgs84_grs80_mm, 3) + ' mm de diferencia en el menor. '
+              + 'Y lo que aquí importa es otra cosa: uno es geográfico y el otro proyectado, '
+              + 'y las unidades son distintas. Módulos 1 y 4.' },
+          { texto: 'st_transform(x, 4326): así quedan en grados, que es lo que el archivo dice.', correcta: false,
+            retro: 'Mismo problema: partiría de una etiqueta falsa. Primero se corrige la etiqueta. Módulo 5.' }
+        ],
+        retroAcierto: 'La regla: st_set_crs arregla metadatos, st_transform mueve coordenadas.',
+        retroFallo: 'Reetiquetar y reproyectar hacen cosas opuestas. Módulo 5.'
+      },
+      {
         tipo: 'multiple', modulo: 6,
-        pregunta: '¿Cuáles de estas afirmaciones sobre st_area() en sf son ciertas? '
+        pregunta: '¿Cuáles de estas afirmaciones sobre st_area() en sf, con el CRS bien declarado, son ciertas? '
           + '(Marca todas las que apliquen.)',
-        pista: 'Piensa en qué superficie usa cada camino.',
+        pista: 'Piensa en qué superficie usa cada camino, y en qué unidades responde.',
         opciones: [
           { texto: 'Con sf_use_s2(TRUE) sobre lon/lat, mide sobre una esfera.', correcta: true,
             retro: 'Sí: s2 hace geometría esférica, y sobre Colombia eso infla el área un '
-              + n5(DATOS_CAP2.medir.colombia.dif_esfera_pct) + ' %.' },
-          { texto: 'Con sf_use_s2(FALSE) y lwgeom instalado, mide sobre el elipsoide.', correcta: true,
-            retro: 'Correcto, y es la referencia que este capítulo usa para todas sus razones de área.' },
-          { texto: 'Sobre un objeto proyectado a EPSG:9377 devuelve metros cuadrados planos.', correcta: true,
-            retro: 'Sí. Y para Colombia se queda a ' + n5(Math.abs(DATOS_CAP2.medir.colombia.dif_9377_pct))
-              + ' % del área elipsoidal.' },
-          { texto: 'Los tres caminos dan el mismo número si el dato es correcto.', correcta: false,
-            retro: 'No: sobre Colombia se separan en ' + Math.round(DATOS_CAP2.medir.colombia.dif_esfera_km2)
-              + ' km². Que el dato sea correcto no hace que las superficies coincidan. Módulo 6.' }
+              + n5(DATOS_CAP2.medir.colombia.dif_esfera_pct, 2) + ' %.' },
+          { texto: 'Con sf_use_s2(FALSE) sobre lon/lat, mide sobre el elipsoide.', correcta: true,
+            retro: 'Sí, con lwgeom instalado: es la referencia que este capítulo usa para todas sus razones de área.' },
+          { texto: 'Sobre lon/lat devuelve grados cuadrados, como .area de GeoPandas.', correcta: false,
+            retro: 'No: con el CRS declarado, sf mide sobre la esfera o el elipsoide y devuelve metros cuadrados. '
+              + 'Los grados cuadrados son los de .area en GeoPandas, como avisa el bloque de Python de este módulo. Módulo 6.' },
+          { texto: 'Con s2 apagado, el área de Colombia sale mayor que con s2 encendido.', correcta: false,
+            retro: 'Al revés: la esfera de s2 infla el área de Colombia en '
+              + miles(DATOS_CAP2.medir.colombia.dif_esfera_km2) + ' km² respecto del elipsoide. Módulo 6.' }
         ],
-        retroAcierto: 'Tres caminos, tres superficies, tres números. Hay que declarar cuál se usó.',
-        retroFallo: 'El interruptor sf_use_s2() cambia la superficie sobre la que se mide.'
-      },
-      {
-        tipo: 'opcion', modulo: 3,
-        pregunta: 'Un colega propone una proyección nueva que, según él, conserva a la vez los ángulos '
-          + 'y las áreas en todo el planeta. ¿Qué le contestas?',
-        pista: 'Piensa en qué implica ser conforme para la escala de área.',
-        opciones: [
-          { texto: 'Que es imposible: conforme implica s = k², y s = 1 exigiría escala 1 en todo punto, '
-              + 'o sea una isometría, que la curvatura prohíbe.', correcta: true,
-            retro: 'Exacto. Es la imposibilidad que el módulo 3 deduce, y el capítulo la comprueba sobre las seis '
-              + 'proyecciones: ninguna sale con las dos banderas.' },
-          { texto: 'Que puede funcionar si se limita a una región pequeña.', correcta: false,
-            retro: 'En una región pequeña el error se hace despreciable, pero no cero; y la afirmación '
-              + 'era «en todo el planeta». Módulo 3.' },
-          { texto: 'Que sí, es lo que hace Equal Earth.', correcta: false,
-            retro: 'Equal Earth es equivalente (s = 1) pero su deformación angular llega a '
-              + n5(DATOS_CAP2.proyecciones.tabla.omega_max_grados[3], 3) + '°. Módulo 3.' },
-          { texto: 'Que sí, es lo que hace Mercator.', correcta: false,
-            retro: 'Mercator es conforme, y por eso mismo su escala de área llega a '
-              + n5(DATOS_CAP2.proyecciones.tabla.s_max[0], 3) + ' en la rejilla. Módulo 3.' }
-        ],
-        retroAcierto: 'No es una limitación tecnológica: ninguna proyección, tampoco una por inventar, puede tener las dos.',
-        retroFallo: 'Conforme y equivalente son incompatibles.'
+        retroAcierto: 'Dos interruptores, dos superficies; y sobre un objeto proyectado, como EPSG:9377, ninguna '
+          + 'de las dos: st_area mide en el plano. Hay que declarar cuál se usó.',
+        retroFallo: 'El interruptor sf_use_s2() cambia la superficie sobre la que se mide, no las unidades. Módulo 6.'
       }
     ];
 
     // ----------------------------------------------------------------
-    // El quiz de ocho del módulo 12.
+    // El cuestionario del módulo 12: los módulos 1 a 3 y 7 a 11. Los del
+    // 3 al 6 tienen además sus trampas.
     // ----------------------------------------------------------------
     AUTOEVALUACIONES['cap2-final'] = [
       {
@@ -4267,17 +5458,22 @@ QUIZ_JS = r"""
           + 'fueran WGS84 y se superpone a una capa de GPS actual. ¿Qué se ve?',
         pista: 'Piensa en el datum, no en la proyección.',
         opciones: [
-          { texto: 'Un desplazamiento sistemático de unos cientos de metros.', correcta: true,
-            retro: 'Sí: el datum Bogotá 1975 desplaza en promedio '
-              + n5(DATOS_CAP2.elipsoide.datum.desp_medio_m, 2) + ' m respecto de WGS84.' },
-          { texto: 'Nada raro: las coordenadas geográficas son universales.', correcta: false,
-            retro: 'Una latitud y una longitud no significan nada sin decir sobre qué datum. Módulo 1.' },
-          { texto: 'Un error que crece hacia los bordes del mapa.', correcta: false,
-            retro: 'Eso describiría un error de proyección. El de datum es aproximadamente constante. Módulo 1.' },
-          { texto: 'Un mensaje de error al cargar la capa.', correcta: false,
-            retro: 'Ninguna de las dos capas es inválida: las dos son coordenadas legítimas. Módulo 1.' }
+          { texto: 'Un corrimiento de casi el mismo tamaño en todo el mapa, sin aviso.', correcta: true,
+            retro: 'Sí: el datum Bogotá 1975 corre las posiciones unos '
+              + n5(DATOS_CAP2.elipsoide.datum.desp_medio_m, 0) + ' m respecto de WGS84, entre '
+              + n5(DATOS_CAP2.elipsoide.datum.desp_min_m, 0) + ' y ' + n5(DATOS_CAP2.elipsoide.datum.desp_max_m, 0)
+              + ' m en las ciudades del módulo 1.' },
+          { texto: 'Nada raro: unas coordenadas geográficas valen igual en cualquier datum.', correcta: false,
+            retro: 'Una latitud y una longitud no significan nada sin decir sobre qué datum: el mismo par de '
+              + 'cifras señala otro punto en otro datum. Módulo 1.' },
+          { texto: 'Un error pequeño en el centro que crece hacia los bordes del mapa.', correcta: false,
+            retro: 'Eso describiría un error de proyección. El de datum es casi el mismo en todo el mapa. Módulo 1.' },
+          { texto: 'Un error al cargar: el programa detecta que el datum no casa.', correcta: false,
+            retro: 'El programa no tiene cómo detectarlo: las cifras son latitudes y longitudes válidas, y la '
+              + 'tabla no dice en qué datum se tomaron. Módulo 1.' }
         ],
-        retroAcierto: 'Y no hay aviso: por eso hay que mirar el datum antes de superponer nada.'
+        retroAcierto: 'Y no hay aviso: por eso hay que mirar el datum antes de superponer nada.',
+        retroFallo: 'Una latitud sin su datum no señala un punto. Módulo 1.'
       },
       {
         tipo: 'opcion', modulo: 2,
@@ -4286,144 +5482,292 @@ QUIZ_JS = r"""
           + n5(DATOS_CAP2.grados.euclidea.corr) + '. ¿Puedes usarla?',
         pista: '¿Para qué la vas a usar? Esa es la pregunta.',
         opciones: [
-          { texto: 'Depende: aguanta para el vecino más próximo, y falla si hay un umbral de por medio.', correcta: true,
+          { texto: 'Para el vecino más próximo sí, el orden aguanta; para un umbral en km, no.', correcta: true,
             retro: 'Exacto, y el ejercicio 4 lo mide: el vecino más próximo no cambia para ninguna '
               + 'estación, y un umbral de vecindad a ' + SOL_CAP2.e4.solucion.umbrales[3].umbral_km
               + ' km discrepa en ' + SOL_CAP2.e4.solucion.umbrales[3].discrepan + ' pares.' },
-          { texto: 'Sí, sin más: una correlación tan alta la valida para cualquier uso.', correcta: false,
+          { texto: 'Sí: con una correlación así, vale para el vecino y para el umbral.', correcta: false,
             retro: 'Una medida puede ser buenísima en promedio y romper la decisión concreta que tomas '
               + 'con ella. Módulo 2.' },
-          { texto: 'No, nunca: los grados no son metros.', correcta: false,
+          { texto: 'Depende de la latitud: cerca del ecuador sirve, y a latitudes altas ya no sirve.', correcta: false,
+            retro: 'La latitud cambia el tamaño del error, pero aquí, a pocos grados del ecuador, el umbral '
+              + 'ya falla: lo que decide es si tu uso es sensible a él. Módulo 2.' },
+          { texto: 'No: los grados no son metros, y la matriz no se puede usar tal cual.', correcta: false,
             retro: 'Cierto que no son metros, pero eso no la inutiliza para todo. La respuesta honesta '
-              + 'es «depende de para qué». Módulo 2.' },
-          { texto: 'Sí, porque Colombia está cerca del ecuador.', correcta: false,
-            retro: 'Ayuda, pero no es la razón: el problema no es el tamaño del error sino si tu uso '
-              + 'es sensible a él. Módulo 2.' }
+              + 'es «depende de para qué». Módulo 2.' }
         ],
         retroAcierto: 'Buscar el vecino más próximo y cortar por un umbral son preguntas distintas, y solo una sobrevive.',
-        retroFallo: 'El ejercicio 4 del módulo 12 mide cuándo falla: el vecino más próximo aguanta; el umbral de vecindad, no.'
+        retroFallo: 'El ejercicio 4 del módulo 12 mide cuándo falla: el vecino más próximo aguanta; el umbral de vecindad, no. Módulo 2.'
       },
       {
-        tipo: 'grafico', modulo: 3,
-        pregunta: 'En el gráfico, cada proyección aparece con su deformación angular máxima y su escala '
-          + 'de área. ¿Cuál es la única lectura que el gráfico NO permite hacer?',
-        datos: 'proyecciones',
-        pista: 'Fíjate en si alguna barra está pegada a cero en las dos cosas.',
+        tipo: 'grafico', modulo: 3, alto: 260,
+        dibujar: graficoEscalaArea2, descripcionGrafico: descripcionEscalaArea2(),
+        pregunta: 'Vas a colorear los países del mundo según su densidad de población, en habitantes por km². '
+          + 'El gráfico da, para cada proyección del módulo 3, entre qué valores va su escala de área s en la '
+          + 'rejilla. ¿Cuál eliges?',
+        pista: 'Una densidad se lee por la superficie coloreada.',
         opciones: [
-          { texto: 'Que existe una proyección con ω = 0 y s = 1 a la vez.', correcta: true,
-            retro: 'No existe, y el gráfico lo enseña. Es la imposibilidad que el módulo 3 deduce.' },
-          { texto: 'Que Mercator conserva los ángulos.', correcta: false,
-            retro: 'Eso sí se lee: su ω máxima es '
-              + n5(DATOS_CAP2.proyecciones.tabla.omega_max_grados[0], 5) + '°.' },
-          { texto: 'Que Equal Earth conserva las áreas.', correcta: false,
-            retro: 'También se lee: su escala de área es 1.000 en toda la rejilla.' },
-          { texto: 'Que Robinson no conserva ninguna de las dos.', correcta: false,
-            retro: 'Se lee igualmente: es la fila de compromiso.' }
+          { texto: 'Equal Earth: su s vale 1 en toda la rejilla, y cada área se ve como es.', correcta: true,
+            retro: 'Sí: en un mapa de densidad el ojo compara superficies, y una proyección equivalente las '
+              + 'deja como son. Mollweide también lo es, pero sobre la esfera: medida contra el elipsoide, su s va de '
+              + n5(DATOS_CAP2.proyecciones.tabla.s_min[2]) + ' a ' + n5(DATOS_CAP2.proyecciones.tabla.s_max[2]) + '.' },
+          { texto: 'Robinson: reparte la deformación, y ningún país se aleja mucho de su área.', correcta: false,
+            retro: 'Reparte, pero su escala de área va de ' + n5(DATOS_CAP2.proyecciones.tabla.s_min[4], 2)
+              + ' a ' + n5(DATOS_CAP2.proyecciones.tabla.s_max[4], 2) + ' en la rejilla: un país puede verse '
+              + 'bastante más grande o más pequeño de lo que es, y el ojo lee esa superficie como densidad. Módulo 3.' },
+          { texto: 'Mercator: conserva la forma de cada país, que es lo que el lector reconoce.', correcta: false,
+            retro: 'Conserva los ángulos, y por eso su escala de área llega a '
+              + n5(DATOS_CAP2.proyecciones.tabla.s_max[0], 2) + ' en la rejilla: los países de latitud alta '
+              + 'salen inflados, y el color se extiende sobre un área falsa. Módulo 3.' },
+          { texto: 'La azimutal equidistante: centrada en Bogotá, no deforma las distancias.', correcta: false,
+            retro: 'Solo conserva las distancias desde Bogotá, y su escala de área llega a '
+              + n5(DATOS_CAP2.proyecciones.tabla.s_max[5], 2) + ' en la rejilla. Módulo 3.' }
         ],
-        retroAcierto: 'No es una casualidad de estas seis: ninguna proyección puede tener las dos.',
-        retroFallo: 'Módulo 3.'
-      },
-      {
-        tipo: 'numerica', modulo: 9,
-        pregunta: 'Redondeando a dos decimales las coordenadas geográficas de las '
-          + DATOS_CAP2.posicional.n_sedes + ' sedes de Bogotá, ¿cuántas posiciones distintas quedan?',
-        pista: 'Dos decimales son algo más de un kilómetro de resolución.',
-        respuesta: DATOS_CAP2.posicional.redondeos[2].n_posiciones, tolerancia: 0,
-        unidad: 'posiciones',
-        retroAcierto: 'Y eso es ' + n5(DATOS_CAP2.posicional.sedes_por_posicion_2dec, 4)
-          + ' sedes por posición; la fuente nacional del MEN, que publica las coordenadas con dos decimales, tiene una densidad casi igual, '
-          + n5(DATOS_CAP2.posicional.men_descartada.sedes_por_posicion, 4) + '.',
-        retroFallo: 'Módulo 9: el redondeo convierte un patrón puntual en una retícula.'
-      },
-      {
-        tipo: 'opcion', modulo: 9,
-        pregunta: 'Con 150 m de error posicional, la tasa de sedes que cambian de localidad va del '
-          + n5(DATOS_CAP2.posicional.sesgo.tasa_min_pct, DATOS_CAP2.posicional.sesgo.mc.dec_tasa_min) + ' % al '
-          + n5(DATOS_CAP2.posicional.sesgo.tasa_max_pct, DATOS_CAP2.posicional.sesgo.mc.dec_tasa_max) + ' % según la localidad. ¿Qué lo explica mejor?',
-        pista: 'El capítulo mide una correlación concreta.',
-        opciones: [
-          { texto: 'La geometría de la unidad: perímetro dividido por área.', correcta: true,
-            retro: 'Sí, con correlación de ' + n5(DATOS_CAP2.posicional.sesgo.corr_pearson, DATOS_CAP2.posicional.sesgo.mc.dec_corr)
-              + '. El sesgo es predecible ANTES de tener el dato.' },
-          { texto: 'El estrato socioeconómico de las sedes.', correcta: false,
-            retro: 'Es la lectura que uno espera, y el dato no la sostiene: por estrato no hay patrón '
-              + 'monótono. Módulo 9.' },
-          { texto: 'El número de sedes de cada localidad.', correcta: false,
-            retro: 'Cuenta para la precisión de la estimación, no para la tasa. Módulo 9.' },
-          { texto: 'Nada en particular: es ruido de la simulación.', correcta: false,
-            retro: 'Se midió con ' + DATOS_CAP2.posicional.sesgo.n_replicas + ' réplicas y el error de '
-              + 'Monte Carlo es de ' + n5(DATOS_CAP2.posicional.sesgo.emc_global_pct) + ' puntos. Módulo 9.' }
-        ],
-        retroAcierto: 'Unidades pequeñas y de borde largo pagan más: en Bogotá, la que más paga es '
-          + DATOS_CAP2.posicional.sesgo.peor + '.'
+        retroAcierto: 'Para un mapa de densidad, una equivalente; para conservar la forma local, una conforme. '
+          + 'La tarea elige la familia.',
+        retroFallo: 'Hace falta que s no se aparte de 1 en ningún sitio. Módulo 3.'
       },
       {
         tipo: 'multiple', modulo: 7,
-        pregunta: '¿Qué se pierde al guardar una capa como shapefile con st_write de sf? '
+        pregunta: '¿Qué se pierde al guardar una capa como shapefile con st_write de sf y volver a leerla? '
           + '(Marca todas las que apliquen.)',
         pista: 'El capítulo lo midió escribiendo y releyendo una capa real.',
         opciones: [
-          { texto: 'Los nombres de campo de más de 10 caracteres.', correcta: true,
-            retro: 'Y sf no los trunca: st_write abrevia todos los nombres de la capa quitando vocales ('
-              + DATOS_CAP2.formatos.shapefile.n_cambiados_sf + ' de '
+          { texto: 'Los nombres de campo, que sf abrevia en cuanto uno no cabe.', correcta: true,
+            retro: 'Sí: st_write abrevia todos los nombres de la capa quitando vocales en cuanto uno pasa de '
+              + 'diez caracteres (' + DATOS_CAP2.formatos.shapefile.n_cambiados_sf + ' de '
               + DATOS_CAP2.formatos.shapefile.n_campos + ' en la prueba), y avisa. '
               + 'GDAL, desde GeoPandas, los corta en el décimo carácter.' },
-          { texto: 'El tipo lógico de una columna.', correcta: true,
+          { texto: 'El tipo lógico de una columna, que vuelve como número entero.', correcta: true,
             retro: 'Sí, medido: la columna lógica vuelve como ' + DATOS_CAP2.formatos.shapefile.tipo_logico_despues
-              + '. La fecha, en cambio, sobrevive.' },
-          { texto: 'La condición de archivo único.', correcta: true,
-            retro: 'Son ' + DATOS_CAP2.formatos.shapefile.n_archivos + ' archivos, y perder uno rompe la capa.' },
-          { texto: 'La geometría, que se simplifica al escribir.', correcta: false,
-            retro: 'Eso no: el shapefile devuelve la misma geometría, con los mismos vértices. Lo que pierde son metadatos '
-              + 'y tipos. Módulo 7.' }
+              + '. El GeoPackage la devuelve como ' + DATOS_CAP2.formatos.gpkg.tipo_logico_despues + '.' },
+          { texto: 'Las tildes de los textos, que vuelven rotas al leer el archivo.', correcta: false,
+            retro: 'No en R: sf escribe los textos en ' + DATOS_CAP2.formatos.shapefile.codificacion.texto_en
+              + ' y marca la página de códigos en la cabecera del .dbf, y al releer los '
+              + DATOS_CAP2.formatos.shapefile.tildes_sobreviven + ' nombres de municipio vuelven iguales. Se '
+              + 'rompen en el programa que no mira esa marca. Módulo 7.' },
+          { texto: 'La fecha de una columna Date, que vuelve como texto.', correcta: false,
+            retro: 'No: la fecha sobrevive al viaje y vuelve como ' + DATOS_CAP2.formatos.shapefile.tipo_fecha_despues
+              + '. El tipo que se pierde es el lógico. Módulo 7.' }
         ],
-        retroAcierto: 'Por eso este curso guarda todo en GeoPackage.'
+        retroAcierto: 'Por eso este curso guarda todo en GeoPackage.',
+        retroFallo: 'Lo que el shapefile pierde son nombres y tipos, y no todos. Módulo 7.'
       },
       {
-        tipo: 'opcion', modulo: 11,
-        pregunta: 'Un sistema decide que dos registros «están cerca» si comparten los 6 primeros '
-          + 'caracteres de su geohash. ¿Cuál es el problema?',
-        pista: 'Piensa en dos puntos separados por un corte de la rejilla.',
+        tipo: 'opcion', modulo: 8,
+        pregunta: 'Conviertes en puntos las ' + DATOS_CAP2.csv_sf.n + ' estaciones del IDEAM con '
+          + 'st_as_sf(est, coords = c("lat", "lon"), crs = 4326): las dos columnas, al revés. ¿Qué pasa?',
+        pista: '¿Qué valores toma una latitud, y cuáles toman las longitudes de Colombia?',
         opciones: [
-          { texto: 'Que el ' + n5(DATOS_CAP2.ingenieria.geohash.frontera[2].pct_distinto)
-              + ' % de las sedes tiene a su vecino más próximo en otra celda.', correcta: true,
-            retro: 'Exacto. La proximidad en el texto no es la proximidad en el espacio, y falla '
-              + 'justo en los bordes. Es el MAUP con otra ropa.' },
-          { texto: 'Que el geohash no es determinista.', correcta: false,
-            retro: 'Lo es completamente: mismo punto, mismo código siempre. Módulo 11.' },
-          { texto: 'Que las celdas son demasiado grandes para una ciudad.', correcta: false,
-            retro: 'Con 6 caracteres miden unos '
-              + n5(DATOS_CAP2.ingenieria.geohash.niveles[2].celda_ancho_km, 2) + ' km de lado, '
-              + 'que es razonable. El problema son los bordes, no el tamaño. Módulo 11.' },
-          { texto: 'Que hay que reconstruirlo si el dato cambia de CRS.', correcta: false,
-            retro: 'El geohash se define sobre lon/lat, así que eso no es lo que falla. Módulo 11.' }
+          { texto: 'Ningún aviso: el objeto es válido, y casi todas caen en la Antártida.', correcta: true,
+            retro: 'Sí: las longitudes, de ' + n5(DATOS_CAP2.csv_sf.caja_bien[0], 2) + ' a '
+              + n5(DATOS_CAP2.csv_sf.caja_bien[2], 2) + ', pasan a ser latitudes del sur lejano. '
+              + DATOS_CAP2.csv_sf.destino.n[1] + ' de las ' + DATOS_CAP2.csv_sf.n + ' aterrizan en '
+              + DATOS_CAP2.csv_sf.destino.nombre[1] + ', a una media de '
+              + miles(DATOS_CAP2.csv_sf.desplazamiento_km_med) + ' km de su sitio, y st_as_sf no dice nada.' },
+          { texto: 'Un error: las latitudes quedan fuera del rango que admite una latitud.', correcta: false,
+            retro: 'Las longitudes de Colombia, de ' + n5(DATOS_CAP2.csv_sf.caja_bien[0], 2) + ' a '
+              + n5(DATOS_CAP2.csv_sf.caja_bien[2], 2) + ', son latitudes posibles: no salta ningún rango. Módulo 8.' },
+          { texto: 'Un aviso: sf sabe que en EPSG:4326 la latitud va delante, y las ordena.', correcta: false,
+            retro: 'El registro sí pone la latitud delante en 4326, pero sf no le hace caso: trata toda '
+              + 'coordenada geográfica como (longitud, latitud) y toma las columnas en el orden de coords. Módulo 8.' },
+          { texto: 'Ningún aviso, y quedan en Colombia, corridas unos pocos kilómetros.', correcta: false,
+            retro: 'Ninguna cae en Colombia: la que menos se mueve se queda a '
+              + miles(DATOS_CAP2.csv_sf.desplazamiento_km_min) + ' km de su sitio. Módulo 8.' }
         ],
-        retroAcierto: 'Y afinar la rejilla lo empeora: con 7 caracteres sube al '
-          + n5(DATOS_CAP2.ingenieria.geohash.frontera[3].pct_distinto) + ' %.'
+        retroAcierto: 'Un error de miles de kilómetros se caza mirando el mapa: hay que pintarlo antes de seguir.',
+        retroFallo: 'st_as_sf toma la primera columna de coords como x y la segunda como y. Módulo 8.'
+      },
+      {
+        tipo: 'opcion', modulo: 8,
+        pregunta: 'Un CSV que viene de una hoja de cálculo en español mezcla filas con coma decimal, como «'
+          + DATOS_CAP2.csv_sf.coma_decimal.ejemplo_lon + '», y filas con punto. Lo lees con read.csv sin decir dec, '
+          + 'pasas las coordenadas por as.numeric, quitas las filas con NA para que st_as_sf no se queje, y el mapa sale. '
+          + '¿Qué ha pasado?',
+        pista: '¿Qué hace as.numeric con un texto que lleva coma?',
+        opciones: [
+          { texto: 'Las filas con coma se fueron sin un error, y el mapa tiene menos puntos.', correcta: true,
+            retro: 'Sí. read.csv lee la columna como texto, as.numeric convierte cada valor con coma en NA, y al '
+              + 'quitar las NA se van esas filas: en la prueba del módulo, '
+              + DATOS_CAP2.csv_sf.coma_decimal.mezcla.recuento[1] + ' de '
+              + DATOS_CAP2.csv_sf.coma_decimal.mezcla.recuento[0] + '. st_as_sf ya no dice nada. Lo delatan '
+              + 'el aviso de as.numeric, «' + DATOS_CAP2.csv_sf.coma_decimal.as_numeric_aviso_en
+              + '», y contar las filas antes y después.' },
+          { texto: 'as.numeric entiende la coma decimal, y los puntos quedan en su sitio.', correcta: false,
+            retro: 'No la entiende: devuelve NA, y avisa. La coma solo se lee bien si se le dice al lector de CSV, '
+              + 'con dec. Módulo 8.' },
+          { texto: 'Las filas con coma quedan con la longitud multiplicada por mil, lejos de su sitio.', correcta: false,
+            retro: 'read.csv no lee esa coma como separador de miles: deja la columna como texto, y as.numeric '
+              + 'la convierte en NA. Con otro lector la historia cambia; esta es la de read.csv. Módulo 8.' },
+          { texto: 'Siguen en el mapa: quitar las NA solo descarta las filas vacías.', correcta: false,
+            retro: 'Esas NA no estaban en el archivo: las creó as.numeric al no entender la coma, y quitarlas '
+              + 'se lleva esas filas. Módulo 8.' }
+        ],
+        retroAcierto: 'El aviso deja seguir, y el mapa sale: por eso hay que contar las filas.',
+        retroFallo: 'Una coma decimal, leída sin decir dec, es texto. Módulo 8.'
+      },
+      {
+        tipo: 'opcion', modulo: 9,
+        pregunta: 'Una fuente publica las coordenadas de las sedes con '
+          + DATOS_CAP2.posicional.redondeos[2].decimales + ' decimales, y sobre ellas calculas una función '
+          + 'que mide cuánto se agrupan. ¿Qué mide?',
+        pista: '¿Adónde lleva el redondeo a cada sede?',
+        opciones: [
+          { texto: 'Sobre todo el redondeo: las sedes se apilan en los nudos de una rejilla.', correcta: true,
+            retro: 'Sí: con ' + DATOS_CAP2.posicional.redondeos[2].decimales + ' decimales las '
+              + miles(DATOS_CAP2.posicional.n_sedes) + ' sedes caen en '
+              + miles(DATOS_CAP2.posicional.redondeos[2].n_posiciones) + ' posiciones, '
+              + n5(DATOS_CAP2.posicional.sedes_por_posicion_2dec, 2) + ' por posición, en los cruces de una malla '
+              + 'regular. La fuente del MEN que el módulo 9 descarta tiene una densidad casi igual, '
+              + n5(DATOS_CAP2.posicional.men_descartada.sedes_por_posicion, 2) + '.' },
+          { texto: 'Lo mismo que con las coordenadas precisas: el redondeo se compensa.', correcta: false,
+            retro: 'No se compensa: no mueve cada sede al azar, la lleva al nudo más cercano, y muchas comparten '
+              + 'nudo. Módulo 9.' },
+          { texto: 'Menos agrupamiento del que hay: redondear separa las sedes vecinas.', correcta: false,
+            retro: 'Al revés: muchas sedes cercanas pasan a compartir exactamente la misma posición. Módulo 9.' },
+          { texto: 'El agrupamiento real, con un poco de ruido que no cambia la escala.', correcta: false,
+            retro: 'No es poco: el desplazamiento medio es de '
+              + miles(DATOS_CAP2.posicional.redondeos[2].desplaz_med_m) + ' m, y deja el patrón sobre una '
+              + 'rejilla. Módulo 9.' }
+        ],
+        retroAcierto: 'Un patrón puntual redondeado ya no es un patrón puntual: es una retícula.',
+        retroFallo: 'El redondeo lleva cada sede a un nudo de una rejilla regular. Módulo 9.'
+      },
+      {
+        tipo: 'opcion', modulo: 9,
+        pregunta: 'Con σ = ' + DATOS_CAP2.posicional.sesgo.sigma_m + ' m de error posicional, la tasa de sedes '
+          + 'que cambian de localidad va del '
+          + n5(DATOS_CAP2.posicional.sesgo.tasa_min_pct, DATOS_CAP2.posicional.sesgo.mc.dec_tasa_min) + ' % en '
+          + DATOS_CAP2.posicional.sesgo.mejor + ' al '
+          + n5(DATOS_CAP2.posicional.sesgo.tasa_max_pct, DATOS_CAP2.posicional.sesgo.mc.dec_tasa_max) + ' % en '
+          + DATOS_CAP2.posicional.sesgo.peor + '. ¿Qué mecanismo lo explica?',
+        pista: 'Piensa en qué tiene que pasarle a una sede para cambiar de localidad.',
+        opciones: [
+          { texto: 'La distancia de cada sede a su borde: la tasa la hacen las pegadas a él.', correcta: true,
+            retro: 'Sí. Una sede cambia si el error la saca de su localidad, y eso depende de lo cerca que esté '
+              + 'del borde: con un borde recto, P = Φ(−d/σ). Promediada sobre las sedes de cada localidad, esa '
+              + 'probabilidad correlaciona más de ' + n5(DATOS_CAP2.posicional.mecanismo.robusto.corr_supera, 2)
+              + ' con la tasa simulada, sin simular nada. Solo el '
+              + n5(DATOS_CAP2.posicional.mecanismo.ejemplo.pct_sedes_bajo_d_1pct, 1) + ' % de las sedes está a menos de '
+              + miles(DATOS_CAP2.posicional.mecanismo.ejemplo.d_1pct_m) + ' m de su borde, donde P pasa del 1 %.' },
+          { texto: 'El cociente perímetro/área: a más borde por unidad de área, más cambios.', correcta: false,
+            retro: 'Es un resumen de la localidad que lo aproxima a medias: correlaciona '
+              + n5(DATOS_CAP2.posicional.sesgo.corr_pearson, DATOS_CAP2.posicional.sesgo.mc.dec_corr)
+              + ' con la tasa. Dice cuánto borde hay, no cuántas sedes viven junto a él; la media de Φ(−d/σ) '
+              + 'de sus sedes pasa de ' + n5(DATOS_CAP2.posicional.mecanismo.robusto.corr_supera, 2) + '. Módulo 9.' },
+          { texto: 'El estrato socioeconómico de las sedes, que cambia de una localidad a otra.', correcta: false,
+            retro: 'El error que se simula es el mismo para todas las sedes, y por estrato la tasa no sigue '
+              + 'ningún orden: sale monótona en el ' + n5(DATOS_CAP2.posicional.sesgo.mc.pct_estrato_monotono, 0)
+              + ' % de las ' + miles(DATOS_CAP2.posicional.sesgo.mc.n_remuestras) + ' remuestras. Módulo 9.' },
+          { texto: 'El azar de la simulación: con otra semilla, el orden sería otro.', correcta: false,
+            retro: 'Se midió con ' + miles(DATOS_CAP2.posicional.sesgo.n_replicas) + ' réplicas, con un error '
+              + 'de Monte Carlo global de ' + n5(DATOS_CAP2.posicional.sesgo.emc_global_pct, 3) + ' puntos, y la '
+              + 'peor y la mejor localidad salen las mismas en las '
+              + miles(DATOS_CAP2.posicional.sesgo.mc.n_remuestras) + ' remuestras. Módulo 9.' }
+        ],
+        retroAcierto: 'Las localidades con muchas sedes junto al borde pagan más: en Bogotá, la que más paga es '
+          + DATOS_CAP2.posicional.sesgo.peor + '.',
+        retroFallo: 'El panel «Ver de dónde sale Φ(−d/σ)» lo deduce paso a paso. Módulo 9.'
       },
       {
         tipo: 'opcion', modulo: 10,
-        pregunta: 'Sumas las áreas de una capa de polígonos que te acaban de enviar y el total sale '
-          + 'menor de lo que esperabas. ¿Qué compruebas primero?',
+        pregunta: 'Te envían una capa de polígonos en EPSG:9377. Tiene las filas que esperabas, pero la suma '
+          + 'de sus áreas sale menor de lo esperado. ¿Qué compruebas primero?',
         pista: 'Una geometría rota puede devolver un número sin quejarse.',
         opciones: [
-          { texto: 'st_is_valid(): una geometría inválida puede dar un área equivocada sin error.', correcta: true,
+          { texto: 'Que sean válidas: una geometría inválida puede dar un área falsa sin aviso.', correcta: true,
             retro: 'Eso es. En el plano, el lazo simétrico del módulo devuelve '
               + n5(DATOS_CAP2.topologia.lazo.area_antes, 2) + ' y el asimétrico '
               + n5(DATOS_CAP2.topologia.lazo_asimetrico.area, 2) + ' donde había '
               + n5(DATOS_CAP2.topologia.lazo_asimetrico.area_reparada, 2) + '. Es el modo de fallo dominante '
               + 'del curso: la operación que devuelve un valor plausible en vez de fallar.' },
-          { texto: 'El CRS, porque seguro está en grados.', correcta: false,
-            retro: 'Es una buena segunda comprobación, pero no explica un total «un poco menor»: con el CRS '
-              + 'bien declarado, st_area de sf devuelve metros cuadrados aunque la capa esté en longitud y '
-              + 'latitud. Módulo 6.' },
-          { texto: 'Que no falten filas en la tabla de atributos.', correcta: false,
-            retro: 'Se vería en el conteo. El área equivocada de una geometría inválida no se ve en '
-              + 'ningún sitio. Módulo 10.' },
-          { texto: 'La versión de GEOS.', correcta: false,
+          { texto: 'Que st_area no esté midiendo sobre la esfera de s2 en vez de en el plano.', correcta: false,
+            retro: 's2 solo entra con coordenadas geográficas: sobre EPSG:9377, st_area mide en el plano de la '
+              + 'proyección, con s2 encendido o apagado. Módulo 6.' },
+          { texto: 'Que no haya polígonos repetidos, que descuadran la suma de las áreas.', correcta: false,
+            retro: 'Un polígono repetido suma su área dos veces: la suma saldría mayor, no menor. Módulo 10.' },
+          { texto: 'La versión de GEOS: una actualización reciente pudo cambiar el cálculo del área.', correcta: false,
             retro: 'No es lo primero que se mira. Primero lo barato: validar. Módulo 10.' }
         ],
-        retroAcierto: 'Validar es lo primero que se hace con una capa de fuera, no lo último.'
+        retroAcierto: 'Validar es lo primero que se hace con una capa de fuera, no lo último.',
+        retroFallo: 'st_is_valid() dice qué geometrías son inválidas y por qué. Módulo 10.'
+      },
+      {
+        tipo: 'opcion', modulo: 10,
+        pregunta: 'Dos parejas de parcelas dan TRUE en st_touches. st_relate devuelve «'
+          + DATOS_CAP2.topologia.de9im.matriz[1] + '» para la primera y «'
+          + DATOS_CAP2.topologia.de9im_panel.patron_linea.matriz_esquina + '» para la segunda. '
+          + '¿Qué las distingue?',
+        pista: 'La cadena se lee por filas: interior, frontera y exterior de la primera parcela.',
+        opciones: [
+          { texto: 'La celda ∂∂: la primera comparte un tramo de lindero, y la segunda una esquina.', correcta: true,
+            retro: 'Sí. La quinta celda cruza las dos fronteras: 1 es una línea compartida y 0 un punto. El '
+              + 'patrón «' + DATOS_CAP2.topologia.de9im_panel.patron_linea.patron + '» separa el lindero de la '
+              + 'esquina, y st_touches no.' },
+          { texto: 'La celda ∂∂: la primera comparte un área de frontera, y la segunda una línea.', correcta: false,
+            retro: 'Las dimensiones son 2 para un área, 1 para una línea, 0 para puntos y F si no hay '
+              + 'intersección: 1 es la línea y 0 el punto. Dos fronteras de polígonos no comparten un área. Módulo 10.' },
+          { texto: 'Las dos primeras celdas: los interiores se cortan en una y en la otra no.', correcta: false,
+            retro: 'Las dos empiezan por FF: ni los interiores se cortan ni el interior de una parcela toca la '
+              + 'frontera de la otra. Es lo que dice st_touches: se tocan sin solaparse. Módulo 10.' },
+          { texto: 'Nada que importe: si st_touches da TRUE a las dos, es la misma relación.', correcta: false,
+            retro: 'st_touches da TRUE a las dos, pero la matriz guarda más: en una comparten una línea y en la '
+              + 'otra solo un punto, y un patrón escrito a mano las separa. Módulo 10.' }
+        ],
+        retroAcierto: 'Los predicados con nombre son atajos; la cadena completa dice más que cualquiera de ellos.',
+        retroFallo: 'Cada celda es la dimensión de una intersección: 2 un área, 1 una línea, 0 un punto, F nada. Módulo 10.'
+      },
+      {
+        tipo: 'opcion', modulo: 11,
+        pregunta: 'Un sistema decide que dos registros «están cerca» si comparten los '
+          + DATOS_CAP2.ingenieria.geohash.niveles[2].longitud + ' primeros caracteres de su geohash. '
+          + '¿Cuál es el problema?',
+        pista: 'Piensa en dos puntos separados por un corte de la rejilla.',
+        opciones: [
+          { texto: 'Que dos vecinos muy próximos caen a menudo en celdas distintas.', correcta: true,
+            retro: 'Exacto: con ' + DATOS_CAP2.ingenieria.geohash.niveles[2].longitud + ' caracteres, el '
+              + n5(DATOS_CAP2.ingenieria.geohash.frontera[2].pct_distinto, 2) + ' % de las sedes tiene a su '
+              + 'vecino más próximo en otra celda. La proximidad en el texto no es la proximidad en el espacio, '
+              + 'y falla justo en los bordes. Es pariente del MAUP.' },
+          { texto: 'Que el geohash no es determinista: un punto puede cambiar de código.', correcta: false,
+            retro: 'Lo es: el mismo punto da siempre el mismo código, y el código da siempre la misma celda. Módulo 11.' },
+          { texto: 'Que las celdas de esa longitud son demasiado grandes para una ciudad.', correcta: false,
+            retro: 'Con ' + DATOS_CAP2.ingenieria.geohash.niveles[2].longitud + ' caracteres la celda mide unos '
+              + n5(DATOS_CAP2.ingenieria.geohash.niveles[2].celda_ancho_km, 1) + ' × '
+              + n5(DATOS_CAP2.ingenieria.geohash.niveles[2].celda_alto_km, 1) + ' km. El problema son los '
+              + 'bordes, no el tamaño: afinar la rejilla lo empeora. Módulo 11.' },
+          { texto: 'Que hay que recalcularlo cada vez que la capa cambia de CRS.', correcta: false,
+            retro: 'El geohash se define sobre longitud y latitud, así que no depende del CRS en que se guarde '
+              + 'la capa. Módulo 11.' }
+        ],
+        retroAcierto: 'Y afinar la rejilla lo empeora: con ' + DATOS_CAP2.ingenieria.geohash.niveles[3].longitud
+          + ' caracteres sube al ' + n5(DATOS_CAP2.ingenieria.geohash.frontera[3].pct_distinto, 2) + ' %.',
+        retroFallo: 'La proximidad en el texto no es la proximidad en el espacio. Módulo 11.'
+      },
+      {
+        tipo: 'opcion', modulo: 11,
+        pregunta: 'La unión de las ' + miles(DATOS_CAP2.ingenieria.join.n_puntos) + ' sedes con las '
+          + DATOS_CAP2.ingenieria.join.n_poligonos + ' localidades evalúa el predicado exacto, tras el filtro '
+          + 'de cajas, sobre ' + miles(DATOS_CAP2.ingenieria.join.pares_tras_cajas) + ' pares en vez de los '
+          + miles(DATOS_CAP2.ingenieria.join.pares_fuerza_bruta) + ' de la fuerza bruta. Si se unieran las mismas sedes con una '
+          + 'capa de muchos más polígonos, y más pequeños, ¿qué esperas de esa reducción?',
+        pista: 'Compara cómo crecen la fuerza bruta y lo que deja el filtro de cajas.',
+        opciones: [
+          { texto: 'Que crezca: a cada sede le siguen quedando pocas cajas candidatas.', correcta: true,
+            retro: 'Sí: la fuerza bruta crece con cada polígono que se añade, y lo que queda tras el filtro no, '
+              + 'porque a cada sede solo le quedan los pocos polígonos cuya caja la contiene. Con estas '
+              + DATOS_CAP2.ingenieria.join.n_poligonos + ' localidades la reducción ya es de ×'
+              + n5(DATOS_CAP2.ingenieria.join.reduccion, 1) + '.' },
+          { texto: 'Que se quede igual: el índice ahorra siempre la misma proporción.', correcta: false,
+            retro: 'La proporción no es fija: la fuerza bruta evalúa un par por cada sede y cada polígono, y el '
+              + 'filtro deja a cada sede con unos pocos, sean cuantos sean los polígonos. Módulo 11.' },
+          { texto: 'Que baje: con más polígonos hay más cajas que se solapan entre sí.', correcta: false,
+            retro: 'Polígonos más pequeños tienen cajas más pequeñas: a cada sede le siguen tocando pocas. Módulo 11.' },
+          { texto: 'Que deje de importar: con tantos polígonos el índice ya no se construye.', correcta: false,
+            retro: 'El índice se construye igual, y es justo con muchos polígonos cuando más ahorra. Módulo 11.' }
+        ],
+        retroAcierto: 'Por eso st_join es rápido sin que haya que pedírselo.',
+        retroFallo: 'La fuerza bruta crece con los polígonos; lo que deja el filtro, no. Módulo 11.'
       }
     ];
 """
@@ -4534,12 +5878,147 @@ def guardas_de_t33(doc: str) -> list[str]:
     # Los ejercicios leen lo que enlaza la nota del módulo 12 (sus enunciados los escribe R).
     m12 = _modulos_de(doc)[-1]
     nota12 = " ".join(re.findall(r'<p class="text-sm nota-datos"[^>]*>(.*?)</p>', m12, re.S))
-    for k in range(1, 6):
+    for k in range(1, N_EJERCICIOS + 1):
         enun = S[f"e{k}"]["enunciado"]
         for f in re.findall(r"`?([a-z0-9_]+\.(?:gpkg|csv))`?", enun):
             if f"entrega/datos/{f}" not in nota12:
                 problemas.append(f"T3.3: el ejercicio {k} lee {f} y la nota del módulo 12 no lo enlaza")
     return problemas
+
+
+# =====================================================================
+# R5 · T5.2: las guardas de los ejercicios
+# =====================================================================
+# Lo que el encargo pide de los ejercicios, comprobado sobre el documento
+# escrito y no sobre la intención:
+#   · cada solución trae su código, en R y en Python, con salida anunciada
+#     (`#>`), y cada apartado del enunciado —(a), (b)…— tiene su fila en la
+#     tabla de pasos;
+#   · el ejercicio 1 no repite el criterio del módulo 4: trabaja con
+#     departamentos y ninguna cifra de su tabla es una de las que el módulo 4
+#     publica de los municipios;
+#   · el ejercicio 3 publica, medido, el caso en que la regla de la caja falla;
+#   · el código de los ejercicios solo lee archivos del extracto publicado;
+#   · la entradilla del módulo 12 cuenta los ejercicios que hay y los módulos
+#     que cubren.
+_LETRA = re.compile(r"\(([a-e])\)")
+_NUM_LETRA = {v: k for k, v in _EN_LETRA.items()}
+
+
+def guardas_de_t52(doc: str) -> list[str]:
+    problemas = []
+    m12 = _modulos_de(doc)[-1]
+    trozos = m12.split('<div class="ejercicio-guiado">')[1:]
+    if len(trozos) != N_EJERCICIOS:
+        return [f"T5.2: el módulo 12 tiene {len(trozos)} ejercicios y R publica {N_EJERCICIOS}"]
+    for k, t in enumerate(trozos, start=1):
+        e = S[f"e{k}"]
+        sol = t.split(f'id="cap2-e{k}-sol"', 1)[-1]
+        if f'id="cap2-e{k}-pista"' not in t or not e.get("pista"):
+            problemas.append(f"T5.2: el ejercicio {k} no trae su pista")
+        for leng in ("r", "python"):
+            m = re.search(rf'<code class="language-{leng}">(.*?)</code>', sol, re.S)
+            if not m or "#&gt;" not in m.group(1):
+                problemas.append(f"T5.2: la solución del ejercicio {k} no trae su código de {leng} con salida anunciada")
+        if "ejercicio-modulo" not in t:
+            problemas.append(f"T5.2: el ejercicio {k} no dice de qué módulo es")
+        filas = [html_mod_unescape(x) for x in re.findall(r'<tr><th scope="row">(.*?)</th>', sol)]
+        if any(f.startswith("(") for f in filas) or k >= 6:
+            pedidas = set(_LETRA.findall(e["enunciado"]))
+            tienen = {f[1] for f in filas if _LETRA.match(f)}
+            if not pedidas:
+                problemas.append(f"T5.2: el enunciado del ejercicio {k} no separa sus apartados")
+            for x in sorted(pedidas - tienen):
+                problemas.append(f"T5.2: el apartado ({x}) del ejercicio {k} no tiene su fila en la tabla de pasos")
+    # E1 no repite el módulo 4.
+    _m4 = ([_co["max_3116_pct"], _co["max_9377_pct"], _co["med_3116_pct"], _co["med_9377_pct"],
+            _ar["max_3116_pct"], _ar["max_9377_pct"]] + _ar["err_3116_pct"] + _ar["err_9377_pct"])
+    _m4_crudo = list(_m4)
+    _m4 = {round(abs(x), 5) for x in _m4}
+    vals = []
+    for pso in S["e1"]["pasos"]:
+        v = pso["valor"]
+        vals += [x for x in (v if isinstance(v, list) else [v]) if isinstance(x, float)]
+    repetidas = sorted({round(abs(x), 5) for x in vals} & _m4)
+    if repetidas:
+        problemas.append(f"T5.2: el ejercicio 1 publica cifras que ya publica el módulo 4: {repetidas}")
+    # H9: y tampoco las escribe en el enunciado ni en la lectura, con 3, 4 o 5 decimales.
+    # Reverificación (O7): también la pista y los valores de texto de la tabla, y con 2 decimales.
+    _txt1 = " ".join([S["e1"]["enunciado"], S["e1"]["lectura"], S["e1"]["pista"]]
+                     + [p["paso"] for p in S["e1"]["pasos"]]
+                     + [str(p["valor"]) for p in S["e1"]["pasos"] if not isinstance(p["valor"], (int, float, list))]
+                     + [str(v) for p in S["e1"]["pasos"] if isinstance(p["valor"], list)
+                        for v in p["valor"] if isinstance(v, str)])
+    _en_txt = sorted({f"{abs(x):.{d}f}" for x in _m4_crudo for d in (2, 3, 4, 5)
+                      if re.search(rf"(?<![\d.]){re.escape(f'{abs(x):.{d}f}')}(?!\d)", _txt1)})
+    if _en_txt:
+        problemas.append(f"T5.2: el texto del ejercicio 1 escribe cifras que ya publica el módulo 4: {_en_txt}")
+    if "DEPARTAMENTO" not in S["e1"]["enunciado"] or S["e1"]["solucion"]["n_departamentos"] != 33:
+        problemas.append("T5.2: el ejercicio 1 ya no trabaja por departamento, que es lo que el módulo 4 no publica")
+    # E3: el caso en que la caja falla, medido y publicado.
+    e3 = S["e3"]["solucion"]
+    t3 = trozos[2]
+    caja_d = e3["desplazado"]["caja"]
+    if not (e3["solapan_desplazadas"] and not e3["solapan_las_cajas"] and caja_d[2] == e3["n_invertidas"]
+            and e3["desplazado"]["departamento"][2] > 0):
+        problemas.append("T5.2: el ejercicio 3 ya no mide un caso en que la caja se calla y el departamento deja escapar filas")
+    fila = re.search(r'<th scope="row">\(c\) Caja, desplazada[^<]*</th><td>([^<]*)</td>', t3)
+    if not fila or fila.group(1) != valor_paso(caja_d):
+        problemas.append("T5.2: la tabla del ejercicio 3 no publica la cuenta de la caja con los rangos solapados")
+    frase = f"{caja_d[2]} filas invertidas que deja pasar"
+    if "rangos solapados" not in S["e3"]["lectura"] or frase not in S["e3"]["lectura"] or frase not in t3:
+        problemas.append("T5.2: la lectura del ejercicio 3 no cuenta las filas que la caja deja pasar")
+    # El código de los ejercicios lee solo el extracto publicado.
+    publicados = {EX[c]["archivo"] for c in EX if isinstance(EX[c], dict) and "archivo" in EX[c]}
+    # Verificación de la T5.2 (H8): `file.path("datos", "procesado", "x.gpkg")` deja el nombre
+    # sin barra y pasaba. Ahora todo nombre de archivo que no publica el extracto es sospechoso,
+    # salvo los que el propio bloque escribe en su carpeta temporal (`file.path(dir, "x")` en R,
+    # `d / "x"` en Python).
+    # Reverificación (O6): la exención ya no vale para cualquier `file.path(ident, …)` o
+    # `ident / …`, que dejaba pasar `ruta <- file.path("datos", "procesado")`. Solo para lo que
+    # cuelga de una carpeta temporal: `tempdir()`, o una variable que sale de `tempfile()`,
+    # `tempdir()` o `tempfile.mkdtemp()`; y para los nombres de un bucle cuya variable se pega
+    # a esa carpeta (`for f in (…): … d / f`).
+    for k, cod in enumerate(CODIGOS, start=1):
+        txt = _html.unescape(cod)
+        temps = set(re.findall(r"(\w+)\s*(?:<-|=)\s*(?:tempfile|tempdir)\(", txt))
+        temps |= set(re.findall(r"(\w+)\s*=\s*(?:pathlib\.)?Path\(\s*tempfile\.(?:mkdtemp|gettempdir)\(", txt))
+        temps |= set(re.findall(r"(\w+)\s*=\s*tempfile\.(?:mkdtemp|gettempdir)\(", txt))
+        raiz_r = "|".join([r"tempdir\(\)"] + [re.escape(t) for t in temps])
+        escritos = set(re.findall(rf'file\.path\(\s*(?:{raiz_r})\s*,\s*"([^"/]+\.\w+)"', txt))
+        escritos |= set(re.findall(r'Path\(\s*tempfile\.(?:mkdtemp|gettempdir)\(\)\s*\)\s*/\s*"([^"/]+\.\w+)"', txt))
+        if temps:
+            raiz_py = "|".join(re.escape(t) for t in temps)
+            escritos |= set(re.findall(rf'\b(?:{raiz_py})\s*/\s*"([^"/]+\.\w+)"', txt))
+        for m in re.finditer(r"for\s*\(?\s*(\w+)\s+in\s+c?\(([^)]*)\)", txt):
+            var = re.escape(m.group(1))
+            pega = re.search(rf"file\.path\(\s*(?:{raiz_r})\s*,\s*{var}\b", txt) or (
+                temps and re.search(rf"\b(?:{raiz_py})\s*/\s*{var}\b", txt))
+            if pega:
+                escritos |= set(re.findall(r'"([^"/]+\.\w+)"', m.group(2)))
+        for f in set(re.findall(r"[A-Za-z0-9_./-]+\.(?:gpkg|csv|json|shp|geojson|rds)", txt)):
+            base = f.rsplit("/", 1)[-1]
+            if base in publicados and ("/" not in f or f.startswith("entrega/datos/")):
+                continue
+            if "/" not in f and base in escritos:
+                continue
+            if "/" in f and not f.startswith("entrega/datos/"):
+                problemas.append(f"T5.2: el código del ejercicio {k} lee {f}, fuera de entrega/datos/")
+            else:
+                problemas.append(f"T5.2: el código del ejercicio {k} lee {f}, que el extracto no publica")
+    # La entradilla cuenta lo que hay.
+    m = re.search(r"<p>Y (\w+) ejercicios guiados, que entre todos recorren los módulos\s+([^;]+);", m12)
+    if not m or _NUM_LETRA.get(m.group(1)) != len(trozos):
+        problemas.append(f"T5.2: la entradilla del módulo 12 no dice que hay {len(trozos)} ejercicios")
+    elif re.sub(r"\s+", " ", m.group(2)).strip() != _tramos(MODULOS_EJ):
+        problemas.append("T5.2: la entradilla del módulo 12 dice otros módulos que los que cubren los ejercicios")
+    if f"y {N_EJERCICIOS} ejercicios" not in doc:
+        problemas.append("T5.2: la barra no cuenta los ejercicios que hay")
+    return problemas
+
+
+def html_mod_unescape(x):
+    return _html.unescape(re.sub(r"<[^>]+>", "", x))
 
 
 _CRONICA = re.compile(r"\bauditor(?:es|ía|ías)?\b|\bensamblad(?:or|ores|o)\b"
@@ -4627,6 +6106,407 @@ def guardas_de_t34(doc: str) -> list[str]:
     return problemas
 
 
+# =====================================================================
+# R5 · T5.1: las guardas de las dos autoevaluaciones
+#
+# Las de la forma son las del capítulo 1 (V-04, V-06, R-03), con la letra en
+# el núcleo; las del fondo, de este capítulo. Todas leen el documento YA
+# barajado, con cada opción pintada como la pinta el navegador: un literal
+# entre comillas simples, una ruta de DATOS_CAP2 o SOL_CAP2, `n5(ruta[, d])`
+# o `miles(ruta)`. Lo que no sepa pintar, PARA: medir de menos es peor.
+#
+#   · cada pregunta remite al módulo que trata su tema, su tema está en lo
+#     que pregunta y en la prosa de ese módulo, y lo que se lee al fallarla
+#     manda sobre todo a ese módulo («módulos por repasar»);
+#   · la correcta no se delata por la longitud (±25 % de la mediana de las
+#     incorrectas, y la más larga o la más corta en un tercio como mucho de
+#     las de una respuesta), ni por la letra (núcleo), ni porque los
+#     absolutos estén solo en las falsas;
+#   · las de varias respuestas llevan al menos dos falsas;
+#   · un `grafico` dibuja de verdad: hasta la R5 el del módulo 3 no traía
+#     `dibujar`, y el motor no pinta nada sin él;
+#   · las entradillas cuentan las preguntas y los módulos que hay;
+#   · ninguna cifra escrita en QUIZ_JS: los dígitos de sus textos son de una
+#     lista cerrada (códigos EPSG, números de módulo, las dimensiones de la
+#     DE-9IM), y la tolerancia de la numérica es la de los decimales que pide;
+#   · y las cifras que las claves juntan siguen diciendo lo que la clave dice.
+# =====================================================================
+SEMILLA_CONOCIDA = "cap2-r5-5"   # la primera que reparte, según la última búsqueda entera
+HOLGURA_LONGITUD = 0.25
+_LITERAL_JS = re.compile(r"'(?:[^'\\\n]|\\.)*'")
+_ABSOLUTO = re.compile(r"\b(?:siempre|nunca|jamás|necesariamente|ning[úu]n[oa]?s?|tod[oa]s?|cualquier"
+                       r"|cualquiera|únicamente|solo|sin\s+excepción|nada)\b", re.I)
+# Los dígitos que un texto del quiz puede llevar escritos: no son medidas.
+# Cada excepción, anclada a su frase exacta (revisión de la T5.1: «de 1», «a 1» y «2 puntos» sueltos
+# dejaban pasar «a 1 km», «de 1 m» o «2 puntos» de margen de Monte Carlo). Los códigos EPSG son
+# nombres; «P pasa del 1 %» es la definición de `mecanismo.ejemplo.d_1pct_m`, como en el panel del
+# M9; y los 2, 1 y 0 de la DE-9IM son las dimensiones de su definición.
+_FRASES_CON_DIGITOS = (
+    "s = 1 pediría k = 1 en todas partes", "(s = 1)", "marca s = 1, donde", "de s = 1 van como un rombo",
+    "s = k²", "(1/f = ", "se acerca a 1, pero crece", "su s vale 1 en toda la rejilla",
+    "no se aparte de 1 en ningún sitio", "donde P pasa del 1 %",
+    "1 es una línea compartida y 0 un punto", "2 para un área, 1 para una línea, 0 para puntos",
+    "1 es la línea y 0 el punto", "2 un área, 1 una línea, 0 un punto",
+)
+_DIGITOS_PERMITIDOS = re.compile(
+    r"(?:EPSG:)?\b(?:4326|9377|3857|3116|4218)\b|Bogotá 1975|[Mm]ódulos? \d+(?: y \d+)?|ejercicio \d+"
+    r"|#[0-9A-Fa-f]{6}|rgba\([^)]*\)|" + "|".join(re.escape(f) for f in _FRASES_CON_DIGITOS))
+# Una cifra es un número suelto: «s2», «WGS84» o «cap2-final» son nombres.
+_CIFRA_SUELTA = re.compile(r"(?<![\w-])\d[\d.,]*(?![\w])")
+
+
+def _expresion_js(bloque: str, campo: str) -> str:
+    """La expresión de `campo:` tal como está escrita, hasta la coma que la cierra."""
+    m = re.search(rf"\b{campo}\s*:\s*", bloque)
+    if not m:
+        return ""
+    j, hondo, comilla = m.end(), 0, None
+    while j < len(bloque):
+        c = bloque[j]
+        if comilla:
+            if c == "\\":
+                j += 2
+                continue
+            if c == comilla:
+                comilla = None
+        elif c in "'\"":
+            comilla = c
+        elif c in "([{":
+            hondo += 1
+        elif c in ")]}":
+            if hondo == 0:
+                break
+            hondo -= 1
+        elif c == "," and hondo == 0:
+            break
+        j += 1
+    return bloque[m.end():j].strip()
+
+
+def _sumandos_js(expr: str) -> list[str]:
+    """Los trozos de una concatenación, partidos por los «+» de primer nivel."""
+    trozos, ini, hondo, comilla, j = [], 0, 0, None, 0
+    while j < len(expr):
+        c = expr[j]
+        if comilla:
+            if c == "\\":
+                j += 2
+                continue
+            if c == comilla:
+                comilla = None
+        elif c in "'\"":
+            comilla = c
+        elif c in "([{":
+            hondo += 1
+        elif c in ")]}":
+            hondo -= 1
+        elif c == "+" and hondo == 0:
+            trozos.append(expr[ini:j].strip())
+            ini = j + 1
+        j += 1
+    trozos.append(expr[ini:].strip())
+    return [t for t in trozos if t]
+
+
+def _dato_js(ruta: str):
+    """`DATOS_CAP2.a.b[0]` o `SOL_CAP2.…`, leídos de D y S."""
+    m = re.fullmatch(r"(DATOS_CAP2|SOL_CAP2)((?:\.\w+|\[\d+\])+)", ruta.strip())
+    if not m:
+        raise ValueError(ruta)
+    o = D if m.group(1) == "DATOS_CAP2" else S
+    for clave, indice in re.findall(r"\.(\w+)|\[(\d+)\]", m.group(2)):
+        o = o[clave] if clave else o[int(indice)]
+    return o
+
+
+def _pinta_js(expr: str) -> str:
+    """El texto que el navegador pinta para una expresión de las que usa el quiz."""
+    fuera = []
+    for t in _sumandos_js(expr):
+        if len(t) >= 2 and t[0] == "'" and t[-1] == "'":
+            fuera.append(re.sub(r"\\(.)", r"\1", t[1:-1]))
+            continue
+        m = re.fullmatch(r"n5\(([\w.\[\]]+)(?:,\s*([\w.\[\]]+))?\)", t)
+        if m:
+            d = m.group(2)
+            d = 5 if d is None else int(d) if d.isdigit() else int(_dato_js(d))
+            fuera.append(f"{float(_dato_js(m.group(1))):.{d}f}")
+            continue
+        m = re.fullmatch(r"miles\(([\w.\[\]]+)\)", t)
+        if m:
+            fuera.append(ent(round(float(_dato_js(m.group(1))))))
+            continue
+        v = _dato_js(t)
+        if isinstance(v, (dict, list)) or isinstance(v, bool):
+            raise ValueError(t)
+        fuera.append(v if isinstance(v, str) else
+                     str(int(v)) if float(v).is_integer() else repr(float(v)))
+    return _plano("".join(fuera))
+
+
+def preguntas_del_quiz(doc: str) -> tuple[dict[str, list[dict]], list[str]]:
+    """Las preguntas de cada autoevaluación del documento, ya pintadas."""
+    quices, problemas = {}, []
+    for m in re.finditer(r"\n    AUTOEVALUACIONES\['([^']+)'\] = \[", doc):
+        clave = m.group(1)
+        ini = doc.index("[", m.end() - 1)
+        region = "\n".join(l for l in doc[ini:_fin_js(doc, ini)].splitlines()
+                           if not l.lstrip().startswith("//"))
+        lista = []
+        for k, (a, b) in enumerate(_bloques_js(region, 1, len(region) - 1), 1):
+            bloque = region[a:b]
+            ref = f"{clave} #{k}"
+            p = {"ref": ref, "bloque": bloque,
+                 "tipo": (re.search(r"\btipo:\s*'(\w+)'", bloque) or [None, "opcion"])[1],
+                 "modulo": int((re.search(r"\bmodulo:\s*(\d+)", bloque) or [0, 0])[1]),
+                 "opciones": [], "retros": []}
+            for campo in ("pregunta", "retroFallo", "retroAcierto"):
+                expr = _expresion_js(bloque, campo)
+                try:
+                    p[campo] = _pinta_js(expr) if expr else ""
+                except (ValueError, KeyError, IndexError, TypeError):
+                    problemas.append(f"T5.1: {ref}: no sé pintar el campo {campo} (`{expr[:70]}`); solo "
+                                     "entiendo literales, DATOS_CAP2/SOL_CAP2, n5() y miles()")
+                    p[campo] = ""
+            mo = re.search(r"\bopciones\s*:\s*\[", bloque)
+            if mo:
+                oi = bloque.index("[", mo.end() - 1)
+                of = _fin_js(bloque, oi)
+                for oa, ob in _bloques_js(bloque, oi + 1, of - 1):
+                    op = bloque[oa:ob]
+                    ok = bool(re.search(r"\bcorrecta\s*:\s*true\b", op))
+                    try:
+                        texto, retro = _pinta_js(_expresion_js(op, "texto")), _pinta_js(_expresion_js(op, "retro"))
+                    except (ValueError, KeyError, IndexError, TypeError):
+                        problemas.append(f"T5.1: {ref}: no sé pintar la opción `{op.strip()[:70]}`")
+                        continue
+                    p["opciones"].append((texto, ok))
+                    p["retros"].append((ok, retro))
+            p["se_pregunta"] = (p["pregunta"] + " " + " ".join(t for t, _ in p["opciones"])).lower()
+            lista.append(p)
+        quices[clave] = lista
+    return quices, problemas
+
+
+def _al_fallar(p: dict) -> list[str]:
+    """Lo que lee quien falla, según el motor de la plantilla (2026-11-30)."""
+    if p["tipo"] in ("opcion", "grafico"):
+        es_vf = len(p["retros"]) == 2
+        return [r for ok, r in p["retros"] if not ok or es_vf] + [p["retroFallo"]]
+    if p["tipo"] == "multiple":
+        return [p["retroFallo"]] + [r for _, r in p["retros"]]
+    return [p["retroFallo"]]
+
+
+def _cifras_que_sostienen_las_claves() -> list[str]:
+    """Lo que cada clave afirma, contra el dato que lo mide. Si R cambia, PARA aquí."""
+    fallos = []
+
+    def exige_q(cond, que):
+        try:
+            bien = bool(cond())
+        except (KeyError, IndexError, TypeError, ValueError, ZeroDivisionError):
+            bien = False
+        if not bien:
+            fallos.append(f"T5.1: la clave {que}, y el dato ya no lo sostiene")
+
+    pt, fm, cs, po = D["proyecciones"]["tabla"], D["formatos"], D["csv_sf"], D["posicional"]
+    sg, mc, tp, gh, jn = po["sesgo"], po["mecanismo"], D["topologia"], D["ingenieria"]["geohash"], D["ingenieria"]["join"]
+    ee = pt["nombre"].index("Equal Earth")
+    exige_q(lambda: pt["equivalente"] == [i == ee for i in range(len(pt["nombre"]))]
+            and not any(c and e for c, e in zip(pt["conforme"], pt["equivalente"]))
+            and abs(pt["s_min"][ee] - 1) < 1e-6 and abs(pt["s_max"][ee] - 1) < 1e-6,
+            "del módulo 3 dice que Equal Earth es la única equivalente de la rejilla, con s = 1, y que "
+            "ninguna es conforme y equivalente a la vez")
+    exige_q(lambda: min(pt["s_min"][4], 1 / pt["s_max"][4]) < 0.9 and pt["s_max"][0] > 2 and pt["s_max"][5] > 2
+            and pt["nombre"][0] == "Mercator" and pt["nombre"][4] == "Robinson"
+            and pt["nombre"][5].startswith("Azimutal") and pt["nombre"][2] == "Mollweide"
+            and pt["s_max"][2] - 1 < 0.01 and 1 - pt["s_min"][2] < 0.01,
+            "del módulo 3 descarta Robinson, Mercator y la azimutal por su escala de área")
+    exige_q(lambda: D["epsg"]["filas"][2]["razon_min"] >= D["epsg"]["panel_tm"]["k0"]["e9377_al_cuadrado"] - 5e-7,
+            "de la numérica del módulo 4 dice que ningún municipio baja de k₀²")
+    exige_q(lambda: D["medir"]["colombia"]["dif_esfera_km2"] > 0 and D["medir"]["colombia"]["dif_esfera_pct"] > 0,
+            "de las trampas del módulo 6 dice que la esfera de s2 infla el área de Colombia")
+    sh = fm["shapefile"]
+    exige_q(lambda: sh["tipo_logico_despues"] == "integer" and sh["tipo_fecha_despues"] == "Date"
+            and fm["gpkg"]["tipo_logico_despues"] == "logical" and 0 < sh["n_cambiados_sf"] <= sh["n_campos"]
+            and sh["tildes_sobreviven"] > 0,
+            "del módulo 7 dice que el shapefile devuelve el lógico como entero, conserva la fecha y las tildes, "
+            "y abrevia los nombres")
+    exige_q(lambda: cs["destino"]["nombre"][1] == "la Antártida" and cs["destino"]["n"][1] > cs["n"] / 2
+            and cs["n_en_colombia"] == 0 and not cs["hubo_aviso"]
+            and cs["ejes"]["sf_obedece_al_registro"] is False and cs["desplazamiento_km_min"] > 1000
+            and -90 <= cs["caja_bien"][0] and cs["caja_bien"][2] <= 90,
+            "de lon/lat del módulo 8 dice que, sin aviso, casi todas caen en la Antártida y ninguna en Colombia")
+    cd = cs["coma_decimal"]
+    exige_q(lambda: cd["as_numeric_avisa"] and not cd["mezcla"]["st_as_sf_avisa"]
+            and 0 < cd["mezcla"]["recuento"][1] < cd["mezcla"]["recuento"][0]
+            and cd["mezcla"]["recuento"][2] == cd["mezcla"]["recuento"][0] - cd["mezcla"]["recuento"][1],
+            "de la coma decimal del módulo 8 dice que el archivo mezclado pierde filas sin que st_as_sf avise")
+    r2 = po["redondeos"][2]
+    exige_q(lambda: r2["decimales"] == 2 and r2["n_posiciones"] < po["n_sedes"] / 2
+            and abs(po["men_descartada"]["sedes_por_posicion"] - po["sedes_por_posicion_2dec"]) < 0.5,
+            "del redondeo del módulo 9 dice que las sedes se apilan en una rejilla, como en la fuente del MEN")
+    exige_q(lambda: mc["robusto"]["corr_supera"] >= 0.99 and sg["corr_pearson"] < mc["robusto"]["corr_supera"] - 0.2
+            and sg["mc"]["pct_estrato_monotono"] == 0 and sg["mc"]["pct_peor_igual"] == 100
+            and sg["mc"]["pct_mejor_igual"] == 100 and sg["sigma_m"] == mc["sigma_m"],
+            "del mecanismo del módulo 9 dice que manda la distancia al borde, no el cociente perímetro/área, "
+            "ni el estrato, ni el azar")
+    exige_q(lambda: tp["lazo"]["area_antes"] < tp["lazo_asimetrico"]["area_reparada"]
+            and tp["lazo_asimetrico"]["area"] < tp["lazo_asimetrico"]["area_reparada"],
+            "de la validación del módulo 10 dice que una geometría inválida da un área menor sin aviso")
+    m1, m2 = tp["de9im"]["matriz"][1], tp["de9im_panel"]["patron_linea"]["matriz_esquina"]
+    exige_q(lambda: tp["de9im"]["caso"][1] == "tocan" and m1[:2] == m2[:2] == "FF" and m1[4] == "1" and m2[4] == "0"
+            and m1[:4] == m2[:4] and m1[5:] == m2[5:],
+            "de la DE-9IM del módulo 10 dice que las dos cadenas solo difieren en la celda ∂∂, 1 frente a 0")
+    exige_q(lambda: gh["niveles"][2]["longitud"] == 6 and gh["frontera"][3]["pct_distinto"] > gh["frontera"][2]["pct_distinto"] > 10,
+            "del geohash del módulo 11 dice que muchos vecinos caen en otra celda, y más al afinar")
+    exige_q(lambda: jn["pares_tras_cajas"] < jn["pares_fuerza_bruta"] == jn["n_puntos"] * jn["n_poligonos"],
+            "del índice del módulo 11 dice que la fuerza bruta evalúa un par por sede y polígono")
+    e4 = S["e4"]["solucion"]
+    exige_q(lambda: e4["n_cambia_vecino"] == 0 and e4["umbrales"][3]["discrepan"] > 0,
+            "del módulo 2 dice que el vecino más próximo aguanta y el umbral no")
+    return fallos
+
+
+def guardas_del_quiz(doc: str) -> list[str]:
+    quices, problemas = preguntas_del_quiz(doc)
+    prosa = {k + 1: _plano(re.sub(r"<pre\b.*?</pre>", " ", cuerpo, flags=re.S)).lower()
+             for k, cuerpo in enumerate(_modulos_de(doc))}
+    for clave, temas in TEMAS_QUIZ.items():
+        pregs = quices.get(clave, [])
+        if len(pregs) != len(temas):
+            problemas.append(f"T5.1: «{clave}» tiene {len(pregs)} preguntas y TEMAS_QUIZ declara el tema "
+                             f"de {len(temas)}")
+        larga = corta = unas = 0
+        for p, (modulo, tema, ancla) in zip(pregs, temas):
+            ref = p["ref"]
+            # --- el módulo, el tema y lo que se lee al fallar ----------------
+            if p["modulo"] != modulo:
+                problemas.append(f"T5.1: {ref} declara `modulo: {p['modulo']}` y TEMAS_QUIZ la pone en el "
+                                 f"módulo {modulo}")
+            manda: dict[int, int] = {}
+            for texto in _al_fallar(p):
+                for g in re.findall(r"módulos?\s+(\d+(?:\s+y\s+\d+)?)", texto, re.I):
+                    for k in re.findall(r"\d+", g):
+                        manda[int(k)] = manda.get(int(k), 0) + 1
+            if not manda:
+                problemas.append(f"T5.1: nada de lo que se lee al fallar {ref} manda repasar un módulo")
+            elif manda.get(p["modulo"], 0) < max(manda.values()):
+                otro = max(manda, key=manda.get)
+                problemas.append(f"T5.1: {ref} declara `modulo: {p['modulo']}` y lo que se lee al fallarla "
+                                 f"manda sobre todo al módulo {otro}: «módulos por repasar» apuntaría mal")
+            if tema.lower() not in p["se_pregunta"]:
+                problemas.append(f"T5.1: ni el enunciado ni las opciones de {ref} hablan ya de «{tema}», que "
+                                 f"es el tema que TEMAS_QUIZ le da")
+            if ancla.lower() not in p["pregunta"].lower():
+                problemas.append(f"T5.1: el enunciado de {ref} ya no dice «{ancla}»: si cambió de caso, hay "
+                                 f"que revisar su clave y su fila de TEMAS_QUIZ")
+            if tema.lower() not in prosa.get(p["modulo"], ""):
+                problemas.append(f"T5.1: {ref} remite al módulo {p['modulo']}, que no trata «{tema}»")
+            # --- un gráfico que se dibuja --------------------------------------
+            if p["tipo"] == "grafico" and not re.search(r"\bdibujar\s*:", p["bloque"]):
+                problemas.append(f"T5.1: {ref} es de tipo «grafico» y no trae `dibujar`: el motor no pinta "
+                                 f"ningún gráfico y la pregunta habla de uno que no está")
+            # --- la numérica: la tolerancia es la de los decimales que pide -----
+            if p["tipo"] == "numerica":
+                pide = re.search(r"Da (\w+) decimales", p["pregunta"])
+                tol = re.search(r"\btolerancia:\s*([\d.e-]+)", p["bloque"])
+                dec = {v: k for k, v in _EN_LETRA.items()}.get(pide.group(1)) if pide else None
+                if not (dec and tol and abs(float(tol.group(1)) - 0.5 * 10 ** -dec) < 1e-12):
+                    problemas.append(f"T5.1: {ref} es numérica y su tolerancia no es media unidad del último "
+                                     f"decimal que el enunciado pide («Da N decimales»)")
+            # --- la forma --------------------------------------------------
+            ops = p["opciones"]
+            if not ops:
+                continue
+            buenas = [t for t, ok in ops if ok]
+            malas_t = [t for t, ok in ops if not ok]
+            if p["tipo"] == "multiple" and (len(malas_t) < 2 or len(buenas) < 2):
+                problemas.append(f"T5.1: {ref} es de varias respuestas con {len(buenas)} ciertas y "
+                                 f"{len(malas_t)} falsas: con una sola falsa se acierta buscando la rara, y "
+                                 f"hacen falta al menos dos de cada")
+            if len(ops) < 3 or not malas_t or not buenas:
+                continue
+            malas = sorted(len(t) for t in malas_t)
+            mediana = (malas[len(malas) // 2] if len(malas) % 2
+                       else (malas[len(malas) // 2 - 1] + malas[len(malas) // 2]) / 2)
+            for t in buenas:
+                if abs(len(t) - mediana) > HOLGURA_LONGITUD * mediana:
+                    problemas.append(f"T5.1: {ref}: la opción correcta «{t[:50]}…» mide {len(t)} caracteres y "
+                                     f"la mediana de las incorrectas es {mediana:g}: delata por su longitud "
+                                     f"(±{HOLGURA_LONGITUD:.0%})")
+            # Los absolutos no pueden vivir solo en las falsas: «ninguno»,
+            # «siempre», «nada» delataban dos de cada tres distractores.
+            con_abs = [t for t in malas_t if _ABSOLUTO.search(t)]
+            if len(con_abs) >= 2 and not any(_ABSOLUTO.search(t) for t in buenas):
+                problemas.append(f"T5.1: {ref}: {len(con_abs)} opciones falsas llevan un absoluto "
+                                 f"(«{_ABSOLUTO.search(con_abs[0]).group(0)}»…) y ninguna cierta: el absoluto "
+                                 f"delata las falsas")
+            if p["tipo"] in ("opcion", "grafico") and len(buenas) == 1:
+                unas += 1
+                larga += len(buenas[0]) > malas[-1]
+                corta += len(buenas[0]) < malas[0]
+        for veces, cual in ((larga, "larga"), (corta, "corta")):
+            if unas and veces * 3 > unas:
+                problemas.append(f"T5.1: en «{clave}» la correcta es la opción más {cual} en {veces} de las "
+                                 f"{unas} preguntas de una respuesta: marcar siempre la más {cual} acierta de "
+                                 f"más (tope: un tercio)")
+    problemas += posiciones_cargadas(quices)
+
+    # --- las entradillas: cuántas preguntas y de qué módulos ---------------
+    cuerpos = _modulos_de(doc)
+    for k, clave in ((6, "cap2-trampas"), (12, "cap2-final")):
+        pregs = quices.get(clave, [])
+        n, cubre = len(pregs), _tramos(p["modulo"] for p in pregs)
+        if pregs and sorted(p["modulo"] for p in pregs) != sorted(_cubre(clave)):
+            problemas.append(f"T5.1: los módulos de «{clave}» no son los de TEMAS_QUIZ")
+        cuerpo = cuerpos[k - 1] if len(cuerpos) >= k else ""
+        m = re.search(rf'<div class="quiz" data-quiz="{clave}">.*?<p[^>]*>(.*?)</p>', cuerpo, re.S)
+        if not m:
+            problemas.append(f"T5.1: no encuentro la entradilla de «{clave}» en el módulo {k}")
+            continue
+        antes = cuerpo[:m.start()]
+        anuncio = _plano(antes[antes.rfind("<p"):]) + " " + _plano(m.group(1))
+        h4 = re.search(r"<h4>.*?</i>\s*(.*?)</h4>", cuerpo[m.start():], re.S)
+        anuncio += " " + (_plano(h4.group(1)) if h4 else "")
+        dichas = [int(w) if w.isdigit() else {v: q for q, v in _EN_LETRA.items()}.get(w.lower(), -1)
+                  for w in re.findall(r"\b(\d+|[a-záéíóú]+)\s+(?:preguntas|trampas)\b", anuncio, re.I)
+                  if w.isdigit() or w.lower() in _EN_LETRA.values()]
+        if not dichas or any(x != n for x in dichas):
+            problemas.append(f"T5.1: el módulo {k} anuncia {dichas or 'sin número'} preguntas y «{clave}» "
+                             f"tiene {n}")
+        tramo = cubre.replace(" a ", " al ") if k == 6 else cubre
+        if f"del {tramo}" not in anuncio and f"módulos {tramo}" not in anuncio:
+            problemas.append(f"T5.1: la entradilla de «{clave}» no dice qué módulos cubre, que son {cubre}: "
+                             f"«{anuncio[-160:]}»")
+        if k == 12:
+            solo = sorted(set(_cubre("cap2-trampas")) - set(p["modulo"] for p in pregs))
+            dice = f"los del {_tramos(solo).replace(' a ', ' al ')} se preguntan en las trampas del módulo 6"
+            if solo and dice not in anuncio:
+                problemas.append(f"T5.1: la entradilla de «cap2-final» no dice «{dice}»: o calla dónde se "
+                                 f"preguntan, o sugiere que salen en el cuestionario final, y no salen")
+        if re.search(r"\bonce módulos\b|\btodos los módulos\b", anuncio, re.I):
+            problemas.append(f"T5.1: la entradilla de «{clave}» promete todos los módulos, y cubre {cubre}")
+
+    # --- ninguna cifra escrita en QUIZ_JS -----------------------------------
+    js = "\n".join(l for l in QUIZ_JS.splitlines() if not l.lstrip().startswith("//"))
+    for lit in _LITERAL_JS.findall(js):
+        resto = _DIGITOS_PERMITIDOS.sub(" ", lit[1:-1])
+        if _CIFRA_SUELTA.search(resto):
+            problemas.append(f"T5.1: un texto del quiz lleva una cifra escrita a mano: «{lit[1:-1][:80]}»; "
+                             f"tiene que salir de DATOS_CAP2 o SOL_CAP2")
+    for m in re.finditer(r"\n    AUTOEVALUACIONES\['[^']+'\] = \[", js):
+        ini = js.index("[", m.end() - 1)
+        sin_lit = _LITERAL_JS.sub("''", js[ini:_fin_js(js, ini)])
+        sin_lit = re.sub(r"\b(?:modulo|alto|tolerancia):\s*[\d.e-]+|\[\d+\]|,\s*\d+\)", " ", sin_lit)
+        for num in re.findall(r"(?<![\w.])\d[\d.]*", sin_lit):
+            problemas.append(f"T5.1: el quiz calcula o escribe el número {num} fuera de un texto; las "
+                             f"cifras salen de DATOS_CAP2 o SOL_CAP2")
+    problemas += _cifras_que_sostienen_las_claves()
+    return problemas
+
+
 def main() -> int:
     doc = PLANTILLA.read_text(encoding="utf-8")
     print(f"\n=== ensambla_cap2.py ===\nplantilla: {len(doc)/1024:.0f} KB\n")
@@ -4698,7 +6578,11 @@ def main() -> int:
     # El orden de las opciones se decide en `baraja_opciones.py`, y es la
     # corrección del 2026-09-02: escritas de una en una, las 51 preguntas de
     # los cinco capítulos tenían la correcta la PRIMERA, y el motor no baraja.
-    doc = baraja_documento(doc, "cap2")
+    # Desde la R5 (C2-10), con la primera semilla que reparte la letra de la
+    # correcta: con «cap2» no caía nunca en la b), y la a) era correcta en las
+    # dos de varias respuestas.
+    doc = baraja_repartida(doc, "cap2", semilla_conocida=SEMILLA_CONOCIDA, donde="ensambla_cap2.py",
+                           reparte=lambda candidato: not posiciones_cargadas(preguntas_del_quiz(candidato)[0]))
 
     doc = aplica_boton(doc, PUBLICADO, RAIZ, "franja")
     # Capa de fuentes (R4 · T4.2): el texto de las <cite class="cita"> y las listas de
@@ -4779,8 +6663,8 @@ def main() -> int:
         if (f'aria-describedby="lectura-{ident}"' not in lienzo
                 or f'id="lectura-{ident}"' not in caja or 'aria-live="polite"' not in caja):
             problemas.append(f"{ident}: la lectura no es la descripción del lienzo")
-    if ejercicios != 5:
-        problemas.append(f"hay {ejercicios} ejercicios guiados y tienen que ser 5")
+    if ejercicios != N_EJERCICIOS or N_EJERCICIOS != 11:
+        problemas.append(f"hay {ejercicios} ejercicios guiados, R dice {N_EJERCICIOS} y tienen que ser 11")
     for etq, us, rg in (("mapas", usados, registrados), ("simuladores", sims_usados, sims_reg),
                         ("autoevaluaciones", quiz_usados, quiz_reg)):
         huerfanos = set(us) - set(rg)
@@ -4797,6 +6681,8 @@ def main() -> int:
     problemas += guardas_de_las_descripciones()
     problemas += guardas_de_t33(doc)
     problemas += guardas_de_t34(doc)
+    problemas += guardas_del_quiz(doc)
+    problemas += guardas_de_t52(doc)
     # Y los botones de las proyecciones, que no existieron hasta esa fecha:
     # su contenedor fuera del mapa, el getter que lee la vista y la llamada
     # que los pone. Sin cualquiera de los tres, el mapa enseña una sola vista.

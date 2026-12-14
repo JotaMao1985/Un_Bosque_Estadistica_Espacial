@@ -197,8 +197,8 @@ def defectos():
         lambda o: o["csv_sf"].__setitem__("hubo_aviso", True))
     add("el shapefile se declara truncador simple", "datos",
         lambda o: o["formatos"]["shapefile"].__setitem__("truncado_simple", True))
-    add("E1 declara que la isla NO cambia la respuesta", "soluciones",
-        lambda o: o["e1"]["solucion"].__setitem__("la_isla_cambia_la_respuesta", False))
+    add("E1 declara el archipiélago dentro del área de uso de su zona", "soluciones",
+        lambda o: o["e1"]["solucion"]["isla"].__setitem__("en_area_de_uso", True))
     add("E4 declara que el vecino sí cambia", "soluciones",
         lambda o: o["e4"]["solucion"].__setitem__("vecino_intacto", False))
     add("E2 declara que el buffer en grados cuenta de más", "soluciones",
@@ -264,12 +264,12 @@ def defectos():
         lambda o: o["grados"].__setitem__("bogota_vs_oslo", float("nan")))
 
     # --- 11, 12 y 13. Ejercicios, coherencia y ancla externa -----------
-    add("E1 deja de elegir 9377 en el continente", "soluciones",
-        lambda o: o["e1"]["solucion"].__setitem__("elegido_continente", "EPSG:3116"))
+    add("E1: 9377 gana a 3116 en un departamento más", "soluciones",
+        lambda o: o["e1"]["solucion"].__setitem__("gana_9377", 17))
     add("E2 pierde la monotonía del radio", "soluciones",
         lambda o: o["e2"]["solucion"]["radios"][0].__setitem__("n_cambian", 941))
-    add("la tabla de confusión de E3 deja de sumar", "soluciones",
-        lambda o: o["e3"]["solucion"].__setitem__("vn", 41))
+    add("E3: la caja desplazada pasa a cazar una fila", "soluciones",
+        lambda o: o["e3"]["solucion"]["desplazado"].__setitem__("caja", [1, 0, 42]))
     add("las discrepancias de E4 dejan de crecer con el umbral", "soluciones",
         lambda o: o["e4"]["solucion"]["umbrales"][0].__setitem__("discrepan", 9417))
     add("E5 deja de estar en el cruce del 1 %", "soluciones",
@@ -284,8 +284,8 @@ def defectos():
         lambda o: o["e5"]["solucion"].__setitem__("sigma_prudente_m", 41))
     add("E5 pierde la monotonía de la tasa con sigma", "soluciones",
         lambda o: o["e5"]["solucion"]["tasa_pct"].__setitem__(1, 41.732))
-    add("los ejercicios pasan a ser cuatro", "soluciones",
-        lambda o: o["meta"].__setitem__("n_ejercicios", 4))
+    add("los ejercicios vuelven a ser cinco", "soluciones",
+        lambda o: o["meta"].__setitem__("n_ejercicios", 5))
     add("las soluciones cambian de semilla", "soluciones",
         lambda o: o["meta"].__setitem__("semilla", 2027))
     add("el capítulo declarado deja de ser el 2", "datos",
@@ -488,12 +488,50 @@ def defectos():
         lambda o: o["topologia"]["buffer"]["lonlat"]["con_s2"].__setitem__("area_m2", 3852532.0618))
     add("el generador deja de ejecutar sus controles de comportamiento", "datos",
         lambda o: o["meta"].__setitem__("controles_de_comportamiento", 0))
-    add("E1: San Andrés pasa a caer dentro de la zona de 3116", "soluciones",
-        lambda o: o["e1"]["solucion"]["zona_3116"].__setitem__("isla_dentro", True))
-    add("E1: San Andrés vuelve a estar a 700 km", "soluciones",
-        lambda o: o["e1"]["solucion"]["zona_3116"].__setitem__("isla_dist_continente_km", 700.0))
-    add("E1: 3857 pasa a ganar a 9377 en el peor caso", "soluciones",
-        lambda o: o["e1"]["solucion"].__setitem__("peor_3857_pct", 0.5081163598))
+    # R5 · T5.2 (2026-12-11): E1 por departamento y E3 con los rangos solapados, y los seis
+    # ejercicios nuevos, rehechos por el auditor desde el extracto.
+    add("E1: un departamento cambia de zona", "soluciones",
+        lambda o: o["e1"]["solucion"]["zona"].__setitem__(1, 3117))
+    add("E1: el peor error de su zona pasa a ser el de 9377", "soluciones",
+        lambda o: o["e1"]["solucion"]["continente"].__setitem__("peor_zona_pct", 0.5765863243))
+    add("E1: el archipiélago en su zona vuelve al 2 %", "soluciones",
+        lambda o: o["e1"]["solucion"]["isla"].__setitem__("err_zona_pct", 2.0035827905))
+    add("E1: el extracto pasa a cambiar las respuestas", "soluciones",
+        lambda o: o["e1"]["solucion"]["extracto"].__setitem__("mismas_respuestas", False))
+    add("E3: el desplazamiento pasa a 79°", "soluciones",
+        lambda o: o["e3"]["solucion"].__setitem__("desplazamiento_grados", 79))
+    add("E3: el departamento deja escapar una fila más", "soluciones",
+        lambda o: o["e3"]["solucion"]["desplazado"].__setitem__("departamento", [35, 5, 8]))
+    add("E3: otra fila invertida", "soluciones",
+        lambda o: o["e3"]["solucion"]["filas_invertidas"].__setitem__(0, 13))
+    add("E5: el redondeo a tres decimales cambia de tasa", "soluciones",
+        lambda o: o["e5"]["solucion"]["redondeo"]["tasa_pct"].__setitem__(1, 0.5))
+    add("E5: vuelve el campo muerto de los decimales", "soluciones",
+        lambda o: o["e5"]["solucion"].__setitem__("decimales_equivalentes", 3))
+    add("un ejercicio pierde su pista", "soluciones",
+        lambda o: o["e8"].__setitem__("pista", ""))
+    add("E6: 4218 mueve 500 m de media", "soluciones",
+        lambda o: o["e6"]["solucion"]["d4218_m"].__setitem__("media", 500.0))
+    add("E6: cambian de departamento cinco estaciones", "soluciones",
+        lambda o: o["e6"]["solucion"]["cambian"].__setitem__("n", 5))
+    add("E7: 9377 pasa a cambiar un vecino", "soluciones",
+        lambda o: o["e7"]["solucion"]["cambian"].__setitem__("epsg9377", 1))
+    add("E7: la esfera pasa a la anisotropía del coseno", "soluciones",
+        lambda o: o["e7"]["solucion"]["anisotropia"].__setitem__("esfera", 0.99665))
+    add("E8: la mediana de Equal Earth se corre", "soluciones",
+        lambda o: o["e8"]["solucion"]["razon_mediana"].__setitem__(2, 0.99972))
+    add("E8: se elige Robinson", "soluciones",
+        lambda o: o["e8"]["solucion"].__setitem__("elegida", "Robinson"))
+    add("E9: GDAL pasa a romper dos nombres", "soluciones",
+        lambda o: o["e9"]["solucion"]["formatos"]["gdal"].__setitem__("valores_rotos", 2))
+    add("E9: el GeoPackage pasa a ser el más pesado", "soluciones",
+        lambda o: o["e9"]["solucion"]["bytes"].__setitem__("gpkg", 3000000))
+    add("E10: un par disjunto menos", "soluciones",
+        lambda o: o["e10"]["solucion"]["matrices"].__setitem__("FF2FF1212", 146))
+    add("E10: touches cuenta los que comparten línea", "soluciones",
+        lambda o: o["e10"]["solucion"].__setitem__("touches", 39))
+    add("E11: un candidato más en sedes × localidades", "soluciones",
+        lambda o: o["e11"]["solucion"]["uniones"][0].__setitem__("candidatos", 3979))
     add("E2: el radio norte-sur vuelve a los 499.16 m de la constante", "soluciones",
         lambda o: o["e2"]["solucion"]["alcance_m"].__setitem__("ns_bogota", 499.156))
     add("E2: el grado de latitud pasa a ser el más largo en Bogotá", "soluciones",

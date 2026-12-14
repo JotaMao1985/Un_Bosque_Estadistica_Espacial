@@ -64,6 +64,7 @@ import pathlib
 import sys
 from baraja_opciones import baraja_documento
 from baraja_opciones import _bloques as _bloques_js, _fin as _fin_js
+from baraja_opciones import posiciones_cargadas, baraja_repartida as _baraja_repartida
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 from pon_boton_indice import aplica as aplica_boton
@@ -9568,45 +9569,10 @@ def _de_una_respuesta(pregs: list[dict]) -> list[dict]:
             and sum(ok for _, ok in p["opciones"]) == 1]
 
 
-def posiciones_cargadas(quices: dict[str, list[dict]]) -> list[str]:
-    """V-06: en cada cuestionario, la letra de la correcta está repartida.
-
-    Entre las preguntas de una respuesta —los V/F también, que solo tienen a)
-    y b)—, ninguna letra se lleva la correcta en más de un tercio (y al menos
-    dos, para los cuestionarios cortos), y con seis preguntas o más se usan al
-    menos tres letras.
-    """
-    problemas = []
-    for clave, pregs in quices.items():
-        unas = [p for p in pregs if p["tipo"] in ("opcion", "grafico") and len(p["opciones"]) >= 2
-                and sum(ok for _, ok in p["opciones"]) == 1]
-        if not unas:
-            continue
-        cae = [next(j for j, (_, ok) in enumerate(p["opciones"]) if ok) for p in unas]
-        cuenta = {j: cae.count(j) for j in set(cae)}
-        tope = max(2, round(len(unas) / 3))
-        peor = max(cuenta, key=cuenta.get)
-        letras = "abcd"
-        if cuenta[peor] > tope or (len(unas) >= 6 and len(cuenta) < 3):
-            reparto = " · ".join(f"{letras[j]}) {c}" for j, c in sorted(cuenta.items()))
-            problemas.append(f"T5.1: en «{clave}» la correcta cae en la {letras[peor]}) en {cuenta[peor]} de las "
-                             f"{len(unas)} preguntas de una respuesta ({reparto}): marcar siempre esa letra "
-                             f"acierta de más (tope {tope}, y tres letras en uso con seis preguntas o más)")
-    # Reverificación R-03: en las de varias respuestas, ninguna letra es correcta
-    # en todas (con «la a) siempre entra» se acierta media pregunta sin leerla).
-    varias = [p for p in pregs_de(quices) if p["tipo"] == "multiple"]
-    if len(varias) >= 2:
-        comunes = set.intersection(*({j for j, (_, ok) in enumerate(p["opciones"]) if ok} for p in varias))
-        if comunes:
-            problemas.append(f"T5.1: la {'abcd'[min(comunes)]}) es correcta en las {len(varias)} preguntas de "
-                             f"varias respuestas: marcarla siempre acierta de más")
-    return problemas
-
-
-def pregs_de(quices: dict[str, list[dict]]) -> list[dict]:
-    return [p for pregs in quices.values() for p in pregs]
-
-
+# La letra repartida (V-06 y R-03) vive en `baraja_opciones.py` desde la R5 del
+# capítulo 2 (2026-12-11): `posiciones_cargadas()` y `baraja_repartida()` nacieron
+# aquí y las usan ya los dos capítulos. Este capítulo les pasa sus preguntas
+# PINTADAS (`preguntas_del_quiz`), las mismas que leen sus guardas, y su semilla.
 BARAJAS_QUE_SE_PRUEBAN = 500
 SEMILLA_CONOCIDA = "cap1-r5-436"   # la primera que reparte, según la última búsqueda entera
 
@@ -9614,32 +9580,14 @@ SEMILLA_CONOCIDA = "cap1-r5-436"   # la primera que reparte, según la última b
 def baraja_repartida(doc: str) -> str:
     """Baraja las opciones con la primera semilla del capítulo que reparte las letras.
 
-    `baraja_opciones.py` es de todos los capítulos y no se toca: su semilla sale
-    del identificador de documento que cada ensamblador le pasa, del bloque y
-    del número de la pregunta. Con «cap1» la correcta de la autoevaluación caía
-    en la d) en 5 de las 7 preguntas de una respuesta, y nunca en la b) ni en
-    la c) (V-06). Aquí se prueban, en orden fijo, «cap1», «cap1-r5-1»,
-    «cap1-r5-2»… y se toma la primera que `posiciones_cargadas()` deja pasar:
-    sigue siendo reproducible byte a byte, y añadir o quitar una pregunta
-    vuelve a buscar sola. El apéndice A ya pasa un identificador propio.
+    Con «cap1» la correcta de la autoevaluación caía en la d) en 5 de las 7
+    preguntas de una respuesta, y nunca en la b) ni en la c) (V-06). La
+    búsqueda —«cap1», «cap1-r5-1», «cap1-r5-2»…— es la del núcleo.
     """
-    # La búsqueda entera tarda (cientos de barajas) y el arnés de inyección
-    # ensambla cientos de veces: se prueba primero la semilla que la búsqueda
-    # dio la última vez. Si deja de repartir, se busca desde el principio y el
-    # ensamblado pide actualizar SEMILLA_CONOCIDA.
-    orden = ["cap1" if k == 0 else f"cap1-r5-{k}" for k in range(BARAJAS_QUE_SE_PRUEBAN)]
-    if SEMILLA_CONOCIDA in orden:
-        orden.insert(0, orden.pop(orden.index(SEMILLA_CONOCIDA)))
-    for ident in orden:
-        candidato = baraja_documento(doc, ident, verboso=False)
-        if not posiciones_cargadas(preguntas_del_quiz(candidato)[0]):
-            print(f"  Semilla de la baraja: «{ident}»")
-            if SEMILLA_CONOCIDA is not None and ident != SEMILLA_CONOCIDA:
-                print(f"  AVISO: la semilla conocida («{SEMILLA_CONOCIDA}») ya no reparte; pon "
-                      f"SEMILLA_CONOCIDA = \"{ident}\" en ensambla_cap1.py")
-            return baraja_documento(doc, ident)
-    sys.exit(f"PARADO: ninguna de las {BARAJAS_QUE_SE_PRUEBAN} semillas de la baraja reparte la letra de la "
-             f"correcta en los dos cuestionarios")
+    return _baraja_repartida(
+        doc, "cap1", semilla_conocida=SEMILLA_CONOCIDA, intentos=BARAJAS_QUE_SE_PRUEBAN,
+        reparte=lambda candidato: not posiciones_cargadas(preguntas_del_quiz(candidato)[0]),
+        donde="ensambla_cap1.py")
 
 
 def guardas_del_quiz(doc: str) -> list[str]:

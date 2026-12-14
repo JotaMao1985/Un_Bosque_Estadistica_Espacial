@@ -1272,12 +1272,14 @@ def defectos() -> list[tuple[str, str, str, object]]:
         "{ texto: 'La aleatoria: prueba con estaciones de entrenamiento cerca.', correcta: true,")
     t51("V-06: la baraja se queda con la primera semilla", "la correcta cae en la",
         'SEMILLA_CONOCIDA = "cap1-r5-436"', "SEMILLA_CONOCIDA = None",
-        "        if not posiciones_cargadas(preguntas_del_quiz(candidato)[0]):", "        if True:")
+        "        reparte=lambda candidato: not posiciones_cargadas(preguntas_del_quiz(candidato)[0]),",
+        "        reparte=lambda candidato: True,")
     t51("R-03: la baraja deja la misma letra correcta en todas las de varias respuestas",
         "preguntas de varias respuestas: marcarla siempre",
         'SEMILLA_CONOCIDA = "cap1-r5-436"', "SEMILLA_CONOCIDA = None",
-        "        if not posiciones_cargadas(preguntas_del_quiz(candidato)[0]):",
-        "        if not [x for x in posiciones_cargadas(preguntas_del_quiz(candidato)[0]) if 'varias' not in x]:")
+        "        reparte=lambda candidato: not posiciones_cargadas(preguntas_del_quiz(candidato)[0]),",
+        "        reparte=lambda candidato: not [x for x in posiciones_cargadas(preguntas_del_quiz(candidato)[0])"
+        " if 'varias' not in x],")
     t51("V-06: ninguna semilla de las que se prueban reparte las letras", "semillas de la baraja reparte",
         'SEMILLA_CONOCIDA = "cap1-r5-436"', "SEMILLA_CONOCIDA = None",
         "BARAJAS_QUE_SE_PRUEBAN = 500", "BARAJAS_QUE_SE_PRUEBAN = 1")

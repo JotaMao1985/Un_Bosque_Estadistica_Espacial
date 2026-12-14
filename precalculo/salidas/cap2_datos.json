@@ -1084,14 +1084,14 @@
     "capitulo": 2,
     "titulo": "SIG, sistemas de referencia y georreferenciación con sf",
     "semana": "2-3",
-    "generado": "2026-12-09",
+    "generado": "2026-12-11",
     "semilla": 2026,
     "r": "R version 4.4.1 (2024-06-14)",
     "gdal": "3.8.5",
     "geos": "3.13.0",
     "proj": "9.5.1",
     "anclas_verificadas": 33,
-    "controles_de_comportamiento": 92,
+    "controles_de_comportamiento": 93,
     "sf": "1.0.22",
     "s2": "1.1.9"
   },
@@ -1203,6 +1203,22 @@
       "kb": 156,
       "mb": 0.2
     },
+    "departamentos": {
+      "archivo": "taller1_departamentos.gpkg",
+      "ruta": "entrega/datos/taller1_departamentos.gpkg",
+      "que": "reutilizado del Taller 1",
+      "filas": 33,
+      "columnas": [
+        "shapeName",
+        "shapeISO",
+        "shapeID",
+        "shapeGroup",
+        "shapeType"
+      ],
+      "bytes": 5214208,
+      "kb": 5214,
+      "mb": 5.2
+    },
     "simplificacion": {
       "keep": 0.04,
       "metodo": "rmapshaper::ms_simplify (Visvalingam)",
@@ -1233,6 +1249,6 @@
       "dif_esfera_pct": [0.44, 0.44]
     },
     "mb_nuevos": 4.6,
-    "n_anclas": 14
+    "n_anclas": 15
   }
 }
