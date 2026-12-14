@@ -105,7 +105,10 @@ ABIERTOS = {"pendiente", "por-reverificar", "discrepa"}
 CLASES_CON_TEXTO = {"PDF", "WEB", "DOC"}
 CLASES = CLASES_CON_TEXTO | {"MAN", "REPO"}
 MAX_PALABRAS_CITA = 25
-TOPE_PALABRAS_OBRA = 400
+# Tope de palabras citadas de una misma obra en todo el sitio (F11). Era 400; Javier lo subió
+# a 800 el 2026-12-14: con los caps. 1 y 2, Pebesma ya llenaba los 400 y los caps. 3–7 no cabían.
+# La norma común fija que haya tope, no su valor.
+TOPE_PALABRAS_OBRA = 800
 RE_ID = re.compile(r"^c(\d+)-m(\d+)-(\d{2,})$")
 # Vocabulario cerrado de localizadores, el de la norma común de los cuatro cursos
 # (Vault/Estandar/Capa de fuentes.md). Varios se separan con «; »; los rangos de

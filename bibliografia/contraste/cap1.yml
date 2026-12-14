@@ -3,7 +3,8 @@
 # contexto limpio (Sonnet y Opus) que no recibieron el veredicto esperado.
 # Cada `cita` es literal (≤ 25 palabras) y audita_citas.py la busca en el corpus.
 # 2026-12-09 (R4 del cap. 2): las citas de pebesma2023spatial se recortan a 6 palabras, una ventana
-# central de la cita verificada: tope de 400 palabras por obra en todo el sitio (F11).
+# central de la cita verificada, cuando el tope por obra en el sitio era 400 (F11). Desde el
+# 2026-12-14 es 800 (TOPE_PALABRAS_OBRA en audita_citas.py).
 capitulo: 1
 afirmaciones:
 - id: c1-m1-01

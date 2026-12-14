@@ -2,7 +2,8 @@
 # R4 de la mejora del cap. 2, 2026-12-09: inventario → redactor (Opus) → cuatro verificadores
 # de contexto limpio (Sonnet) que no recibieron el veredicto esperado ni las citas del redactor;
 # la prosa que se reescribió después la reverificaron dos tandas más (R y R2), también a ciegas.
-# Las citas de pebesma2023spatial se recortan a 6 palabras: tope de 400 por obra en el sitio (F11).
+# Las citas de pebesma2023spatial se recortaron a 6 palabras cuando el tope por obra en el sitio
+# era 400 (F11); desde el 2026-12-14 es 800 (TOPE_PALABRAS_OBRA en audita_citas.py).
 # Cada `cita` es literal (≤ 25 palabras) y audita_citas.py la busca en el corpus.
 capitulo: 2
 afirmaciones:
