@@ -180,7 +180,7 @@ class Auditor:
         `jsons`: trae decenas de miles de coordenadas cuantizadas, y
         meterlas en el índice de cifras conocidas convertiría casi
         cualquier número de cuatro dígitos de la prosa en «respaldado».
-        Se indexan **solo los cortes**, y solo los usa `geomapas()`.
+        Se guardan **solo las listas de cortes**, y solo las usa `geomapas()`.
         """
         # `prueba_texto.py` apunta la variable de entorno a una COPIA con
         # defectos inyectados. El capítulo publicado no se toca nunca.
@@ -204,25 +204,29 @@ class Auditor:
         self._extrae_prosa()
         self._indexa(jsons)
 
-        # Los cortes del JSON de mapas, en un índice propio.
-        self.cortes_precalculo: set[str] = set()
+        # Las listas de cortes que calculó R, ENTERAS y con todos sus
+        # decimales: las del JSON de mapas y, en el fixture, las del de cifras.
+        self.listas_de_cortes: set[tuple[float, ...]] = set()
         if json_mapas:
             p = SALIDAS / json_mapas
             if not p.exists():
                 sys.exit(f"PARADO: falta el precálculo de mapas {p}")
-            def recoge(o):
-                if isinstance(o, dict):
-                    for k, v in o.items():
-                        if k == "cortes" and isinstance(v, list):
-                            for c in v:
-                                self.cortes_precalculo.add(
-                                    f"{abs(float(c)):.6f}".rstrip("0").rstrip("."))
-                        else:
-                            recoge(v)
-                elif isinstance(o, list):
-                    for v in o:
-                        recoge(v)
-            recoge(json.loads(p.read_text(encoding="utf-8")))
+            self._recoge_cortes(json.loads(p.read_text(encoding="utf-8")))
+        for obj in self.datos.values():
+            self._recoge_cortes(obj)
+
+    def _recoge_cortes(self, o) -> None:
+        if isinstance(o, dict):
+            for k, v in o.items():
+                # `mapa_cortes` es el nombre que lleva en el JSON del fixture.
+                if k in ("cortes", "mapa_cortes") and isinstance(v, list) \
+                        and all(isinstance(c, (int, float)) for c in v):
+                    self.listas_de_cortes.add(tuple(float(c) for c in v))
+                else:
+                    self._recoge_cortes(v)
+        elif isinstance(o, list):
+            for v in o:
+                self._recoge_cortes(v)
 
     # -----------------------------------------------------------------
     def exige(self, ok: bool, que: str, detalle: str = "") -> bool:
@@ -701,16 +705,19 @@ class Auditor:
             # unos cualesquiera: es lo que impide que alguien los recalcule
             # en JS «para que salgan más redondos» y el mapa deje de decir
             # lo que R midió.
+            #
+            # SE COMPARA LA LISTA ENTERA, no cada corte contra el índice de
+            # cifras (2026-12-15). Ese índice, `conocidos`, guarda cada valor
+            # y cada razón entre valores redondeados de 0 a 10 decimales: en
+            # el capítulo 1 tiene 4 045 de las 10 000 cifras de la forma
+            # 0.dddd. Un corte falso de nc, 0.87483108, pasaba porque su
+            # redondeo, 0.8748, es el de una correlación de la agregación.
             if spec.get("cortes"):
-                respaldo = self.conocidos | self.cortes_precalculo
-                sin_respaldo = [c for c in spec["cortes"]
-                                if f"{abs(float(c)):.6f}".rstrip("0").rstrip(".")
-                                not in respaldo
-                                and f"{abs(float(c)):.4f}".rstrip("0").rstrip(".")
-                                not in respaldo]
-                self.exige(not sin_respaldo,
+                lista = tuple(float(c) for c in spec["cortes"])
+                self.exige(lista in self.listas_de_cortes,
                            f"  y cada corte de '{ident}' está en el precálculo",
-                           "" if not sin_respaldo else f"SIN RESPALDO: {sin_respaldo}")
+                           "" if lista in self.listas_de_cortes
+                           else f"NINGÚN MAPA DE R LLEVA ESTOS: {spec['cortes']}")
 
             n_decl = spec.get("n")
             if n_decl is not None:

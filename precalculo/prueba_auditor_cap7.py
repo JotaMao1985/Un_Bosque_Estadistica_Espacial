@@ -459,6 +459,26 @@ def defectos():
         "datos", lambda d: d["m10"]["municipios"]["tabla"]["plegado_nsim"].__setitem__("bonferroni", 0))
     obj("10 · el p normal permutado cambia de recuento",
         "datos", lambda d: d["m10"]["municipios"]["tabla"]["normal_permutado_nsim"].__setitem__("sin_corregir", 171))
+    # LAS OTRAS FILAS DE LA TABLA (2026-12-15). Los mutantes de `plegado_*` de
+    # arriba nacieron cuando el plegado era el p del capítulo; desde que lo es
+    # el bilateral, el auditor solo cotejaba `bilateral_nsim` y siete pasaban
+    # en verde, con las filas plegadas todavía publicadas. Ahora hay al menos
+    # uno por fila, y los del bilateral, que nadie había puesto.
+    def fila10(nombre, tab, f_, col, valor):
+        obj(nombre, "datos", lambda d: d["m10"][tab]["tabla"][f_].__setitem__(col, valor))
+    fila10("10 · Bonferroni con el p del capítulo cambia", "municipios", "bilateral_nsim", "bonferroni", 17)
+    fila10("10 · Holm con el p del capítulo cambia", "columbus", "bilateral_nsim", "holm", 4)
+    fila10("10 · FDR con el p del capítulo cambia", "municipios", "bilateral_nsim", "fdr", 57)
+    fila10("10 · el plegado con 999 cambia sin corregir", "municipios", "plegado_999", "sin_corregir", 371)
+    fila10("10 · el bilateral con 999 cambia sin corregir", "municipios", "bilateral_999", "sin_corregir", 171)
+    fila10("10 · Holm con 999 réplicas deja de dar cero", "columbus", "bilateral_999", "holm", 2)
+    fila10("10 · el p normal permutado con 999 cambia de FDR", "municipios", "normal_permutado_999", "fdr", 117)
+    fila10("10 · el p normal permutado de Columbus cambia", "columbus", "normal_permutado_nsim", "sin_corregir", 17)
+    fila10("10 · el analítico cambia de Holm", "municipios", "analitico", "holm", 24)
+    fila10("10 · el analítico cambia de FDR", "columbus", "analitico", "fdr", 5)
+    fila10("10 · la fila bilateral de 999 dice otras réplicas", "columbus", "bilateral_999", "nsim", 499)
+    obj("10 · el recuento del mapa con Bonferroni cambia",
+        "datos", lambda d: d["m10"]["municipios"].__setitem__("conteo_bonferroni", [1109, 7, 3, 0, 0]))
     obj("10 · los p ordenados de BH dejan de ser los del CSV",
         "datos", lambda d: d["m10"]["columbus"]["bh"]["p_ordenados"].__setitem__(0, 0.0171))
     obj("10 · el umbral de Bonferroni de BH cambia",
@@ -470,7 +490,7 @@ def defectos():
     obj("11 · las celdas calientes cambian",
         "datos", lambda d: d["m11"]["getisord"].__setitem__("calientes_95", 71))
     obj("11 · el cruce bajo-bajo con fríos cambia",
-        "datos", lambda d: cruce(d, "columbus", "Bajo-bajo").__setitem__("frio", 3))
+        "datos", lambda d: cruce(d, "columbus", "Bajo-bajo").__setitem__("frio", 7))
     obj("11 · el cruce municipal alto-alto con calientes cambia",
         "datos", lambda d: cruce(d, "municipios", "Alto-alto").__setitem__("caliente", 131))
     # --- 12. Los mapas, lo que faltaba -------------------------------------
@@ -596,6 +616,8 @@ def tipo_de(nombre: str) -> str:
         (r"^W \w+: (.+)$",                                    r"7 · \1, de una W"),
         (r"^municipios W \w+: (.+)$",                         r"7 · \1, de una W municipal"),
         (r"^suelo \w+: (.+)$",                                r"10 · el suelo: \1"),
+        (r"^tabla \w+ \w+: (réplicas|orden)$",                r"10 · la tabla de p: \1"),
+        (r"^tabla \w+ (\w+): \w+$",                           r"10 · la tabla de p: los recuentos de \1"),
         (r"^(columbus|municipios): (.+)$",                    r"tablero · \2"),
         (r"^barrido d=\d+: (.+)$",                            "11 · el barrido de Getis-Ord"),
         (r"^cruce (.+): (calientes|fríos)$",                  r"11 · el cruce LISA × Gi*: \2"),
@@ -665,11 +687,6 @@ INATACABLES = frozenset({
     "esfera: entre Gabriel y Delaunay",
     "ningún alto-alto sale frío",
     "tablero · los códigos con Bonferroni, desde el p",
-    "tablero · el recuento con Bonferroni",
-    "tablero · el recuento con FDR",
-    "tablero · sin corregir, desde el CSV",
-    "tablero · Bonferroni, desde el CSV",
-    "tablero · FDR por Benjamini-Hochberg, a mano",
     "y esda cuenta casi los mismos",
 })
 
