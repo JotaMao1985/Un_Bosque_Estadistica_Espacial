@@ -906,7 +906,9 @@ class Auditor:
         # eso saltó. La forma de fallo es la peor: el recuento «N de N» se
         # leía completo porque el denominador contaba pasos del JSON, no
         # filas del HTML.
-        FILA_RE = (r'<tr><th scope="row">((?:(?!</th>).)*)</th>'
+        # El `<th>` puede llevar estilo: el capítulo 3 fija la columna de
+        # rótulos de estas tablas para el teléfono.
+        FILA_RE = (r'<tr><th scope="row"[^>]*>((?:(?!</th>).)*)</th>'
                    r'<td>((?:(?!</td>).)*)</td></tr>')
 
         # CADA EJERCICIO SE BUSCA EN SU PROPIO PANEL, y no en el documento

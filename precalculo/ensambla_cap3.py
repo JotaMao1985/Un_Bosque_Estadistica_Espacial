@@ -403,6 +403,23 @@ def fila(*celdas):
             + ''.join('<td>' + str(c) + '</td>' for c in resto) + '</tr>\n')
 
 
+# En el teléfono la caja mide 303 px. Una primera columna de etiquetas largas la
+# llena ella sola (la de «Cuenta y familia» medía 246, la del módulo 4, 327) y la
+# tabla se abre sin una sola cifra a la vista. La etiqueta se parte en renglones al
+# llegar al 42 % de la caja, y la columna se queda fija al desplazar. La receta de
+# `position` y `overflow` es la de la tabla de paletas del módulo 5.
+TABLA_ROTULOS = '<table style="position:relative; overflow:visible;">'
+
+
+def cab_rotulo(texto):
+    return f'<th scope="col" style="position:sticky; left:0; z-index:2;">{texto}</th>'
+
+
+def fila_rotulo(rotulo, *resto):
+    return fila(f'<span style="display:block; max-width:42cqw;">{rotulo}</span>', *resto).replace(
+        '<th scope="row">', '<th scope="row" style="position:sticky; left:0; z-index:1;">', 1)
+
+
 def quiz_html(ident, titulo, bajada):
     """El marcado ENTERO que `renderAutoevaluacion` espera (defecto nº 6 de A.13)."""
     return f"""      <div class="quiz" data-quiz="{ident}">
@@ -896,7 +913,7 @@ _ARIA_DISCORDANCIA = (
     "0 a 100. Las parejas en que cambia más de la mitad van en rojo y las demás en verde. La lectura da el "
     f"máximo y el mínimo, cuántos municipios se quedan en la misma clase con los {ent(m4['n_esquemas'])} "
     "esquemas y cuántos caen en la clase más alta con cada uno.")
-_pares = "".join(fila(f"{p['etiqueta_a']} vs. {p['etiqueta_b']}", n(p["pct_cambian"], 5) + " %")
+_pares = "".join(fila_rotulo(f"{p['etiqueta_a']} vs. {p['etiqueta_b']}", n(p["pct_cambian"], 5) + " %")
                  for p in sorted(m4["pares"], key=lambda z: -z["pct_cambian"]))
 _alta = " / ".join(ent(v) for v in m4["n_en_clase_alta"])
 _mv = m4["municipio_volatil"]
@@ -922,9 +939,9 @@ MOD4 = cabecera(
         {ent(_ht4['n_clases'])} no es la «clase 2» de uno de {m4['k']}. Va aparte, al final.</p>
 
       <div class="table-wrapper">
-        <table>
+        {TABLA_ROTULOS}
           <caption>Municipios que cambian de clase entre esquemas (k = {m4['k']}, n = {ent(m4['n'])}).</caption>
-          <thead><tr><th scope="col">Pareja de esquemas</th>
+          <thead><tr>{cab_rotulo('Pareja de esquemas')}
             <th scope="col">Cambian de clase</th></tr></thead>
           <tbody>
 {_pares}          </tbody>
@@ -1357,7 +1374,7 @@ _ARIA_CARTO = (
     + "; ".join(f"{c['nombre']}, {n(c['corr'], 3)}" for c in m7["cartogramas"]) + ". Los que llegan a 1 "
     "van en verde y el que no, en naranja. La lectura da las tres correlaciones y el error relativo máximo "
     f"del contiguo tras {ent(m7['barrido_contiguo'][-1]['itermax'])} iteraciones.")
-_ct = "".join(fila(c["nombre"], c["origen"], n(c["corr"], 6), n(c["max_error_rel"], 5))
+_ct = "".join(fila_rotulo(c["nombre"], c["origen"], n(c["corr"], 6), n(c["max_error_rel"], 5))
               for c in m7["cartogramas"])
 _bc = " → ".join(f"{b['itermax']}: {n(b['corr'], 4)}" for b in m7["barrido_contiguo"])
 # Lo que estanca al contiguo es una opción del paquete, no la contigüidad (T1.5): medido con las dos.
@@ -1416,9 +1433,9 @@ MOD7 = cabecera(
         las dos tiene que valer 1.</p>
 
       <div class="table-wrapper">
-        <table>
+        {TABLA_ROTULOS}
           <caption>Los tres cartogramas y su proporcionalidad, medida.</caption>
-          <thead><tr><th scope="col">Cartograma</th><th scope="col">Origen</th>
+          <thead><tr>{cab_rotulo('Cartograma')}<th scope="col">Origen</th>
             <th scope="col">corr(área, valor)</th><th scope="col">Error relativo máx.</th></tr></thead>
           <tbody>
 {_ct}          </tbody>
@@ -1575,7 +1592,7 @@ if not (m8["r_municipio"] < m8["r_individuo"] < m8["r_departamento"]
         and _md["cov"] - _md["puntaje"] < 0.3 and _md["cov"] > 2 * _md["edu"]
         and abs(_mz["r_media"] - m8["r_individuo"]) < 0.5 * _mz["r_sd"] and max(_mz["edu"], _mz["puntaje"], _mz["cov"]) < 0.5):
     sys.exit("PARADO: el módulo 8 explica la escalera con las partes entre unidades y ya no cuadran con la prosa")
-_partes8 = "".join(fila(q, n(d["edu"], 2) + "&nbsp;%", n(d["puntaje"], 2) + "&nbsp;%", n(d["cov"], 2) + "&nbsp;%", n(rr, 5))
+_partes8 = "".join(fila_rotulo(q, n(d["edu"], 2) + "&nbsp;%", n(d["puntaje"], 2) + "&nbsp;%", n(d["cov"], 2) + "&nbsp;%", n(rr, 5))
                    for q, d, rr in (
     (f"Los {ent(m8['n_municipios'])} municipios", _mm, _mm["r_entre"]),
     (f"Los {ent(m8['n_departamentos'])} departamentos", _md, _md["r_entre"]),
@@ -1682,9 +1699,9 @@ MOD8 = cabecera(
       <p>\( r_{{\\text{{entre}}}} = r_{{\\text{{individuo}}}} \cdot \dfrac{{c}}{{\sqrt{{a\,b}}}} \)</p>
 
       <div class="table-wrapper">
-        <table>
+        {TABLA_ROTULOS}
           <caption>Qué parte de cada cantidad queda entre unidades, y la correlación entre sus medias ponderada por estudiantes.</caption>
-          <thead><tr><th scope="col">Unidades</th><th scope="col">Educación (a)</th>
+          <thead><tr>{cab_rotulo('Unidades')}<th scope="col">Educación (a)</th>
             <th scope="col">Puntaje (b)</th><th scope="col">Covarianza (c)</th>
             <th scope="col">r entre medias</th></tr></thead>
           <tbody>
@@ -1801,7 +1818,7 @@ if not (_sp["brecha_sin_ponderar"] > 1.5 * _sp["brecha_ponderada"] > 0
         and _sp["real_desviaciones"] > 2):
     sys.exit("PARADO: el módulo 9 compara las contiguas y las arbitrarias con las partes entre zonas, "
              "y `partes_entre_zonas`, `arbitrarias_por_zonas` o `sin_ponderar` ya no lo sostienen")
-_partes9 = "".join(fila(q, n(d["edu"], 1) + "&nbsp;%", n(d["puntaje"], 1) + "&nbsp;%", n(d["cov"], 1) + "&nbsp;%",
+_partes9 = "".join(fila_rotulo(q, n(d["edu"], 1) + "&nbsp;%", n(d["puntaje"], 1) + "&nbsp;%", n(d["cov"], 1) + "&nbsp;%",
                         n(d["factor"], 2))
                    for q, d in (("Por estudiantes · contiguas", _ce), ("Por estudiantes · al azar", _ae),
                                 ("Uno por municipio · contiguas", _cm), ("Uno por municipio · al azar", _am)))
@@ -1859,9 +1876,9 @@ MOD9 = cabecera(
         sale más baja que entre municipios; si es mayor que 1, más alta.</p>
 
       <div class="table-wrapper">
-        <table>
+        {TABLA_ROTULOS}
           <caption>Parte que queda entre las {ent(m9['n_zonas'])} zonas. Cada cifra es la media de {ent(m9['n_particiones'])} particiones.</caption>
-          <thead><tr><th scope="col">Cuenta y familia</th><th scope="col">Educación (a)</th>
+          <thead><tr>{cab_rotulo('Cuenta y familia')}<th scope="col">Educación (a)</th>
             <th scope="col">Puntaje (b)</th><th scope="col">Covarianza (c)</th>
             <th scope="col">c/√(ab)</th></tr></thead>
           <tbody>
@@ -2055,7 +2072,7 @@ MOD10 = cabecera(
 # =====================================================================
 # MÓDULO 11 · Cartografía y ética
 # =====================================================================
-_tipo = "".join(fila(t["tipo"], ent(t["n"]), n(t["media"], 5))
+_tipo = "".join(fila_rotulo(t["tipo"], ent(t["n"]), n(t["media"], 5))
                 for t in m11["por_tipo"])
 _est = m11["estrato"]
 _sp11 = m11["sin_poligono"]
@@ -2123,9 +2140,9 @@ MOD11 = cabecera(
         por tipo, y el puntaje medio no es igual en todos:</p>
 
       <div class="table-wrapper">
-        <table>
+        {TABLA_ROTULOS}
           <caption>Puntaje global medio por tipo de entidad territorial.</caption>
-          <thead><tr><th scope="col">Tipo</th><th scope="col">Estudiantes</th>
+          <thead><tr>{cab_rotulo('Tipo')}<th scope="col">Estudiantes</th>
             <th scope="col">Puntaje medio</th></tr></thead>
           <tbody>
 {_tipo}          </tbody>
@@ -2170,9 +2187,7 @@ def ejercicio(k, e):
     `.simulador-lienzo` inventada de A.13: marcado plausible que no
     existe, sin ningún error en consola.
     """
-    pasos = "".join(
-        f"                <tr><th scope=\"row\">{p['paso']}</th><td>{p['valor']}</td></tr>\n"
-        for p in e["pasos"])
+    pasos = "".join(fila_rotulo(p["paso"], p["valor"]) for p in e["pasos"])
     return f"""
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">{k}.</span><strong>{e['titulo']}.</strong>
@@ -2183,9 +2198,9 @@ def ejercicio(k, e):
             </button>
           </div>
           <div class="ejercicio-panel solucion" id="cap3-e{k}-sol" hidden>
-            <table>
+            {TABLA_ROTULOS}
               <caption>Los pasos de la solución, calculados en R por <code>precalculo/genera_soluciones.R</code>.</caption>
-              <thead><tr><th scope="col">Paso</th><th scope="col">Valor</th></tr></thead>
+              <thead><tr>{cab_rotulo('Paso')}<th scope="col">Valor</th></tr></thead>
               <tbody>
 {pasos}
               </tbody>

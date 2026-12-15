@@ -807,7 +807,7 @@ BLOQUE_B = [
          dibujar="""canvas => {
             const g = DATOS_PRE1.graficos.g_proyecciones;
             return crearGraficoBarras(canvas, g.nombre, g.razon_max,
-              { etiqueta: 'Razón de área máxima', tituloX: 'Proyección' });
+              { etiqueta: 'Razón de área máxima', min: 0, tituloX: 'Proyección' });
           }""",
          opciones=[
              op("Que las dos proyecciones de Mercator deforman el área mucho más que Mollweide "
@@ -1177,7 +1177,7 @@ BLOQUE_C = [
               s => s.split(' / ').map(x => corto[x] || x));
             return crearGraficoBarras(canvas, rotulos, g.pct,
               { etiqueta: '% de municipios que cambian de clase',
-                tituloX: 'Par de esquemas comparados' });
+                min: 0, max: 100, tituloX: 'Par de esquemas comparados' });
           }""",
          opciones=[
              op("Que cambiar de esquema puede recolorear a la mayoría de los municipios, y "

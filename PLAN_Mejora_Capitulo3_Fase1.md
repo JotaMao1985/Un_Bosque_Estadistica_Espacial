@@ -205,7 +205,7 @@ Cada una lleva mi recomendación; las decides tú.
 | T1.5 | R1 | M7: Bogotá «el país entero», «el contiguo no puede ser exacto», el lado de los hexágonos (69,3 km y no 120), los 16,5 km del dot density, y el Python del M7 que empareja por posición | S | D7 |
 | T1.6 | R1 | M11: los casos de Lum e Isaac y del HOLC reducidos a lo contrastable, y «el signo lo decide un puñado» | S | D6 |
 | T1.7 | R1 | Preparcial 1 regenerado y auditado con las cifras nuevas del M4 | S | T1.1 |
-| T2.1 | R2 | Plantilla: la caja «sin dato» y el agrupado de miles en la leyenda numérica, y los títulos de mapa del ensamblador; reensamblar los 13 | M | — |
+| T2.1 | R2 | Plantilla: la caja «sin dato» y el agrupado de miles en la leyenda numérica, y los títulos de mapa del ensamblador; reensamblar los 13. Añadido en la pasada visual de R1 (2026-12-15): `.key-insight` no tiene estilo y sus 9 recuadros (7 en el cap. 4) salen como texto corriente pegado al párrafo siguiente; y la columna de rótulos fija de `fila_rotulo()` (tablas de solución incluidas) falta en los demás capítulos | M | — |
 | T2.2 | R2 | Figuras: cartogramas visibles, dot density legible, el M5 con paletas y mapa de daltonismo, la dispersión real del M8, la zonificación de Colombia en los M8–M9, R y Python lado a lado en el M3, `lectura` y `altoMax`, rótulos en español | L | T2.1, R1 |
 | T2.3 | R2 | Figuras nuevas con datos que ya están en el JSON: el embudo del M2 y la descomposición del M8 | M | T1.2, T1.3 |
 | T3.1 | R3 | Arco: puentes a los caps. 1 y 2, el M8 retoma el MAUP del cap. 1, el cierre con cifras, y el M6 y el M10 reforzados; duraciones medidas | M | R1 |

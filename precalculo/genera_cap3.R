@@ -1161,9 +1161,9 @@ D$m7 <- list(
   valor = "estudiantes de Saber 11 por departamento",
   total_estudiantes = sum(dep$n_est),
   cartogramas = list(
-    list(id = "ncont", nombre = "No contiguo (Olson 1976)", origen = "implementacion propia",
+    list(id = "ncont", nombre = "No contiguo (Olson 1976)", origen = "implementación propia",
          corr = p_ncont$corr, max_error_rel = p_ncont$max_error_rel),
-    list(id = "dorling", nombre = "Dorling (1996)", origen = "implementacion propia",
+    list(id = "dorling", nombre = "Dorling (1996)", origen = "implementación propia",
          corr = p_dorl$corr, max_error_rel = p_dorl$max_error_rel,
          iteraciones = as.integer(carto_d$.carto_iter[1])),
     list(id = "cont", nombre = "Contiguo (Dougenik et al. 1985)", origen = "paquete cartogram",
