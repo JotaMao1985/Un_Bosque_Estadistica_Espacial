@@ -270,7 +270,8 @@ PRESENTA = {
     "c3m4_discordante":     (5, "%"),
     "c3m4_concordante":     (5, "%"),
     "c3m4_estables":        (5, "%"),
-    "c3m4_rango_max":       (0, ""),
+    "c3m4_clases_max":      (0, ""),
+    "c3m4_n_esquemas":      (0, ""),
     "c3m5_comparaciones":   (0, ""),
     "c3m6_verbos":          (0, ""),
     "c3m6_version":         (0, ""),
@@ -281,6 +282,8 @@ PRESENTA = {
     "c3m7_radio_simbolos":  (5, "veces"),
     "c3m8_r_mun":           (5, ""),
     "c3m8_pct_var":         (5, "%"),
+    "c3m8_r_mun_pond":      (5, ""),
+    "c3m8_r_azar":          (5, ""),
     "c3m8_n_rep":           (0, ""),
     "c3m8_ee_max":          (5, ""),
     # --- las que citan las preguntas del bloque D, que cruzan capítulos ---
@@ -804,7 +807,7 @@ BLOQUE_B = [
          dibujar="""canvas => {
             const g = DATOS_PRE1.graficos.g_proyecciones;
             return crearGraficoBarras(canvas, g.nombre, g.razon_max,
-              { etiqueta: 'Razón de área máxima', tituloX: 'Proyección' });
+              { etiqueta: 'Razón de área máxima', min: 0, tituloX: 'Proyección' });
           }""",
          opciones=[
              op("Que las dos proyecciones de Mercator deforman el área mucho más que Mollweide "
@@ -1094,13 +1097,13 @@ BLOQUE_C = [
          f"correlacionan {c('c3m2_r')} por Pearson y {c('c3m2_rho')} por Spearman; de los 20 "
          f"primeros por cada criterio solo {c('c3m2_solape')} municipio aparece en las dos "
          f"listas; y los diez municipios con más estudiantes —el {c('c3m2_pct_mun')} "
-         f"del país— concentran el {c('c3m2_pct_est')} de ellos. Marca "
+         f"de los municipios— concentran el {c('c3m2_pct_est')} de ellos. Marca "
          f"<strong>todo</strong> lo cierto.",
          "Son dos. Pregúntate qué pregunta contesta cada uno de los dos mapas.",
          opciones=[
-             op("Un mapa de conteos y uno de tasas contestan preguntas distintas, y ninguno "
+             op("Un mapa de conteos y uno de puntajes medios contestan preguntas distintas, y ninguno "
                 "sustituye al otro.", True,
-                "El conteo dice dónde está la gente; la tasa, cómo le va. Que sus ordenamientos "
+                "El conteo dice dónde está la gente; el puntaje medio, cómo le va. Que sus ordenamientos "
                 "apenas se solapen no es una contradicción: es la prueba de que no miden lo mismo."),
              op("Un coropleto de conteos dibuja sobre todo dónde vive la población.", True,
                 "Con los estudiantes concentrados como lo están, el mapa de conteos reproduce el "
@@ -1111,10 +1114,10 @@ BLOQUE_C = [
                 "Los dos están bien calculados, y el Spearman lo confirma sobre los rangos. Que "
                 "dos resúmenes del mismo dato no correlacionen es información sobre el dato, no "
                 "el síntoma de un error de cálculo."),
-             op("La tasa es siempre preferible al conteo para cualquier mapa.", False,
+             op("Una tasa o una media es siempre preferible al conteo para cualquier mapa.", False,
                 "No: para dimensionar una intervención o repartir recursos hace falta el conteo, "
                 "porque los recursos se gastan en personas y no en proporciones. La regla no es "
-                "«usa tasa», es «di cuál usas y por qué».")],
+                "«nunca un conteo», es «di cuál usas y por qué».")],
          retroAcierto="No hay un mapa correcto y otro incorrecto: hay dos preguntas, y cada "
                       "mapa contesta la suya.",
          retroFallo="Se sostienen que los dos mapas contestan preguntas distintas y que el de "
@@ -1124,17 +1127,18 @@ BLOQUE_C = [
     preg("numerica", "cap3", 3,
          f"Clasificando SID74 por cuantiles con <em>k</em> = 5, los cortes son "
          f"{', '.join(ent(x) for x in val('c3m3_cortes'))}. La primera clase se lleva "
-         f"{cn('convenio_intervalo.primera_clase_r')} condados en R y "
-         f"{cn('convenio_intervalo.primera_clase_python')} en Python, con el mismo dato y el "
+         f"{cn('convenio_intervalo.primera_clase_r')} condados en R, con "
+         f"<code>classInt</code>, y {cn('convenio_intervalo.primera_clase_python')} en Python, con "
+         f"<code>mapclassify</code>, con el mismo dato y el "
          f"mismo esquema. ¿Cuántos condados <strong>entran en la primera clase</strong> al "
          f"cambiar de convenio?",
          "Los dos programas parten el mismo dato en los mismos cortes. Lo único que cambia es "
          "de qué lado del corte cae quien vale exactamente lo que vale el corte.",
          respuesta=float(val_nuevo("convenio_intervalo.movidos_primera")), tolerancia=0.5,
-         retroAcierto=f"{cn('convenio_intervalo.movidos_primera')} condados. R cierra el "
-                      f"intervalo por {c('c3m3_convenio_r')} y Python por "
-                      f"{c('c3m3_convenio_py')}: los que valen justo el corte caen a un lado "
-                      f"o al otro según el programa.",
+         retroAcierto=f"{cn('convenio_intervalo.movidos_primera')} condados. "
+                      f"<code>classInt</code> cierra el intervalo por {c('c3m3_convenio_r')} y "
+                      f"<code>mapclassify</code> por {c('c3m3_convenio_py')}: los que valen justo el corte caen a un lado "
+                      f"o al otro según el paquete.",
          retroFallo=f"Son {cn('convenio_intervalo.movidos_primera')}. Si contestaste "
                     f"{dist(N3, 'primera_clase_python')}, diste el tamaño de la primera clase "
                     f"en Python, que es cuántos condados hay en ella y no cuántos entran al "
@@ -1142,26 +1146,27 @@ BLOQUE_C = [
                     f"{dist(N3, 'primera_clase_r')}, diste el tamaño de la primera clase en R "
                     f"y no la diferencia entre las dos. Y si contestaste "
                     f"{dist(N3, 'todos_los_empates')}, contaste los condados empatados en "
-                    f"cualquiera de los cinco cortes, cuando la pregunta es por los que se "
-                    f"mueven en el primero. Significa lo mismo salvo por el lado cerrado "
-                    f"del intervalo, y con {c('c3m3_empatados')} condados empatados justo en "
+                    f"cualquiera de los cortes interiores, cuando la pregunta es por los que se "
+                    f"mueven en el primero. Los dos paquetes parten por los mismos cortes y solo "
+                    f"cambia el lado cerrado del intervalo; con {c('c3m3_empatados')} condados empatados justo en "
                     f"un corte eso basta para publicar dos mapas distintos con el mismo pie."),
 
     preg("grafico", "cap3", 4,
          "El gráfico mide, para cada par de esquemas de clasificación, qué porcentaje de "
-         "municipios cambia de clase al pasar de uno al otro. Los diez pares salen de los cinco "
-         "esquemas del módulo —intervalos iguales, cuantiles, Fisher-Jenks, desviación estándar "
-         "y head/tails—, sobre el mismo dato y el mismo <em>k</em>. ¿Qué se lee?",
+         "municipios cambia de clase al pasar de uno al otro. Los pares salen de los esquemas del "
+         "módulo que entregan las cinco clases pedidas —intervalos iguales, cuantiles, Fisher-Jenks "
+         "y desviación estándar—, sobre el mismo dato y el mismo <em>k</em>; head/tails queda fuera "
+         "porque con este dato da dos clases. ¿Qué se lee?",
          "Compara la barra más alta con la más baja, y fíjate en que ninguna es cero.",
          alto=300,
          descripcionGrafico=f"Barras del porcentaje de municipios que cambian de clase en cada "
-                            f"uno de los diez pares que forman los cinco esquemas de "
-                            f"clasificación —intervalos iguales, cuantiles, Fisher-Jenks, "
-                            f"desviación estándar y head/tails—: la barra más alta llega al "
+                            f"uno de los {len(GR['g_discordancia']['pct'])} pares que forman los "
+                            f"{c('c3m4_n_esquemas')} esquemas de clasificación —intervalos iguales, "
+                            f"cuantiles, Fisher-Jenks y desviación estándar—: la barra más alta llega al "
                             f"{c('c3m4_discordante')}, la más baja al {c('c3m4_concordante')}, "
                             f"y ninguna es cero",
          # Los rótulos van abreviados y en dos líneas, y el enunciado los
-         # nombra enteros. Con los nombres completos, diez pares en un lienzo
+         # nombra enteros. Con los nombres completos, los pares en un lienzo
          # de este ancho salen rotados y solapados: el gráfico se vuelve
          # ilegible justo en la parte que hay que leer.
          dibujar="""canvas => {
@@ -1172,15 +1177,16 @@ BLOQUE_C = [
               s => s.split(' / ').map(x => corto[x] || x));
             return crearGraficoBarras(canvas, rotulos, g.pct,
               { etiqueta: '% de municipios que cambian de clase',
-                tituloX: 'Par de esquemas comparados' });
+                min: 0, max: 100, tituloX: 'Par de esquemas comparados' });
           }""",
          opciones=[
              op("Que cambiar de esquema puede recolorear a la mayoría de los municipios, y "
                 "cuánto depende de qué dos esquemas se comparen.", True,
                 f"Del par más discordante ({c('c3m4_discordante')}) al más concordante "
                 f"({c('c3m4_concordante')}) hay un abismo, y solo el {c('c3m4_estables')} de "
-                f"los municipios se queda en su clase con todos los esquemas. Un mismo "
-                f"municipio llega a tomar {c('c3m4_rango_max')} clases distintas."),
+                f"los municipios tiene la misma clase en los {c('c3m4_n_esquemas')} esquemas. Un "
+                f"mismo municipio llega a tomar {c('c3m4_clases_max')} clases distintas, una por "
+                f"esquema."),
              op("Que los esquemas que más se parecen entre sí son los más correctos.", False,
                 "Parecerse no es acertar. Dos esquemas pueden coincidir porque los dos aplanan "
                 "la misma cola de la distribución, y coincidirían igual estando los dos mal "
@@ -1234,8 +1240,8 @@ BLOQUE_C = [
                 f"Al revés, y es el aviso con el que abre el módulo: la versión 4 cambió la API "
                 f"respecto de la 3 —la estética va en <code>fill=</code> y la clasificación en "
                 f"un <code>tm_scale_*()</code>, donde antes había <code>col=</code> y "
-                f"<code>style=</code>—, así que la mayoría de los tutoriales en línea no corren "
-                f"aquí. Lo que la gramática deja explícito es la <em>decisión</em>, no el nombre "
+                f"<code>style=</code>—. El código de la 3 todavía se ejecuta, traducido y con avisos, "
+                f"y no es lo que se escribe hoy. Lo que la gramática deja explícito es la <em>decisión</em>, no el nombre "
                 f"del argumento; por eso los {c('c3m6_verbos')} verbos de este capítulo están "
                 f"verificados contra el paquete instalado y no escritos de memoria."),
              op("Que el paquete elige por ti el esquema de clasificación adecuado.", False,
@@ -1315,10 +1321,10 @@ BLOQUE_C = [
              op("Que el valor depende de en cuántas zonas se agregue: con pocas queda muy "
                 "por encima del individual y con muchas se le acerca hasta caer por debajo.",
                 True,
-                f"Con pocas zonas se promedia dentro de cada una y desaparece la variación entre "
-                f"individuos, que es la que tiraba de la correlación hacia abajo; con muchas "
-                f"zonas queda poca gente en cada una y aparece el ruido de las medias pequeñas. "
-                f"Sobre los 33 departamentos reales el valor es {c('c3m8_r_dep')}, frente a "
+                f"Promediar no basta para mover la correlación: agrupando a los mismos "
+                f"estudiantes al azar da {c('c3m8_r_azar')}, casi la individual. Lo que la mueve es "
+                f"que las zonas son trozos de territorio, y la educación de la madre y el puntaje "
+                f"no están repartidos por él al azar. Sobre los 33 departamentos reales el valor es {c('c3m8_r_dep')}, frente a "
                 f"{c('c3m8_r_ind')} sobre estudiantes: es el efecto escala del MAUP. Y en la "
                 f"curva la caída no es continua: hace cima con "
                 f"{ent(GR['g_escala']['forma']['cima_zonas'])} zonas y solo cruza por debajo "
@@ -1529,8 +1535,9 @@ BLOQUE_D = [
          respuesta=float(val("c3m8_subida")), tolerancia=1.0,
          retroAcierto=f"{c('c3m8_subida')}. Y por el camino hay una sorpresa que conviene "
                       f"llevarse al parcial: a nivel municipal la correlación no sube, baja a "
-                      f"{c('c3m8_r_mun')}. La agregación no empuja siempre en la misma "
-                      f"dirección.",
+                      f"{c('c3m8_r_mun')} contando igual a todos los municipios. Si cada uno cuenta "
+                      f"por sus estudiantes, sube a {c('c3m8_r_mun_pond')}. La agregación no empuja "
+                      f"siempre en la misma dirección.",
          retroFallo=f"Es {c('c3m8_subida')}. Si te salió {dist(N9, 'base_departamento')}, "
                     f"tomaste como base la correlación agregada en vez de la individual: se "
                     f"sube DESDE el individuo. Si te salió {dist(N9, 'razon')}, diste la razón "
@@ -1538,14 +1545,13 @@ BLOQUE_D = [
                     f"la subida desde la correlación municipal ({c('c3m8_r_mun')}) en vez de "
                     f"desde la del estudiante: el enunciado agrega de estudiantes a "
                     f"departamentos, y el municipio no está en ese camino. "
-                    f"Agregar no mejora la medida: promedia dentro de "
-                    f"cada unidad y se lleva la variación entre individuos, que es la que "
-                    f"tiraba de la correlación hacia abajo. Solo el {c('c3m8_pct_var')} de la "
-                    f"varianza total vive entre municipios; el resto está dentro de ellos, y la "
-                    f"agregación lo borra. Es la misma operación que en el capítulo 1 hacía "
-                    f"<em>bajar</em> el Moran I al pasar de municipio a departamento: lo que "
-                    f"decide el signo es si lo que se promedia era señal o era ruido para lo "
-                    f"que se está midiendo."),
+                    f"Agregar no mejora la medida, la cambia por otra: solo el "
+                    f"{c('c3m8_pct_var')} de la varianza del puntaje está entre municipios, y el "
+                    f"resto, dentro de ellos, deja de verse. Pero perderlo no es lo que sube la "
+                    f"correlación: agrupando a los mismos estudiantes al azar se pierde igual, y la "
+                    f"correlación se queda en {c('c3m8_r_azar')}. La mueve cómo están repartidas en "
+                    f"el territorio las dos variables, así que no hay un sentido fijo; en el "
+                    f"capítulo 1, pasar de municipio a departamento hacía <em>bajar</em> el Moran I."),
 
     preg("multiple", "cap2", 11,
          f"Tienes un CSV de sedes con longitud y latitud y un GeoPackage de localidades en "
@@ -2090,7 +2096,7 @@ print(f"I = {mi.I:.6f} | E[I] sin estructura = {mi.EI:.6f}")
         trae el caso en el que <em>no</em> coinciden, que es el siguiente.</p>
 
       <h3>5 · Clasificar para un coropleto</h3>
-      <p>Aquí es donde los dos programas se separan, y no por un error de ninguno: por un convenio
+      <p>Aquí es donde los dos paquetes se separan, y no por un error de ninguno: por un convenio
         distinto sobre qué lado del intervalo está cerrado. Se ve solo si hay valores que caen justo
         en un corte, y en un conteo de casos los hay siempre.</p>
 
@@ -2121,8 +2127,9 @@ print("tamanos:", np.bincount(q.yb, minlength=5))
 
 print("condados justo en un corte:", int(np.isin(sid, q.bins[:-1]).sum()))
 #&gt; condados justo en un corte: 39''') + f"""
-      <p>Mismo dato, mismo esquema, mismo <em>k</em>, y dos particiones distintas: R cierra el
-        intervalo por {c('c3m3_convenio_r')} y Python por {c('c3m3_convenio_py')}. Los dos mapas se
+      <p>Mismo dato, mismo esquema, mismo <em>k</em>, y dos particiones distintas:
+        <code>classInt</code> cierra el intervalo por {c('c3m3_convenio_r')} y
+        <code>mapclassify</code> por {c('c3m3_convenio_py')}. Los dos mapas se
         publicarían con el mismo pie —«clasificación por cuantiles, k = 5»— y no serían el mismo
         mapa. La línea que lo delata es la tercera: contar los empates es lo que convierte una
         sorpresa en una explicación.</p>

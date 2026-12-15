@@ -257,9 +257,9 @@ REUSA <- list(
   r("c3m1_otro_k",         "cap3",  1, "m1.n_k_no_respetado",              "Configuraciones en las que el esquema no da las k clases pedidas"),
 
   r("c3m2_r",              "cap3",  2, "m2.r_conteo_tasa",                 "Correlación de Pearson entre el conteo de estudiantes y el puntaje medio"),
-  r("c3m2_rho",            "cap3",  2, "m2.rho_conteo_tasa",               "Correlación de Spearman entre los dos ordenamientos"),
+  r("c3m2_rho",            "cap3",  2, "m2.rho_conteo_tasa",               "Correlación de Spearman entre el conteo y el puntaje medio"),
   r("c3m2_solape",         "cap3",  2, "m2.solape_top20",                  "Municipios comunes a los 20 primeros por conteo y por puntaje medio"),
-  r("c3m2_pct_est",        "cap3",  2, "m2.pct_estudiantes_top10",         "Porcentaje de estudiantes que vive en los 10 municipios con más conteo"),
+  r("c3m2_pct_est",        "cap3",  2, "m2.pct_estudiantes_top10",         "Porcentaje de estudiantes cuyo colegio está en los 10 municipios con más estudiantes"),
   r("c3m2_pct_mun",        "cap3",  2, "m2.pct_municipios_top10",          "Porcentaje de municipios que son esos diez"),
 
   r("c3m3_cortes",         "cap3",  3, "m3.cortes_cuantiles",              "Cortes por cuantiles sobre SID74, k=5", vector = TRUE),
@@ -269,8 +269,11 @@ REUSA <- list(
 
   r("c3m4_discordante",    "cap3",  4, "m4.par_mas_discordante.pct_cambian", "Porcentaje de municipios que cambian de clase entre los dos esquemas más discordantes"),
   r("c3m4_concordante",    "cap3",  4, "m4.par_mas_concordante.pct_cambian", "Porcentaje de municipios que cambian de clase entre los dos esquemas más concordantes"),
-  r("c3m4_estables",       "cap3",  4, "m4.pct_estables",                  "Porcentaje de municipios que no cambian de clase con ningún esquema"),
-  r("c3m4_rango_max",      "cap3",  4, "m4.rango_max",                     "Clases distintas que llega a tomar un mismo municipio"),
+  r("c3m4_estables",       "cap3",  4, "m4.pct_estables",                  "Porcentaje de municipios con la misma clase en los esquemas que entregan k clases"),
+  # Era «c3m4_rango_max», `m4.rango_max`: la distancia entre la clase más alta y la más baja de un
+  # municipio, publicada como «clases distintas». Son dos cifras (2026-12-15).
+  r("c3m4_clases_max",     "cap3",  4, "m4.n_clases_distintas_max",        "Clases distintas que llega a tomar un mismo municipio"),
+  r("c3m4_n_esquemas",     "cap3",  4, "m4.n_esquemas",                    "Esquemas que entregan las k clases pedidas y entran en la comparación"),
 
   r("c3m5_dE_normal",      "cap3",  5, "m5.rojo_verde.dE_normal",          "Distancia perceptual entre el rojo y el verde en visión típica"),
   r("c3m5_dE_deuter",      "cap3",  5, "m5.rojo_verde.dE_deuteranopia",    "Distancia perceptual entre el rojo y el verde bajo deuteranopia"),
@@ -290,6 +293,8 @@ REUSA <- list(
   r("c3m8_r_mun",          "cap3",  8, "m8.r_municipio",                   "Correlación educación de la madre / puntaje, agregada a municipio"),
   r("c3m8_r_dep",          "cap3",  8, "m8.r_departamento",                "Correlación educación de la madre / puntaje, agregada a departamento"),
   r("c3m8_subida",         "cap3",  8, "m8.subida_ind_dep_pct",            "Porcentaje que sube la correlación al pasar del individuo al departamento"),
+  r("c3m8_r_mun_pond",     "cap3",  8, "m8.ponderada.r_municipio",         "Correlación entre las medias municipales contando cada municipio por sus estudiantes"),
+  r("c3m8_r_azar",         "cap3",  8, "m8.mecanismo.azar.r_media",        "Correlación media al agrupar a los estudiantes al azar, sin territorio"),
   r("c3m8_pct_var",        "cap3",  8, "m8.pct_var_entre",                 "Porcentaje de la varianza total que vive entre municipios"),
   r("c3m8_n_rep",          "cap3",  8, "m8.n_rep",                         "Particiones contiguas por escala en la curva del efecto escala"),
   r("c3m8_ee_max",         "cap3",  8, "m8.forma.ee_max",                  "El mayor error de la media de esa curva, entre todas sus escalas")
@@ -631,6 +636,10 @@ for (nm in names(NUEVO)) {
 rejilla_inf <- en_ruta(CAPS$cap1, "inferencia.rejilla")
 vario <- en_ruta(CAPS$cap1, "una_realizacion.variograma")
 curva8 <- en_ruta(CAPS$cap3, "m8.curva")
+if (val("c3m8_r_mun") >= val("c3m8_r_ind") || val("c3m8_r_mun_pond") <= val("c3m8_r_ind") ||
+    abs(val("c3m8_r_azar") - val("c3m8_r_ind")) > 0.005)
+  para("el preparcial dice que agrupar al azar no mueve la correlacion y que la municipal ",
+       "baja sin pesos y sube con ellos, y el capitulo 3 ya no lo sostiene")
 pares4 <- en_ruta(CAPS$cap3, "m4.pares")
 
 # La forma de la curva del efecto escala, resumida AQUI y no en el
@@ -776,14 +785,14 @@ ERRORES <- list(
       c("cv_rmse_alea", "cv_rmse_bloques", "cv_inflacion"),
       "el desempeño estimado está inflado porque el vecino está en el otro pliegue"),
   err("agregacion", "Comparar correlaciones entre niveles de agregación", "cap3", 8,
-      c("c3m8_r_ind", "c3m8_r_dep", "c3m8_subida"),
-      "la correlación sube al agregar y no es la misma cantidad"),
+      c("c3m8_r_ind", "c3m8_r_mun", "c3m8_r_dep", "c3m8_subida"),
+      "la correlación cambia al agregar —aquí baja entre municipios y sube entre departamentos— y no es la misma cantidad"),
   err("paleta", "Codificar con rojo y verde", "cap3", 5,
       c("c3m5_dE_normal", "c3m5_dE_deuter", "c3m5_caida"),
       "bajo deuteranopia los dos colores casi coinciden"),
   err("intervalo", "Clasificar por cuantiles sin mirar el lado cerrado", "cap3", 3,
       c("c3m3_empatados", "c3m3_convenio_r", "c3m3_convenio_py"),
-      "R y Python dan particiones distintas del mismo dato con el mismo nombre"),
+      "classInt y mapclassify dan particiones distintas del mismo dato con el mismo nombre"),
   err("buffer_grados", "Hacer un buffer en longitud y latitud, o en Web Mercator", "cap2", 10,
       c("topo_buffer_ll_s2", "topo_buffer_ll_geos", "topo_buffer_3857", "topo_buffer_9377"),
       "sobre longitud y latitud el mismo número son metros con s2 y grados sin él, y en Web Mercator los metros no son los del terreno")

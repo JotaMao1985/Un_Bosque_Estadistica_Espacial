@@ -784,6 +784,11 @@ def main() -> int:  # noqa: C901
     pares4 = en_ruta(CAPS["cap3_datos.json"], "m4.pares")
     a.cierto([p["pct_cambian"] for p in pares4] == GRAFICOS["g_discordancia"]["pct"],
              "g_discordancia dibuja los pares del capítulo 3")
+    # C04 nombra los esquemas comparados y dice que head/tails queda fuera (2026-12-15).
+    ne = en_ruta(CAPS["cap3_datos.json"], "m4.n_esquemas")
+    a.cierto(len(pares4) == ne * (ne - 1) // 2
+             and not any("head" in t.lower() for t in GRAFICOS["g_discordancia"]["etiqueta"]),
+             "g_discordancia compara solo los esquemas que entregan k clases")
 
     # El catálogo de errores: cada uno dentro del alcance y con cifra.
     malos = []

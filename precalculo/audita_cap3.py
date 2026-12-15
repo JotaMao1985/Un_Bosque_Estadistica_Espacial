@@ -75,6 +75,8 @@ cualquier cosa aquí, medir.
 """
 from __future__ import annotations
 
+import hashlib
+import inspect
 import json
 import math
 import pathlib
@@ -179,6 +181,10 @@ def srgb_a_lab(hexes):
 # mal simulado, una paleta cambiada, una caída mal calculada— se sigue
 # viendo. El arnés lo comprueba inyectando justamente eso.
 TOL_LAB = 1e-2
+# Módulo 9: la holgura que se añade a los cuatro errores al comparar las particiones contiguas de R con las del
+# muestreador de aquí. Los dos crecen regiones desde semillas, pero no con el mismo orden de turnos ni de frontera.
+HOL_R = 0.005
+HOL_PARTES = 0.75      # puntos de porcentaje
 
 
 def dmin_lab(hexes):
@@ -358,6 +364,19 @@ def main() -> int:
         a.cierto(d["salen"] == sorted({r["n_clases"] for r in rej if r["esquema"] == e})
                  and d["ks"] == [r["k"] for r in otro if r["esquema"] == e],
                  f"{e}: las clases que salen, recontadas", f"salen {d['salen']}")
+    # De dónde salen las particiones repetidas: cada esquema, las distintas que deja. Con los que
+    # respetan k ninguna se puede repetir (dos k dan dos números de clases); los otros dos se
+    # recuentan por sus tamaños.
+    dist = {d["esquema"]: d["n_distintos"] for d in M1["distintos_por_esquema"]}
+    for e, nd in dist.items():
+        a.igual(len({tuple(r["tam"]) for r in rej if r["esquema"] == e}), nd,
+                f"{e}: particiones distintas, recontadas")
+    a.igual(sum(dist.values()), M1["n_mapas_distintos"], "y entre todas, los mapas distintos")
+    resp = [e for e in dist if e not in kno]
+    a.igual(sum(dist[e] for e in resp), M1["n_distintos_respetan_k"],
+            "las distintas de los esquemas que respetan k")
+    a.igual(sum(1 for r in rej if r["esquema"] in resp), M1["n_config_respetan_k"],
+            "y sus configuraciones")
     # Los tres esquemas que SÍ toman k se rehacen con mapclassify en todas las k. Intervalos iguales y
     # Fisher-Jenks tienen que dar LOS MISMOS tamaños de clase que R; Cuantiles, las mismas k clases y el
     # mismo total, con tamaños distintos por el convenio del intervalo (la discrepancia esperada de A.2).
@@ -454,35 +473,101 @@ def main() -> int:
              "los dos convenios quedan declarados en el JSON",
              f"{D['m3']['convenio_r']} vs {D['m3']['convenio_python']}")
 
+    # LO QUE HACE mapclassify, medido en mapclassify (D7). R publica sus cifras repitiendo la regla;
+    # aquí se le preguntan al paquete. Es lo que sostiene el recuadro «son otro algoritmo».
+    PR = D["m3"]["programas"]
+    reparte = lambda c: np.bincount(c.yb, minlength=len(c.bins)).tolist()
+    for nom, dato in (("sid", sid), ("desercion", des)):
+        a.cierto(reparte(mc.Quantiles(dato, k=5)) == PR["cuantiles_derecha"][nom],
+                 f"cuantiles por la derecha ({nom}): mapclassify", str(PR["cuantiles_derecha"][nom]))
+        a.cierto(reparte(mc.HeadTailBreaks(dato)) == PR["headtails"][f"mapclassify_{nom}"],
+                 f"head/tails de mapclassify ({nom})", str(PR["headtails"][f"mapclassify_{nom}"]))
+        a.cierto(reparte(mc.StdMean(dato)) == PR["desv"][f"mapclassify_{nom}"],
+                 f"StdMean de mapclassify ({nom})", str(PR["desv"][f"mapclassify_{nom}"]))
+        a.igual(100.0 * float((dato > dato.mean()).mean()), PR["headtails"][f"cabeza_pct_{nom}"],
+                f"la primera cabeza de head/tails ({nom})", tol=1e-6)
+        a.cierto(("k" in inspect.signature(mc.StdMean.__init__).parameters) is False,
+                 f"StdMean no tiene k ({nom})")
+    a.cierto(list(inspect.signature(mc.StdMean.__init__).parameters["multiples"].default) == [-2, -1, 1, 2],
+             "StdMean corta a una y dos desviaciones POR DEFECTO, no siempre")
+    a.cierto(PR["headtails"]["classint_desercion"] == [int((des <= des.mean()).sum()), int((des > des.mean()).sum())]
+             and PR["headtails"]["classint_sid"] == esq["headtails"]["tam"]
+             and PR["desv"]["classint_desercion"] == next(
+                 r["tam"] for r in rej if r["esquema"] == "sd" and r["k"] == 5),
+             "lo que da classInt, igual en programas y en las tablas")
+    a.cierto(PR["cierre"] == {"classInt": "[a, b)", "tmap": "[a, b)", "ggplot2": "(a, b]", "mapclassify": "(a, b]"},
+             "el lado que cierra cada paquete", str(PR["cierre"]))
+
     # --- Módulo 4: la matriz de discordancia, recalculada entera
     a.titulo("Módulo 4 · cuántos municipios cambian de clase")
     dcsv = pd.read_csv(SALIDAS / "cap3_desercion.csv", dtype={"divipola": str})
     a.igual(len(dcsv), D["m4"]["n"], "municipios del CSV de deserción")
+    # SOLO LOS ESQUEMAS QUE ENTREGAN k (D2, 2026-12-14). La matriz contaba a Head/tails, que con
+    # classInt da 2 clases: su «clase 2» se comparaba con la 2 de 5, y en la clase 5 ponía un 0 donde
+    # su clase más alta tiene 498. Nada lo miraba porque el auditor repetía la misma cuenta.
     cols = {"equal": "clase_equal", "quantile": "clase_quantile", "fisher": "clase_fisher",
-            "sd": "clase_sd", "headtails": "clase_headtails"}
+            "sd": "clase_sd"}
+    K4 = D["m4"]["k"]
+    usados = sorted({p["a"] for p in D["m4"]["pares"]} | {p["b"] for p in D["m4"]["pares"]})
+    a.cierto(usados == sorted(cols), "la matriz compara los cuatro esquemas que dan k", str(usados))
+    for e, c in cols.items():
+        a.cierto(sorted(dcsv[c].unique()) == list(range(1, K4 + 1)), f"{e}: entrega las {K4} clases")
+    a.igual(D["m4"]["n_esquemas"], len(cols), "los esquemas de la matriz")
     # Las clases del CSV son las de R. Lo que se recalcula aquí es la
     # ARITMÉTICA sobre ellas: los porcentajes publicados por pareja.
     for par in D["m4"]["pares"]:
-        pct = 100.0 * (dcsv[cols[par["a"]]] != dcsv[cols[par["b"]]]).mean()
+        pct = 100.0 * (dcsv[cols.get(par["a"], "clase_headtails")]
+                       != dcsv[cols.get(par["b"], "clase_headtails")]).mean()
         a.igual(pct, par["pct_cambian"], f"cambian de clase: {par['a']} vs {par['b']}", tol=1e-6)
     pcts = [p["pct_cambian"] for p in D["m4"]["pares"]]
     a.igual(max(pcts), D["m4"]["pct_max"], "el par más discordante es el máximo", tol=1e-9)
     a.igual(min(pcts), D["m4"]["pct_min"], "el par más concordante es el mínimo", tol=1e-9)
-    a.igual(len(D["m4"]["pares"]), 10, "las diez parejas de cinco esquemas")
+    a.igual(len(D["m4"]["pares"]), 6, "las seis parejas de cuatro esquemas")
 
     cl_mat = dcsv[[cols[e] for e in cols]].to_numpy()
-    n_est_py = int((cl_mat.max(axis=1) == cl_mat.min(axis=1)).sum())
-    a.igual(n_est_py, D["m4"]["n_estables"], "municipios con la misma clase en los cinco")
+    est_py = cl_mat.max(axis=1) == cl_mat.min(axis=1)
+    n_est_py = int(est_py.sum())
+    a.igual(n_est_py, D["m4"]["n_estables"], "municipios con la misma clase en los cuatro")
     a.igual(100.0 * n_est_py / len(dcsv), D["m4"]["pct_estables"], "y su porcentaje", tol=1e-6)
-    a.igual(int((cl_mat.max(axis=1) - cl_mat.min(axis=1)).max()), D["m4"]["rango_max"],
-            "rango máximo de clases para un mismo municipio")
-    alta_py = [int((dcsv[cols[e]] == 5).sum()) for e in cols]
+    a.cierto(np.bincount(cl_mat[est_py, 0] - 1, minlength=K4).tolist() == D["m4"]["estables_por_clase"],
+             "en qué clase coinciden los estables", str(D["m4"]["estables_por_clase"]))
+    rango = cl_mat.max(axis=1) - cl_mat.min(axis=1)
+    a.igual(int(rango.max()), D["m4"]["rango_max"], "rango máximo de clases para un mismo municipio")
+    a.igual(int((rango == rango.max()).sum()), D["m4"]["n_con_rango_max"], "y cuántos lo alcanzan")
+    distintas = np.array([len(set(f)) for f in cl_mat.tolist()])
+    a.igual(int(distintas.max()), D["m4"]["n_clases_distintas_max"], "clases distintas para un municipio")
+    a.igual(int((distintas == distintas.max()).sum()), D["m4"]["n_con_clases_distintas_max"],
+            "y cuántos reciben tantas")
+    mv = D["m4"]["municipio_volatil"]
+    fv = dcsv[(dcsv["municipio"] == mv["municipio"]) & (dcsv["departamento"] == mv["depto"])]
+    a.cierto(len(fv) == 1 and fv[list(cols.values())].iloc[0].tolist() == mv["clases"]
+             and abs(float(fv["desercion"].iloc[0]) - mv["desercion"]) < 1e-9,
+             "el municipio volátil y sus clases", f"{mv['municipio']}: {mv['clases']}")
+    alta_py = [int((dcsv[cols[e]] == K4).sum()) for e in cols]
     a.cierto(alta_py == list(D["m4"]["n_en_clase_alta"]),
              "municipios en la clase más alta por esquema",
              f"py {alta_py} · R {list(D['m4']['n_en_clase_alta'])}")
+    # Head/tails, aparte: dos clases, partidas en la media.
+    h4 = D["m4"]["headtails"]
+    cht = np.bincount(dcsv["clase_headtails"] - 1).tolist()
+    a.cierto(cht == h4["tam"] and len(cht) == h4["n_clases"], "head/tails, aparte: sus clases", str(cht))
+    a.igual(float(des.mean()), h4["corte"], "head/tails corta en la media", tol=1e-6)
+    a.igual(100.0 * cht[-1] / len(dcsv), h4["pct_alta"], "head/tails: el % de su clase alta", tol=1e-6)
+    # Redondear el dato también mueve clases (la pregunta 3 del quiz decía que no).
+    clase_izq = lambda x, c: np.clip(np.searchsorted(c[1:-1], x, side="right"), 0, len(c) - 2)
+    corta = {"equal": lambda x: np.linspace(x.min(), x.max(), K4 + 1),
+             "quantile": lambda x: np.quantile(x, np.linspace(0, 1, K4 + 1))}
+    for rd in D["m4"]["redondeo"]:
+        # `round()` de Python y no `np.round`: es el decimal más próximo al número, como el de R;
+        # numpy multiplica por 10 antes y se va al otro lado en valores como 2,65.
+        x2 = np.array([round(float(t), rd["decimales"]) for t in des])
+        pub = {c["esquema"]: c["n"] for c in rd["cambian"]}
+        for e, f in corta.items():
+            a.igual(int((clase_izq(des, f(des)) != clase_izq(x2, f(x2))).sum()), pub[e],
+                    f"a {rd['decimales']} decimales, {e}: cambian de clase")
 
     # -----------------------------------------------------------------
-    a.titulo("Módulo 2 · conteo contra tasa")
+    a.titulo("Módulo 2 · conteo contra puntaje medio")
     agr = (s11.dropna(subset=["divipola", "punt_global"])
               .groupby("divipola")["punt_global"].agg(["size", "mean"]))
     agr = agr[agr.index.isin(set(mun["divipola"]))]
@@ -498,6 +583,43 @@ def main() -> int:
     top10 = agr.sort_values("size", ascending=False).head(10)
     a.igual(100.0 * top10["size"].sum() / agr["size"].sum(),
             D["m2"]["pct_estudiantes_top10"], "% de estudiantes en los 10 mayores", tol=1e-6)
+    # El tamaño de los extremos y el ruido de muestreo, por quintos de tamaño (D4).
+    T = D["m2"]["tamano"]
+    a.igual(float(agr["size"].median()), T["n_mediana"], "mediana de estudiantes por municipio")
+    for lado, d_ in (("altos", agr.sort_values("mean", ascending=False).head(20)),
+                     ("bajos", agr.sort_values("mean").head(20))):
+        a.igual(float(d_["size"].median()), T[lado]["n_mediana"], f"los 20 más {lado}: mediana de n")
+        a.igual(int((d_["size"] < T["pocos"]).sum()), T[lado]["n_pocos"], f"los 20 más {lado}: los pequeños")
+    var_in = s11.dropna(subset=["divipola", "punt_global"])
+    # La desviación típica de DENTRO, por municipio y por su cuenta (V-04): hasta la verificación se usaba
+    # una sola para todo el país, aquí y en R, y por eso el auditor no veía que inflaba el error de los pequeños.
+    sd_mun = var_in.groupby("divipola")["punt_global"].std(ddof=1)
+    oq = agr.sort_values("size", kind="stable")
+    for q in T["quintiles"]:
+        # Los empates en la frontera de un quinto los reparte el orden de las filas: se toma el tramo
+        # por sus extremos publicados y se pide el valor con una holgura que los cubre.
+        tr = oq[(oq["size"] >= q["n_min"]) & (oq["size"] <= q["n_max"])]
+        ns, ss_ = tr["size"].to_numpy(dtype=float), sd_mun.loc[tr.index].fillna(0).to_numpy()
+        sd_q = math.sqrt(float(((ns - 1) * ss_ ** 2).sum() / (ns - 1).sum()))
+        ee = sd_q * math.sqrt(float((1 / ns).mean()))
+        a.cierto(abs(len(tr) - q["n_municipios"]) <= 8 and abs(float(tr["mean"].std()) - q["sd"]) < 0.3
+                 and abs(sd_q - q["sd_dentro"]) < 0.15 and abs(ee - q["ee"]) < 0.06 and abs(100 * q["ee"] ** 2 / q["sd"] ** 2 - q["pct_muestreo"]) < 1e-6,
+                 f"de {q['n_min']} a {q['n_max']} estudiantes: sd y error",
+                 f"py {float(tr['mean'].std()):.3f}, {sd_q:.3f} y {ee:.3f} · R {q['sd']:.3f}, {q['sd_dentro']:.3f} y {q['ee']:.3f}")
+    # Los veinte de abajo: a qué distancia están, cuánto ruido cabe en cada uno y de dónde son (V-05).
+    BR, low = T["bajos_ruido"], agr.sort_values("mean").head(20)
+    a.igual(float(low["mean"].mean()), BR["media"], "los 20 más bajos: su media", tol=1e-6)
+    a.igual(float(agr["mean"].mean()), BR["media_municipios"], "y la de los municipios", tol=1e-6)
+    a.igual(BR["media_municipios"] - BR["media"], BR["distancia"], "y lo que les falta", tol=1e-6)
+    a.igual(float(agr["mean"].mean() - low["mean"].max()), BR["distancia_min"], "al menos bajo de los 20", tol=1e-6)
+    a.igual(float((sd_mun.loc[low.index] / np.sqrt(low["size"])).max()), BR["ee_max"], "el mayor error de muestreo de los 20", tol=1e-6)
+    dep_low = mun.set_index("divipola").loc[low.index, "departamento"].value_counts()
+    a.cierto(int(dep_low.iloc[0]) == BR["n_depto"] and dep_low.index[0] == BR["depto"],
+             "y el departamento que más pone", f"{dep_low.index[0]}: {int(dep_low.iloc[0])}")
+    a.cierto(BR["distancia_min"] > 4 * BR["ee_max"], "a los 20 más bajos no los pone ahí el ruido",
+             f"{BR['distancia_min']:.1f} frente a {BR['ee_max']:.1f}")
+    from scipy.stats import spearmanr
+    a.igual(float(spearmanr(agr["size"], agr["mean"]).pvalue), D["m2"]["rho_p"], "p de la rho", tol=1e-3)
 
     # -----------------------------------------------------------------
     a.titulo("Módulo 5 · el daltonismo, con las matrices escritas aquí")
@@ -569,6 +691,13 @@ def main() -> int:
         a.cierto(v["secuencial_min"] == sec, f"vista {vs}: la secuencial más baja",
                  f"py {sec} · R {v['secuencial_min']}")
         a.igual(medida[(sec, vs)][0], v["secuencial_min_dpar"], f"vista {vs}: su distancia")
+        # Las que no son secuenciales y conservan más que la secuencial más baja. Con daltonismo las hay
+        # siempre, y el capítulo decía «solo las secuenciales sobreviven a todo»; en gris, ninguna.
+        sobre = sorted((k for k in PAL if fam[k] != "secuencial" and medida[(k, vs)][0] > medida[(sec, vs)][0]),
+                       key=lambda k: medida[(k, vs)][0])
+        a.cierto([o["id"] for o in v["otras_por_encima"]] == sobre, f"vista {vs}: las otras que quedan por encima",
+                 ", ".join(sobre) or "ninguna")
+        a.cierto((vs == "gris") == (not sobre), f"vista {vs}: solo en gris no queda ninguna")
         # 1. «La que más cae es siempre una cualitativa»
         a.cierto(fam[peor] == "cualitativo", f"vista {vs}: la que más cae es cualitativa", peor)
     a.cierto([v["vista"] for v in D["m5"]["vistas"]] == TIPOS + ["gris"],
@@ -657,6 +786,24 @@ def main() -> int:
              f"L* {lab_rv[0,0]:.2f} y {lab_rv[1,0]:.2f}")
 
     # -----------------------------------------------------------------
+    a.titulo("Módulo 6 · lo que hace cada sistema si no se le declara nada")
+    from geopandas import plotting as _plotting
+    prm = inspect.signature(_plotting.plot_dataframe).parameters
+    df6 = D["m6"]["defecto"]
+    a.cierto(str(prm["scheme"].default) == df6["geopandas"]["scheme"] and prm["k"].default == df6["geopandas"]["k"],
+             "GeoPandas: scheme y k por defecto, en el paquete", f"{prm['scheme'].default}, {prm['k'].default}")
+    ct = df6["tmap"]["cortes_desercion"]
+    a.cierto(len(ct) - 1 == df6["tmap"]["n_clases_desercion"] != df6["tmap"]["n"]
+             and ct[0] <= des.min() and ct[-1] >= des.max(),
+             "tmap por defecto: pide n y dibuja otras", f"n = {df6['tmap']['n']}, {len(ct) - 1} clases")
+    gq = D["m6"]["ggplot2_cuantiles"]
+    a.cierto(np.allclose(gq["cortes"], np.quantile(des, np.linspace(0, 1, 6)))
+             and gq["tam"] == reparte(mc.Quantiles(des, k=5)),
+             "ggplot2 por cuantiles: como mapclassify", str(gq["tam"]))
+    a.cierto(D["m6"]["codigo_tmap3"]["corre"] is True and D["m6"]["codigo_tmap3"]["n_mensajes"] > 0,
+             "el código de tmap 3 corre y avisa", f"{D['m6']['codigo_tmap3']['n_mensajes']} mensajes")
+
+    # -----------------------------------------------------------------
     a.titulo("Módulo 7 · las propiedades exactas de los cartogramas")
     a.salta("áreas con un motor geométrico distinto",
             "shapely y sf llaman al MISMO GEOS; aquí se verifica el análisis, no GEOS")
@@ -668,8 +815,8 @@ def main() -> int:
                      f"error relativo máximo {c['max_error_rel']:.3e}")
         else:
             a.cierto(c["corr"] < 0.99,
-                     "cont: NO alcanza la proporcionalidad exacta",
-                     f"corr = {c['corr']:.6f}, conserva topología")
+                     "cont: con las opciones por defecto no llega a 1",
+                     f"corr = {c['corr']:.6f}")
     a.cierto(D["m7"]["contraste_olson"]["cv_razon"] < 1e-8,
              "Olson propio y el del paquete: solo un factor global",
              f"cv de la razón = {D['m7']['contraste_olson']['cv_razon']:.3e}")
@@ -684,7 +831,31 @@ def main() -> int:
              "pero no llega a cero por muchas iteraciones que se le den",
              f"error final {errs[-1]:.5f}")
 
-    dep = pd.read_csv(SALIDAS / "cap3_departamentos.csv")
+    # LO QUE ESTANCA AL CONTIGUO ES `prepare` (2026-12-14). El capítulo decía que «no puede ser
+    # exacto» porque conserva la topología. Con las dos opciones sobre la misma geometría, una se queda
+    # en 0,84 y la otra roza 1: se comprueba que las dos series digan eso. Las deforma R.
+    pp = D["m7"]["prepare_contiguo"]
+    a.cierto([b["itermax"] for b in pp["adjust"]] == [b["itermax"] for b in pp["none"]],
+             "prepare: las dos series, con las mismas iteraciones")
+    a.cierto(pp["umbral_pct"] + pp["umbral_alto_pct"] == 100 and 1000 * pp["tolerancia_km"] == pp["tolerancia_m"],
+             "prepare: los dos cuantiles son simétricos y la tolerancia es la misma en m y en km")
+    a.cierto(pp["adjust"][-1]["corr"] < 0.9 and abs(pp["adjust"][-1]["corr"] - pp["adjust"][-2]["corr"]) < 0.01,
+             "prepare = adjust: se estanca lejos de 1", f"{pp['adjust'][-1]['corr']:.4f}")
+    a.cierto(pp["none"][-1]["corr"] > 0.999 and abs(pp["none"][-1]["bogota_area_pct"] - pp["bogota_est_pct"]) < 0.1,
+             "prepare = none: roza 1 y Bogotá ocupa su parte", f"{pp['none'][-1]['corr']:.5f}")
+    a.cierto(abs(pp["adjust"][-2]["corr"] - bc[-1]["corr"]) < 0.04,
+             "la geometría simplificada se estanca igual",
+             f"{pp['adjust'][-2]['corr']:.4f} frente a {bc[-1]['corr']:.4f}")
+    hb = D["m7"]["hexbin"]
+    a.igual(hb["entre_lados_km"] / math.sqrt(3), hb["lado_km"], "hexágono: el lado es cellsize / raíz de 3", tol=1e-6)
+    a.igual(math.sqrt(3) / 2 * hb["entre_lados_km"] ** 2, hb["area_km2"], "hexágono: su área", tol=1e-3)
+    dd = D["m7"]["dot_density"]
+    a.cierto(dd["proximo_min_km"] < dd["proximo_media_km"] < dd["proximo_max_km"] and dd["n_parejas"] >= 10,
+             "dot density: la media de varias parejas de sorteos", f"{dd['n_parejas']} parejas")
+
+    dep = pd.read_csv(SALIDAS / "cap3_departamentos.csv", dtype={"cod_dep": str})
+    a.igual(100.0 * float(dep.set_index("cod_dep")["n_est"]["11"]) / float(dep["n_est"].sum()),
+            pp["bogota_est_pct"], "la parte de los estudiantes que es de Bogotá", tol=1e-6)
     a.igual(len(dep), 33, "departamentos del CSV")
     a.igual(int(dep["n_est"].sum()), D["m7"]["total_estudiantes"], "estudiantes por departamento")
     a.igual(float(dep["n_est"].max() / dep["n_est"].min()), D["m7"]["simbolos"]["razon_valor"],
@@ -739,6 +910,49 @@ def main() -> int:
     a.igual(100 * var_entre / var_tot, D["m8"]["pct_var_entre"], "y su porcentaje", tol=1e-6)
     a.igual(D["m8"]["pct_var_entre"] + D["m10"]["pct_var_dentro"], 100.0,
             "dentro + entre = 100 %", tol=1e-6)
+
+    # EL MECANISMO (T1.2): r entre unidades, pesada, es la individual por c / sqrt(a b), con a, b y c
+    # las partes «entre» de las dos varianzas y de la covarianza. Se rehacen las seis partes desde el
+    # crudo, las dos r pesadas por su cuenta, y el contraste al azar con OTRO sorteo.
+    x_, p_ = v["edu_madre"].to_numpy(dtype=float), v["punt_global"].to_numpy(dtype=float)
+    dx, dp = x_ - x_.mean(), p_ - p_.mean()
+
+    def partes(cod):
+        f_ = pd.factorize(cod)[0]
+        m_ = np.bincount(f_).astype(float)
+        sx, sp_ = np.bincount(f_, weights=dx), np.bincount(f_, weights=dp)
+        ent = np.array([(sx ** 2 / m_).sum(), (sp_ ** 2 / m_).sum(), (sx * sp_ / m_).sum()])
+        return 100 * ent / np.array([(dx ** 2).sum(), (dp ** 2).sum(), (dx * dp).sum()]), \
+            float(ent[2] / math.sqrt(ent[0] * ent[1])), float(np.corrcoef(sx / m_, sp_ / m_)[0, 1])
+
+    ME = D["m8"]["mecanismo"]
+    for nom, cod, pub in (("municipios", v["divipola"], "r_municipio"), ("departamentos", v2["dpto"], "r_departamento")):
+        pt, r_e, _ = partes(cod)
+        for q, k_ in enumerate(("edu", "puntaje", "cov")):
+            a.igual(float(pt[q]), ME[nom][k_], f"{nom}: parte entre unidades, {k_}", tol=1e-6)
+        a.igual(r_e, ME[nom]["r_entre"], f"{nom}: r entre medias, pesada", tol=1e-6)
+        a.igual(r_e, D["m8"]["ponderada"][pub], f"{nom}: y es la de la segunda escalera", tol=1e-6)
+        a.igual(r_ind * pt[2] / math.sqrt(pt[0] * pt[1]), ME[nom]["r_entre"],
+                f"{nom}: la identidad de las tres partes", tol=1e-6)
+    rng = np.random.default_rng(20261214)
+    grupos = np.repeat(np.arange(len(pm)), pm["n"].to_numpy())
+    az = [partes(rng.permutation(grupos)) for _ in range(30)]
+    za = ME["azar"]
+    r_az = float(np.mean([t[1] for t in az]))
+    a.cierto(abs(r_az - za["r_media"]) < 4 * za["r_sd"] * math.sqrt(1 / 30 + 1 / za["n_rep"])
+             and abs(za["r_media"] - r_ind) < 4 * za["r_sd"] / math.sqrt(za["n_rep"]),
+             "al azar la correlación no se mueve, con otro sorteo", f"py {r_az:.4f} · R {za['r_media']:.4f}")
+    a.cierto(all(abs(float(np.mean([t[0][q] for t in az])) - za[k_]) < 0.01
+                 for q, k_ in enumerate(("edu", "puntaje", "cov"))),
+             "al azar las tres partes son iguales y mínimas", f"{za['edu']:.3f} / {za['puntaje']:.3f} / {za['cov']:.3f}")
+    # Con 33 grupos al azar la correlación es más imprecisa, pero no sube (pregunta 6).
+    a3 = ME["azar_pocos"]
+    g33 = pd.factorize(v2["dpto"])[0]
+    r33 = np.array([partes(rng.permutation(g33))[2] for _ in range(200)])
+    t33 = 4 * float(r33.std(ddof=1)) * math.sqrt(1 / 200 + 1 / a3["n_rep"])
+    a.cierto(a3["n_grupos"] == len(np.unique(g33)) and abs(float(r33.mean()) - a3["r_sin_media"]) < t33
+             and a3["r_sin_media"] < D["m8"]["r_departamento"] - 0.1,
+             "al azar en pocos grupos la correlación tampoco sube", f"py {r33.mean():.3f} ± {t33:.3f} · R {a3['r_sin_media']:.3f}")
 
     # El barrido de umbral del módulo 10
     for b in D["m10"]["barrido"]:
@@ -900,9 +1114,145 @@ def main() -> int:
             "la brecha ponderada cuadra con sus dos medias", tol=1e-9)
     a.igual(sp["brecha_sin_ponderar"], sp["arbitrarias_media"] - sp["contiguas_media"],
             "la brecha sin ponderar cuadra con sus dos medias", tol=1e-9)
-    a.cierto(abs(sp["brecha_ponderada"] - sp["brecha_sin_ponderar"]) > 1e-6,
-             "quitar el ponderador CAMBIA la brecha (es el mecanismo)",
+    # EL PONDERADOR NO ES LA CAUSA (2026-12-14). Aquí se pedía que la brecha CAMBIARA al quitarlo y
+    # se rotulaba «es el mecanismo»: cambiaba, sí, al doble. Si la causara, tendría que cerrarse.
+    a.cierto(sp["brecha_sin_ponderar"] > sp["brecha_ponderada"] > 0,
+             "sin ponderador la brecha crece: no es su causa",
              f"{sp['brecha_ponderada']:+.5f} -> {sp['brecha_sin_ponderar']:+.5f}")
+    a.igual((sp["real"] - sp["contiguas_media"]) / sp["contiguas_sd"], sp["real_desviaciones"],
+            "sin ponderar, a cuántas desviaciones queda la real", tol=1e-6)
+    a.igual(m9["contiguas"]["q95"] - m9["contiguas"]["q05"], m9["ancho90_contiguas"],
+            "el ancho del 90 % central", tol=1e-9)
+    a.cierto(0 < m9["recorrido_200"] < m9["recorrido_contiguas"], "el recorrido crece con los sorteos",
+             f"{m9['recorrido_200']:.3f} con 200, {m9['recorrido_contiguas']:.3f} con 1 000")
+    mu = m9["muestreo"]
+    z0, h0 = math.atanh(m9["contiguas"]["media"]), 1.6448536269514722 / math.sqrt(m9["n_zonas"] - 3)
+    a.igual(math.tanh(z0 - h0), mu["lo90"], "intervalo del 90 % de una r con 33 unidades, abajo", tol=1e-6)
+    a.igual(math.tanh(z0 + h0), mu["hi90"], "y arriba", tol=1e-6)
+    a.igual(mu["hi90"] - mu["lo90"], mu["ancho90"], "y su ancho", tol=1e-9)
+    # Las piezas: los municipios del mapa, con pesos y sin ellos.
+    pmm = pm[pm.index.isin(set(mun["divipola"]))]
+    w_ = pmm["n"].to_numpy(dtype=float) / float(pmm["n"].sum())
+    X_, P_ = pmm["x"].to_numpy(), pmm["p"].to_numpy()
+    cx_, cp_ = X_ - (w_ * X_).sum(), P_ - (w_ * P_).sum()
+    a.igual(float((w_ * cx_ * cp_).sum() / math.sqrt((w_ * cx_ ** 2).sum() * (w_ * cp_ ** 2).sum())),
+            m9["piezas"]["r_ponderada"], "r entre los municipios del mapa, pesada", tol=1e-6)
+    a.igual(float(np.corrcoef(X_, P_)[0, 1]), m9["piezas"]["r_sin_ponderar"], "y sin pesos", tol=1e-6)
+    # LAS PARTES ENTRE ZONAS Y LAS CUATRO MEDIAS DE r, con un muestreador escrito aquí: el grafo de reina sale de
+    # la capa con geopandas (no de spdep), y las regiones crecen desde semillas de otro generador.
+    import geopandas as gpd
+    g2 = gpd.read_file(PROCESADO / "colombia_adm2.gpkg", columns=["shapeID"])
+    cods = mun.set_index("shapeID").loc[g2["shapeID"], "divipola"].tolist()
+    ia, ib = g2.sindex.query(g2.geometry, predicate="intersects")
+    vec = [[] for _ in cods]
+    for i_, j_ in zip(ia.tolist(), ib.tolist()):
+        if i_ != j_:
+            vec[i_].append(j_)
+    fila_de = {c: i_ for i_, c in enumerate(pmm.index)}
+    sitio = np.array([fila_de.get(c, -1) for c in cods])
+
+    def crece(k):
+        z = np.full(len(vec), -1)
+        sem = rng.choice(len(vec), k, replace=False)
+        z[sem] = np.arange(k)
+        fr = [[j_ for j_ in vec[s_] if z[j_] < 0] for s_ in sem]
+        while any(fr):
+            for q in rng.permutation([q for q in range(k) if fr[q]]):
+                fr[q] = [j_ for j_ in fr[q] if z[j_] < 0]
+                if not fr[q]:
+                    continue
+                e_ = fr[q].pop(int(rng.integers(len(fr[q]))))
+                z[e_] = q
+                fr[q] = sorted(set(fr[q]) | {j_ for j_ in vec[e_] if z[j_] < 0})
+        return z
+
+    N_ = pmm["n"].to_numpy(dtype=float)
+
+    def mide(z):
+        """Las doce medidas de una partición: r de zona con y sin pesos (cada zona una vez) y, contando a los
+        municipios por sus estudiantes y contándolos uno a uno, las tres partes, la r de la identidad y c/√(ab)."""
+        ok_ = z >= 0
+        f_, sal = np.unique(z[ok_], return_inverse=True)[1], []
+        for w in (N_[ok_], np.ones(int(ok_.sum()))):
+            mz = np.bincount(f_, weights=w)
+            sal.append(float(np.corrcoef(np.bincount(f_, weights=w * X_[ok_]) / mz, np.bincount(f_, weights=w * P_[ok_]) / mz)[0, 1]))
+        for w in (N_[ok_], np.ones(int(ok_.sum()))):
+            dx_ = X_[ok_] - np.average(X_[ok_], weights=w)
+            dp_ = P_[ok_] - np.average(P_[ok_], weights=w)
+            mz, sx, sq = (np.bincount(f_, weights=q_) for q_ in (w, w * dx_, w * dp_))
+            va, vb, vc = (sx ** 2 / mz).sum(), (sq ** 2 / mz).sum(), (sx * sq / mz).sum()
+            fr_ = np.array([va / (w * dx_ ** 2).sum(), vb / (w * dp_ ** 2).sum(), vc / (w * dx_ * dp_).sum()])
+            sal += [*(100 * fr_), vc / math.sqrt(va * vb), fr_[2] / math.sqrt(fr_[0] * fr_[1])]
+        return [float(q_) for q_ in sal]
+
+    def contigua():
+        z, zz = crece(m9["n_zonas"]), np.full(len(pmm), -1)
+        zz[sitio[sitio >= 0]] = z[sitio >= 0]
+        return zz
+
+    tam_d = np.bincount(pd.factorize(pd.Series(pmm.index).str[:2])[0])
+    N_PY, ks_z = 600, [q["zonas"] for q in m9["arbitrarias_por_zonas"]]
+
+    def sortea():
+        al_azar = np.repeat(np.arange(len(tam_d)), tam_d)
+        return {"contiguas": [mide(contigua()) for _ in range(N_PY)],
+                "arbitrarias": [mide(rng.permutation(al_azar)) for _ in range(N_PY)],
+                "por_zonas": [[mide(rng.permutation(np.arange(len(pmm)) % k_))[0] for _ in range(N_PY)] for k_ in ks_z]}
+
+    # El sorteo depende del crudo y de este código, NO del JSON que se audita: se guarda con las dos cosas en la
+    # llave, o cada mutante del arnés lo repetiría.
+    rng = np.random.default_rng(20261215)
+    llave = hashlib.sha256(b"".join([X_.tobytes(), P_.tobytes(), N_.tobytes(), sitio.tobytes(), json.dumps([vec, ks_z, m9["n_zonas"]]).encode()]
+                                    + [inspect.getsource(q_).encode() for q_ in (crece, mide, contigua, sortea)] + [str(N_PY).encode()])).hexdigest()
+    f_s = RAIZ / "precalculo" / "cache" / "audita_cap3_zonas.json"
+    guardado = json.loads(f_s.read_text(encoding="utf-8")) if f_s.exists() else {}
+    if guardado.get("llave") != llave:
+        guardado = {"llave": llave, "sorteo": sortea()}
+        f_s.parent.mkdir(parents=True, exist_ok=True)
+        f_s.write_text(json.dumps(guardado), encoding="utf-8")
+    SO = guardado["sorteo"]
+    MED = ("edu", "puntaje", "cov", "r_identidad", "factor")
+    sp_de = {"contiguas": sp["contiguas_media"], "arbitrarias": sp["arbitrarias_media"]}
+    for fam in ("contiguas", "arbitrarias"):
+        m_ = np.array(SO[fam])
+        # Cuatro errores de la diferencia entre las dos medias y, en las contiguas, una holgura más: son DOS
+        # muestreadores —crecen regiones en otro orden— y no hay por qué esperar la misma distribución exacta.
+        def cerca(q, pub, rot, hol):
+            med = float(m_[:, q].mean())
+            tol_ = 4 * float(m_[:, q].std(ddof=1)) * math.sqrt(1 / N_PY + 1 / m9["n_particiones"]) + (hol if fam == "contiguas" else 0)
+            a.cierto(abs(med - pub) < tol_, f"{fam}: {rot}", f"py {med:.3f} ± {tol_:.3f} · R {pub:.3f}")
+        cerca(0, m9[fam]["media"], "r media de zona, con pesos", HOL_R)
+        cerca(1, sp_de[fam], "r media de zona, sin pesos", HOL_R)
+        for b_, cta in enumerate(("por_estudiantes", "por_municipios")):
+            pub = m9["partes_entre_zonas"][fam][cta]
+            for q, k_ in enumerate(MED):
+                cerca(2 + 5 * b_ + q, pub[k_], f"entre zonas, {cta}, {k_}", (HOL_PARTES, HOL_PARTES, HOL_PARTES, HOL_R, 2 * HOL_R)[q])
+            pct = 100 * float((m_[:, 6 + 5 * b_] < 1).mean())
+            # Cuatro errores binomiales de la diferencia (con un punto de suelo, por si todas caen a un lado).
+            t_p = max(1.0, 4 * math.sqrt(pct * (100 - pct) * (1 / N_PY + 1 / m9["n_particiones"])))
+            a.cierto(abs(pct - pub["pct_factor_menor_1"]) < t_p, f"{fam}: {cta}, en cuántas c/√(ab) es menor que 1",
+                     f"py {pct:.1f} % · R {pub['pct_factor_menor_1']:.1f} %")
+    # Con los departamentos no hay sorteo: exacto.
+    real_ = mide(pd.factorize(pd.Series(pmm.index).str[:2])[0])
+    a.igual(real_[0], m9["r_real"], "departamentos: r de zona con pesos", tol=1e-6)
+    a.igual(real_[1], sp["real"], "departamentos: r de zona sin pesos", tol=1e-6)
+    for b_, cta in enumerate(("por_estudiantes", "por_municipios")):
+        for q, k_ in enumerate(MED):
+            a.igual(real_[2 + 5 * b_ + q], m9["partes_entre_zonas"]["real"][cta][k_], f"departamentos: {cta}, {k_}", tol=1e-5)
+    # LO QUE LA PROSA AFIRMA, con las dos cuentas (V-01 y V-02).
+    for cta in ("por_estudiantes", "por_municipios"):
+        fc, fa = (m9["partes_entre_zonas"][f_][cta]["factor"] for f_ in ("contiguas", "arbitrarias"))
+        a.cierto(fa - fc > 0.15, f"{cta}: con vecinos queda menos covarianza en proporción a las varianzas", f"{fc:.2f} frente a {fa:.2f}")
+    a.cierto(abs(sp["arbitrarias_media"] - m9["piezas"]["r_sin_ponderar"]) < 0.05,
+             "contando municipios, al azar se conserva su correlación",
+             f"{sp['arbitrarias_media']:.3f} y {m9['piezas']['r_sin_ponderar']:.3f}")
+    for q_, sor in zip(m9["arbitrarias_por_zonas"], SO["por_zonas"]):
+        med, de = float(np.mean(sor)), float(np.std(sor, ddof=1))
+        a.cierto(abs(med - q_["media"]) < 4 * de * math.sqrt(1 / N_PY + 1 / q_["n_rep"]),
+                 f"al azar en {q_['zonas']} zonas iguales: r media", f"py {med:.3f} · R {q_['media']:.3f}")
+    ap = [q_["media"] for q_ in m9["arbitrarias_por_zonas"]]
+    a.cierto(all(x_ > y_ for x_, y_ in zip(ap, ap[1:])) and ap[0] - ap[-1] > 0.15,
+             "con pesos, la r de las zonas al azar depende de cuántas sean", " > ".join(f"{q_:.2f}" for q_ in ap))
 
     # --- Gerrymandering: se recuentan los escaños desde la rejilla
     g = m9["gerrymandering"]
@@ -985,15 +1335,18 @@ def main() -> int:
         a.igual(len(s), b["n_municipios"], f"estrato: municipios con n >= {b['umbral']}")
         a.igual(float(np.corrcoef(s["x"], s["p"])[0, 1]), b["r"],
                 f"estrato: r con n >= {b['umbral']}", tol=1e-6)
-    # LA BANDERA NO SE CREE: se recalcula el hecho que afirma.
-    r_sin = float(np.corrcoef(em["x"], em["p"])[0, 1])
-    s1000 = em[em["n"] >= 1000]
-    r_mil = float(np.corrcoef(s1000["x"], s1000["p"])[0, 1])
-    a.cierto((r_sin < 0) != (r_mil < 0),
-             "el estrato SÍ invierte el signo con el umbral",
-             f"{r_sin:+.5f} -> {r_mil:+.5f}")
-    a.cierto(D["m11"]["estrato"]["invierte_signo"] is True,
-             "y la bandera publicada coincide con el recálculo")
+        z1, h1 = math.atanh(b["r"]), 1.959963984540054 / math.sqrt(len(s) - 3)
+        a.cierto(abs(math.tanh(z1 - h1) - b["lo"]) < 1e-6 and abs(math.tanh(z1 + h1) - b["hi"]) < 1e-6,
+                 f"estrato: el intervalo del 95 % con n >= {b['umbral']}", f"{b['lo']:+.3f} a {b['hi']:+.3f}")
+        a.igual(len(em) - len(s), b["n_fuera"], f"estrato: los que deja fuera n >= {b['umbral']}")
+    # AQUÍ SE PEDÍA QUE EL SIGNO SE INVIRTIERA, con una bandera escrita a mano. La r sin filtrar es
+    # negativa y no se distingue de cero, y la fuerte exige quitar casi nueve de cada diez municipios.
+    bar = {b["umbral"]: b for b in D["m11"]["estrato"]["barrido"]}
+    a.cierto(bar[0]["lo"] < 0 < bar[0]["hi"], "estrato: sin filtrar, la r no se distingue de cero",
+             f"{bar[0]['lo']:+.3f} a {bar[0]['hi']:+.3f}")
+    a.cierto(bar[1000]["lo"] > 0.4, "estrato: con los grandes, positiva y fuerte", f"desde {bar[1000]['lo']:+.3f}")
+    a.igual(100.0 * bar[1000]["n_fuera"] / len(em), D["m11"]["estrato"]["pct_fuera_umbral_1000"],
+            "estrato: qué parte de los municipios hay que quitar", tol=1e-6)
 
     huer = s11.dropna(subset=["divipola"])
     huer = huer[~huer["divipola"].isin(set(mun["divipola"]))]
@@ -1010,6 +1363,9 @@ def main() -> int:
     for c in D["m11"]["casos_citados"]:
         a.cierto(bool(c.get("fuente")) and bool(c.get("url")),
                  f"caso citado '{c['id']}': lleva fuente y URL", c.get("fuente", "")[:40])
+        # ... y ninguna lección atribuida mientras no haya un pasaje leído que la sostenga (es de R4).
+        a.cierto(bool(c.get("que_es")) and "leccion" not in c and "anos" not in c,
+                 f"caso citado '{c['id']}': dice qué es, sin lección")
 
     # -----------------------------------------------------------------
     a.titulo("Los mapas")
@@ -1271,25 +1627,85 @@ def main() -> int:
         a.cierto(len(e.get("pasos", [])) >= 3, f"E{i}: al menos tres pasos",
                  f"{len(e.get('pasos', []))} pasos")
         a.cierto(bool(e.get("solucion")), f"E{i}: tiene solución calculada")
-    # E1 CONTRA LA REJILLA DEL MÓDULO 1 (2026-10-27). La clase relativa se dividía por k - 1 en vez
-    # de por las clases que salen: publicaba una clase relativa de 2 y un recorrido de 1,875 en una
-    # escala de 0 a 1, y contaba 371 municipios en «la clase más alta en alguna» cuando una sola
-    # configuración del módulo 1 pone 498 en su clase más alta. Las dos cosas se cruzan aquí.
-    e1 = S["ejercicios"][0]["solucion"]
-    top = max(r["tam"][-1] for r in rej)
-    bot = max(r["tam"][0] for r in rej)
-    a.cierto(e1["n_alcanza_alta"] >= top, "E1: la clase más alta, al menos la mayor",
-             f"{e1['n_alcanza_alta']} contra {top}")
-    a.cierto(e1["n_alcanza_baja"] >= bot, "E1: la más baja, al menos la mayor",
-             f"{e1['n_alcanza_baja']} contra {bot}")
-    a.cierto(0 <= e1["recorrido_medio"] <= e1["recorrido_max"] <= 1,
-             "E1: la clase relativa no se sale de 0 a 1", f"máximo {e1['recorrido_max']}")
-    a.cierto(e1["n_camaleon"] <= min(e1["n_alcanza_alta"], e1["n_alcanza_baja"]),
-             "E1: los camaleones están en las dos cuentas")
-    a.igual(100 * e1["n_camaleon"] / e1["n"], e1["pct_camaleon"], "E1: su porcentaje", tol=1e-6)
-    ej1 = e1["ejemplo"]
-    a.cierto(ej1["clase_rel_alta"] == 1 and ej1["clase_rel_baja"] == 0,
-             "E1: el ejemplo es un camaleón de verdad", f"{ej1['municipio']}: {ej1['config_alta']} y {ej1['config_baja']}")
+    # Si a un ejercicio le falta la solución, se INFORMA: sin esto el auditor moría con un KeyError.
+    CLAVES = ("n_camaleon", "medianas", "brecha_ponderada", "barrido")
+    entero = len(S["ejercicios"]) == 4 and all(k_ in e["solucion"] for k_, e in zip(CLAVES, S["ejercicios"]))
+    a.cierto(entero, "los cuatro ejercicios traen la solución que se rehace")
+    if entero:
+        # E1, REHECHO AQUÍ EN LOS DOS CONVENIOS (2026-12-14). La respuesta era 291 y salía casi entera de
+        # Head/tails, que da 2 clases en classInt y 8 en mapclassify. Ahora solo cuentan las
+        # configuraciones que entregan k, y la respuesta tiene que ser la misma en R y en Python.
+        e1 = S["ejercicios"][0]["solucion"]
+        valen = [r for r in rej if r["esquema"] != "headtails" and r["n_clases"] == r["k"]]
+        a.igual(len(valen), e1["n_configuraciones"], "E1: las configuraciones que entregan k")
+        a.igual(sum(1 for r in rej if r["esquema"] != "headtails"), e1["n_probadas"], "E1: las probadas")
+
+        def extremos(clases):
+            alta, baja = np.zeros(len(des), bool), np.zeros(len(des), bool)
+            for k_ in ks_todas:
+                for c_ in clases(k_):
+                    alta |= c_ == k_ - 1
+                    baja |= c_ == 0
+            return alta, baja
+
+        en_r = extremos(lambda k_: (clase_izq(des, np.linspace(des.min(), des.max(), k_ + 1)),
+                                    clase_izq(des, np.quantile(des, np.linspace(0, 1, k_ + 1))), mc.FisherJenks(des, k=k_).yb))
+        en_py = extremos(lambda k_: (mc.EqualInterval(des, k=k_).yb, mc.Quantiles(des, k=k_).yb,
+                                     mc.FisherJenks(des, k=k_).yb))
+        for nom, (al, ba) in (("classInt", en_r), ("mapclassify", en_py)):
+            a.igual(int(al.sum()), e1["n_alcanza_alta"], f"E1, {nom}: alcanzan la más alta")
+            a.igual(int(ba.sum()), e1["n_alcanza_baja"], f"E1, {nom}: alcanzan la más baja")
+            a.igual(int((al & ba).sum()), e1["n_camaleon"], f"E1, {nom}: alcanzan las dos")
+        a.cierto(bool(np.array_equal(en_r[0] & en_r[1], en_py[0] & en_py[1])),
+                 "E1: en R y en Python son los mismos municipios")
+        cam = des[en_r[0] & en_r[1]]
+        a.cierto(abs(cam.min() - e1["desercion_camaleones"]["min"]) < 1e-9
+                 and abs(cam.max() - e1["desercion_camaleones"]["max"]) < 1e-9, "E1: entre qué valores están")
+        a.cierto(0 < e1["recorrido_medio"] < 1, "E1: el recorrido medio, entre 0 y 1", f"{e1['recorrido_medio']}")
+        a.igual(100 * e1["n_camaleon"] / e1["n"], e1["pct_camaleon"], "E1: su porcentaje", tol=1e-6)
+        ej1 = e1["ejemplo"]
+        tam_de = lambda cfg_: next(r["tam"] for r in valen if f"{r['esquema']}/k={r['k']}" == cfg_)
+        a.cierto(tam_de(ej1["config_alta"])[-1] == ej1["tam_clase_alta"]
+                 and tam_de(ej1["config_baja"])[0] == ej1["tam_clase_baja"]
+                 and abs(ej1["desercion"] - cam.max()) < 1e-9
+                 and int((des < ej1["desercion"]).sum()) == ej1["n_por_debajo"],
+                 "E1: el ejemplo y el tamaño de sus dos clases",
+                 f"{ej1['municipio']}: {ej1['tam_clase_alta']} y {ej1['tam_clase_baja']}")
+        a.igual(100.0 * ej1["tam_clase_baja"] / e1["n"], ej1["pct_clase_baja"], "E1: su clase baja, en %", tol=1e-6)
+        # «Con clases de un cuarto no queda ninguno»: si la clase alta tiene como mucho un cuarto, nadie de
+        # la mitad de abajo entra en ella, y al revés; basta con mirar los tamaños.
+        a.igual(e1["n_camaleon_cuarto"], 0, "E1: con clases de un cuarto, ninguno")
+        # E2: los tamaños de los extremos son los del módulo 2.
+        e2 = S["ejercicios"][1]["solucion"]
+        a.cierto(e2["medianas"] == {"todos": T["n_mediana"], "altos": T["altos"]["n_mediana"],
+                                    "bajos": T["bajos"]["n_mediana"]}
+                 and e2["n_top20_pequenos"] == T["altos"]["n_pocos"] and e2["n_bajos20_pequenos"] == T["bajos"]["n_pocos"],
+                 "E2: los extremos, como en el módulo 2", str(e2["medianas"]))
+        # E3: lo que se agrupa son los municipios, y sin ponderador la brecha crece.
+        e3 = S["ejercicios"][2]["solucion"]
+        a.cierto(abs(e3["r_municipios_sin_ponderar"] - m9["piezas"]["r_sin_ponderar"]) < 1e-9
+                 and abs(e3["r_real_sin_ponderar"] - sp["real"]) < 1e-9, "E3: las piezas y la real, como en el módulo 9")
+        a.cierto(e3["sin_ponderar"]["brecha"] > e3["brecha_ponderada"] > 0, "E3: sin ponderador la brecha crece",
+                 f"{e3['brecha_ponderada']:.3f} -> {e3['sin_ponderar']['brecha']:.3f}")
+        # Las cuatro medias, contra el sorteo de este guion (módulo 9) y con el error de las réplicas del ejercicio.
+        for fam in ("contiguas", "arbitrarias"):
+            for q, pub in enumerate((e3[fam]["media"], e3["sin_ponderar"][fam])):
+                col = np.array(SO[fam])[:, q]
+                tol_ = 4 * float(col.std(ddof=1)) * math.sqrt(1 / len(col) + 1 / e3["n_replicas"]) + (HOL_R if fam == "contiguas" else 0)
+                a.cierto(abs(float(col.mean()) - pub) < tol_, f"E3: {fam}, media {'sin' if q else 'con'} pesos",
+                         f"py {float(col.mean()):.3f} ± {tol_:.3f} · R {pub:.3f}")
+        bajo = float((np.array(SO["contiguas"])[:, 1] <= e3["r_real_sin_ponderar"]).mean())
+        a.cierto(bajo > 0.95, "E3: sin pesos, la real queda por encima de casi todos los trazados contiguos", f"{100 * bajo:.1f} %")
+        # E4: cada r con su intervalo, y nada de «cambio de signo» si los intervalos tocan el cero.
+        e4 = S["ejercicios"][3]["solucion"]
+        for b in e4["barrido"]:
+            z1, h1 = math.atanh(b["r"]), 1.959963984540054 / math.sqrt(b["n_municipios"] - 3)
+            a.cierto(abs(math.tanh(z1 - h1) - b["lo"]) < 1e-6 and abs(math.tanh(z1 + h1) - b["hi"]) < 1e-6,
+                     f"E4: el intervalo con n >= {b['umbral']}", f"{b['lo']:+.3f} a {b['hi']:+.3f}")
+        a.igual(sum(1 for b in e4["barrido"] if b["lo"] < 0 < b["hi"]), e4["n_intervalos_con_cero"],
+                "E4: intervalos que contienen el cero")
+        a.cierto(e4["cambia_de_signo"] == (any(b["hi"] < 0 for b in e4["barrido"]) and any(b["lo"] > 0 for b in e4["barrido"])),
+                 "E4: el cambio de signo exige dos intervalos a cada lado", str(e4["cambia_de_signo"]))
 
     # -----------------------------------------------------------------
     a.titulo("Formato")

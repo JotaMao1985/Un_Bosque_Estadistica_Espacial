@@ -3507,10 +3507,11 @@ solucion_cap3 <- function() {
   mun <- carga_municipios(proc = "datos/procesado")
   des <- mun$desercion
   ok  <- is.finite(des)
-  ESQ <- c("equal", "quantile", "fisher", "sd", "headtails")
-  ESQ_ES <- c(equal = "Intervalos iguales", quantile = "Cuantiles",
-              fisher = "Fisher-Jenks", sd = "Desviación estándar",
-              headtails = "Head/tails")
+  # Los cuatro esquemas con k. Head/tails NO entra (D2, 2026-12-14): con
+  # classInt da 2 clases sobre la deserción y «la clase más alta» suya son los
+  # 498 municipios que pasan de la media. La respuesta publicada, 291, salía
+  # casi entera de ahí, y cambiaba en Python, donde head/tails da 8 clases.
+  ESQ <- c("equal", "quantile", "fisher", "sd")
 
   # -------------------------------------------------------------------
   # E1 · El mapa que quieras
@@ -3523,25 +3524,24 @@ solucion_cap3 <- function() {
   # -------------------------------------------------------------------
   message("  E1 · el mapa que quieras")
   KS <- 3:9
-  # Para cada municipio, la clase RELATIVA (0 = la más baja, 1 = la más
-  # alta) bajo cada combinación de esquema y k. Relativa porque con k
-  # distintos «clase 3» no significa lo mismo. Y relativa a las clases que
-  # SALEN, no a k: «sd» y «headtails» no dan las que se piden (sobre la
-  # deserción, 5 o 9 y siempre 2). Hasta el 2026-10-27 se dividía por k - 1,
-  # y la solución publicaba una clase relativa de 2 —«sd/k=3», cinco clases
-  # leídas como tres— y un recorrido máximo de 1,875 en una escala de 0 a 1,
-  # y dejaba fuera de «la clase más alta» a quien solo llegaba a ella así.
+  # Para cada municipio, la clase RELATIVA (0 = la más baja, 1 = la más alta)
+  # en cada configuración. Solo cuentan las que ENTREGAN las k clases pedidas:
+  # «sd» redondea los cortes y con casi todas las k da otro número de clases,
+  # así que entra dos veces de siete.
   rel <- matrix(NA_real_, nrow = sum(ok), ncol = 0)
-  cfg <- character(0)
+  cfg <- character(0); n_probadas <- 0L
+  tam_baja <- tam_alta <- integer(0)
   for (e in ESQ) for (k in KS) {
-    cl <- try(classInt::classIntervals(des[ok], n = k, style = e), silent = TRUE)
-    if (inherits(cl, "try-error")) next
+    cl <- classInt::classIntervals(des[ok], n = k, style = e)
     cc <- classInt::findCols(cl)
-    n_cl <- length(cl$brks) - 1L
-    if (n_cl < 2L) stop(sprintf("E1: %s con k = %d sale con %d clase", e, k, n_cl))
-    rel <- cbind(rel, (cc - 1) / (n_cl - 1))
+    n_probadas <- n_probadas + 1L
+    if (length(cl$brks) - 1L != k) next
+    rel <- cbind(rel, (cc - 1) / (k - 1))
     cfg <- c(cfg, sprintf("%s/k=%d", e, k))
+    tam_baja <- c(tam_baja, sum(cc == 1)); tam_alta <- c(tam_alta, sum(cc == k))
   }
+  if (!all(paste0(rep(c("equal", "quantile", "fisher"), each = length(KS)), "/k=", KS) %in% cfg))
+    stop("E1: intervalos iguales, cuantiles y Fisher-Jenks tenían que entregar siempre k clases")
   colnames(rel) <- cfg
   extremo_alto <- apply(rel, 1, max)
   extremo_bajo <- apply(rel, 1, min)
@@ -3550,59 +3550,88 @@ solucion_cap3 <- function() {
   camaleon <- extremo_alto == 1 & extremo_bajo == 0
   recorrido <- extremo_alto - extremo_bajo
 
+  # «La clase más alta» y «la más baja» no valen nada sin su tamaño: una clase
+  # más baja con casi todo el país dentro no dice «entre los mejores». Se
+  # repite la cuenta admitiendo solo clases con, a lo sumo, un cuarto de los
+  # municipios.
+  CUARTO <- 0.25 * sum(ok)
+  cam_cuarto <- rowSums(rel[, tam_alta <= CUARTO, drop = FALSE] == 1) > 0 &
+    rowSums(rel[, tam_baja <= CUARTO, drop = FALSE] == 0) > 0
+
   mun_ok <- mun[ok, ]
   # El ejemplo: el camaleón de MÁS deserción, el que más cuesta creer que
   # pueda salir entre los mejores. Con la clase relativa bien medida todos
   # los camaleones empatan en recorrido 1, y `which.max(recorrido)` elegía
   # el primero de la tabla: un empate decidido por el orden de las filas.
-  i_peor <- if (any(camaleon)) which(camaleon)[which.max(des[ok][camaleon])] else which.max(recorrido)
+  if (!any(camaleon)) stop("E1: ya no hay ningún municipio con las dos lecturas extremas")
+  i_peor <- which(camaleon)[which.max(des[ok][camaleon])]
+  j_alta <- which(rel[i_peor, ] == 1)[1]
+  j_baja <- which(rel[i_peor, ] == 0)[which.max(tam_baja[rel[i_peor, ] == 0])]
+  n_por_debajo <- sum(des[ok] < des[ok][i_peor])
+  ej <- list(
+    municipio = mun_ok$municipio[i_peor],
+    departamento = mun_ok$departamento[i_peor],
+    desercion = r10(des[ok][i_peor]),
+    config_alta = cfg[j_alta], config_baja = cfg[j_baja],
+    tam_clase_alta = as.integer(tam_alta[j_alta]), tam_clase_baja = as.integer(tam_baja[j_baja]),
+    pct_clase_baja = r10(100 * tam_baja[j_baja] / sum(ok)),
+    n_por_debajo = as.integer(n_por_debajo))
+  if (!(tam_baja[j_baja] > 0.75 * sum(ok) && sum(cam_cuarto) == 0 && ej$config_alta == "quantile/k=3" &&
+        ej$config_baja == "equal/k=3"))
+    stop("E1: la lectura dice que la clase más baja del ejemplo tiene a casi todos, y que con clases de un cuarto no queda ninguno")
   E$e1 <- list(
     titulo = "El mapa que quieras",
     enunciado = paste(
-      "Con la deserción escolar municipal, clasifica el mapa con los cinco",
-      "esquemas del módulo 3 y con k de 3 a 9 clases. Para cada municipio",
-      "anota la clase RELATIVA que le toca en cada configuración (0 = la",
-      "clase más baja, 1 = la más alta). ¿Cuántos municipios pueden quedar",
-      "a la vez en la clase más alta bajo una configuración y en la más",
-      "baja bajo otra? Elige uno y explica qué le dirías a alguien que",
-      "publica solo uno de los dos mapas."),
+      "Con la deserción escolar municipal, clasifica el mapa con intervalos",
+      "iguales, cuantiles, Fisher-Jenks y desviación estándar, y con k de 3",
+      "a 9 clases. Descarta las configuraciones que no entreguen las k",
+      "clases pedidas. Para cada municipio anota la clase RELATIVA que le",
+      "toca en cada una (0 = la clase más baja, 1 = la más alta). ¿Cuántos",
+      "municipios pueden quedar en la clase más alta bajo una configuración",
+      "y en la más baja bajo otra? De esos, toma el de más deserción y mira cuántos",
+      "municipios comparten con él cada una de esas dos clases. ¿Son igual",
+      "de defendibles los dos mapas?"),
     pasos = list(
       list(paso = "Municipios con dato", valor = as.integer(sum(ok))),
-      list(paso = "Configuraciones (esquema x k)", valor = length(cfg)),
+      list(paso = "Configuraciones probadas (esquema x k)", valor = n_probadas),
+      list(paso = "Las que entregan las k clases pedidas", valor = length(cfg)),
       list(paso = "Municipios que alcanzan la clase más alta en alguna",
            valor = as.integer(sum(extremo_alto == 1))),
       list(paso = "Municipios que alcanzan la más baja en alguna",
            valor = as.integer(sum(extremo_bajo == 0))),
       list(paso = "Municipios que alcanzan LAS DOS",
            valor = as.integer(sum(camaleon))),
-      list(paso = "Recorrido relativo máximo", valor = r10(max(recorrido)))),
+      list(paso = sprintf("El de más deserción de ellos: %s (%s)", ej$municipio, ej$departamento),
+           valor = sprintf("%.2f %%", ej$desercion)),
+      list(paso = "Municipios en su clase más alta (cuantiles, k = 3)", valor = ej$tam_clase_alta),
+      list(paso = "Municipios en su clase más baja (intervalos iguales, k = 3)", valor = ej$tam_clase_baja),
+      list(paso = "Los que alcanzan las dos, si cada clase extrema tiene como mucho un cuarto de los municipios",
+           valor = as.integer(sum(cam_cuarto)))),
     solucion = list(
-      n = as.integer(sum(ok)), n_configuraciones = length(cfg),
+      n = as.integer(sum(ok)), n_probadas = n_probadas, n_configuraciones = length(cfg),
       n_alcanza_alta = as.integer(sum(extremo_alto == 1)),
       n_alcanza_baja = as.integer(sum(extremo_bajo == 0)),
       n_camaleon = as.integer(sum(camaleon)),
       pct_camaleon = r10(100 * mean(camaleon)),
+      n_camaleon_cuarto = as.integer(sum(cam_cuarto)),
       recorrido_medio = r10(mean(recorrido)),
-      recorrido_max = r10(max(recorrido)),
-      ejemplo = list(
-        municipio = mun_ok$municipio[i_peor],
-        departamento = mun_ok$departamento[i_peor],
-        desercion = r10(des[ok][i_peor]),
-        config_alta = cfg[which.max(rel[i_peor, ])],
-        config_baja = cfg[which.min(rel[i_peor, ])],
-        clase_rel_alta = r10(max(rel[i_peor, ])),
-        clase_rel_baja = r10(min(rel[i_peor, ])))),
+      desercion_camaleones = list(min = r10(min(des[ok][camaleon])), max = r10(max(des[ok][camaleon]))),
+      ejemplo = ej),
     lectura = paste(
-      "La cifra que importa no es cuántos municipios cambian de clase —eso",
-      "ya estaba en el módulo 4— sino cuántos admiten LAS DOS lecturas",
-      "extremas. Para esos municipios, publicar «está entre los peores del",
-      "país» y publicar «está entre los mejores» son las dos defendibles",
-      "con el mismo dato y sin mentir en ningún número: lo único que cambia",
-      "es una decisión que casi nunca se declara en el pie del mapa. De ahí",
-      "la regla del capítulo: el esquema y el k son parte del RESULTADO, y",
-      "un mapa sin ellos en la leyenda está incompleto. La contrapartida",
-      "honesta es enseñar el mapa junto a su sensibilidad, no elegir el que",
-      "conviene.")
+      sprintf("Hay %d municipios que admiten las dos etiquetas extremas sin", sum(camaleon)),
+      "cambiar una cifra, y la respuesta no termina ahí: falta mirar",
+      sprintf("cuántos caben en cada clase. %s cae en la clase más alta con", ej$municipio),
+      sprintf("cuantiles, junto a %d municipios, y en la más baja con", ej$tam_clase_alta - 1L),
+      sprintf("intervalos iguales, junto a %d. Esa clase más baja es el %.0f %% del", ej$tam_clase_baja - 1L, ej$pct_clase_baja),
+      "país: estar en ella no es «estar entre los mejores», es estar con",
+      sprintf("casi todos, y de hecho %d municipios tienen menos deserción que", ej$n_por_debajo),
+      "él. Si por extrema se acepta solo una clase con un cuarto de los",
+      "municipios como mucho, no queda ninguno con las dos. Así que los dos",
+      "mapas están bien hechos, pero las dos frases no son igual de",
+      "defendibles. El esquema y el k son parte del RESULTADO y van en la",
+      "leyenda; y quien diga «está en la clase más baja» tiene que decir",
+      "también cuántos hay en ella. Con mapclassify, en Python, salen los",
+      "mismos municipios con las dos etiquetas.")
   )
 
   # -------------------------------------------------------------------
@@ -3631,10 +3660,15 @@ solucion_cap3 <- function() {
   top_n <- s11[order(-n)][1:20]
   top_p <- s11[order(-p)][1:20]
   sol20 <- length(intersect(top_n$divipola, top_p$divipola))
-  # El municipio pequeño que encabeza el mapa de tasas
+  # El municipio que encabeza el mapa de la media, que NO es pequeño
   peor_n <- s11[order(-p)][1]
-  # Cuántos de los 20 mejores por puntaje tienen menos de 50 estudiantes
-  chicos <- sum(top_p$n < 50)
+  # El tamaño de los extremos, arriba y abajo. Hasta el 2026-12-14 la lectura
+  # decía que «los ocupan municipios diminutos» bajo una fila que daba 1 de 20.
+  low_p <- s11[order(p)][1:20]
+  chicos <- sum(top_p$n < 50); chicos_bajo <- sum(low_p$n < 50)
+  med <- c(todos = median(s11$n), altos = median(top_p$n), bajos = median(low_p$n))
+  if (!(med[["altos"]] > med[["todos"]] && med[["bajos"]] < med[["todos"]] && chicos < chicos_bajo))
+    stop("E2: la lectura dice que los pequeños asoman abajo y no arriba")
 
   E$e2 <- list(
     titulo = "Conteo o tasa",
@@ -3645,19 +3679,26 @@ solucion_cap3 <- function() {
       "entre las dos variables, y cuenta cuántos municipios comparten el",
       "top-20 de las dos listas. Un periódico te pide un mapa para el",
       "titular «dónde les va peor a los estudiantes». ¿Cuál de los dos",
-      "entregas, y qué le añades antes de que se publique?"),
+      "entregas? Antes de que se publique, compara cuántos estudiantes",
+      "tienen los 20 municipios de puntaje más alto y los 20 de más bajo.",
+      "¿Qué le añades al mapa?"),
     pasos = list(
       list(paso = "Municipios con dato", valor = as.integer(nrow(s11))),
       list(paso = "Correlación de Pearson conteo-media", valor = r10(r_p)),
       list(paso = "Correlación de Spearman conteo-media", valor = r10(r_s)),
       list(paso = "Municipios en los dos top-20", valor = as.integer(sol20)),
-      list(paso = "De los 20 mejores por puntaje, con menos de 50 estudiantes",
-           valor = as.integer(chicos))),
+      list(paso = "Mediana de estudiantes por municipio", valor = r10(med[["todos"]])),
+      list(paso = "Mediana en los 20 de puntaje más alto", valor = r10(med[["altos"]])),
+      list(paso = "Con menos de 50 estudiantes, de los 20 de puntaje más alto", valor = as.integer(chicos)),
+      list(paso = "Mediana en los 20 de puntaje más bajo", valor = r10(med[["bajos"]])),
+      list(paso = "Con menos de 50 estudiantes, de los 20 de puntaje más bajo", valor = as.integer(chicos_bajo))),
     solucion = list(
       n = as.integer(nrow(s11)),
       r_pearson = r10(r_p), r_spearman = r10(r_s),
       solape_top20 = as.integer(sol20),
       n_top20_pequenos = as.integer(chicos),
+      n_bajos20_pequenos = as.integer(chicos_bajo),
+      medianas = list(todos = r10(med[["todos"]]), altos = r10(med[["altos"]]), bajos = r10(med[["bajos"]])),
       primero_por_puntaje = list(municipio = peor_n$municipio,
                                  departamento = peor_n$departamento,
                                  n = as.integer(peor_n$n), punt = r10(peor_n$p)),
@@ -3665,25 +3706,34 @@ solucion_cap3 <- function() {
                                 departamento = top_n$departamento[1],
                                 n = as.integer(top_n$n[1]), punt = r10(top_n$p[1]))),
     lectura = paste(
-      "El mapa de conteos contesta «dónde hay más estudiantes», que es casi",
-      "«dónde vive más gente», y no contesta la pregunta del titular. El de",
-      "la media sí la contesta, pero trae su propio problema: los extremos",
-      "los ocupan municipios diminutos, donde la media de un puñado de",
-      "estudiantes se mueve sola. Así que la respuesta no es «la tasa» a",
-      "secas: es la tasa MÁS algo que controle el tamaño —un umbral de n",
-      "declarado, un intervalo de confianza por municipio o un suavizado",
-      "bayesiano—, y el pie del mapa tiene que decir cuál se usó. Es la",
-      "misma decisión que en el capítulo 7 separa un punto caliente real",
-      "de uno que solo es un municipio con pocos datos.")
+      "El mapa de conteos contesta «dónde hay más estudiantes», y no la",
+      "pregunta del titular. El de la media sí la contesta, así que es el",
+      "que se entrega. Le falta una cosa: que el lector sepa de cuántos",
+      "estudiantes sale cada media. Con pocos, la media se mueve sola, y",
+      "ese es el problema de los números pequeños. Aquí no está donde se",
+      sprintf("esperaría. Los 20 municipios de puntaje más alto tienen una mediana de %.0f", med[["altos"]]),
+      sprintf("estudiantes, más que la del país, %.0f: no son diminutos. Abajo hay más", med[["todos"]]),
+      sprintf("pequeños —la mediana es %.0f y %d de los 20 no llegan a 50—, pero tampoco", med[["bajos"]], chicos_bajo),
+      "los pone ahí el ruido: les faltan muchos más puntos de los que el error",
+      "de muestreo puede quitar (módulo 2). Aun así, el mapa lleva algo que",
+      "controle el tamaño —un umbral de n declarado, un intervalo por",
+      "municipio o un suavizado— y su pie dice cuál se usó. No porque aquí",
+      "explique el extremo bajo, sino porque quien mira el mapa no puede saber",
+      "si hacía falta: hay que medirlo y decirlo. El capítulo 7",
+      "vuelve al mismo problema con la deserción, donde no se puede resolver:",
+      "el archivo trae la tasa sin el número de estudiantes.")
   )
 
   # -------------------------------------------------------------------
   # E3 · Traza tú las zonas
   #
   # El módulo 9 enseña la distribución de la correlación sobre 1 000
-  # particiones. Aquí el estudiante genera las suyas y tiene que EXPLICAR
-  # por qué las contiguas y las arbitrarias no dan lo mismo — que es el
-  # mecanismo, no el resultado.
+  # particiones. Aquí el estudiante genera las suyas y comprueba si el
+  # ponderador separa a las dos familias: no, sin él la brecha crece. La
+  # comparación con los municipios SIN agrupar solo vale sin ponderar: con
+  # pesos, la r de los municipios pesa a cada uno por sus estudiantes y la de
+  # zonas cuenta cada zona una vez, y que salgan cerca con 33 zonas es casual
+  # (verificación de la R1, V-02 y V-03).
   # -------------------------------------------------------------------
   message("  E3 · traza tú las zonas")
   suppressPackageStartupMessages(library(spdep))
@@ -3724,6 +3774,8 @@ solucion_cap3 <- function() {
   z_real <- as.integer(factor(substr(s11b$divipola, 1, 2)))
   r_real <- r_zona(z_real)
   tam_real <- as.integer(table(z_real))
+  r_real_sp <- r_zona(z_real, FALSE)
+  r_mun_s <- cor(s11b$x, s11b$p)
 
   set.seed(3126L)      # semilla PROPIA del ejercicio, distinta de la del capítulo
   N_EJ <- 200L
@@ -3743,19 +3795,23 @@ solucion_cap3 <- function() {
       "están, conservando los tamaños de los departamentos reales. Repite",
       "200 veces cada una y calcula, para cada partición, la correlación",
       "entre la educación media de la madre y el puntaje medio de la zona,",
-      "ponderando por el número de estudiantes. Compara las dos",
-      "distribuciones con la del trazado departamental real. ¿Cuál da",
-      "correlaciones más altas, y por qué? Repite sin ponderar y explica el",
-      "cambio."),
+      "ponderando por el número de estudiantes. ¿Cuál de las dos da",
+      "correlaciones más altas? Repite todo sin ponderar: ¿era el ponderador",
+      "lo que separaba a las dos familias? Compara también las dos medias sin",
+      "ponderar con la correlación, sin ponderar, entre los municipios sin",
+      "agrupar."),
     pasos = list(
       list(paso = "Correlación con el trazado departamental real", valor = r10(r_real)),
-      list(paso = "Contiguas: media de 200", valor = r10(mean(rc))),
       list(paso = "Arbitrarias: media de 200", valor = r10(mean(ra))),
-      list(paso = "Contiguas sin ponderar", valor = r10(mean(rc_sp))),
-      list(paso = "Arbitrarias sin ponderar", valor = r10(mean(ra_sp)))),
+      list(paso = "Contiguas: media de 200", valor = r10(mean(rc))),
+      list(paso = "Trazado departamental real, sin ponderar", valor = r10(r_real_sp)),
+      list(paso = "Municipios sin agrupar, sin ponderar", valor = r10(r_mun_s)),
+      list(paso = "Arbitrarias sin ponderar", valor = r10(mean(ra_sp))),
+      list(paso = "Contiguas sin ponderar", valor = r10(mean(rc_sp)))),
     solucion = list(
       n_replicas = N_EJ, n_zonas = 33L,
-      r_real = r10(r_real),
+      r_real = r10(r_real), r_real_sin_ponderar = r10(r_real_sp),
+      r_municipios_sin_ponderar = r10(r_mun_s),
       contiguas = list(media = r10(mean(rc)), sd = r10(sd(rc)),
                        min = r10(min(rc)), max = r10(max(rc)),
                        percentil_real = r10(100 * mean(rc <= r_real))),
@@ -3766,25 +3822,34 @@ solucion_cap3 <- function() {
                           brecha = r10(mean(ra_sp) - mean(rc_sp))),
       brecha_ponderada = r10(mean(ra) - mean(rc))),
     lectura = paste(
-      "Con el ponderador, las zonas arbitrarias dan correlaciones MÁS altas",
-      "que las contiguas, que es lo contrario de lo que suele esperarse. El",
-      "motivo es el ponderador y no la geografía: una zona arbitraria reúne",
-      "municipios de todo el país, así que su media ponderada acaba fijada",
-      "por el municipio grande que le tocó, y comparar 33 zonas así se",
-      "parece a comparar 33 ciudades grandes —donde la relación es más",
-      "fuerte—. Una zona contigua reúne vecinos, que ya se parecen entre sí,",
-      "y promediarlos añade poco. Al quitar el ponderador la brecha se",
-      "mueve, y ese cambio es la prueba del mecanismo. La moraleja del",
-      "ejercicio es doble: el trazado importa, y el PONDERADOR es parte del",
-      "trazado aunque no se dibuje.")
+      "Las zonas arbitrarias dan correlaciones MÁS altas que las contiguas,",
+      "con ponderador y sin él. El ponderador no es lo que las separa: al",
+      sprintf("quitarlo la brecha no desaparece, crece de %.3f a %.3f.", mean(ra) - mean(rc), mean(ra_sp) - mean(rc_sp)),
+      "Sin ponderar, además, hay con qué comparar. Las arbitrarias se quedan",
+      sprintf("cerca de los municipios sin agrupar (%.3f y %.3f): repartirlos al azar", mean(ra_sp), r_mun_s),
+      "casi conserva la relación que tenían. Las contiguas no: su media es",
+      sprintf("%.3f. El módulo 9 mide la diferencia: con vecinos queda entre zonas", mean(rc_sp)),
+      "menos covarianza, en proporción a las dos varianzas, que al azar. La",
+      "comparación con los municipios vale solo sin ponderar; con pesos, la",
+      "media de las arbitrarias cambia según cuántas zonas se hagan. Lo que sí",
+      "hace el ponderador es mover todas las cifras, y con ellas el sitio del",
+      sprintf("trazado real: sin él (%.3f) queda por encima de casi todos los", r_real_sp),
+      "trazados contiguos. La moraleja es doble: el trazado importa, y el",
+      "PONDERADOR es parte de él aunque no se dibuje.")
   )
+  if (!(mean(ra_sp) - mean(rc_sp) > mean(ra) - mean(rc) && mean(ra) > mean(rc) &&
+        abs(mean(ra_sp) - r_mun_s) < 0.07 && abs(mean(rc_sp) - r_mun_s) > 0.2 &&
+        mean(rc_sp <= r_real_sp) > 0.95))
+    stop("E3: la lectura dice que sin ponderar la brecha crece y que solo las arbitrarias se quedan cerca de los municipios")
 
   # -------------------------------------------------------------------
   # E4 · Qué publicarías
   #
   # El caso de aviso del estrato. La respuesta correcta NO es un número:
-  # es reconocer que el signo depende de una decisión de filtrado y que
-  # publicar cualquiera de los dos sin declararla es el error.
+  # es reconocer que cada cifra habla de otro nivel o de otros municipios, y
+  # que varias no se distinguen de cero. Hasta el 2026-12-14 la solución
+  # marcaba un «cambio de signo» que descansaba en r = -0,016 con un intervalo
+  # que contiene el cero; ahora cada r lleva el suyo.
   # -------------------------------------------------------------------
   message("  E4 · qué publicarías")
   ve <- data.table::fread("datos/procesado/saber11_20224_submuestra.csv",
@@ -3796,11 +3861,18 @@ solucion_cap3 <- function() {
   barr <- lapply(UM, function(u) {
     s <- em[n >= u]
     list(umbral = u, n_municipios = nrow(s),
-         r = if (nrow(s) >= 3) r10(cor(s$x, s$p)) else NA_real_)
+         r = r10(cor(s$x, s$p)),
+         lo = r10(cor.test(s$x, s$p)$conf.int[1]), hi = r10(cor.test(s$x, s$p)$conf.int[2]))
   })
   r_ind <- cor(ve$estrato, ve$punt_global)
   r_pond <- stats::cov.wt(cbind(em$x, em$p), wt = em$n, cor = TRUE)$cor[1, 2]
-  signos <- unique(sign(vapply(barr, function(b) b$r, numeric(1))))
+  # Un cambio de signo exige dos intervalos a lados distintos del cero.
+  cambia <- any(vapply(barr, function(b) b$hi < 0, NA)) && any(vapply(barr, function(b) b$lo > 0, NA))
+  con_cero <- sum(vapply(barr, function(b) b$lo < 0 && b$hi > 0, NA))
+  uno_solo <- sum(em$n == 1)
+  if (cambia || !identical(vapply(barr, function(b) b$lo < 0 && b$hi > 0, NA), c(TRUE, FALSE, FALSE, TRUE, TRUE)) ||
+      uno_solo < 0.3 * nrow(em))
+    stop("E4: la lectura dice que no hay cambio de signo demostrable y que muchos municipios tienen un solo estudiante")
 
   E$e4 <- list(
     titulo = "Qué publicarías",
@@ -3810,14 +3882,18 @@ solucion_cap3 <- function() {
       "global a nivel de ESTUDIANTE. Después agrega por municipio y repite",
       "la correlación filtrando por municipios con al menos 0, 5, 10, 25 y",
       "50 estudiantes, y una vez más ponderando por el número de",
-      "estudiantes. Anota qué pasa con el signo y con la magnitud. Un",
+      "estudiantes. Da cada correlación municipal con su intervalo del 95 %",
+      "(`cor.test` en R) y mira cuántos estudiantes hay por municipio. Un",
       "informe oficial va a citar una sola de estas cifras. ¿Cuál dejarías",
       "que citara y qué exigirías que apareciera al lado?"),
     pasos = c(
       list(list(paso = "Estudiantes en la submuestra", valor = as.integer(nrow(ve))),
-           list(paso = "Correlación a nivel de estudiante", valor = r10(r_ind))),
+           list(paso = "Correlación a nivel de estudiante", valor = r10(r_ind)),
+           list(paso = sprintf("De los %d municipios, con un solo estudiante", nrow(em)),
+                valor = as.integer(uno_solo))),
       lapply(barr, function(b) list(
-        paso = sprintf("Municipal, n >= %d (%d municipios)", b$umbral, b$n_municipios),
+        paso = sprintf("Municipal, n ≥ %d (%d municipios), intervalo de %.3f a %.3f",
+                       b$umbral, b$n_municipios, b$lo, b$hi),
         valor = b$r)),
       list(list(paso = "Municipal ponderada por n", valor = r10(r_pond)))),
     solucion = list(
@@ -3826,20 +3902,25 @@ solucion_cap3 <- function() {
       r_individuo = r10(r_ind),
       barrido = barr,
       r_ponderada = r10(r_pond),
-      cambia_de_signo = length(signos) > 1,
+      n_con_un_estudiante = as.integer(uno_solo),
+      n_intervalos_con_cero = as.integer(con_cero),
+      cambia_de_signo = cambia,
       recorrido = r10(max(vapply(barr, function(b) b$r, numeric(1)), na.rm = TRUE) -
                         min(vapply(barr, function(b) b$r, numeric(1)), na.rm = TRUE))),
     lectura = paste(
       "Ninguna de las cifras es «la» correlación, y esa es la respuesta.",
-      "El nivel de análisis y el filtro de tamaño cambian la magnitud y",
-      "pueden cambiar el signo, así que citar una sola sin decir cuál es",
-      "convierte una decisión metodológica en un hecho. Lo que hay que",
-      "exigir al lado es el nivel (individuo o municipio), el filtro y el",
-      "ponderador, y —si el informe habla de personas— la advertencia de",
-      "que una correlación entre municipios no es una correlación entre",
-      "estudiantes: eso es exactamente la falacia ecológica de Robinson",
-      "(1950). El caso del estrato está en el material precisamente porque",
-      "es el que peor se porta: es el aviso, no el ejemplo.")
+      "Entre estudiantes es positiva y clara. Entre municipios, sin",
+      "filtrar, sale negativa pero con un intervalo que contiene el cero:",
+      "no es una relación al revés, es que no se ve ninguna. Conviene mirar",
+      sprintf("el tamaño: %d de los %d municipios tienen un solo estudiante en la", uno_solo, nrow(em)),
+      "submuestra, y su «media» es esa persona. Con un umbral de 5 o de 10",
+      "aparece una correlación positiva que sí se distingue de cero, y con",
+      "25 o 50 quedan tan pocos municipios que el intervalo vuelve a",
+      "contenerlo. Lo que hay que exigir al lado de la que se cite es el nivel (estudiante",
+      "o municipio), el filtro, el ponderador, cuántas unidades quedan y el",
+      "intervalo; y, si el informe habla de personas, la advertencia de que",
+      "una correlación entre municipios no es una correlación entre",
+      "estudiantes: es la falacia ecológica del módulo 10.")
   )
 
   cap3 <- list(

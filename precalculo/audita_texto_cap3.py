@@ -84,6 +84,7 @@ Devuelve 1 si algo falla.
 """
 from __future__ import annotations
 
+import re
 import sys
 
 from audita_texto_base import Auditor
@@ -173,8 +174,40 @@ AFIRMACIONES = [
      "con el trazado departamental real marcado"),
     ("dice que el mapa de conteos es el de la población",
      "dónde hay gente"),
-    ("declara que la tasa trae su propio problema",
-     "su propio problema"),
+    # R1 (2026-12-14): se exigía «su propio problema», y la frase que lo contaba decía que los extremos
+    # «los ocupan unidades con muy pocos datos», que arriba es falso.
+    ("nombra el problema de los números pequeños",
+     "el de los números pequeños"),
+    ("dice que a los municipios de puntaje más bajo tampoco los pone ahí el ruido",
+     "pero tampoco ahí los pone el ruido"),
+    ("pide la tasa con algo que controle el tamaño",
+     "la tasa con algo que controle el tamaño"),
+    ("dice que la rho entre tamaño y puntaje no se distingue de cero",
+     "no se distingue de cero"),
+    ("dice que la deserción viene sin el denominador, y que el capítulo 7 vuelve a ello",
+     "qué deja de poder afirmarse por esa falta"),
+    ("atribuye las particiones repetidas a los dos esquemas que no respetan k",
+     "las repeticiones tienen dueño"),
+    ("dice que el lado cerrado es cosa del paquete y no del lenguaje",
+     "es cosa del paquete y no del lenguaje"),
+    ("dice que head/tails y desviación estándar son otro algoritmo en cada paquete",
+     "no basta con cambiar el lado: son otro algoritmo"),
+    ("deja a head/tails fuera de la matriz, y dice por qué",
+     "head/tails queda fuera de la cuenta"),
+    ("dice que el contiguo se estanca por una opción del paquete",
+     "es una opción del paquete"),
+    ("dice que una correlación de casi 1 no es proporcionalidad",
+     "todavía no es proporcionalidad"),
+    ("dice que tmap, ggplot2 y GeoPandas no obligan a declarar el esquema",
+     "ninguno de los tres obliga a declarar el esquema"),
+    ("distingue caer más de quedar más abajo",
+     "caer más no es quedar más abajo"),
+    ("da las dos escaleras, con pesos y sin ellos",
+     "dos escaleras con los mismos datos"),
+    ("dice que el ponderador no es lo que separa a las dos familias",
+     "el ponderador no es lo que separa a las dos familias"),
+    ("compara los extremos del recorrido con el número de sorteos",
+     "los dos extremos crecen con el número de sorteos"),
     ("nombra la causa de la discrepancia R/Python",
      "lado cerrado del intervalo"),
     ("dice que Fisher-Jenks sí coincide",
@@ -190,16 +223,17 @@ AFIRMACIONES = [
      "no solo las vecinas"),
     ("explica por qué se hunde una divergente rojo-verde",
      "solo se distinguen por el matiz"),
-    ("advierte de que tmap 4 rompió la API de tmap 3",
-     "no corren"),
+    # R1: se exigía «no corren», y el código de tmap 3 corre en tmap 4.2 con avisos.
+    ("dice que el código de tmap 3 todavía se ejecuta, con avisos",
+     "todavía se ejecuta"),
     ("dice que el área del símbolo, no el radio, es proporcional al valor",
      "no el radio"),
     ("declara que el dot density depende de la semilla",
      "depende de la semilla"),
-    ("dice que el cartograma contiguo no puede ser exacto",
-     "conservar la topología"),
-    ("explica el efecto escala por la varianza que se destruye",
-     "solo sobrevive"),
+    ("dice que destruir la variación de dentro no basta para subir r",
+     "es verdad, y no basta"),
+    ("explica el efecto escala por cómo está repartida la covarianza",
+     "la covarianza está más concentrada entre municipios"),
     # Con 30 particiones el capítulo leyó en ruido una cima y un bache.
     ("distingue el error de la media de la dispersión entre particiones",
      "no baja por repetir más"),
@@ -207,8 +241,8 @@ AFIRMACIONES = [
      "se traga el bache entero"),
     ("dice que con pocas zonas decide el trazado, no el número",
      "hasta el signo depende de por dónde pasen las fronteras"),
-    ("dice que la partición real no tiene nada de especial",
-     "nada de especial"),
+    ("dice que la partición real es una más de las contiguas",
+     "es una más"),
     # 2026-10-02 (auditoría de las cinco animaciones): el percentil de Colombia sale de un muestreador de crecimiento,
     # el mismo que el final del módulo enseña a no tomar por «todos los trazados». La advertencia tiene que estar.
     ("dice que el percentil de Colombia es respecto de un muestreador, no de todos los trazados",
@@ -219,8 +253,18 @@ AFIRMACIONES = [
      "comparten aunque sea un punto de frontera"),
     ("dice que la rejilla usa la contigüidad de torre y los municipios la de reina",
      "la contigüidad de torre del capítulo 6"),
-    ("explica por qué las zonas arbitrarias dan correlaciones más altas",
-     "es lo contrario de lo que casi todo el mundo espera"),
+    # Verificación de la R1 (2026-12-15): aquí se exigía «porque no tocan la relación que ya había», que es falsa
+    # para las cifras que el módulo publica. Lo que se exige ahora es la comparación y sus tres cuentas.
+    ("compara las dos familias por la covarianza que queda en proporción a las varianzas",
+     "menos covarianza, en proporción a las dos varianzas"),
+    ("dice que la tabla de partes describe la diferencia y no demuestra su causa",
+     "no demuestra su causa"),
+    ("separa las tres cuentas: cada zona una vez, por estudiantes y por municipios",
+     "tres cuentas que no son la misma"),
+    ("dice que con pesos la media al azar depende de cuántas zonas se hagan",
+     "depende de cuántas zonas se hagan"),
+    ("explica por qué al azar las tres partes son iguales con estudiantes y no con municipios ponderados",
+     "porque se repartían estudiantes, que cuentan todos igual"),
     ("declara que el ponderador es parte del trazado",
      "parte del trazado"),
     # 2026-10-01: el módulo publicaba las frecuencias de un muestreador (15 409 trazados válidos de 200 000
@@ -238,8 +282,8 @@ AFIRMACIONES = [
      "numerados de otra forma es el mismo trazado"),
     ("dice que una correlación ecológica no habla de personas",
      "no como afirmación sobre personas"),
-    ("declara que el signo del estrato depende del filtro",
-     "decide un puñado de municipios diminutos"),
+    ("declara cuántos municipios hay que quitar para que el estrato correlacione",
+     "para pasar de una a otra hay que dejar fuera"),
     ("dice quién falta del mapa",
      "no salen en el mapa"),
     ("nombra la obligación de declarar la unidad y el esquema",
@@ -259,12 +303,89 @@ CADENAS = [
     "Bogotá", "Antioquia", "Belén de Bajirá", "deserción",
 ]
 
-# Solo órdenes de KaTeX que el capítulo escribe. Este capítulo es de
-# decisiones, no de álgebra: no lleva fórmulas, así que la lista va vacía
-# A PROPÓSITO y no por olvido. Exigir `\dfrac` aquí daría MAL sobre un
-# capítulo intacto, que es la trampa que el auditor del capítulo 2 dejó
-# anotada — y en la que volvió a caer.
-ORDENES: list[str] = []
+# Solo órdenes de KaTeX que el capítulo escribe. Hasta la R1 de diciembre de 2026 no llevaba fórmulas
+# y la lista iba vacía a propósito; la identidad del módulo 8 trae las dos primeras.
+ORDENES: list[str] = [r"\dfrac", r"\sqrt", r"\text{"]
+
+# Lo que el capítulo dijo y era falso (R1, 2026-12-14). Cada patrón se busca en el HTML en minúsculas,
+# con los espacios duros y los literales partidos del quiz ya deshechos, y otra vez sin etiquetas.
+PROHIBIDAS = [
+    # `\text` sin escapar en el ensamblador es un tabulador y «ext»: KaTeX lo pinta sin dar error.
+    ("una orden de KaTeX no llega partida por un tabulador", r"\t(?:ext|imes|heta|au|frac)"),
+    ("T1.1 · «todos son defendibles» (par:C3-18)", r"mapas,\s+y\s+todos\s+son\s+defendibles"),
+    ("T1.1 · Head/tails no «da siempre» 2 (par:C3-09)", r"head/tails\s+da\s+siempre"),
+    ("T1.1 · no hay «anexo del módulo 3» (lec:C3-11)", r"anexo\s+del\s+módulo\s+3"),
+    ("T1.1 · «R cierra / usa / clasifica con [a, b)» es de classInt (par:C3-31)",
+     r"\br\s+(?:cierra|usa|clasifica\s+con)\s+(?:con\s+)?\[a,\s*b\)"),
+    ("T1.1 · «o a ninguno»: Head/tails contado como cinco clases (par:C3-01)", r"doscientos\s+veinticinco|,\s+o\s+a\s+ninguno"),
+    ("T1.1 · «la misma clase en los cinco esquemas» (par:C3-02)", r"misma\s+clase\s+(?:en|bajo|con)\s+los\s+cinco"),
+    ("T1.1 · las clases altas con el 0 de Head/tails", r"2\s*/\s*225\s*/\s*48\s*/\s*1\s*/\s*0|\[2,\s*225,\s*48,\s*1,\s*0\]"),
+    ("T1.1 · «cinco afirmaciones… todas ciertas» (par:C3-02)", r"todas\s+ciertas\s+y\s+ninguna\s+completa"),
+    ("T1.1 · los decimales sí mueven clases (eje:C3-03)", r"no\s+caen\s+en\s+decimales"),
+    ("T1.1 · las dos etiquetas no son «las dos defendibles» (par:C3-11)", r"son\s+las\s+dos\s+defendibles"),
+    ("T1.1 · cuantiles no «pone el mismo número» si hay empates (par:C3-30)", r"pone\s+el\s+mismo\s+número\s+de\s+unidades"),
+    ("T1.2 · la causa no es que «solo sobrevive la de entre» (par:C3-03)", r"solo\s+(?:sobrevive\s+la\s+(?:que\s+hay\s+)?(?:de\s+)?entre|queda\s+la\s+de\s+entre)\s+unidades"),
+    ("T1.2 · «no es magia estadística, es aritmética» (par:C3-03)", r"magia\s+estadística"),
+    ("T1.2 · «una relación más limpia, más fuerte» (par:C3-03)", r"relación\s+más\s+limpia"),
+    ("T1.2 · los departamentos no son «más heterogéneos» (par:C3-10)", r"son\s+más\s+heterogéneos\s+entre\s+sí"),
+    ("T1.2 · «comparar 33 ciudades grandes» (par:C3-04)", r"33\s+ciudades\s+grandes"),
+    ("T1.2 · la causa no es el ponderador (par:C3-04)", r"(?:causa|motivo)\s+es\s+el\s+ponderador"),
+    ("T1.2 · «la prueba: al quitar el ponderador» (lec:C3-08)", r"la\s+prueba\s+del\s+mecanismo|la\s+prueba:\s+al\s+quitar"),
+    ("T1.2 · «mucho más que cualquier error de muestreo» (eje:C3-06)", r"cualquier\s+error\s+de\s+muestreo"),
+    ("T1.2 · «nada de especial» vale solo con pesos (eje:C3-07)", r"nada\s+de\s+especial"),
+    ("V-01 · las regiones que puntúan más alto SÍ son las de madres más educadas",
+     r"no\s+son\s+las\s+de\s+madres\s+más\s+educadas|no\s+son\s+las\s+mismas\s+regiones"),
+    ("V-02 · repartir al azar no «deja la relación donde estaba» en las cifras publicadas",
+     r"no\s+tocan\s+la\s+relación\s+que\s+ya\s+había|casi\s+la\s+media\s+de\s+las\s+arbitrarias"),
+    ("V-03 · la media de las arbitrarias no se queda cerca de los municipios ponderados «por eso»",
+     r"y\s+por\s+eso\s+su\s+media\s+se\s+queda\s+cerca"),
+    ("V-05 · a los pequeños de abajo no los pone ahí el ruido",
+     r"donde\s+sí\s+asoman\s+los\s+pequeños|los\s+pequeños\s+asoman\s+abajo"),
+    ("V-07 · StdMean corta a una y dos desviaciones por defecto, no «siempre»", r"corta\s+siempre\s+a\s+una"),
+    ("V-11 · los diez mayores son un % de los municipios con dato", r"de\s+los\s+municipios\s+del\s+país\s+y\s+concentran"),
+    ("V-13 · las secuenciales también pierden: YlOrRd, casi la mitad", r"en\s+ninguna\s+vista\s+se\s+desploma"),
+    ("V-14 · el error máximo no delata a la que se queda corta", r"delata\s+a\s+la\s+peor\s+unidad"),
+    ("V-15 · no distinguirse de cero no es «ninguna relación»", r"de\s+ninguna\s+relación\s+a\s+una\s+fuerte"),
+    ("T1.3 · «los ocupan unidades/municipios diminutos» (par:C3-06)", r"extremos\s+(?:del\s+mapa\s+de\s+tasas\s+)?los\s+ocupan"),
+    ("T1.3 · rho «negativa» (par:C3-34)", r"0\.03834:\s+negativa"),
+    ("T1.3 · «los diez municipios más oscuros» (par:C3-25)", r"diez\s+municipios\s+más\s+oscuros|10\s+municipios\s+más\s+oscuros"),
+    ("T1.3 · rho del puntaje para el riesgo de una enfermedad (par:C3-07)", r"casi\s+independientes\s+—\s+aquí\s+su\s+rho"),
+    ("T1.3 · el capítulo 7 no «separa un punto caliente real» (lec:C3-07)", r"separa\s+un\s+punto\s+caliente\s+real"),
+    ("T1.4 · «las únicas que sobreviven a todo» (par:C3-08)", r"sobreviven?\s+a\s+todo"),
+    ("T1.4 · «te obligan a declarar» (par:C3-12)", r"te\s+obligan\s+a\s+declarar"),
+    ("T1.4 · el código de tmap 3 sí corre (fue:C3-05)", r"no\s+corren\b"),
+    ("T1.4 · «los tres bloques de abajo» (fue:C3-18)", r"los\s+tres\s+bloques\s+de\s+abajo"),
+    ("T1.5 · el contiguo «no puede» ser exacto (fue:C3-03)", r"contiguo\s+no\s+puede|restricción\s+compite|y\s+por\s+eso\s+no\s+es\s+exacto"),
+    ("T1.5 · Bogotá no «es el país entero» (par:C3-13)", r"es\s+el\s+país\s+entero"),
+    ("T1.5 · 120 km no es el lado del hexágono (par:C3-14)", r"120\s+km\s+de\s+lado|hexágonos\s+de\s+120\s+km\s+y"),
+    ("T1.5 · los puntos de dos sorteos no «se desplazan» (par:C3-15)", r"cada\s+punto\s+se\s+desplaza"),
+    ("T1.5 · n_est por posición (lec:C3-06)", r"\[\"n_est\"\]\.to_numpy\(\)|departamentos\.csv\"\)\$n_est"),
+    ("T1.6 · «un puñado de municipios diminutos» (par:C3-17)", r"puñado\s+de\s+municipios\s+diminutos"),
+    ("T1.6 · «la misma variable, dos signos» (par:C3-17)", r"misma\s+variable,\s+dos\s+signos"),
+    ("T1.6 · lecciones sin fuente leída (fue:C3-01, C3-02)", r"criterio\s+de\s+cr[eé]dito|se\s+ha\s+patrullado|2011-2020"),
+    ("T1.6 · el código es del colegio, no de la residencia (par:C3-24)", r"viven\s+en\s+municipios"),
+    ("T1.6 · E4 no «puede cambiar el signo» (eje:C3-18)", r"pueden\s+cambiar\s+el\s+signo"),
+]
+
+
+def _normaliza_prohibidas(doc: str) -> str:
+    """El mismo arreglo del capítulo 2: un espacio duro y un literal partido esconden una frase."""
+    doc = re.sub(r"&nbsp;|&#160;|&#xa0;|\u00a0|\u202f", " ", doc)
+    return re.sub(r"(['\"])\s*\+\s*\1", "", doc)
+
+
+def prohibidas(a: Auditor) -> None:
+    print("\n=== Lo que el capítulo no puede volver a decir ============")
+    doc = _normaliza_prohibidas(a.doc.lower())
+    # Y sin etiquetas: «El contiguo <strong>no puede</strong> serlo» es la misma frase.
+    limpio = re.sub(r"</?(?:strong|em|code|span|b|i)\b[^>]*>", "", doc)
+    for que, patron in PROHIBIDAS:
+        m, d = re.search(patron, doc), doc
+        if m is None:
+            m, d = re.search(patron, limpio), limpio
+        a.exige(m is None, que,
+                "" if m is None else "aparece: «"
+                + d[max(0, m.start() - 30):m.end() + 20].replace("\n", " ") + "»")
 
 
 def main() -> int:
@@ -291,6 +412,7 @@ def main() -> int:
     a.temario(DEBE_CUBRIR)
     a.fuentes(FUENTES)
     a.afirmaciones(AFIRMACIONES)
+    prohibidas(a)
     a.accesibilidad()
     a.geomapas()
     a.decimales_con_punto()

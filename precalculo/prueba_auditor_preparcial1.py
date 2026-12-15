@@ -372,6 +372,8 @@ def defectos() -> list[tuple[str, str, str, object]]:
         lambda o: o["grados"]["lon_m_elipsoide"].__setitem__(5, 85000.987654321))
     obj("el capítulo 3 mueve un par del gráfico de discordancia", "cap3_datos.json",
         lambda o: o["m4"]["pares"][0].__setitem__("pct_cambian", 44.4444444444))
+    obj("head/tails vuelve al gráfico de discordancia de C04", "datos",
+        lambda o: o["graficos"]["g_discordancia"]["etiqueta"].__setitem__(0, "Intervalos iguales / Head/tails"))
     # El HTML incrusta su propia copia del JSON. Regenerar el precálculo y
     # no reensamblar deja esa copia atrás, que es lo que pasó el 2026-08-25
     # (§12.4). Se ataca la copia INCRUSTADA, no la prosa: una cifra mal
