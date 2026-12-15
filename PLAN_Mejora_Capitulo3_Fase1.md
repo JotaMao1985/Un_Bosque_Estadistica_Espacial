@@ -3,7 +3,7 @@ tipo: plan
 curso: "[[20929 Estadística Espacial]]"
 capitulo: "[[20929-03 Cartografía temática y MAUP]]"
 fecha: 2026-12-14
-estado: propuesto, pendiente de la aprobación de Javier
+estado: aprobado por Javier el 2026-12-14 (D1–D11, tal como se recomiendan)
 ---
 
 # Plan — Mejora del capítulo 3 · Cartografía temática y MAUP (Fase 1)
@@ -236,11 +236,11 @@ Cada una lleva mi recomendación; las decides tú.
 | Una versión nueva de tmap, classInt o cartogram vuelve falso el texto | D7: un control en R por cada comportamiento afirmado |
 | El arreglo crea un error nuevo | Un verificador que no redactó en cada ronda; en los caps. 1 y 2 encontró errores en lo «corregido» casi siempre |
 
-## 7. Preguntas abiertas
+## 7. Decisiones de Javier (2026-12-14)
 
-1. ¿Apruebas D1–D11, o cambias alguna?
-2. D5: ¿publico la submuestra de Saber 11 (CC BY-SA, con atribución) en `entrega/datos/`, o rehago el E4 sobre agregados?
-3. D6: ¿puedo buscar y descargar ejemplares abiertos de las obras de cartografía y MAUP, con alta en Zotero?
+1. **D1–D11, aprobadas tal como se recomiendan** («Sí, todas»).
+2. D5: la submuestra de Saber 11 se publica en `entrega/datos/` (CC BY-SA 4.0, con atribución), como recomienda D5.
+3. D6: se buscan ejemplares legítimos y se dan de alta en Zotero; **cada descarga se le consulta antes** a Javier (R4).
 
 ## 8. Enlaces
 
