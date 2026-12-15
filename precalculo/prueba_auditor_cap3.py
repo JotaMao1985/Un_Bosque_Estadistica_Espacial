@@ -118,8 +118,10 @@ def defectos():
                                                                  d["m9"]["gerrymandering"]["escanos_max"]))
 
     # --- 4. Banderas contra el hecho que afirman ---------------------
-    obj("4 · la bandera de inversión de signo del estrato se apaga",
-        "datos", lambda d: d["m11"]["estrato"].__setitem__("invierte_signo", False))
+    # Hasta el 2026-12-14 aquí se apagaba `invierte_signo`, una bandera escrita a mano: la r sin
+    # filtrar no se distingue de cero, así que no hay signo que invertir. Queda el intervalo.
+    obj("4 · la r del estrato sin filtrar pasa a distinguirse de cero",
+        "datos", lambda d: d["m11"]["estrato"]["barrido"][0].__setitem__("hi", -0.0171717171))
 
     # --- 5. Propiedades teóricas exactas -----------------------------
     obj("5 · el cartograma de Olson deja de ser exactamente proporcional",
@@ -327,9 +329,9 @@ def defectos():
         "datos", lambda d: [d["m10"]["nube_departamental"][k].pop() for k in ("x", "p", "n")])
     obj("17 · E1 vuelve a la clase relativa sobre k",
         "soluciones", lambda d: d["ejercicios"][0]["solucion"].update(
-            n_alcanza_alta=371, recorrido_max=1.875))
+            n_alcanza_alta=371))
     obj("17 · el ejemplo de E1 deja de ser un camaleón",
-        "soluciones", lambda d: d["ejercicios"][0]["solucion"]["ejemplo"].__setitem__("clase_rel_alta", 2))
+        "soluciones", lambda d: d["ejercicios"][0]["solucion"]["ejemplo"].__setitem__("desercion", 7.1717171717))
     obj("17 · el porcentaje de camaleones de E1 se descuadra",
         "soluciones", lambda d: d["ejercicios"][0]["solucion"].__setitem__("pct_camaleon", 27.1717171717))
 
@@ -371,6 +373,143 @@ def defectos():
         "datos", lambda d: d["visto"]["m11"]["sin_estudiantes"][0].__setitem__("zona", "norte"))
     obj("18 · se pierde un municipio sin estudiantes",
         "datos", lambda d: d["visto"]["m11"]["sin_estudiantes"].pop())
+
+    # --- 19. Ronda 1 de la mejora (2026-12-14) ------------------------
+    # Los tres primeros devuelven lo que el capítulo publicaba con Head/tails dentro de la cuenta.
+    m4 = lambda d: d["m4"]
+    obj("19 · los estables vuelven a ser los de cinco esquemas (224)",
+        "datos", lambda d: m4(d).update(n_estables=224, pct_estables=100 * 224 / 1121))
+    obj("19 · la clase alta vuelve a llevar el cero de Head/tails",
+        "datos", lambda d: m4(d).__setitem__("n_en_clase_alta", [2, 225, 48, 1, 0]))
+    obj("19 · Head/tails vuelve a la matriz de parejas",
+        "datos", lambda d: m4(d)["pares"][0].__setitem__("b", "headtails"))
+    obj("19 · los estables dejan de ser casi todos de la clase 1",
+        "datos", lambda d: m4(d).__setitem__("estables_por_clase", [200, 0, 0, 0, 25]))
+    obj("19 · el municipio volátil cambia una de sus clases",
+        "datos", lambda d: m4(d)["municipio_volatil"].__setitem__("clases", [3, 5, 4, 3]))
+    obj("19 · los que reciben cuatro clases distintas cambian",
+        "datos", lambda d: m4(d).__setitem__("n_con_clases_distintas_max", 47))
+    obj("19 · redondear a un decimal deja de mover clases",
+        "datos", lambda d: next(x for x in m4(d)["redondeo"] if x["decimales"] == 1)["cambian"][0].__setitem__("n", 0))
+    obj("19 · las particiones distintas de un esquema cambian",
+        "datos", lambda d: d["m1"]["distintos_por_esquema"][3].__setitem__("n_distintos", 4))
+    # Módulo 2
+    tam = lambda d: d["m2"]["tamano"]
+    obj("19 · los veinte puntajes más altos vuelven a ser de municipios diminutos",
+        "datos", lambda d: tam(d)["altos"].__setitem__("n_mediana", 41))
+    obj("19 · los pequeños entre los veinte más bajos cambian",
+        "datos", lambda d: tam(d)["bajos"].__setitem__("n_pocos", 15))
+    obj("19 · el error de muestreo del quinto más pequeño se infla",
+        "datos", lambda d: tam(d)["quintiles"][0].__setitem__("ee", 16.5171717171))
+    obj("19 · la rho entre tamaño y puntaje pasa a ser significativa",
+        "datos", lambda d: d["m2"].__setitem__("rho_p", 0.0017171717))
+    # Módulo 3: lo que hace cada paquete
+    obj("19 · Head/tails de mapclassify pasa a dar las dos clases de classInt",
+        "datos", lambda d: d["m3"]["programas"]["headtails"].__setitem__("mapclassify_desercion", [623, 498]))
+    obj("19 · StdMean de mapclassify cambia sus tamaños",
+        "datos", lambda d: d["m3"]["programas"]["desv"]["mapclassify_desercion"].reverse())
+    obj("19 · ggplot2 pasa a cerrar por la izquierda",
+        "datos", lambda d: d["m3"]["programas"]["cierre"].__setitem__("ggplot2", "[a, b)"))
+    # Módulo 5 y 6
+    obj("19 · bajo daltonismo no queda ninguna no secuencial por encima",
+        "datos", lambda d: d["m5"]["vistas"][0].__setitem__("otras_por_encima", []))
+    obj("19 · GeoPandas pasa a tener un esquema por defecto",
+        "datos", lambda d: d["m6"]["defecto"]["geopandas"].__setitem__("scheme", "quantiles"))
+    obj("19 · tmap entrega las cinco clases que pide",
+        "datos", lambda d: d["m6"]["defecto"]["tmap"].update(n_clases_desercion=5))
+    obj("19 · el código de tmap 3 deja de correr",
+        "datos", lambda d: d["m6"]["codigo_tmap3"].__setitem__("corre", False))
+    # Módulo 7
+    pp = lambda d: d["m7"]["prepare_contiguo"]
+    obj("19 · prepare = none también se estanca",
+        "datos", lambda d: pp(d)["none"][-1].__setitem__("corr", 0.8417171717))
+    obj("19 · prepare = adjust deja de estancarse",
+        "datos", lambda d: pp(d)["adjust"][-1].__setitem__("corr", 0.9917171717))
+    obj("19 · los 120 km vuelven a ser el lado del hexágono",
+        "datos", lambda d: d["m7"]["hexbin"].__setitem__("lado_km", 120.0))
+    obj("19 · el área del hexágono cambia",
+        "datos", lambda d: d["m7"]["hexbin"].__setitem__("area_km2", 37412.2974))
+    # Módulo 8: el mecanismo
+    me = lambda d: d["m8"]["mecanismo"]
+    obj("19 · la parte de la covarianza entre municipios cambia",
+        "datos", lambda d: me(d)["municipios"].__setitem__("cov", 11.4171717171))
+    obj("19 · agrupar al azar pasa a subir la correlación",
+        "datos", lambda d: me(d)["azar"].__setitem__("r_media", 0.6217171717))
+    obj("19 · la escalera pesada de los municipios cambia",
+        "datos", lambda d: d["m8"]["ponderada"].__setitem__("r_municipio", 0.3071717171))
+    # Módulo 9
+    pz = lambda d: d["m9"]["partes_entre_zonas"]
+    obj("19 · la brecha sin ponderador se cierra",
+        "datos", lambda d: d["m9"]["sin_ponderar"].__setitem__("brecha_sin_ponderar", 0.0171717171))
+    obj("19 · la covarianza entre zonas contiguas pasa a ser como en las arbitrarias",
+        "datos", lambda d: pz(d)["contiguas"]["por_municipios"].__setitem__("cov", 16.4171717171))
+    obj("19 · las arbitrarias concentran el puntaje entre zonas",
+        "datos", lambda d: pz(d)["arbitrarias"]["por_municipios"].__setitem__("puntaje", 9.1717171717))
+    # Verificación de la R1 (2026-12-15): la cuenta por estudiantes, las medias de r y los errores por grupo
+    obj("20 · por estudiantes, la covarianza entre contiguas vuelve a ser casi nada",
+        "datos", lambda d: pz(d)["contiguas"]["por_estudiantes"].__setitem__("cov", -3.6171717171))
+    obj("20 · por estudiantes, las contiguas igualan a las arbitrarias en c/√(ab)",
+        "datos", lambda d: pz(d)["contiguas"]["por_estudiantes"].__setitem__("factor", pz(d)["arbitrarias"]["por_estudiantes"]["factor"]))
+    obj("20 · c/√(ab) es menor que 1 en todas las contiguas",
+        "datos", lambda d: pz(d)["contiguas"]["por_estudiantes"].__setitem__("pct_factor_menor_1", 100.0))
+    obj("20 · la r de la identidad de los departamentos pasa a ser la de cada zona una vez",
+        "datos", lambda d: pz(d)["real"]["por_municipios"].__setitem__("r_identidad", d["m9"]["sin_ponderar"]["real"]))
+    obj("20 · con pesos la media al azar deja de depender del número de zonas",
+        "datos", lambda d: d["m9"]["arbitrarias_por_zonas"][-1].__setitem__("media", 0.8171717171))
+
+    def corre_arb(d, dif):
+        """Mueve a la vez la media y la brecha: la coherencia interna no lo ve; el muestreador del auditor, sí."""
+        d["m9"]["arbitrarias"]["media"] += dif
+        d["m9"]["sin_ponderar"]["brecha_ponderada"] += dif
+    obj("20 · la media de las arbitrarias se corre con su brecha, sin romper la coherencia",
+        "datos", lambda d: corre_arb(d, 0.06))
+
+    def corre_sin(d, dif):
+        sp_ = d["m9"]["sin_ponderar"]
+        sp_["contiguas_media"] += dif
+        sp_["arbitrarias_media"] += dif
+        sp_["real_desviaciones"] = (sp_["real"] - sp_["contiguas_media"]) / sp_["contiguas_sd"]
+    obj("20 · las dos medias de r sin pesos se corren juntas, sin romper la brecha",
+        "datos", lambda d: corre_sin(d, -0.07))
+    obj("20 · el error del quinto pequeño vuelve a salir de una sola desviación para todo el país",
+        "datos", lambda d: d["m2"]["tamano"]["quintiles"][0].update(
+            sd_dentro=47.8, ee=6.55, pct_muestreo=100 * 6.55 ** 2 / d["m2"]["tamano"]["quintiles"][0]["sd"] ** 2))
+    obj("20 · el error de muestreo de los veinte más bajos crece",
+        "datos", lambda d: d["m2"]["tamano"]["bajos_ruido"].__setitem__("ee_max", 16.4171717171))
+    obj("20 · los veinte más bajos cambian de departamento",
+        "datos", lambda d: d["m2"]["tamano"]["bajos_ruido"].__setitem__("n_depto", 5))
+    obj("21 · el cuantil alto del recorte deja de ser el simétrico del bajo",
+        "datos", lambda d: d["m7"]["prepare_contiguo"].__setitem__("umbral_alto_pct", 90))
+    obj("21 · con 33 grupos al azar la correlación pasa a subir",
+        "datos", lambda d: me(d)["azar_pocos"].__setitem__("r_sin_media", 0.5217171717))
+    obj("21 · las contiguas se corren tres centésimas con pesos",
+        "datos", lambda d: d["m9"]["contiguas"].__setitem__("media", d["m9"]["contiguas"]["media"] + 0.03))
+    obj("21 · E3: la media contigua sin pesos se aparta del sorteo del auditor",
+        "soluciones", lambda d: d["ejercicios"][2]["solucion"]["sin_ponderar"].__setitem__("contiguas", 0.1371717171))
+    obj("19 · la r de las piezas cambia",
+        "datos", lambda d: d["m9"]["piezas"].__setitem__("r_ponderada", 0.3717171717))
+    obj("19 · el intervalo de muestreo de una r con 33 unidades se estrecha",
+        "datos", lambda d: d["m9"]["muestreo"].__setitem__("lo90", 0.4917171717))
+    obj("19 · el ancho del 90 % central deja de salir de sus cuantiles",
+        "datos", lambda d: d["m9"].__setitem__("ancho90_contiguas", 0.6771717171))
+    # Módulo 11 y ejercicios
+    obj("19 · los municipios que el umbral deja fuera vuelven a ser un puñado",
+        "datos", lambda d: d["m11"]["estrato"]["barrido"][-1].__setitem__("n_fuera", 12))
+    obj("19 · un caso citado vuelve a traer una lección sin fuente leída",
+        "datos", lambda d: d["m11"]["casos_citados"][0].__setitem__("leccion", "una lección"))
+    obj("19 · E1 vuelve a contar los camaleones de Head/tails (291)",
+        "soluciones", lambda d: d["ejercicios"][0]["solucion"].update(
+            n_camaleon=291, pct_camaleon=100 * 291 / 1121))
+    obj("19 · E1 cuenta las configuraciones que no entregan k",
+        "soluciones", lambda d: d["ejercicios"][0]["solucion"].__setitem__("n_configuraciones", 28))
+    obj("19 · la mediana de los más bajos en E2 se aparta del módulo 2",
+        "soluciones", lambda d: d["ejercicios"][1]["solucion"]["medianas"].__setitem__("bajos", 41))
+    obj("19 · E3 deja de decir que sin ponderador la brecha crece",
+        "soluciones", lambda d: d["ejercicios"][2]["solucion"]["sin_ponderar"].__setitem__("brecha", 0.0171717171))
+    obj("19 · E4 vuelve a declarar un cambio de signo",
+        "soluciones", lambda d: d["ejercicios"][3]["solucion"].__setitem__("cambia_de_signo", True))
+    obj("19 · un intervalo de E4 deja de salir de su r y su n",
+        "soluciones", lambda d: d["ejercicios"][3]["solucion"]["barrido"][1].__setitem__("lo", 0.2717171717))
 
     return D
 

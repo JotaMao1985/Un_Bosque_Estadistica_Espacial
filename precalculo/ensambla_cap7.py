@@ -2283,9 +2283,10 @@ MOD11 = cabecera(
 
       <div class="warning">
         <h4 style="margin-top:0;">Un punto caliente de pocos estudiantes</h4>
-        <p>El capítulo 3 prometió que este capítulo separaría un punto caliente real de un municipio
-          con pocos datos. Con el dato que tiene el curso, no puede cumplirlo, y conviene decir por
-          qué. {_G11M["municipio_z_max"]} es el punto más caliente de Gi* y el mayor \(I_i\) del
+        <p>El módulo 2 del capítulo 3 dejó abierta una pregunta sobre esta misma tasa: qué deja de
+          poder afirmarse cuando el archivo no dice cuántos estudiantes hay detrás de cada una. Aquí
+          está la respuesta: no se puede separar un punto caliente real de un municipio con pocos
+          datos. {_G11M["municipio_z_max"]} es el punto más caliente de Gi* y el mayor \(I_i\) del
           módulo 8, y los cinco mayores I locales son municipios de la Amazonía y la Orinoquía. Si
           tienen pocos estudiantes —y el dato no lo dice—, son justo el perfil en que una tasa es más
           ruidosa. LISA y Gi* tratan la deserción

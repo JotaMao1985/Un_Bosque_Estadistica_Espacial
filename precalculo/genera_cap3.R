@@ -64,6 +64,7 @@ dir.create(CACHE,   showWarnings = FALSE, recursive = TRUE)
 SEMILLA <- 2026L
 set.seed(SEMILLA)
 options(stringsAsFactors = FALSE)
+N_AZAR        <- 200L    # cuántas veces se reparte al azar
 
 # Las semillas del capítulo, declaradas aquí y no repartidas por el
 # archivo: equivocarse de semilla devuelve un número PARECIDO y correcto
@@ -73,6 +74,9 @@ SEM_PART_ARB  <- 3027L   # las 1 000 particiones ARBITRARIAS del módulo 9
 SEM_PUNTOS    <- 3028L   # el dot density del módulo 7
 SEM_ESCALA    <- 3029L   # las 30 particiones por escala del módulo 8 (la curva corta)
 SEM_ESCALA_LARGA <- 3030L # las 5 000 por escala del módulo 8 (la curva que se lee)
+SEM_AZAR      <- 3031L   # los grupos al azar del módulo 8, del tamaño de los municipios
+SEM_AZAR_33   <- 3033L   # los mismos estudiantes, al azar en 33 grupos (pregunta 6)
+SEM_ARB_ESCALA <- 3032L  # los municipios al azar en zonas iguales, de varias escalas (módulo 9)
 
 N_PARTICIONES <- 1000L
 N_ZONAS       <- 33L     # el número real de departamentos: la comparación
@@ -90,6 +94,34 @@ ancla <- function(calculado, publicado, que, tol = 1e-6) {
   if (!is.finite(d) || d > tol)
     stop(sprintf("ANCLA ROTA · %s: calculado %.8f, la fuente publica %.8f (dif %.2e)",
                  que, as.numeric(calculado), as.numeric(publicado), d))
+  invisible(TRUE)
+}
+
+# ---------------------------------------------------------------------
+# captura() y exige() — lo que el capítulo dice de un paquete, EJECUTADO
+#
+# El mecanismo de `genera_cap2.R`. El capítulo decía de memoria que tmap,
+# ggplot2 y GeoPandas «obligan a declarar el esquema», que el código de
+# tmap 3 «no corre» en tmap 4 y que un cartograma contiguo «no puede ser
+# exacto». Las tres son falsas con los paquetes instalados. Desde la ronda
+# 1 de la mejora (2026-12-14) todo comportamiento de classInt, tmap,
+# ggplot2, cartogram o sf que el capítulo afirme se ejecuta aquí, su
+# resultado viaja al JSON y `exige()` para el guion el día que una versión
+# nueva lo vuelva falso. Lo de mapclassify y GeoPandas se publica desde
+# aquí y lo contrasta `audita_cap3.py` contra los paquetes de Python.
+# ---------------------------------------------------------------------
+captura <- function(expr) {
+  avisos <- character(0); mensajes <- character(0); error <- NA_character_
+  valor <- withCallingHandlers(
+    tryCatch(expr, error = function(e) { error <<- conditionMessage(e); NULL }),
+    warning = function(w) { avisos <<- c(avisos, conditionMessage(w)); invokeRestart("muffleWarning") },
+    message = function(m) { mensajes <<- c(mensajes, conditionMessage(m)); invokeRestart("muffleMessage") })
+  list(valor = valor, avisos = unique(avisos), mensajes = unique(mensajes), error = error)
+}
+N_CONTROLES <- 0L
+exige <- function(cond, que) {
+  N_CONTROLES <<- N_CONTROLES + 1L
+  if (!isTRUE(cond)) stop("COMPORTAMIENTO QUE YA NO ES EL QUE EL CAPÍTULO CUENTA · ", que)
   invisible(TRUE)
 }
 
@@ -236,6 +268,20 @@ ESQUEMAS <- c("equal", "quantile", "fisher", "sd", "headtails")
 ESQ_ES <- c(equal = "Intervalos iguales", quantile = "Cuantiles",
             fisher = "Fisher-Jenks", sd = "Desviación estándar",
             headtails = "Head/tails")
+# Los que se COMPARAN clase a clase. Comparar «la clase 2» de dos mapas solo
+# dice algo si los dos reparten el dato en el mismo número de clases, y
+# Head/tails no deja elegirlo: sobre la deserción sale con 2 pida uno las
+# que pida. Hasta el 2026-12-14 entraba en la matriz del módulo 4, que por
+# eso ponía 0 municipios en su «clase más alta» (contaba la clase 5 de un
+# esquema de dos) y sacaba de él los dos pares extremos. Ahora se enseña
+# aparte, y `clases_k()` para el guion si un esquema comparado no entrega k.
+ESQ_K <- setdiff(ESQUEMAS, "headtails")
+clases_k <- function(x, k, e) {
+  cl <- geo_cortes(x, k, e)
+  if (cl$n_clases != k || length(unique(cl$clase[!is.na(cl$clase)])) != k)
+    stop(sprintf("modulo 4: «%s» entra en la comparacion con k = %d y entrega %d clases", e, k, cl$n_clases))
+  cl
+}
 
 des <- mun$desercion
 ok_des <- is.finite(des)
@@ -282,8 +328,21 @@ k_no <- lapply(unique(vapply(otro_k, `[[`, "", "esquema")), function(e) {
                                     `[[`, 0L, "n_clases")))))
 })
 
+# De dónde salen los duplicados: cuántas particiones distintas da cada
+# esquema con las siete k. Los que respetan k dan una por k; los otros dos,
+# no, y ahí están TODAS las repeticiones.
+esq_rej <- vapply(rejilla, `[[`, "", "esquema")
+dist_esq <- vapply(ESQUEMAS, function(e) length(unique(unlist(firmas[esq_rej == e]))), 0L)
+respetan <- setdiff(ESQUEMAS, vapply(k_no, `[[`, "", "esquema"))
+exige(all(dist_esq[respetan] == length(KS)) && sum(dist_esq) == n_mapas_distintos,
+      "los esquemas que respetan k dan un mapa distinto por cada k, y nadie mas repite")
+
 D$m1 <- list(
   n_con_dato = sum(ok_des),
+  distintos_por_esquema = lapply(ESQUEMAS, function(e)
+    list(esquema = e, etiqueta = unname(ESQ_ES[e]), n_distintos = unname(dist_esq[e]))),
+  n_distintos_respetan_k = sum(dist_esq[respetan]),
+  n_config_respetan_k = length(respetan) * length(KS),
   n_configuraciones = n_config,
   n_mapas_distintos = n_mapas_distintos,
   pct_distintos = r10(100 * n_mapas_distintos / n_config),
@@ -328,8 +387,57 @@ top_n    <- mm[order(-n)][1:20]
 top_punt <- mm[order(-punt)][1:20]
 solape20 <- length(intersect(top_n$divipola, top_punt$divipola))
 
+# LOS EXTREMOS Y EL TAMAÑO (2026-12-14). El capítulo decía que «los extremos
+# del mapa de tasas los ocupan unidades con muy pocos datos». Sobre este
+# dato es falso en el extremo alto y solo en parte cierto en el bajo. Se
+# mide lo que pasa: quién ocupa los veinte primeros y los veinte últimos,
+# cuánto se dispersa el puntaje medio según el tamaño del municipio, y qué
+# parte de esa dispersión puede poner el muestreo: la sd de los estudiantes
+# dentro de los municipios DE ESE QUINTO entre la raíz de n. Con una sola sd
+# para todo el país —la ponen los municipios grandes, que dispersan más— el
+# error del quinto pequeño salía inflado (6.5 puntos en vez de 5.5).
+POCOS <- 50L
+extremo <- function(d) list(n_mediana = r10(median(d$n)), n_pocos = sum(d$n < POCOS),
+                            n_min = min(d$n), n_max = max(d$n))
+mm[s11[!is.na(divipola) & !is.na(punt_global), .(s = sd(punt_global)), by = divipola],
+   sd_in := i.s, on = "divipola"]
+mm[, quintil := findInterval(frank(n, ties.method = "first"), 1 + (1:4) * .N / 5) + 1L]
+por_quintil <- mm[order(quintil), .(n_municipios = .N, n_min = min(n), n_max = max(n),
+                                    n_mediana = as.numeric(median(n)), sd = sd(punt),
+                                    sd_dentro = sqrt(sum((n - 1) * sd_in^2, na.rm = TRUE) / sum(n - 1)),
+                                    inv_n = mean(1 / n)), by = quintil]
+por_quintil[, ee := sd_dentro * sqrt(inv_n)]
+# Los veinte de puntaje más bajo tampoco están ahí por el ruido: el error de
+# muestreo de cada uno, con su propia sd, es una fracción de lo que les falta.
+ult_punt <- mm[order(punt)][1:20]
+ult_ee <- ult_punt$sd_in / sqrt(ult_punt$n)
+ult_dep <- sort(table(ult_punt$depto), decreasing = TRUE)
+bajos_ruido <- list(
+  media = r10(mean(ult_punt$punt)), media_municipios = r10(mean(mm$punt)),
+  distancia = r10(mean(mm$punt) - mean(ult_punt$punt)),
+  distancia_min = r10(mean(mm$punt) - max(ult_punt$punt)),
+  ee_max = r10(max(ult_ee)), depto = names(ult_dep)[1], n_depto = as.integer(ult_dep[1]))
+exige(!anyNA(ult_ee) && bajos_ruido$distancia_min > 4 * max(ult_ee),
+      "a los 20 puntajes mas bajos no los pone ahi el ruido de muestreo")
+exige(median(top_punt$n) > 2 * median(mm$n) && sum(top_punt$n < POCOS) <= 2,
+      "los 20 puntajes medios mas altos son de municipios grandes, no diminutos")
+exige(median(ult_punt$n) < median(mm$n) && sum(ult_punt$n < POCOS) > sum(top_punt$n < POCOS),
+      "los 20 mas bajos si tienden a ser pequenos")
+exige(max(por_quintil$sd) / min(por_quintil$sd) < 1.15,
+      "la dispersion del puntaje medio no crece en los municipios pequenos")
+rho_p <- cor.test(mm$n, mm$punt, method = "spearman", exact = FALSE)$p.value
+exige(rho_p > 0.05, "el signo de la rho de Spearman no se distingue de cero")
+
 D$m2 <- list(
   n_municipios = nrow(mm),
+  tamano = list(
+    pocos = POCOS, n_mediana = r10(median(mm$n)),
+    altos = extremo(top_punt), bajos = extremo(ult_punt),
+    bajos_ruido = bajos_ruido,
+    quintiles = lapply(seq_len(nrow(por_quintil)), function(i) with(por_quintil[i], list(
+      n_municipios = n_municipios, n_min = n_min, n_max = n_max, n_mediana = r10(n_mediana),
+      sd = r10(sd), sd_dentro = r10(sd_dentro), ee = r10(ee), pct_muestreo = r10(100 * ee^2 / sd^2))))),
+  rho_p = r10(rho_p),
   n_estudiantes = sum(mm$n),
   r_conteo_tasa = r10(r_pearson),
   rho_conteo_tasa = r10(r_spearman),
@@ -375,15 +483,87 @@ empates <- lapply(cortes_q[-c(1, length(cortes_q))], function(c0)
   list(corte = r10(c0), n_iguales = sum(sid == c0)))
 n_empatados <- sum(vapply(empates, function(e) e$n_iguales, integer(1)))
 
+# EL LADO CERRADO, EJECUTADO. `[a, b)` es el valor por defecto de classInt,
+# no una propiedad de R: ggplot2, que también es R, cierra por la derecha.
+# Se prueba con un valor que cae justo en el corte.
+lado <- function(sube) if (sube) "[a, b)" else "(a, b]"
+ci_2 <- function(...) classInt::findCols(classInt::classIntervals(
+  c(1, 2, 2, 3), n = 2, style = "fixed", fixedBreaks = c(1, 2, 3), ...))[2]
+cierra_classint <- lado(ci_2() == 2L)
+gg_t <- data.frame(x = 1:3, y = 1, z = 1:3)
+gg_b <- ggplot2::ggplot_build(ggplot2::ggplot(gg_t, ggplot2::aes(x, y, fill = z)) + ggplot2::geom_tile() +
+                                ggplot2::scale_fill_fermenter(breaks = 2, limits = c(1, 3)))$data[[1]]$fill
+exige(gg_b[1] != gg_b[3], "scale_fill_fermenter separa las dos clases de la prueba")
+cierra_ggplot2 <- lado(gg_b[2] == gg_b[3])
+cierra_tmap <- lado(formals(tmap::tm_scale_intervals)$interval.closure == "left")
+exige(cierra_classint == "[a, b)" && cierra_tmap == "[a, b)" && cierra_ggplot2 == "(a, b]",
+      "classInt y tmap cierran por la izquierda y ggplot2 por la derecha")
+# Con el otro lado, classInt reparte los condados como mapclassify: la
+# discrepancia de los cuantiles es SOLO el lado del intervalo.
+tam_der <- function(x, e, k = 5) as.integer(table(factor(classInt::findCols(
+  classInt::classIntervals(x, n = k, style = e, intervalClosure = "right")), levels = seq_len(k))))
+
+# OTRO ALGORITMO. En desviación estándar y en Head/tails lo que cambia entre
+# classInt y mapclassify no es el lado, es la regla. Aquí se escribe la de
+# mapclassify (cortes en media -2, -1, +1 y +2 desviaciones; partir por la
+# media mientras queden valores distintos) y `audita_cap3.py` la confronta
+# con el paquete: si no dieran lo mismo, el auditor cae.
+des_v <- des[ok_des]
+std_mean <- function(x) as.integer(table(cut(x, c(-Inf, mean(x) + c(-2, -1, 1, 2) * sd(x), Inf))))
+ht_entero <- function(x) {
+  cortes <- numeric(0); h <- x
+  while (length(unique(h)) > 1L) { cortes <- c(cortes, mean(h)); h <- h[h > mean(h)] }
+  as.integer(table(cut(x, c(-Inf, cortes, Inf))))
+}
+ht_ci <- function(x, ...) length(classInt::classIntervals(x, style = "headtails", ...)$brks) - 1L
+exige(ht_ci(des_v) == 2L && ht_ci(des_v, thr = 1) == length(ht_entero(des_v)) &&
+        ht_ci(sid, thr = 1) == length(ht_entero(sid)),
+      "lo que detiene a Head/tails en classInt es su umbral: sin el, da las clases de la regla entera")
+# El ancho de las clases de «sd», en desviaciones: lo elige pretty().
+ancho_sd <- function(x, k) {
+  b <- classInt::classIntervals(x, n = k, style = "sd")$brks
+  a <- unique(round(diff((b - mean(x)) / sd(x)), 6)); if (length(a) != 1L) stop("clases de sd de ancho desigual")
+  a
+}
+ancho_des <- vapply(KS, function(k) ancho_sd(des_v, k), 0)
+exige(all(ancho_des[KS <= 5] == 2) && all(ancho_des[KS >= 6] == 1) && ancho_sd(sid, 5) == 1,
+      "las clases de «sd» miden 2 desviaciones con k hasta 5 y 1 desde 6 (desercion), y 1 sobre SID74")
+ht_cl <- geo_cortes(des_v, 5, "headtails"); sd_cl <- geo_cortes(des_v, 5, "sd")
+# «La función no avisa» (módulo 1): ni cuando salen 9 clases pidiendo 6 ni
+# cuando salen 2 pidiendo 5.
+for (par in list(list("sd", 6), list("headtails", 5))) {
+  z <- captura(classInt::classIntervals(des_v, n = par[[2]], style = par[[1]]))
+  exige(length(z$valor$brks) - 1 != par[[2]] && !length(z$avisos) && !length(z$mensajes),
+        sprintf("classInt no avisa de que con %s no salen las k = %d clases pedidas", par[[1]], par[[2]]))
+}
+exige(identical(ht_cl$clase == 1L, sd_cl$clase == 1L) && sum(des_v > mean(des_v)) == ht_cl$tam[2],
+      "la clase alta de Head/tails es «por encima de la media», y su baja, la primera de «sd»")
+programas <- list(
+  cierre = list(classInt = cierra_classint, tmap = cierra_tmap, ggplot2 = cierra_ggplot2,
+                mapclassify = "(a, b]"),
+  cuantiles_derecha = list(sid = I(tam_der(sid, "quantile")), desercion = I(tam_der(des_v, "quantile"))),
+  desv = list(classint_desercion = I(sd_cl$tam), mapclassify_desercion = I(std_mean(des_v)),
+              mapclassify_sid = I(std_mean(sid)),
+              ancho_k5 = ancho_sd(des_v, 5), ancho_k6 = ancho_sd(des_v, 6), ancho_sid = ancho_sd(sid, 5)),
+  headtails = list(umbral_pct = 40,
+                   cabeza_pct_desercion = r10(100 * mean(des_v > mean(des_v))),
+                   cabeza_pct_sid = r10(100 * mean(sid > mean(sid))),
+                   classint_desercion = I(ht_cl$tam), mapclassify_desercion = I(ht_entero(des_v)),
+                   classint_sid = I(geo_cortes(sid, 5, "headtails")$tam), mapclassify_sid = I(ht_entero(sid))))
+exige(programas$headtails$cabeza_pct_desercion > 40 && programas$headtails$cabeza_pct_sid < 40,
+      "la cabeza de la desercion pasa del 40 % y la de SID74 no")
+
 D$m3 <- list(
+  programas = programas,
   dato = "sf::nc, SID74 (muertes subitas de lactantes, 1974-78)",
   n = nrow(nc), k = 5L,
   esquemas = unname(cl_nc),
   cortes_cuantiles = r10(cortes_q),
   empates_en_cortes = empates,
   n_empatados = n_empatados,
-  # La convención, dicha en voz alta: classInt cierra por la izquierda.
-  convenio_r = "[a, b)", convenio_python = "(a, b]",
+  # La convención, dicha en voz alta: classInt cierra por la izquierda. La de
+  # R se mide arriba; la de Python la mide el auditor contra mapclassify.
+  convenio_r = cierra_classint, convenio_python = "(a, b]",
   sid_resumen = list(min = min(sid), max = max(sid), media = r10(mean(sid)),
                      n_ceros = sum(sid == 0)))
 message(sprintf("  SID74: %d condados empatados justo en los cortes de cuantiles", n_empatados))
@@ -394,17 +574,17 @@ for (e in ESQUEMAS)
 # D. MÓDULO 4 — El mismo dato, cinco mapas
 #
 # El simulador estrella. Sobre la deserción municipal, con k = 5: cuántos
-# municipios cambian de clase al cambiar de esquema, para las diez
-# parejas. Y cuál es el municipio que más baila.
+# municipios cambian de clase al cambiar de esquema, para las seis parejas
+# de los cuatro esquemas que entregan las cinco clases. Head/tails, aparte.
 # =====================================================================
 message("D. modulo 4 - el mismo dato, cinco mapas")
 
-clases5 <- sapply(ESQUEMAS, function(e) geo_cortes(des[ok_des], 5, e)$clase)
-colnames(clases5) <- ESQUEMAS
+clases5 <- sapply(ESQ_K, function(e) clases_k(des[ok_des], 5, e)$clase)
+colnames(clases5) <- ESQ_K
 
 pares <- list()
-for (i in 1:(length(ESQUEMAS) - 1)) for (j in (i + 1):length(ESQUEMAS)) {
-  a <- ESQUEMAS[i]; b <- ESQUEMAS[j]
+for (i in 1:(length(ESQ_K) - 1)) for (j in (i + 1):length(ESQ_K)) {
+  a <- ESQ_K[i]; b <- ESQ_K[j]
   dif <- mean(clases5[, a] != clases5[, b])
   pares[[length(pares) + 1L]] <- list(
     a = a, b = b, etiqueta_a = unname(ESQ_ES[a]), etiqueta_b = unname(ESQ_ES[b]),
@@ -413,38 +593,59 @@ for (i in 1:(length(ESQUEMAS) - 1)) for (j in (i + 1):length(ESQUEMAS)) {
 pct <- vapply(pares, function(p) p$pct_cambian, numeric(1))
 par_max <- pares[[which.max(pct)]]; par_min <- pares[[which.min(pct)]]
 
-# El municipio más volátil: cuántas clases DISTINTAS recibe según el
-# esquema. Que un municipio pueda ser a la vez «clase 1» y «clase 5» es
-# el argumento del capítulo en una sola unidad.
+# El municipio más volátil: el de mayor recorrido y, entre esos, uno que
+# reciba una clase DISTINTA con cada esquema.
 n_clases_por_mun <- apply(clases5, 1, function(v) length(unique(v)))
 rango_por_mun <- apply(clases5, 1, function(v) max(v) - min(v))
-i_volatil <- which.max(rango_por_mun)
+cand_vol <- which(rango_por_mun == max(rango_por_mun))
+i_volatil <- cand_vol[which.max(n_clases_por_mun[cand_vol])]
 mun_ok <- mun[ok_des, ]
+estable <- n_clases_por_mun == 1L
+
+# Redondear el dato también mueve municipios de clase (la pregunta 3 del
+# quiz decía lo contrario): crea empates justo en los cortes.
+DEC <- c(1L, 0L)
+redondeo <- lapply(DEC, function(dg) list(
+  decimales = dg,
+  cambian = lapply(ESQ_K, function(e) list(
+    esquema = e, n = sum(clases5[, e] != clases_k(round(des[ok_des], dg), 5, e)$clase)))))
+exige(all(vapply(redondeo, function(x) all(vapply(x$cambian, `[[`, 0L, "n") > 0L), NA)),
+      "redondear la desercion cambia de clase a algun municipio con los cuatro esquemas")
 
 D$m4 <- list(
   k = 5L, n = sum(ok_des),
+  esquemas = I(unname(ESQ_ES[ESQ_K])), n_esquemas = length(ESQ_K),
   pares = pares,
   par_mas_discordante = par_max, par_mas_concordante = par_min,
   pct_max = r10(max(pct)), pct_min = r10(min(pct)),
-  # Cuántos municipios reciben la MISMA clase en los cinco esquemas
-  n_estables = sum(n_clases_por_mun == 1L),
-  pct_estables = r10(100 * mean(n_clases_por_mun == 1L)),
+  # Cuántos municipios reciben la MISMA clase en los cuatro esquemas, y cuál
+  n_estables = sum(estable),
+  pct_estables = r10(100 * mean(estable)),
+  estables_por_clase = I(as.integer(table(factor(clases5[estable, 1], levels = 1:5)))),
   rango_max = as.integer(max(rango_por_mun)),
   n_con_rango_max = sum(rango_por_mun == max(rango_por_mun)),
+  n_clases_distintas_max = as.integer(max(n_clases_por_mun)),
+  n_con_clases_distintas_max = sum(n_clases_por_mun == max(n_clases_por_mun)),
   municipio_volatil = list(
     municipio = mun_ok$municipio[i_volatil],
     depto = mun_ok$departamento[i_volatil],
     desercion = r10(des[ok_des][i_volatil]),
     clases = as.integer(clases5[i_volatil, ]),
-    esquemas = ESQUEMAS),
+    esquemas = ESQ_K),
   # Tamaño de la clase más alta según el esquema: el mapa "de alarma"
-  n_en_clase_alta = as.integer(apply(clases5, 2, function(v) sum(v == 5))))
+  n_en_clase_alta = as.integer(apply(clases5, 2, function(v) sum(v == 5))),
+  # Head/tails, aparte: dos clases, y la alta es «por encima de la media»
+  headtails = list(n_clases = ht_cl$n_clases, tam = I(ht_cl$tam), corte = r10(mean(des_v)),
+                   pct_alta = r10(100 * ht_cl$tam[ht_cl$n_clases] / sum(ok_des))),
+  redondeo = redondeo)
+exige(sum(D$m4$estables_por_clase[2:4]) == 0L && D$m4$estables_por_clase[1] > 200L,
+      "los estables estan en las dos puntas, y casi todos en la clase mas baja")
 message(sprintf("  cambian de clase: de %.5f %% (%s vs %s) a %.5f %% (%s vs %s)",
                 min(pct), par_min$a, par_min$b, max(pct), par_max$a, par_max$b))
-message(sprintf("  estables en los 5 esquemas: %d de %d (%.5f %%); rango maximo %d clases",
-                D$m4$n_estables, sum(ok_des), D$m4$pct_estables, D$m4$rango_max))
-message(sprintf("  en la clase mas alta: %s municipios segun el esquema",
-                paste(D$m4$n_en_clase_alta, collapse = "/")))
+message(sprintf("  estables en los %d esquemas: %d de %d (%.5f %%); rango maximo %d clases",
+                length(ESQ_K), D$m4$n_estables, sum(ok_des), D$m4$pct_estables, D$m4$rango_max))
+message(sprintf("  en la clase mas alta: %s municipios segun el esquema; Head/tails, con %d clases, %d",
+                paste(D$m4$n_en_clase_alta, collapse = "/"), ht_cl$n_clases, ht_cl$tam[2]))
 
 # =====================================================================
 # E. MÓDULO 5 — Color
@@ -531,9 +732,17 @@ vistas <- lapply(VISTAS, function(vs) {
   if (tipo_de[[peor]] != "cualitativo")
     stop(sprintf("modulo 5: en la vista %s la que mas cae es %s (%s), no una cualitativa",
                  vs, peor, tipo_de[[peor]]))
+  # Las que NO son secuenciales y aun así conservan más distancia que la
+  # secuencial más baja de la vista. Con daltonismo las hay siempre; en gris,
+  # ninguna. «Solo las secuenciales sobreviven a todo» lo contaba al revés.
+  otras <- names(dpar)[tipo_de != "secuencial"]
+  otras <- otras[dpar[otras] > dpar[[sec_min]]]
+  otras <- otras[order(dpar[otras])]
   list(vista = vs, peor = peor, peor_tipo = tipo_de[[peor]],
        peor_caida_pct = r10(caida[[peor]]), peor_dpar = r10(dpar[[peor]]),
-       secuencial_min = sec_min, secuencial_min_dpar = r10(dpar[[sec_min]]))
+       secuencial_min = sec_min, secuencial_min_dpar = r10(dpar[[sec_min]]),
+       otras_por_encima = lapply(otras, function(id)
+         list(id = id, tipo = tipo_de[[id]], dpar = r10(dpar[[id]]))))
 })
 
 dpar_de <- function(id, vista) medida_en(pal_med[[id]], vista)$dpar
@@ -690,10 +899,67 @@ VERBOS <- c("tm_shape", "tm_polygons", "tm_fill", "tm_borders", "tm_bubbles",
 faltan <- VERBOS[!VERBOS %in% ls("package:tmap")]
 if (length(faltan)) stop("verbos de tmap que el capitulo usa y no existen: ",
                          paste(faltan, collapse = ", "))
+
+# QUÉ HACE CADA SISTEMA SI NO SE LE DECLARA NADA, ejecutado (D7). El
+# capítulo decía que los tres «obligan a declarar el esquema y el número de
+# clases». Ninguno obliga. El dibujo va a un PNG temporal: un mapa de tmap o
+# de ggplot2 no se construye hasta que se imprime, y los avisos salen ahí.
+dibuja <- function(m) {
+  f <- tempfile(fileext = ".png"); grDevices::png(f, 500, 500)
+  on.exit({ grDevices::dev.off(); unlink(f) })
+  captura({ print(m); TRUE })
+}
+tm_n <- formals(tm_scale_intervals)$n
+tm_estilo <- eval(formals(tm_scale_intervals)$style, list(breaks = NULL))
+tm_solo <- dibuja(tm_shape(mun) + tm_polygons(fill = "desercion"))
+exige(isTRUE(tm_solo$valor) && is.na(tm_solo$error) && !length(tm_solo$avisos) && !length(tm_solo$mensajes),
+      "tmap dibuja sin que se declare esquema ni k, y sin avisar")
+exige(tm_n == 5 && tm_estilo == "pretty" && tmap_options()$scales.var$fill$num == "intervals",
+      "sin declarar nada, tmap clasifica con «pretty» y n = 5")
+cortes_pretty <- classInt::classIntervals(des_v, n = tm_n, style = tm_estilo)$brks
+
+# El código de tmap 3 (col=, style=, palette=, title=) en tmap 4: corre y avisa.
+tm_v3 <- dibuja(tm_shape(mun) + tm_polygons(col = "desercion", style = "quantile", n = 5,
+                                            palette = "YlOrRd", title = "Desercion (%)"))
+exige(isTRUE(tm_v3$valor) && is.na(tm_v3$error), "el codigo de tmap 3 corre en tmap 4")
+exige(any(grepl("tmap v3 code detected", tm_v3$mensajes, fixed = TRUE)) &&
+        any(grepl("instead of `style = \"quantile\"`", tm_v3$mensajes, fixed = TRUE)),
+      "y tmap 4 avisa de que es codigo de la 3 y dice como migrarlo")
+
+# ggplot2: sin cortes, los elige él; con los cortes de classInt, el mapa es el
+# de los cuantiles, cerrados por la derecha.
+gg_cortes <- function(g) as.numeric(stats::na.omit(
+  ggplot2::ggplot_build(g)$plot$scales$get_scales("fill")$get_breaks()))
+gg_base <- ggplot2::ggplot(mun) + ggplot2::geom_sf(ggplot2::aes(fill = desercion))
+gg_auto <- gg_cortes(gg_base + ggplot2::scale_fill_fermenter())
+cortes_q_des <- classInt::classIntervals(des_v, n = 5, style = "quantile")$brks
+gg_q <- gg_base + ggplot2::scale_fill_fermenter(palette = "YlOrRd", direction = 1,
+                                                breaks = cortes_q_des[2:5], na.value = "grey85")
+gg_fill <- ggplot2::ggplot_build(gg_q)$data[[1]]$fill[ok_des]
+gg_tam <- as.integer(table(cut(des_v, cortes_q_des, include.lowest = TRUE, right = TRUE)))
+gg_sin <- ggplot2::ggplot_build(gg_base)$plot$scales$get_scales("fill")
+exige(inherits(gg_sin, "ScaleContinuous") && !inherits(gg_sin, "ScaleBinned"),
+      "ggplot2, sin escala, pinta una rampa continua")
+exige(length(gg_auto) >= 1 && !isTRUE(all.equal(gg_auto, cortes_q_des[2:5])),
+      "scale_fill_fermenter elige cortes por su cuenta si no se le pasan")
+exige(identical(sort(as.integer(table(gg_fill))), sort(gg_tam)) && identical(gg_tam, tam_der(des_v, "quantile")),
+      "con los cortes de classInt, ggplot2 pinta las clases cerradas por la derecha")
+
 D$m6 <- list(version_tmap = v_tmap,
              verbos_verificados = VERBOS,
              n_verbos = length(VERBOS),
-             version_ggplot2 = as.character(packageVersion("ggplot2")))
+             version_ggplot2 = as.character(packageVersion("ggplot2")),
+             defecto = list(
+               tmap = list(estilo = tm_estilo, n = as.integer(tm_n),
+                           cortes_desercion = I(r10(cortes_pretty)),
+                           n_clases_desercion = length(cortes_pretty) - 1L),
+               ggplot2 = list(cortes_desercion = I(r10(gg_auto)), n_clases_desercion = length(gg_auto) + 1L),
+               # Lo mide el auditor en el paquete de Python: sin `scheme`,
+               # GeoPandas no clasifica, y con `scheme` y sin `k` usa 5.
+               geopandas = list(scheme = "None", k = 5L)),
+             ggplot2_cuantiles = list(cortes = I(r10(cortes_q_des)), tam = I(gg_tam)),
+             codigo_tmap3 = list(corre = TRUE, n_mensajes = length(tm_v3$mensajes),
+                                 primer_aviso = "tmap v3 code detected"))
 message(sprintf("  tmap %s: %d verbos verificados contra el paquete instalado",
                 v_tmap, length(VERBOS)))
 
@@ -726,15 +992,21 @@ area_dep <- as.numeric(st_area(dep))
 # --- Los tres cartogramas -------------------------------------------
 carto_n <- geo_carto_ncont(dep, dep$n_est)
 carto_d <- geo_carto_dorling(dep, dep$n_est, k = 20)
-# El contiguo es iterativo y NO alcanza la proporcionalidad exacta: tiene
-# que conservar la topología, y esa restricción compite con el área. En
-# vez de publicar una sola cifra y dejarla parecer un defecto de
-# implementación, se barre el número de iteraciones para enseñar que
-# converge... a algo que no es 1.
+# El contiguo es iterativo, y con las opciones por defecto del paquete la
+# correlación se estanca cerca de 0,82. Hasta el 2026-12-14 el capítulo lo
+# explicaba con la topología («no puede ser exacto»), y no es eso: es
+# `prepare = "adjust"`, que antes de empezar limita la razón entre el área
+# que cada unidad pide y la que tiene a sus cuantiles del 5 y del 95 %, y
+# Bogotá, que es la que más pide, queda recortada. Más abajo se mide con
+# `prepare = "none"`.
 message("  cartograma contiguo (Dougenik, iterativo, barrido)...")
 ITERS <- c(1L, 5L, 20L, 60L)
 ITER_CONT <- 60L
-f_cc <- file.path(CACHE, "carto_cont.rds")
+# La llave lleva la VERSIÓN del paquete: los controles de abajo afirman qué hace
+# `cartogram_cont`, y con una versión nueva tienen que ejecutarse, no leer el
+# resultado de la anterior.
+V_CARTO <- as.character(packageVersion("cartogram"))
+f_cc <- file.path(CACHE, sprintf("cap3_carto_cont_v%s_%s.rds", V_CARTO, paste(ITERS, collapse = "-")))
 if (file.exists(f_cc)) {
   cc_cache <- readRDS(f_cc); barrido_cont <- cc_cache$barrido; carto_c <- cc_cache$carto
   message("    del cache")
@@ -757,6 +1029,54 @@ prop_exacta <- function(g, v) {
 p_ncont <- prop_exacta(carto_n, dep$n_est)
 p_dorl  <- prop_exacta(carto_d, dep$n_est)
 p_cont  <- prop_exacta(carto_c, dep$n_est)
+
+# --- `prepare`: lo que de verdad estanca al contiguo -------------------
+# Sobre la geometría completa (876 000 vértices) cada corrida son minutos, así
+# que la comparación se hace sobre los mismos departamentos simplificados a
+# 2 km, y con los DOS valores de `prepare`: si con «adjust» no se repitiera
+# el estancamiento del mapa publicado, la simplificación sería la causa.
+TOL_PREP <- 2000
+# El recorte de `prepare = "adjust"`, leído de la firma del paquete.
+U_PREP <- 100 * formals(getS3method("cartogram_cont", "sf"))$threshold
+ITERS_PREP <- c(1L, 5L, 20L, 60L, 200L)
+f_prep <- file.path(CACHE, sprintf("cap3_prepare_cont_v%s_%d_%s.rds", V_CARTO, TOL_PREP,
+                                   paste(ITERS_PREP, collapse = "-")))
+id_bog <- dep$cod_dep == "11"
+if (file.exists(f_prep) && identical(readRDS(f_prep)$n_est, dep$n_est)) {
+  prep <- readRDS(f_prep)
+  message("  contiguo con prepare = adjust y none: de la cache")
+} else {
+  message("  contiguo con prepare = adjust y none (~25 s)...")
+  dep_s <- st_simplify(dep[, c("cod_dep", "n_est")], dTolerance = TOL_PREP, preserveTopology = TRUE)
+  if (any(!st_is_valid(dep_s)) || any(st_is_empty(dep_s))) stop("la simplificacion a 2 km rompe algun departamento")
+  n_vert <- function(g) sum(rapply(lapply(st_geometry(g), unclass), nrow, how = "unlist"))
+  mide <- function(pr, it) {
+    g <- captura(cartogram_cont(dep_s, "n_est", itermax = it, prepare = pr, verbose = FALSE))$valor
+    a <- as.numeric(st_area(g)); q <- (a / sum(a)) / (dep$n_est / sum(dep$n_est))
+    list(itermax = it, corr = r10(cor(a, dep$n_est)), max_error_rel = r10(max(abs(q / mean(q) - 1))),
+         bogota_area_pct = r10(100 * a[id_bog] / sum(a)),
+         peor = dep$nombre[which.max(abs(log(q)))], peor_razon_pct = r10(100 * q[which.max(abs(log(q)))]))
+  }
+  prep <- list(n_est = dep$n_est, n_vertices = n_vert(dep_s), n_vertices_completa = n_vert(dep),
+               adjust = lapply(ITERS_PREP, mide, pr = "adjust"), none = lapply(ITERS_PREP, mide, pr = "none"))
+  saveRDS(prep, f_prep)
+}
+ult <- function(l) l[[length(l)]]
+exige(formals(getS3method("cartogram_cont", "sf"))$prepare == "adjust" &&
+        formals(getS3method("cartogram_cont", "sf"))$threshold == 0.05,
+      "cartogram_cont recorta por defecto, con el umbral del 5 %")
+raz_pedida <- (dep$n_est / sum(dep$n_est)) / (as.numeric(st_area(dep)) / sum(as.numeric(st_area(dep))))
+exige(which.max(raz_pedida) == which(id_bog) && raz_pedida[id_bog] > quantile(raz_pedida, 0.95),
+      "Bogota es la que mas area pide por la que tiene, y el recorte la alcanza")
+exige(ult(prep$adjust)$corr < 0.9 && abs(ult(prep$adjust)$corr - prep$adjust[[3]]$corr) < 0.02,
+      "con prepare = adjust la correlacion se estanca")
+exige(ult(prep$none)$corr > 0.999 && abs(ult(prep$none)$bogota_area_pct - 100 * dep$n_est[id_bog] / sum(dep$n_est)) < 0.1,
+      "con prepare = none la correlacion roza 1 y Bogota ocupa su parte")
+exige(ult(prep$none)$max_error_rel > 0.5,
+      "y aun asi algun departamento queda lejos de la suya: corr casi 1 no es proporcionalidad")
+for (nm in c("adjust", "none"))
+  message(sprintf("    prepare = %-6s %s", nm, paste(vapply(prep[[nm]], function(b)
+    sprintf("%d: %.4f", b$itermax, b$corr), ""), collapse = " -> ")))
 
 # El contraste externo: el paquete implementa el mismo Olson con otra
 # normalización, así que las áreas solo pueden diferir en un FACTOR
@@ -783,15 +1103,28 @@ muestrea <- function(semilla) {
 }
 dd1 <- muestrea(SEM_PUNTOS)
 dd2 <- muestrea(SEM_PUNTOS + 1L)
-# Distancia media al punto más próximo del OTRO sorteo: cuánto se mueve
-# el mapa cuando solo cambia la semilla.
-d12 <- as.numeric(st_distance(st_as_sf(as.data.frame(dd1), coords = c("X", "Y"), crs = st_crs(dep)),
-                              st_as_sf(as.data.frame(dd2), coords = c("X", "Y"), crs = st_crs(dep))))
-d12 <- matrix(d12, nrow = nrow(dd1))
-dmin12 <- apply(d12, 1, min)
+# Distancia de cada punto al punto MÁS PRÓXIMO del otro sorteo. No es lo que
+# «se desplaza» un punto —los puntos de dos sorteos no se corresponden—: dice
+# a qué distancia queda, en un mapa, el punto más cercano a uno del otro. Con
+# una sola pareja de semillas la media no tiene error que declarar, así que se
+# repite con N_DD parejas independientes.
+d_entre <- function(a, b) apply(sqrt(outer(a[, 1], b[, 1], "-")^2 + outer(a[, 2], b[, 2], "-")^2), 1, min)
+dmin12 <- d_entre(dd1, dd2)
+N_DD <- 20L
+dd_medias <- vapply(seq_len(N_DD), function(i)
+  mean(d_entre(muestrea(100000L + 2L * i), muestrea(100001L + 2L * i))), 0) / 1000
+exige(mean(dmin12) / 1000 > min(dd_medias) - 2 * sd(dd_medias) && mean(dmin12) / 1000 < max(dd_medias) + 2 * sd(dd_medias),
+      "la pareja de sorteos del mapa es una mas de las parejas al azar")
 
 # --- Hexbin ----------------------------------------------------------
-hexes <- st_make_grid(dep, cellsize = 120000, square = FALSE)
+# En una rejilla hexagonal, `cellsize` es la distancia entre lados OPUESTOS
+# (ayuda de st_make_grid), no el lado. Se publica lo que mide el polígono.
+HEX_ENTRE <- 120000
+hexes <- st_make_grid(dep, cellsize = HEX_ENTRE, square = FALSE)
+hex1 <- st_coordinates(hexes[1])[, 1:2]
+hex_lado <- mean(sqrt(rowSums(diff(hex1)^2))); hex_area <- as.numeric(st_area(hexes[1]))
+exige(nrow(hex1) == 7L && abs(hex_lado - HEX_ENTRE / sqrt(3)) < 1,
+      "el lado del hexagono es cellsize entre raiz de 3")
 hexes <- st_sf(id_hex = seq_along(hexes), geometry = hexes)
 hexes <- hexes[lengths(st_intersects(hexes, dep)) > 0, ]
 hexes$id_hex <- seq_len(nrow(hexes))
@@ -836,13 +1169,20 @@ D$m7 <- list(
     list(id = "cont", nombre = "Contiguo (Dougenik et al. 1985)", origen = "paquete cartogram",
          corr = p_cont$corr, max_error_rel = p_cont$max_error_rel, itermax = ITER_CONT)),
   barrido_contiguo = barrido_cont,
+  prepare_contiguo = list(tolerancia_m = TOL_PREP, tolerancia_km = TOL_PREP / 1000,
+                          umbral_pct = U_PREP, umbral_alto_pct = 100 - U_PREP,
+                          n_vertices = prep$n_vertices, n_vertices_completa = prep$n_vertices_completa,
+                          bogota_est_pct = r10(100 * dep$n_est[id_bog] / sum(dep$n_est)),
+                          adjust = prep$adjust, none = prep$none),
   contraste_olson = list(cv_razon = r10(cv_rz), factor = r10(mean(rz))),
   dot_density = list(
     por_punto = POR_PUNTO, n_puntos = nrow(dd1),
-    dmin_media_km = r10(mean(dmin12) / 1000),
-    dmin_mediana_km = r10(median(dmin12) / 1000),
-    dmin_max_km = r10(max(dmin12) / 1000)),
-  hexbin = list(n_hexagonos = nrow(hexes), lado_km = 120,
+    # Al punto más próximo del otro sorteo, en N_DD parejas de sorteos: la
+    # media de las medias y entre qué valores va.
+    n_parejas = N_DD, proximo_media_km = r10(mean(dd_medias)),
+    proximo_min_km = r10(min(dd_medias)), proximo_max_km = r10(max(dd_medias))),
+  hexbin = list(n_hexagonos = nrow(hexes), entre_lados_km = HEX_ENTRE / 1000,
+                lado_km = r10(hex_lado / 1000), area_km2 = r10(hex_area / 1e6),
                 error_reparto_rel = r10(err_hex),
                 n_con_valor = sum(hexes$v > 0)),
   simbolos = list(
@@ -854,8 +1194,8 @@ for (b in barrido_cont)
   message(sprintf("    Dougenik itermax=%-3d corr = %.10f  (error max rel %.5f)",
                   b$itermax, b$corr, b$max_error_rel))
 message(sprintf("  contraste con el paquete: la razon de areas es constante (cv = %.2e)", cv_rz))
-message(sprintf("  dot density: %d puntos; al cambiar la semilla se mueven %.5f km de media",
-                nrow(dd1), D$m7$dot_density$dmin_media_km))
+message(sprintf("  dot density: %d puntos; el mas proximo del otro sorteo, a %.2f km de media (%d parejas, de %.2f a %.2f)",
+                nrow(dd1), mean(dd_medias), N_DD, min(dd_medias), max(dd_medias)))
 message(sprintf("  hexbin: %d hexagonos, error de reparto %.3e", nrow(hexes), err_hex))
 
 # =====================================================================
@@ -867,6 +1207,9 @@ message(sprintf("  hexbin: %d hexagonos, error de reparto %.3e", nrow(hexes), er
 # tener escalas que no existen administrativamente.
 # =====================================================================
 message("H. modulo 8 - MAUP, efecto escala")
+
+# La correlación entre unidades donde cada una pesa lo que sus estudiantes.
+r_pesada <- function(x, p, n) stats::cov.wt(cbind(x, p), wt = n, cor = TRUE)$cor[1, 2]
 
 v <- s11[!is.na(edu_madre) & !is.na(punt_global) & !is.na(divipola),
          .(divipola, edu_madre, punt_global)]
@@ -882,6 +1225,81 @@ ancla(round(r_ind, 4), 0.3627, "escalera de T0.4: r individual", tol = 1e-4)
 ancla(round(r_dep, 4), 0.5126, "escalera de T0.4: r departamental", tol = 1e-4)
 message(sprintf("  escalera: individuo %+.5f -> municipio %+.5f -> departamento %+.5f",
                 r_ind, r_mun, r_dep))
+
+# --- Por qué cambia la correlación al agregar (D3) ---------------------
+# El capítulo decía que sube «porque al agregar se destruye la variación de
+# dentro y solo sobrevive la de entre». No es el mecanismo: si se reparte a
+# los estudiantes AL AZAR en grupos del tamaño de los municipios, la
+# variación de dentro se destruye igual y r se queda donde estaba.
+#
+# Lo que hay es una identidad. La varianza de cada variable y la covarianza
+# se parten en una parte ENTRE municipios y otra DENTRO, y
+#   r_entre = r_individuo * c / sqrt(a * b),
+# con a, b y c las partes «entre» de las dos varianzas y de la covarianza. Si
+# las tres son iguales (el azar), r no se mueve; sube si la covarianza está
+# más concentrada entre municipios que las varianzas, y baja si lo está menos.
+# r_entre es la correlación de las medias PESADAS por n: por eso hay dos
+# escaleras, y las dos se publican.
+parte_entre <- function(g) {
+  N <- nrow(v); mx <- mean(v$edu_madre); mp <- mean(v$punt_global)
+  ent <- c(sum(g$n * (g$x - mx)^2), sum(g$n * (g$p - mp)^2), sum(g$n * (g$x - mx) * (g$p - mp))) / (N - 1)
+  tot <- c(var(v$edu_madre), var(v$punt_global), cov(v$edu_madre, v$punt_global))
+  dn <- tot - ent
+  list(pct = 100 * ent / tot, r_entre = ent[3] / sqrt(ent[1] * ent[2]), r_dentro = dn[3] / sqrt(dn[1] * dn[2]),
+       factor = (ent[3] / tot[3]) / sqrt(ent[1] / tot[1] * ent[2] / tot[2]))
+}
+r_mun_p <- r_pesada(por_mun$x, por_mun$p, por_mun$n)
+r_dep_p <- r_pesada(por_dep$x, por_dep$p, por_dep$n)
+pe_mun <- parte_entre(por_mun); pe_dep <- parte_entre(por_dep)
+exige(abs(pe_mun$r_entre - r_mun_p) < 1e-9 && abs(r_ind * pe_mun$factor - r_mun_p) < 1e-9 &&
+        abs(pe_dep$r_entre - r_dep_p) < 1e-9 && abs(r_ind * pe_dep$factor - r_dep_p) < 1e-9,
+      "r entre unidades, pesada, es la individual por el factor de las tres partes")
+exige(pe_mun$pct[3] > max(pe_mun$pct[1:2]) && pe_dep$pct[3] > max(pe_dep$pct[1:2]),
+      "la parte de la covarianza entre unidades supera a la de las dos varianzas")
+exige(r_mun < r_ind && r_dep > r_ind && r_mun_p > r_dep_p && r_dep_p > r_ind,
+      "sin pesos la escalera baja y sube; con pesos sube y baja")
+
+# El contraste: los mismos estudiantes repartidos AL AZAR en grupos con los
+# tamaños de los municipios.
+set.seed(SEM_AZAR)
+g_azar <- rep(seq_len(nrow(por_mun)), por_mun$n)
+XP <- cbind(v$edu_madre, v$punt_global)
+azar <- vapply(seq_len(N_AZAR), function(i) {
+  m <- rowsum(XP[sample.int(nrow(XP)), ], g_azar, reorder = FALSE) / por_mun$n
+  g <- list(n = por_mun$n, x = m[, 1], p = m[, 2])
+  c(r_pesada(g$x, g$p, g$n), cor(g$x, g$p), parte_entre(g)$pct)
+}, numeric(5))
+exige(abs(mean(azar[1, ]) - r_ind) < 0.01 && abs(mean(azar[2, ]) - r_ind) < 0.02,
+      "repartir al azar no mueve la correlacion")
+exige(max(azar[3:5, ]) < 0.5, "y deja dentro de los grupos casi toda la variacion")
+# Los mismos estudiantes, al azar en 33 grupos del tamaño de los departamentos: tener
+# pocos grupos hace r imprecisa y no la sube (pregunta 6 del quiz).
+set.seed(SEM_AZAR_33)
+tam_dep <- as.integer(table(substr(v$divipola, 1, 2)))
+g_33 <- rep(seq_along(tam_dep), tam_dep)
+azar_33 <- vapply(seq_len(2L * N_AZAR), function(i) {
+  m <- rowsum(XP[sample.int(nrow(XP)), ], g_33, reorder = FALSE) / tam_dep
+  cor(m[, 1], m[, 2])
+}, numeric(1))
+exige(length(tam_dep) == 33L && abs(mean(azar_33) - r_ind) < 0.04 && mean(azar_33) < r_dep - 0.1 &&
+        sd(azar_33) > 3 * sd(azar[2, ]),
+      "con 33 grupos al azar r es mas imprecisa, pero no sube")
+partes <- function(p) list(edu = r10(p[1]), puntaje = r10(p[2]), cov = r10(p[3]))
+mecanismo <- list(
+  municipios = c(partes(pe_mun$pct), list(r_entre = r10(pe_mun$r_entre), r_dentro = r10(pe_mun$r_dentro),
+                                          factor = r10(pe_mun$factor))),
+  departamentos = c(partes(pe_dep$pct), list(r_entre = r10(pe_dep$r_entre), r_dentro = r10(pe_dep$r_dentro),
+                                             factor = r10(pe_dep$factor))),
+  azar = c(partes(rowMeans(azar[3:5, ])), list(
+    n_rep = N_AZAR, n_grupos = nrow(por_mun),
+    r_media = r10(mean(azar[1, ])), r_sd = r10(sd(azar[1, ])),
+    r_sin_media = r10(mean(azar[2, ])), r_sin_sd = r10(sd(azar[2, ])))),
+  azar_pocos = list(n_rep = length(azar_33), n_grupos = length(tam_dep),
+                    r_sin_media = r10(mean(azar_33)), r_sin_sd = r10(sd(azar_33))))
+message(sprintf("  entre municipios: %.2f %% de la educacion, %.2f %% del puntaje y %.2f %% de la covarianza -> r pesada %.5f",
+                pe_mun$pct[1], pe_mun$pct[2], pe_mun$pct[3], r_mun_p))
+message(sprintf("  al azar en grupos del mismo tamano: r %.5f (sd %.5f), sin pesos %.5f; departamentos con pesos %.5f",
+                mean(azar[1, ]), sd(azar[1, ]), mean(azar[2, ]), r_dep_p))
 
 # --- La partición contigua aleatoria ---------------------------------
 # Crecimiento de regiones desde k semillas sobre el grafo de contigüidad.
@@ -1107,8 +1525,11 @@ D$m8 <- list(
   # La curva con 30 particiones por escala, la que el capítulo publicó hasta
   # el 2026-09-24. Se enseña al lado de la buena: es el aviso.
   curva_30 = curva_30, n_rep_30 = N_REP_CORTA, forma_30 = forma_30,
-  # La descomposición que EXPLICA el efecto: al agregar se tira la
-  # varianza de dentro y solo sobrevive la de entre.
+  # Las dos escaleras: en la primera cada unidad cuenta uno; en la segunda,
+  # lo que sus estudiantes.
+  ponderada = list(r_municipio = r10(r_mun_p), r_departamento = r10(r_dep_p)),
+  mecanismo = mecanismo,
+  # La parte de la varianza del puntaje que hay entre municipios.
   var_total = r10(var(v$punt_global)),
   var_entre_municipios = r10(sum(por_mun$n * (por_mun$p - mean(v$punt_global))^2) / (nrow(v) - 1)),
   pct_var_entre = r10(100 * sum(por_mun$n * (por_mun$p - mean(v$punt_global))^2) /
@@ -1126,27 +1547,48 @@ message(sprintf("  cima en %d zonas; subida con pasos de al menos %.2f errores; 
 # I. MÓDULO 9 — MAUP II, el efecto zonificación
 #
 # MISMA escala —33 zonas—, distinta partición. Dos distribuciones: una de
-# particiones CONTIGUAS y otra de particiones ARBITRARIAS, porque la
-# diferencia entre las dos es media lección: lo que sostiene la
-# correlación agregada es la ESTRUCTURA ESPACIAL, no el hecho de agregar.
+# particiones CONTIGUAS y otra de particiones ARBITRARIAS. Lo único que
+# distingue a las dos familias es la contigüidad: número de zonas, municipios
+# y manera de calcular la media son los mismos.
 # =====================================================================
 message("I. modulo 9 - MAUP, efecto zonificacion")
 
-# Cada partición se mide DOS veces: con las medias de zona ponderadas por
-# el número de estudiantes y sin ponderar. No es un adorno — es la que
-# explica el resultado. Una zona arbitraria reúne municipios de todo el
-# país, así que su media ponderada la fija el municipio grande que le
-# tocó; una zona contigua reúne vecinos, que se parecen entre sí. Si el
-# mecanismo es ese, al quitar el ponderador las dos distribuciones tienen
-# que moverse en direcciones distintas. Publicar el resultado sin esta
-# comprobación sería vender un artefacto como fenómeno, que es el error
-# que T1.1 cometió tres veces.
+# Cada partición se mide DOS veces: con las medias de zona ponderadas por el
+# número de estudiantes y sin ponderar. Hasta el 2026-12-14 el capítulo lo
+# presentaba como la PRUEBA de que la diferencia entre las dos familias la
+# causa el ponderador, y la cifra decía lo contrario: al quitarlo la brecha
+# se duplica (de 0,147 a 0,291). El ponderador mueve a las dos familias —dice
+# qué municipios cuentan más— y no puede explicar lo que las separa.
+#
+# En qué se diferencian se mide con la descomposición del módulo 8, ahora de
+# municipios a zonas. OJO CON LA CUENTA, que son tres distintas (2026-12-15):
+#   1. las r publicadas: la media de cada zona pesa a sus estudiantes, y
+#      después CADA ZONA CUENTA UNA VEZ en la correlación;
+#   2. la identidad r·c/√(ab) por estudiantes: cada zona pesa por los suyos;
+#   3. la identidad contando municipios: cada zona pesa por cuántos tiene.
+# La identidad vale en la 2 y en la 3, no en la 1. La ronda 1 explicó la 1 con
+# las partes de la 3 y leyó como conservación lo que era una coincidencia (la r
+# de los municipios por estudiantes, 0,674, cerca de la media de las
+# arbitrarias, 0,688, que cuenta zonas: con 10 o con 400 zonas no se parecen).
+# Se publican las dos descomposiciones y se comparan familias DENTRO de cada una.
+parte_zonas <- function(z, w) {
+  dt <- data.table(z = z, w = w, x = por_mun_ok$x, p = por_mun_ok$p)[!is.na(z)]
+  dt[, c("x", "p") := .(x - sum(w * x) / sum(w), p - sum(w * p) / sum(w))]
+  ag <- dt[, .(m = sum(w), x = sum(w * x) / sum(w), p = sum(w * p) / sum(w)), by = z]
+  ent <- c(sum(ag$m * ag$x^2), sum(ag$m * ag$p^2), sum(ag$m * ag$x * ag$p))
+  tot <- c(sum(dt$w * dt$x^2), sum(dt$w * dt$p^2), sum(dt$w * dt$x * dt$p))
+  f <- ent / tot
+  c(100 * f, ent[3] / sqrt(ent[1] * ent[2]), f[3] / sqrt(f[1] * f[2]))
+}
+UNO <- rep(1, nrow(por_mun_ok))
+mide_particion <- function(z) c(r_de_zona(z, TRUE), r_de_zona(z, FALSE),
+                                parte_zonas(z, por_mun_ok$n), parte_zonas(z, UNO))
 message(sprintf("  %d particiones contiguas de %d zonas...", N_PARTICIONES, N_ZONAS))
 set.seed(SEM_PART_CONT)
 mc <- vapply(seq_len(N_PARTICIONES), function(i) {
   z <- particion_contigua(nb, N_ZONAS)[idx_ok]
-  c(r_de_zona(z, TRUE), r_de_zona(z, FALSE))
-}, numeric(2))
+  mide_particion(z)
+}, numeric(12))
 r_cont <- mc[1, ]; r_cont_sp <- mc[2, ]
 n_no_asignados <- {
   set.seed(SEM_PART_CONT)
@@ -1162,9 +1604,63 @@ ma <- vapply(seq_len(N_PARTICIONES), function(i) {
   # única diferencia con la partición real sea cuáles municipios van
   # juntos, no cuántos.
   z <- rep(seq_along(tam_real), tam_real)[sample(nrow(por_mun_ok))]
-  c(r_de_zona(z, TRUE), r_de_zona(z, FALSE))
-}, numeric(2))
+  mide_particion(z)
+}, numeric(12))
 r_arb <- ma[1, ]; r_arb_sp <- ma[2, ]
+cuenta <- function(m, i) c(partes(rowMeans(m[i + 0:2, ])), list(
+  r_identidad = r10(mean(m[i + 3, ])), factor = r10(mean(m[i + 4, ])),
+  pct_factor_menor_1 = r10(100 * mean(m[i + 4, ] < 1))))
+una <- function(v) c(partes(v[1:3]), list(r_identidad = r10(v[4]), factor = r10(v[5])))
+partes_zonas <- list(
+  contiguas   = list(por_estudiantes = cuenta(mc, 3L), por_municipios = cuenta(mc, 8L)),
+  arbitrarias = list(por_estudiantes = cuenta(ma, 3L), por_municipios = cuenta(ma, 8L)),
+  real        = list(por_estudiantes = una(parte_zonas(z_real, por_mun_ok$n)),
+                     por_municipios = una(parte_zonas(z_real, UNO))))
+# Las piezas que se agrupan: los municipios del mapa, con y sin pesos.
+r_piezas_p <- r_pesada(por_mun_ok$x, por_mun_ok$p, por_mun_ok$n)
+r_piezas_s <- cor(por_mun_ok$x, por_mun_ok$p)
+ancla(partes_zonas$real$por_estudiantes$r_identidad,
+      r10(r_piezas_p * partes_zonas$real$por_estudiantes$factor), "la identidad r c / raiz(ab), de municipios a zonas", tol = 1e-8)
+brecha_p <- mean(r_arb) - mean(r_cont); brecha_s <- mean(r_arb_sp) - mean(r_cont_sp)
+exige(brecha_p > 0.1 && brecha_s > 1.5 * brecha_p,
+      "las arbitrarias dan mas con y sin ponderador, y sin el la brecha crece")
+exige(abs(mean(r_arb_sp) - r_piezas_s) < 0.05,
+      "contando municipios, repartirlos al azar conserva su correlacion")
+pz_cu <- function(fam, cta) partes_zonas[[fam]][[cta]]
+for (cta in c("por_estudiantes", "por_municipios"))
+  exige(pz_cu("arbitrarias", cta)$factor - pz_cu("contiguas", cta)$factor > 0.15,
+        paste("con vecinos queda entre zonas menos covarianza, en proporcion a las varianzas,", cta))
+exige(pz_cu("contiguas", "por_estudiantes")$factor < 1 && pz_cu("contiguas", "por_estudiantes")$pct_factor_menor_1 < 95 &&
+        pz_cu("arbitrarias", "por_estudiantes")$factor > 1.1,
+      "por estudiantes, c / raiz(ab) es menor que 1 de media en las contiguas, no en todas, y mayor en las arbitrarias")
+exige(diff(range(unlist(pz_cu("arbitrarias", "por_municipios")[c("edu", "puntaje", "cov")]))) < 0.5,
+      "contando municipios, al azar las tres partes son iguales")
+exige(r_de_zona(z_real, FALSE) > 0.3 && abs(partes_zonas$real$por_municipios$r_identidad) < 0.1,
+      "con los departamentos y sin pesos, contar zonas y contar municipios no dan lo mismo")
+# Con pesos, la media de las arbitrarias depende de cuántas zonas se hagan: por
+# eso no puede leerse como «la relación que ya había».
+ARB_ZONAS <- c(10L, 33L, 100L, 400L)
+set.seed(SEM_ARB_ESCALA)
+arb_zonas <- lapply(ARB_ZONAS, function(k) {
+  r <- vapply(seq_len(N_PARTICIONES), function(i) r_de_zona(sample(rep_len(seq_len(k), nrow(por_mun_ok)))), numeric(1))
+  list(zonas = k, n_rep = N_PARTICIONES, media = r10(mean(r)), sd = r10(sd(r)))
+})
+exige(all(diff(vapply(arb_zonas, `[[`, 0, "media")) < 0) && arb_zonas[[1]]$media - arb_zonas[[4]]$media > 0.15,
+      "con pesos, la r de las zonas al azar baja al haber mas zonas")
+
+# El efecto zonificación frente al error de muestreo de una correlación con 33
+# unidades (la z de Fisher, la que usa cor.test): son del mismo orden. La
+# pregunta 7 del quiz decía que la zonificación mueve r «mucho más que
+# cualquier error de muestreo», y no.
+r_m <- mean(r_cont)
+ic_m <- tanh(atanh(r_m) + c(-1, 1) * qnorm(0.95) / sqrt(N_ZONAS - 3))
+muestreo <- list(n = N_ZONAS, r = r10(r_m), lo90 = r10(ic_m[1]), hi90 = r10(ic_m[2]),
+                 ancho90 = r10(diff(ic_m)), ee = r10((1 - r_m^2) / sqrt(N_ZONAS - 1)))
+exige(muestreo$ancho90 > diff(quantile(r_cont, c(0.05, 0.95))),
+      "el 90 % central de los trazados no es mas ancho que el error de muestreo con 33 unidades")
+# El recorrido crece con el numero de sorteos: el de las 200 primeras.
+rec_200 <- diff(range(r_cont[1:200]))
+exige(diff(range(r_cont)) - rec_200 > 0.02, "el recorrido depende de cuantas particiones se sortean")
 
 pctl <- function(x, v) 100 * mean(x <= v)
 # Dos medidas de la misma cosa con sorteos distintos: la curva del módulo 8
@@ -1215,13 +1711,25 @@ D$m9 <- list(
   # El recorrido total: el mismo dato, la misma escala, y la correlación
   # va de aquí a aquí solo cambiando dónde se trazan las fronteras.
   recorrido_contiguas = r10(max(r_cont) - min(r_cont)),
+  # ... y depende de cuántas se sorteen; el 90 % central, no.
+  recorrido_200 = r10(rec_200),
+  ancho90_contiguas = r10(unname(diff(quantile(r_cont, c(0.05, 0.95))))),
+  muestreo = muestreo,
   tam_zonas_reales = list(min = min(tam_real), max = max(tam_real),
                           mediana = r10(median(tam_real))),
-  # El diagnóstico del mecanismo: las mismas particiones, sin ponderar.
+  # La correlación de las piezas y la parte de cada cantidad que queda entre
+  # zonas, con las dos cuentas en que vale la identidad del módulo 8.
+  piezas = list(r_ponderada = r10(r_piezas_p), r_sin_ponderar = r10(r_piezas_s)),
+  partes_entre_zonas = partes_zonas,
+  arbitrarias_por_zonas = arb_zonas,
+  # Las mismas particiones, con las medias de zona sin ponderar.
   sin_ponderar = list(
     contiguas_media = r10(mean(r_cont_sp)), contiguas_sd = r10(sd(r_cont_sp)),
     arbitrarias_media = r10(mean(r_arb_sp)), arbitrarias_sd = r10(sd(r_arb_sp)),
     real = r10(r_de_zona(z_real, FALSE)),
+    # A cuántas desviaciones de la media de las contiguas queda el real: con
+    # pesos está en medio; sin ellos, no.
+    real_desviaciones = r10((r_de_zona(z_real, FALSE) - mean(r_cont_sp)) / sd(r_cont_sp)),
     # La brecha entre contiguas y arbitrarias, con y sin ponderador
     brecha_ponderada = r10(mean(r_arb) - mean(r_cont)),
     brecha_sin_ponderar = r10(mean(r_arb_sp) - mean(r_cont_sp))))
@@ -1352,7 +1860,7 @@ barrido <- lapply(UMBRALES, function(u) {
   s <- por_mun[n >= u]
   list(umbral = u, n_municipios = nrow(s), r = r10(cor(s$x, s$p)))
 })
-r_pond <- stats::cov.wt(cbind(por_mun$x, por_mun$p), wt = por_mun$n, cor = TRUE)$cor[1, 2]
+r_pond <- r_mun_p
 
 # La nube individual es demasiado grande para el navegador: se resume en
 # la media del puntaje por cada nivel de educación de la madre, con su
@@ -1401,19 +1909,26 @@ message("K. modulo 11 - cartografia y etica")
 
 # --- El caso de aviso: el estrato -----------------------------------
 # T0.4 lo congeló como caso de aviso porque su correlación municipal
-# cambia de SIGNO según el umbral. Es el mismo mapa, la misma variable,
-# y una decisión de filtrado que nadie declara.
+# depende del umbral. Con todos los municipios la r es negativa pero no se
+# distingue de cero, y la correlación fuerte aparece solo al quedarse con los
+# grandes, que es quitar casi nueve de cada diez: se publica el intervalo del
+# 95 % de cada r (cor.test) y cuántos municipios se quedan fuera. El capítulo
+# decía que el signo lo decidía «un puñado de municipios diminutos».
 ve <- s11[!is.na(estrato) & !is.na(punt_global) & !is.na(divipola),
           .(divipola, estrato, punt_global)]
 est_mun <- ve[, .(n = .N, x = mean(estrato), p = mean(punt_global)), by = divipola]
 barrido_est <- lapply(UMBRALES, function(u) {
   s <- est_mun[n >= u]
-  list(umbral = u, n_municipios = nrow(s), r = r10(cor(s$x, s$p)))
+  ic <- cor.test(s$x, s$p)$conf.int
+  list(umbral = u, n_municipios = nrow(s), n_fuera = nrow(est_mun) - nrow(s),
+       r = r10(cor(s$x, s$p)), lo = r10(ic[1]), hi = r10(ic[2]))
 })
+ic_de <- function(u) barrido_est[[match(u, UMBRALES)]]
+exige(all(vapply(c(0L, 10L, 30L), function(u) ic_de(u)$lo < 0 && ic_de(u)$hi > 0, NA)) &&
+        ic_de(300L)$lo > 0 && ic_de(1000L)$lo > 0,
+      "sin filtrar, la r del estrato no se distingue de cero; con los grandes, si")
 r_est_sin <- cor(est_mun$x, est_mun$p)
 r_est_1000 <- cor(est_mun[n >= 1000]$x, est_mun[n >= 1000]$p)
-if (sign(r_est_sin) == sign(r_est_1000))
-  stop("el caso de aviso del estrato ya no invierte el signo: revisar antes de publicarlo")
 
 # --- Quien no tiene polígono no sale en el mapa ----------------------
 casos <- jsonlite::fromJSON(file.path(PROC, "casos_territoriales.json"),
@@ -1436,8 +1951,8 @@ D$m11 <- list(
     n_estudiantes = nrow(ve), n_municipios = nrow(est_mun),
     barrido = barrido_est,
     r_sin_umbral = r10(r_est_sin), r_umbral_1000 = r10(r_est_1000),
-    invierte_signo = TRUE,
-    n_municipios_umbral_1000 = nrow(est_mun[n >= 1000])),
+    n_municipios_umbral_1000 = nrow(est_mun[n >= 1000]),
+    pct_fuera_umbral_1000 = r10(100 * mean(est_mun$n < 1000))),
   sin_poligono = list(
     n_estudiantes = n_huerfanos,
     # Lo que cuesta no estar en el mapa, medido sobre el resultado y no
@@ -1457,23 +1972,26 @@ D$m11 <- list(
          media = por_tipo$media[i], sd = por_tipo$sd[i])),
   sin_estudiantes = lapply(seq_len(nrow(sin_estudiantes)), function(i)
     list(tipo = sin_estudiantes$tipo[i], n = sin_estudiantes$N[i])),
-  # Los dos casos históricos: CITA, no medida. El capítulo los presenta
-  # como tales y el auditor comprueba que llevan fuente.
+  # Los dos casos históricos, SIN lección atribuida. Traían una cada uno
+  # («criterio de crédito», «aprende dónde se ha patrullado») y los años
+  # «2011-2020» para un artículo de 2016. Nadie los había leído: el de Lum e
+  # Isaac es de pago y Mapping Inequality carga con JavaScript. Hasta que la
+  # ronda de fuentes los contraste entran como lectura recomendada, con lo que
+  # su ficha permite decir.
   casos_citados = list(
     list(id = "redlining",
          titulo = "Los mapas del HOLC y el redlining",
-         anos = "1935-1940",
-         fuente = "Home Owners' Loan Corporation; mapas digitalizados en Mapping Inequality, Digital Scholarship Lab, University of Richmond",
-         url = "https://dsl.richmond.edu/panorama/redlining/",
-         leccion = "una clasificacion por zonas convertida en criterio de credito"),
+         que_es = "Una colección en línea sobre los mapas de la Home Owners' Loan Corporation",
+         fuente = "Mapping Inequality, Digital Scholarship Lab, University of Richmond",
+         url = "https://dsl.richmond.edu/panorama/redlining/"),
     list(id = "predictiva",
-         titulo = "Vigilancia predictiva por zonas",
-         anos = "2011-2020",
-         fuente = "Lum & Isaac (2016), 'To predict and serve?', Significance 13(5)",
-         url = "https://doi.org/10.1111/j.1740-9713.2016.00960.x",
-         leccion = "el modelo aprende donde se ha patrullado, no donde hay delito")))
-message(sprintf("  estrato: r sin umbral %+.5f, con n>=1000 %+.5f (INVIERTE el signo)",
-                r_est_sin, r_est_1000))
+         titulo = "La vigilancia predictiva por zonas",
+         que_es = paste("Un artículo sobre qué pasa cuando los sistemas que anticipan dónde habrá",
+                        "delitos se entrenan con datos sesgados"),
+         fuente = "Lum e Isaac (2016), «To Predict and Serve?», Significance 13(5)",
+         url = "https://doi.org/10.1111/j.1740-9713.2016.00960.x")))
+message(sprintf("  estrato: r sin umbral %+.5f [%+.3f, %+.3f], con n>=1000 %+.5f (quedan fuera %d municipios)",
+                r_est_sin, ic_de(0L)$lo, ic_de(0L)$hi, r_est_1000, ic_de(1000L)$n_fuera))
 message(sprintf("  sin poligono: %s estudiantes (%.5f %% de la cohorte) en %d codigos",
                 format(n_huerfanos, big.mark = " "), D$m11$sin_poligono$pct_cohorte, nrow(huerfanos)))
 for (i in seq_len(nrow(por_tipo)))
@@ -1551,7 +2069,7 @@ MAPAS$municipios <- geo_poligonos(
     list(id = "conteo", etiqueta = "Estudiantes de Saber 11 (conteo)",
          leyenda = "estudiantes", valor = val_por_divipola(mm, "n"),
          n_clases = 5, estilo = "quantile"),
-    list(id = "tasa", etiqueta = "Puntaje global medio (tasa)",
+    list(id = "tasa", etiqueta = "Puntaje global medio",
          leyenda = "puntaje medio", valor = val_por_divipola(mm, "punt"),
          n_clases = 5, estilo = "quantile"),
     list(id = "presencia", etiqueta = "Presencia en Saber 11 de 2022 (calendario A)",
@@ -1647,10 +2165,10 @@ TILDES_MUN <- c("Bojaya" = "Bojayá", "Caruru" = "Carurú")
 con_tilde <- function(x) unname(ifelse(x %in% names(TILDES_MUN), TILDES_MUN[x], x))
 
 # --- Módulo 2: el puntaje medio y quién ocupa sus extremos ------------
-# El módulo publica los diez primeros de cada lista; el mapa de la tasa
-# tiene también un extremo de abajo, y la frase del módulo es que los
-# extremos los ocupan municipios con muy pocos estudiantes. Se publica
-# cuántos tiene cada uno, y la mediana para compararlos.
+# El módulo publica los diez primeros de cada lista; el mapa del puntaje
+# tiene también un extremo de abajo. Se publica cuántos estudiantes tiene
+# cada uno, y la mediana para compararlos: lo que dicen los veinte de cada
+# punta está en `m2.tamano`.
 fila_mm <- function(d) lapply(seq_len(nrow(d)), function(i)
   list(municipio = con_tilde(d$municipio[i]), depto = d$depto[i], n = d$n[i], punt = r10(d$punt[i])))
 capa <- function(id) MAPAS$municipios$capas[[which(vapply(MAPAS$municipios$capas, `[[`, "", "id") == id)]]
@@ -1735,8 +2253,11 @@ D$meta <- list(
   generado = format(Sys.time(), "%Y-%m-%dT%H:%M:%S"),
   semillas = list(base = SEMILLA, particiones_contiguas = SEM_PART_CONT,
                   particiones_arbitrarias = SEM_PART_ARB, puntos = SEM_PUNTOS,
-                  escala = SEM_ESCALA, escala_larga = SEM_ESCALA_LARGA),
+                  escala = SEM_ESCALA, escala_larga = SEM_ESCALA_LARGA, azar = SEM_AZAR,
+                  azar_33 = SEM_AZAR_33,
+                  arbitrarias_por_zonas = SEM_ARB_ESCALA),
   n_anclas = N_ANCLAS,
+  controles_de_comportamiento = N_CONTROLES,
   # El coste de la geometría municipal, que es lo que decide el peso del
   # capítulo y por qué se comparte entre las cuatro capas.
   geometria = list(n_municipios = nrow(mun_s), n_vertices = N_VERT_MUN,
@@ -1780,7 +2301,7 @@ data.table::fwrite(data.table(
   desercion = des[ok_des],
   clase_equal = clases5[, "equal"], clase_quantile = clases5[, "quantile"],
   clase_fisher = clases5[, "fisher"], clase_sd = clases5[, "sd"],
-  clase_headtails = clases5[, "headtails"]),
+  clase_headtails = ht_cl$clase),
   file.path(SALIDAS, "cap3_desercion.csv"))
 data.table::fwrite(data.table(
   fips = nc$FIPS, condado = nc$NAME, sid74 = sid, bir74 = nc$BIR74),
@@ -1801,4 +2322,4 @@ data.table::fwrite(data.table(
   punt = dep$punt, area_km2 = area_dep / 1e6),
   file.path(SALIDAS, "cap3_departamentos.csv"))
 
-message(sprintf("\nLISTO. %d anclas comprobadas, ninguna rota.", N_ANCLAS))
+message(sprintf("\nLISTO. %d anclas comprobadas, ninguna rota; %d controles de comportamiento.", N_ANCLAS, N_CONTROLES))

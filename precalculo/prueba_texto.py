@@ -1263,6 +1263,62 @@ def defectos_cap2() -> list[tuple[str, str, str]]:
     ]
 
 
+# Las frases falsas que la ronda 1 de la mejora del capítulo 3 retiró, una por PROHIBIDA y en su orden.
+FALSAS_CAP3_R1 = [
+    "Son 35 mapas, y todos son defendibles.",
+    "Head/tails da siempre 2 clases.",
+    "Está en el anexo del módulo 3.",
+    "R cierra [a, b) y Python no.",
+    "A 2, a doscientos veinticinco, a 48, a 1, o a ninguno.",
+    "Tienen la misma clase en los cinco esquemas.",
+    "Las clases altas son 2 / 225 / 48 / 1 / 0.",
+    "Son cinco afirmaciones, todas ciertas y ninguna completa.",
+    "Los cortes no caen en decimales tan finos.",
+    "Las dos etiquetas son las dos defendibles.",
+    "Cuantiles pone el mismo número de unidades en cada clase.",
+    "Al agregar solo sobrevive la que hay entre unidades.",
+    "No es magia estadística, es aritmética.",
+    "Queda una relación más limpia, más fuerte.",
+    "Los departamentos son más heterogéneos entre sí.",
+    "Es como comparar 33 ciudades grandes.",
+    "El motivo es el ponderador.",
+    "La prueba: al quitar el ponderador, la brecha cambia.",
+    "Es mucho más que cualquier error de muestreo.",
+    "La partición real no tiene nada de especial.",
+    "Los extremos del mapa de tasas los ocupan unidades con muy pocos datos.",
+    "La rho es -0.03834: negativa.",
+    "Son los diez municipios más oscuros del mapa.",
+    "El riesgo y el tamaño son casi independientes — aquí su rho es baja.",
+    "El capítulo 7 separa un punto caliente real de uno con pocos datos.",
+    "Las secuenciales son las que sobreviven a todo.",
+    "Las tres gramáticas te obligan a declarar el esquema.",
+    "Los ejemplos de la versión 3 no corren en la 4.",
+    "Está en los tres bloques de abajo.",
+    "La restricción compite con el área.",
+    "Con el contiguo, Bogotá es el país entero.",
+    "Son hexágonos de 120 km de lado.",
+    "Con otra semilla cada punto se desplaza unos kilómetros.",
+    'El área sale de dep["n_est"].to_numpy().',
+    "Lo decide un puñado de municipios diminutos.",
+    "Es la misma variable, dos signos.",
+    "El mapa acabó siendo criterio de crédito.",
+    "Los 430 estudiantes viven en municipios sin polígono.",
+    "Los filtros pueden cambiar el signo.",
+    # Verificación de la R1 (2026-12-15)
+    "Las regiones que puntúan más alto no son las de madres más educadas.",
+    "Las dos cosas van por regiones, pero no son las mismas regiones.",
+    "Las arbitrarias no tocan la relación que ya había.",
+    "Vale 0.674, casi la media de las arbitrarias.",
+    "Se conserva, y por eso su media se queda cerca de la de los municipios.",
+    "Donde sí asoman los pequeños es abajo.",
+    "StdMean corta siempre a una y dos desviaciones.",
+    "Son el 0.9 % de los municipios del país y concentran el 41 %.",
+    "Una secuencial en ninguna vista se desploma.",
+    "El error máximo es el que delata a la peor unidad.",
+    "La misma variable: de ninguna relación a una fuerte.",
+]
+
+
 def defectos_cap3() -> list[tuple[str, str, str]]:
     """Los defectos del capítulo 3, construidos DESDE su precálculo.
 
@@ -1316,8 +1372,10 @@ def defectos_cap3() -> list[tuple[str, str, str]]:
         # --- 5. Afirmaciones que el capítulo TIENE que hacer -----------
         ("desaparece que elegir el mapa es una decisión de modelado",
          "decisión de modelado", "cuestión de gusto", True),
-        ("desaparece que el cartograma contiguo no puede ser exacto",
-         "conservar la topología", "hacer otras cosas", True),
+        # R1 (2026-12-14): se exigía que «el contiguo no puede ser exacto», y con `prepare = "none"` lo es
+        # casi: lo que lo estanca es una opción del paquete.
+        ("desaparece que lo que estanca al contiguo es una opción del paquete",
+         "es una opción del paquete", "es la topología", True),
         ("desaparece que el ponderador es parte del trazado",
          "parte del trazado", "un detalle más", True),
         ("desaparece que los trazados del gerrymandering se enumeran todos",
@@ -1348,9 +1406,27 @@ def defectos_cap3() -> list[tuple[str, str, str]]:
         ("desaparece que el bache de la curva corta es ruido",
          "se traga el bache entero", "enseña el bache", True),
         # --- 7. EL MECANISMO DEL MÓDULO 9 -----------------------------
-        ("desaparece la explicación del resultado contraintuitivo",
-         "Es lo contrario de lo que casi todo el mundo espera",
-         "Es lo que cabía esperar", True),
+        ("desaparece la comparación de la covarianza con las varianzas",
+         "menos covarianza, en proporción a las dos varianzas", "una covarianza distinta", True),
+        ("desaparece que la tabla de partes no demuestra la causa",
+         "no demuestra su causa", "prueba por qué ocurre", True),
+        ("desaparecen las tres cuentas del módulo 9",
+         "Tres cuentas que no son la misma", "Una cuenta", True),
+        ("desaparece que con pesos la media al azar depende del número de zonas",
+         "depende de cuántas zonas se hagan", "es siempre la misma", True),
+        ("desaparece que el ponderador no separa a las dos familias",
+         "l ponderador no es lo que separa a las dos familias", "l ponderador ayuda", True),
+        # --- 7b. LO QUE LA R1 RETIRÓ NO VUELVE (2026-12-14) ------------
+        # Cada frase falsa entra por un sitio del capítulo que sigue en pie, y su PROHIBIDA salta. Se
+        # meten en un comentario al final: una PROHIBIDA lee el documento entero, y así el defecto es
+        # solo la frase y no arrastra otra comprobación.
+        *[(f"R1 · vuelve «{frase}»", "</body>", f"<p>{frase}</p>\n</body>") for frase in FALSAS_CAP3_R1],
+        ("la fórmula del módulo 8 pierde su \\text por un tabulador",
+         "r_{\\text{entre}}", "r_{\text{entre}}"),
+        ("R1 · vuelve el contiguo que no puede, con la negación en negrita",
+         "</body>", "<p>El contiguo <strong>no&nbsp;puede</strong> serlo.</p>\n</body>"),
+        ("R1 · vuelve «sobreviven a todo», partida en dos literales del quiz",
+         "</body>", "<!-- 'las que sobreviven ' + 'a todo' -->\n</body>"),
         # --- 8. Accesibilidad y marcado -------------------------------
         # El ancla es la descripción del lienzo (M9, 2026-10-27): con la etiqueta
         # vieja, que era el título, la inyección no encontraba nada que cambiar.
@@ -2497,6 +2573,11 @@ def defectos_cap7() -> list[tuple]:
         # R3 · T3.3: el cap. 1 ya hace la cuenta de E[I]; decir que la dejó pendiente es falso.
         ("vuelve «dejó una cuenta pendiente» atribuido al capítulo 1",
          "e hizo ya la cuenta de su esperanza", "y dejó una cuenta pendiente", True),
+        # R1 del capítulo 3 (2026-12-14): la promesa que el 3 ya no hace.
+        ("vuelve la promesa que el capítulo 3 retiró",
+         "El módulo 2 del capítulo 3 dejó abierta una pregunta", "El capítulo 3 prometió responder a una pregunta"),
+        ("desaparece la pregunta del capítulo 3 sobre la tasa sin denominador",
+         "poder afirmarse cuando el archivo", "entenderse cuando el archivo"),
         ("desaparece que el capítulo 1 ya hizo la cuenta de E[I]",
          "e hizo ya la cuenta de su esperanza", "y habló de su esperanza", True),
         ("desaparece que E[I] necesita el centrado y la diagonal",

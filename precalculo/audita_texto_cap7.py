@@ -220,6 +220,10 @@ AFIRMACIONES = [
     ("declara que la z de Gi* de esda por filas está mal", "sale mal"),
     ("declara que el capítulo no puede separar el problema de los números pequeños",
      "no puede separar aquí"),
+    # R1 del capítulo 3 (T1.3, 2026-12-14): allí se retiró la promesa de que este capítulo separaría los
+    # puntos calientes reales de los de pocos datos, y aquí se citaba como incumplida.
+    ("recoge la pregunta que el capítulo 3 deja abierta sobre la tasa sin denominador",
+     "qué deja de poder afirmarse"),
 ]
 
 # Lo que el capítulo no puede volver a decir del capítulo 1. R1 (T1.6) retiró
@@ -235,6 +239,8 @@ PROHIBIDAS = [
     # panel de su módulo 3—, así que decirlo sería citarle algo que ya no es verdad.
     ("no dice que el capítulo 1 dejó pendiente la cuenta de E[I]",
      r"dejó una cuenta pendiente"),
+    ("no atribuye al capítulo 3 una promesa que ya no hace",
+     r"capítulo 3 prometió"),
 ]
 
 # Lo que el CÓDIGO del capítulo no puede dejar de decir: los comentarios son

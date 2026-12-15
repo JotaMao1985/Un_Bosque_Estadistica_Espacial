@@ -451,11 +451,18 @@ def mapa_html(ident, titulo, controles=False):
 _kno = m1["k_no_respetado"]
 def _salen(e):
     s_ = e["salen"]
-    return (f"{e['etiqueta']} da siempre {ent(s_[0])}" if len(s_) == 1
+    return (f"{e['etiqueta']} da con este dato {ent(s_[0])}, pida uno las que pida" if len(s_) == 1
             else f"{e['etiqueta']} da {enumera((ent(x) for x in s_), 'o')} clases según la k que se pida")
 if len(_kno) != 2:
     sys.exit(f"PARADO: la prosa del módulo 1 habla de «esos dos esquemas» que no respetan k, y son {len(_kno)}")
 _K_NO = ", y ".join(_salen(e) for e in _kno)
+# De dónde salen las repeticiones (D2): de los dos esquemas que no respetan k, y solo de ellos.
+_dist = {d["esquema"]: d["n_distintos"] for d in m1["distintos_por_esquema"]}
+_NO_K = [e["esquema"] for e in _kno]
+if (m1["n_distintos_respetan_k"] != m1["n_config_respetan_k"]
+        or sum(_dist.values()) != m1["n_mapas_distintos"] or set(_NO_K) != {"sd", "headtails"}):
+    sys.exit("PARADO: el módulo 1 dice que las particiones repetidas salen solo de Desviación estándar y Head/tails")
+_N_KS = m1["ks"][1] - m1["ks"][0] + 1
 # El ejemplo que se propone mover en el simulador: el que más clases pone de más.
 _ej = max(((e, k, c) for e in _kno for k, c in zip(e["ks"], e["n_clases"])), key=lambda t: t[2] - t[1])
 if m1["n_con_clase_vacia"]:
@@ -501,19 +508,27 @@ MOD1 = cabecera(
         {firma(ent(m1['n_mapas_distintos']))} producen una partición <em>realmente</em>
         distinta de los municipios —el {firma(n(m1['pct_distintos'], 5), ' %')}—. No son
         {ent(m1['n_configuraciones'])} variantes de un mapa: son
-        {ent(m1['n_mapas_distintos'])} mapas, y todos son defendibles.</p>
+        {ent(m1['n_mapas_distintos'])} mapas distintos de un mismo dato. No todos son igual de
+        defendibles —el módulo 3 dice cuándo cada esquema tiene sentido—, pero cualquiera de ellos
+        se puede publicar sin cambiar una cifra.</p>
       </div>
 
-      <p>Que dos configuraciones den la misma partición no es raro: lo que se compara aquí
-        es <strong>a qué clase va cada municipio</strong>, no los cortes impresos. Son cosas
-        distintas, y confundirlas produce falsos negativos —el anexo del módulo 3 tiene el
-        caso—. Y hay una patología que conviene ver ya: en {firma(ent(m1['n_k_no_respetado']))}
-        de esas configuraciones <strong>el mapa no sale con las <em>k</em> clases que se
-        pidieron</strong>. {_K_NO}: esos dos esquemas deciden por su cuenta cuántas clases
-        hay, y nada avisa. Se pide <em>k</em>, se recibe otro número, y quien no cuente las
-        cajas de la leyenda no se entera. (Clases vacías, en cambio, no deja ninguna de las
-        {ent(m1['n_configuraciones'])}: el problema no es que sobren clases, es que <em>k</em>
-        no manda.)</p>
+      <p>Lo que se compara es <strong>a qué clase va cada municipio</strong>, no los cortes
+        impresos, y las repeticiones tienen dueño. Intervalos iguales, Cuantiles y Fisher-Jenks
+        entregan siempre las <em>k</em> clases que se piden, y sus
+        {firma(ent(m1['n_config_respetan_k']))} configuraciones dan
+        {ent(m1['n_distintos_respetan_k'])} particiones distintas: ninguna se repite. Las demás
+        vienen de los otros dos esquemas, que en los {ent(_N_KS)} valores de <em>k</em> dan solo
+        {ent(_dist['sd'])} particiones (Desviación estándar) y {ent(_dist['headtails'])}
+        (Head/tails).</p>
+
+      <p>De ahí sale una patología que conviene ver ya: en {firma(ent(m1['n_k_no_respetado']))}
+        de las configuraciones <strong>el mapa no sale con las <em>k</em> clases que se
+        pidieron</strong>. {_K_NO}: en esos dos esquemas, tal como los implementa
+        <code>classInt</code>, el número de clases lo pone el dato y <em>k</em> es, como mucho,
+        una sugerencia. La función no avisa, y quien no cuente las cajas de la leyenda no se
+        entera. (Clases vacías, en cambio, no deja ninguna de las
+        {ent(m1['n_configuraciones'])}.)</p>
 
       <p>El simulador de abajo recorre las {ent(m1['n_configuraciones'])} configuraciones y
         cuenta cuántos municipios caen en cada clase. Mira sobre todo la clase más alta —la
@@ -562,8 +577,8 @@ print(np.bincount(e.yb, minlength=5))
 #&gt; [482 545  89   3   2]
 
 # OJO: los cuantiles NO dan lo mismo que en R (224/219/230/223/225).
-# Los intervalos iguales SÍ. Es el hallazgo del módulo 3, ocurriendo
-# aquí sobre la deserción municipal: R cierra [a, b) y Python (a, b].''')}
+# Los intervalos iguales SÍ. Es el hallazgo del módulo 3, ocurriendo aquí
+# sobre la deserción: classInt cierra [a, b) y mapclassify (a, b].''')}
 """ + CIERRE
 
 
@@ -579,6 +594,17 @@ _ARIA_CONTEO = (
     "cambian también el mapa de abajo. La lectura da la correlación de Pearson y la de Spearman entre las "
     "dos variables, cuántos municipios comparten los dos top-20 y qué parte de los estudiantes reúnen los "
     "diez mayores.")
+# Lo que el tamaño le hace al puntaje medio, medido (D4): hasta el 2026-12-14 el módulo decía que
+# los extremos del mapa «los ocupan unidades con muy pocos datos», y arriba pasa lo contrario.
+_tm = m2["tamano"]
+_q1, _q5 = _tm["quintiles"][0], _tm["quintiles"][-1]
+_sds = [q["sd"] for q in _tm["quintiles"]]
+_br = _tm["bajos_ruido"]
+if not (_tm["altos"]["n_mediana"] > _tm["n_mediana"] > _tm["bajos"]["n_mediana"]
+        and _tm["altos"]["n_pocos"] < _tm["bajos"]["n_pocos"]
+        and max(_sds) < 1.15 * min(_sds) and _q1["ee"] > 4 * _q5["ee"] and _q1["pct_muestreo"] < 15
+        and _br["distancia_min"] > 4 * _br["ee_max"] and m2["rho_p"] > 0.05):
+    sys.exit("PARADO: la prosa del módulo 2 sobre el tamaño y el puntaje medio ya no es lo que dice el dato")
 _t10 = "".join(fila(t["municipio"], t["depto"], ent(t["n"]), n(t["punt"], 2))
                for t in m2["top10_conteo"][:6])
 MOD2 = cabecera(
@@ -593,11 +619,14 @@ MOD2 = cabecera(
         como periodo 20224). Tenemos {firma(ent(m2['n_estudiantes']))} estudiantes
         repartidos en {firma(ent(m2['n_municipios']))} municipios, y dos formas de mirarlos:
         el <em>conteo</em> de estudiantes por municipio y su <em>puntaje global medio</em>.
-        Son dos mapas del mismo archivo.</p>
+        Son dos mapas del mismo archivo. Aquí el conteo <em>es</em> la población, sin disfraz:
+        cada estudiante cuenta uno. Y el puntaje medio no es una tasa —casos por cada tantos
+        habitantes— sino un promedio, pero hace lo mismo que ella en lo que importa a este
+        módulo: divide por el tamaño del municipio, y por eso deja de medirlo.</p>
 
       <div class="key-insight">
-        <p style="margin:0;">Los diez municipios más oscuros del mapa de conteos son el
-        {firma(n(m2['pct_municipios_top10'], 5), ' %')} de los municipios del país y
+        <p style="margin:0;">Los diez municipios con más estudiantes son el
+        {firma(n(m2['pct_municipios_top10'], 5), ' %')} de los municipios con dato y
         concentran el {firma(n(m2['pct_estudiantes_top10'], 5), ' %')} de los estudiantes.
         Ese mapa no responde «dónde les va peor»: responde «dónde hay gente».</p>
       </div>
@@ -614,24 +643,48 @@ MOD2 = cabecera(
 
       <p>Y las dos listas casi no se tocan. La correlación de Pearson entre conteo y puntaje
         medio es {firma(n(m2['r_conteo_tasa'], 5))} —prácticamente nada— y la de Spearman,
-        que mira el orden, es {firma(n(m2['rho_conteo_tasa'], 5))}: <strong>negativa</strong>.
-        De los veinte primeros de cada lista, comparten
+        que mira el orden, {firma(n(m2['rho_conteo_tasa'], 5))}, que no se distingue de cero
+        (p = {n(m2['rho_p'], 2)}): cuántos estudiantes tiene un municipio no dice casi nada de
+        cómo puntúan. De los veinte primeros de cada lista, comparten
         {firma(ent(m2['solape_top20']))} municipio.</p>
 
-{sim('cap3-conteo-tasa', 'Conteo contra tasa: dos mapas del mismo archivo',
+{sim('cap3-conteo-tasa', 'Conteo contra puntaje medio: dos mapas del mismo archivo',
      'Conmuta entre las dos variables y mira cómo se reordena el país.', 300, aria=_ARIA_CONTEO)}
 
 {mapa_html('cap3-conteo-tasa-mapa', 'Los 1 122 municipios: conteo de estudiantes contra puntaje medio')}
 
-      <p>La lección no es «usa siempre la tasa». La tasa trae su propio problema, y es el
-        espejo del anterior: en los municipios diminutos la media de un puñado de estudiantes
-        se mueve sola, así que los extremos del mapa de tasas los ocupan unidades con muy
-        pocos datos. La respuesta correcta es <strong>la tasa más algo que controle el
-        tamaño</strong> —un umbral de <em>n</em> declarado, un intervalo por unidad o un
-        suavizado— y decirlo en el pie del mapa. Esa misma decisión reaparece en el capítulo 7,
-        donde separa un punto caliente real de un municipio con pocos datos.</p>
+      <p>La lección no es «usar siempre la tasa». Dividir por el tamaño trae otro problema, el de
+        los <strong>números pequeños</strong>: una tasa o una media calculada con pocos casos
+        depende de quiénes cayeron en ella, y cambia sola de un año a otro. Cuánto pesa eso no se
+        supone, se mide. El error de muestreo de una media es la desviación típica
+        de los estudiantes dentro del municipio, dividida por la raíz de <em>n</em>. En el quinto de
+        municipios con menos estudiantes (mediana {ent(_q1['n_mediana'])}; desviación de dentro,
+        {n(_q1['sd_dentro'], 1)}) es de {firma(n(_q1['ee'], 1), ' puntos')} para el conjunto del
+        grupo, contando el <em>n</em> de cada municipio y no la mediana; en el quinto con más (mediana
+        {ent(_q5['n_mediana'])}), de {firma(n(_q5['ee'], 1))}.</p>
 
-{tabs('Conteo contra tasa',
+      <p>Con este puntaje el efecto existe y es pequeño. La desviación típica de las medias
+        municipales va de {n(min(_sds), 1)} a {n(max(_sds), 1)} puntos en los cinco grupos de
+        tamaño, casi la misma en los pequeños que en los grandes, y entre los más pequeños el ruido
+        de muestreo explica el {n(_q1['pct_muestreo'], 1)} % de esa varianza. Los extremos del mapa
+        tampoco son cosa de municipios diminutos: los veinte de puntaje más alto tienen una mediana
+        de {firma(ent(_tm['altos']['n_mediana']))} estudiantes, por encima de la del país
+        ({ent(_tm['n_mediana'])}), y solo {ent(_tm['altos']['n_pocos'])} baja de
+        {ent(_tm['pocos'])}. Abajo hay más pequeños: los veinte de puntaje más bajo
+        tienen una mediana de {firma(ent(_tm['bajos']['n_mediana']))}, y
+        {ent(_tm['bajos']['n_pocos'])} no llegan a {ent(_tm['pocos'])}. Pero tampoco ahí los pone el
+        ruido: su media está {n(_br['distancia'], 0)} puntos por debajo de la de los municipios, y el
+        error de muestreo de ninguno pasa de {n(_br['ee_max'], 1)}. De los veinte,
+        {ent(_br['n_depto'])} son de {_br['depto']}.</p>
+
+      <p>Por eso la respuesta es <strong>la tasa con algo que controle el tamaño</strong> —un
+        umbral de <em>n</em> declarado, un intervalo por unidad o un suavizado— y decirlo en el pie
+        del mapa, también cuando el efecto resulta pequeño: solo se sabe después de medirlo. Y para
+        medirlo hace falta el denominador. La deserción escolar de los módulos 1 y 4 es una tasa, y
+        el archivo que la trae no incluye cuántos estudiantes hay detrás de cada una; el capítulo 7
+        vuelve a ella y dice qué deja de poder afirmarse por esa falta.</p>
+
+{tabs('Conteo contra puntaje medio',
       '''library(dplyr)
 s11 &lt;- read.csv("precalculo/salidas/cap3_municipios_conteo_tasa.csv",
                 colClasses = c(divipola = "character"))
@@ -681,13 +734,24 @@ _ARIA_ESQUEMAS = (
     f"cada barra reparte los {ent(m3['n'])} condados de Carolina del Norte entre las clases de SID74 que "
     f"salen pidiendo {m3['k']} —{_M3_OTRO}—, de la más baja, en verde muy claro, a la más alta, en verde "
     "oscuro, con los colores del mapa de abajo y el eje en condados desde cero. La lectura da cuántos "
-    "condados son, cuántos están empatados en un corte y cómo cierra el intervalo cada lenguaje: R, "
-    f"{m3['convenio_r']}, y Python, {m3['convenio_python']}.")
+    "condados son, cuántos están empatados en un corte y cómo cierra el intervalo cada paquete: classInt, "
+    f"{m3['convenio_r']}, y mapclassify, {m3['convenio_python']}.")
 _esq = "".join(fila(e["etiqueta"], "/".join(str(t) for t in e["tam"]),
                     " · ".join(n(c, 2) for c in e["cortes"]))
                for e in m3["esquemas"])
 _emp = ", ".join(f"{ent(e['n_iguales'])} en {n(e['corte'], 2)}"
                  for e in m3["empates_en_cortes"])
+# Lo que hace cada PROGRAMA (D7). «R clasifica con…» y «Python con…» era una propiedad de classInt y de
+# mapclassify; y dos esquemas no son ni siquiera el mismo algoritmo. Todo sale de `m3.programas`: lo de R lo
+# ejecuta genera_cap3.R, y lo de mapclassify lo vuelve a medir el auditor en el paquete.
+_PR = m3["programas"]
+_HTP, _SDP = _PR["headtails"], _PR["desv"]
+_b = lambda t: "/".join(ent(x) for x in t)
+if not (_HTP["cabeza_pct_desercion"] > _HTP["umbral_pct"] > _HTP["cabeza_pct_sid"]
+        and _PR["cierre"]["classInt"] == _PR["cierre"]["tmap"] == m3["convenio_r"]
+        and _PR["cierre"]["ggplot2"] == _PR["cierre"]["mapclassify"] == m3["convenio_python"]):
+    sys.exit("PARADO: el módulo 3 explica por el umbral de classInt las clases de Head/tails, y agrupa los "
+             "paquetes por el lado que cierran; `m3.programas` ya no lo sostiene")
 MOD3 = cabecera(
     3, "Esquemas de clasificación", "Class interval schemes",
     "Conocer los cinco esquemas, qué optimiza cada uno, y por qué dos programas pueden discrepar sobre el mismo."
@@ -699,15 +763,20 @@ MOD3 = cabecera(
         <li><strong>Intervalos iguales</strong> parte el recorrido en trozos del mismo ancho.
           Conserva la escala del dato, y por eso con una variable asimétrica amontona casi
           todo en la primera clase.</li>
-        <li><strong>Cuantiles</strong> pone el mismo número de unidades en cada clase. El mapa
+        <li><strong>Cuantiles</strong> busca el mismo número de unidades en cada clase, y lo
+          consigue hasta donde dejan los empates: dos valores iguales van siempre juntos. El mapa
           sale bien repartido de color, pero los anchos de clase son arbitrarios: dos valores
           casi idénticos pueden caer a lados distintos de un corte.</li>
         <li><strong>Fisher-Jenks</strong> busca los cortes que minimizan la varianza dentro de
-          las clases. Es el que respeta los agrupamientos naturales del dato.</li>
-        <li><strong>Desviación estándar</strong> clasifica por distancia a la media. Solo
-          tiene sentido si la variable es aproximadamente simétrica.</li>
-        <li><strong>Head/tails</strong> parte repetidamente por la media, y está diseñado
-          para distribuciones de cola pesada. Con un dato simétrico degenera.</li>
+          las clases. Forma los grupos más compactos posibles, los haya o no en el dato.</li>
+        <li><strong>Desviación estándar</strong> clasifica por distancia a la media, y se lee bien
+          cuando la variable es aproximadamente simétrica. El ancho de las clases lo redondea el
+          programa: con la deserción, <code>classInt</code> las hace de
+          {ent(_SDP['ancho_k5'])} desviaciones si se piden 5 y de {ent(_SDP['ancho_k6'])} si se
+          piden 6, así que conviene mirar los cortes antes de leer la leyenda.</li>
+        <li><strong>Head/tails</strong> parte por la media y vuelve a partir lo que queda por encima
+          —la cabeza— mientras siga siendo una minoría. Está pensado para distribuciones de cola
+          pesada, y <strong>no tiene <em>k</em></strong>: el número de clases lo pone el dato.</li>
       </ul>
 
       <p>Los aplicamos al dato canónico de la literatura: las muertes súbitas de lactantes
@@ -742,13 +811,40 @@ MOD3 = cabecera(
         <p>Sobre este mismo <code>SID74</code>, con los mismos cinco cuantiles,
         <code>classInt</code> (R) y <code>mapclassify</code> (Python) producen
         <strong>particiones distintas</strong>. No es un fallo de ninguno de los dos, ni un
-        problema de redondeo: <strong>es el lado cerrado del intervalo</strong>. R clasifica
-        con <code>{m3['convenio_r']}</code> y Python con <code>{m3['convenio_python']}</code>.</p>
+        problema de redondeo: <strong>es el lado cerrado del intervalo</strong>.
+        <code>classInt</code> usa por defecto <code>{m3['convenio_r']}</code> y
+        <code>mapclassify</code>, <code>{m3['convenio_python']}</code>. Es cosa del paquete y no del
+        lenguaje: <code>tmap</code> cierra por la izquierda como <code>classInt</code>, pero
+        <code>scale_fill_fermenter()</code>, de <code>ggplot2</code>, cierra por la derecha como
+        <code>mapclassify</code>. Con <code>intervalClosure = "right"</code>, <code>classInt</code>
+        da {firma(_b(_PR['cuantiles_derecha']['sid']))}, lo mismo que Python.</p>
         <p style="margin-bottom:0;">La diferencia solo se nota si hay <em>empates justo en un
         corte</em>, y aquí los hay: {firma(ent(m3['n_empatados']))} condados
         ({_emp}). Dos mapas visiblemente distintos del mismo dato, los dos rotulados
         «clasificación por cuantiles». <strong>Fisher-Jenks, en cambio, coincide exactamente</strong>
         en los dos programas: lo que cambia allí es solo cómo se imprime la frontera.</p>
+      </div>
+
+      <div class="warning-box">
+        <h4>Con Head/tails y Desviación estándar no basta con cambiar el lado: son otro algoritmo</h4>
+        <p><strong>Head/tails</strong> vuelve a partir la cabeza «mientras sea una minoría», y cada
+        paquete entiende esa condición a su manera. <code>classInt</code> se detiene en cuanto la
+        cabeza pasa del {ent(_HTP['umbral_pct'])} % (su argumento <code>thr</code>);
+        <code>mapclassify</code> no tiene umbral y sigue hasta agotar la cola. Sobre
+        <code>SID74</code>, donde la primera cabeza es el {n(_HTP['cabeza_pct_sid'], 1)} %, salen
+        {ent(len(_HTP['classint_sid']))} clases en R y {ent(len(_HTP['mapclassify_sid']))} en Python.
+        Sobre la deserción municipal, donde es el {n(_HTP['cabeza_pct_desercion'], 1)} %,
+        <code>classInt</code> se detiene en el primer corte y da
+        {firma(ent(len(_HTP['classint_desercion'])))} clases ({_b(_HTP['classint_desercion'])});
+        <code>mapclassify</code> da {firma(ent(len(_HTP['mapclassify_desercion'])))}
+        ({_b(_HTP['mapclassify_desercion'])}).</p>
+        <p style="margin-bottom:0;"><strong>Desviación estándar</strong>: <code>classInt</code>
+        redondea los cortes para que salgan cerca de <em>k</em>, y la clase
+        <code>StdMean</code> de <code>mapclassify</code> no tiene <em>k</em>: si no se le dice otra
+        cosa, corta a una y dos desviaciones de la media. Sobre la deserción, {_b(_SDP['classint_desercion'])} en un
+        programa y {_b(_SDP['mapclassify_desercion'])} en el otro, con la primera clase vacía.
+        Decir «Head/tails» o «desviación estándar» en la leyenda no alcanza para repetir el mapa:
+        hay que decir también el paquete.</p>
       </div>
 
 {tabs('La discrepancia de cuantiles, medida',
@@ -763,7 +859,12 @@ as.vector(table(findCols(q)))
 # La causa: cuántos condados EMPATAN justo en un corte
 cortes &lt;- q$brks[-c(1, length(q$brks))]
 sum(sapply(cortes, function(c0) sum(sid == c0)))
-#&gt; [1] 39''',
+#&gt; [1] 39
+
+# Cerrando por la derecha sale lo mismo que en mapclassify
+qd &lt;- classIntervals(sid, n = 5, style = "quantile", intervalClosure = "right")
+as.vector(table(findCols(qd)))
+#&gt; [1] 24 27 11 19 19''',
       '''import pandas as pd, mapclassify as mc, numpy as np
 sid = pd.read_csv("precalculo/salidas/cap3_nc.csv")["sid74"].to_numpy()
 
@@ -774,7 +875,11 @@ print(np.bincount(q.yb, minlength=5))
 # Fisher-Jenks SÍ coincide con R
 f = mc.FisherJenks(sid, k=5)
 print(np.bincount(f.yb, minlength=5))
-#&gt; [32 34 19 11  4]''')}
+#&gt; [32 34 19 11  4]
+
+# Head/tails NO: aquí son seis clases, y en classInt cinco
+print(np.bincount(mc.HeadTailBreaks(sid).yb))
+#&gt; [66 22  8  2  1  1]''')}
 
       <p>La consecuencia práctica es una regla de higiene: <strong>el esquema, el <em>k</em> y
         el programa forman parte del resultado</strong>, y un mapa que no los declara en su
@@ -789,12 +894,19 @@ _ARIA_DISCORDANCIA = (
     f"Gráfico de barras: las {len(m4['pares'])} parejas de esquemas, ordenadas de mayor a menor, y en cada "
     "una el porcentaje de municipios que cambian de clase al pasar de un esquema al otro, sobre un eje de "
     "0 a 100. Las parejas en que cambia más de la mitad van en rojo y las demás en verde. La lectura da el "
-    "máximo y el mínimo, cuántos municipios se quedan en la misma clase con los cinco esquemas y cuántos caen en la "
-    "clase más alta con cada uno.")
+    f"máximo y el mínimo, cuántos municipios se quedan en la misma clase con los {ent(m4['n_esquemas'])} "
+    "esquemas y cuántos caen en la clase más alta con cada uno.")
 _pares = "".join(fila(f"{p['etiqueta_a']} vs. {p['etiqueta_b']}", n(p["pct_cambian"], 5) + " %")
-                 for p in sorted(m4["pares"], key=lambda z: -z["pct_cambian"])[:6])
+                 for p in sorted(m4["pares"], key=lambda z: -z["pct_cambian"]))
 _alta = " / ".join(ent(v) for v in m4["n_en_clase_alta"])
 _mv = m4["municipio_volatil"]
+_ht4 = m4["headtails"]
+if not (len(m4["n_en_clase_alta"]) == m4["n_esquemas"] == len(m4["esquemas"]) and m4["n_esquemas"] == 4
+        and len(set(_mv["clases"])) == m4["n_clases_distintas_max"] == 4
+        and m4["estables_por_clase"][0] + m4["estables_por_clase"][-1] == m4["n_estables"]
+        and m4["estables_por_clase"][-1] == 1 and _ht4["n_clases"] == 2
+        and _ht4["tam"] == _HTP["classint_desercion"]):
+    sys.exit("PARADO: la prosa del módulo 4 sobre los estables, el municipio volátil o Head/tails ya no vale")
 MOD4 = cabecera(
     4, "El mismo dato, cinco mapas", "One dataset, five maps",
     "Medir cuántas unidades cambian de clase al cambiar de esquema, y ver que elegir el mapa es una decisión de modelado."
@@ -802,9 +914,12 @@ MOD4 = cabecera(
         ponerle un número a «distintas», porque «el mapa cambia» es una impresión y el
         material de este curso no publica impresiones.</p>
 
-      <p>Tomamos la deserción de los {firma(ent(m4['n']))} municipios con dato, fijamos
-        <em>k</em> = {m4['k']} y clasificamos con los cinco esquemas. Después contamos, para
-        cada pareja, qué porcentaje de municipios recibe una clase distinta.</p>
+      <p>Se toma la deserción de los {firma(ent(m4['n']))} municipios con dato, se fija
+        <em>k</em> = {m4['k']} y se clasifica con los {ent(m4['n_esquemas'])} esquemas que con ese
+        <em>k</em> entregan {m4['k']} clases. Después se cuenta, para cada pareja, qué porcentaje
+        de municipios recibe una clase distinta. Head/tails queda fuera de la cuenta: con
+        <code>classInt</code> da {ent(_ht4['n_clases'])} clases, y la «clase 2» de un mapa de
+        {ent(_ht4['n_clases'])} no es la «clase 2» de uno de {m4['k']}. Va aparte, al final.</p>
 
       <div class="table-wrapper">
         <table>
@@ -821,19 +936,24 @@ MOD4 = cabecera(
         {m4['par_mas_discordante']['etiqueta_b'].lower()} cambian de clase el
         {firma(n(m4['pct_max'], 5), ' %')} de los municipios. Solo
         {firma(ent(m4['n_estables']))} de {ent(m4['n'])} —el
-        {firma(n(m4['pct_estables'], 5), ' %')}— reciben la misma clase en los cinco esquemas.</p>
+        {firma(n(m4['pct_estables'], 5), ' %')}— reciben la misma clase en los
+        {ent(m4['n_esquemas'])} esquemas, y {ent(m4['estables_por_clase'][0])} de ellos la
+        comparten en la clase más baja. Los esquemas coinciden en quién tiene poca deserción; en la
+        clase más alta solo coinciden en {ent(m4['estables_por_clase'][-1])} municipio.</p>
       </div>
 
       <p>Y el dato que cierra el argumento: <strong>cuántos municipios acaban en la clase más
         alta</strong>, la que un mapa de alarma pintaría de rojo. Según el esquema, son
-        {firma(_alta)}. El mismo país, la misma variable, el mismo número de clases: de dos
-        municipios en alerta a doscientos veinticinco, o a ninguno.</p>
+        {firma(_alta)} ({enumera(m4['esquemas'])}). El mismo país, la misma variable, el mismo
+        número de clases: de {ent(min(m4['n_en_clase_alta']))} municipio en alerta a
+        {ent(max(m4['n_en_clase_alta']))}.</p>
 
       <p>Un caso concreto: {firma(_mv['municipio'])} ({_mv['depto']}), con una deserción de
         {firma(n(_mv['desercion'], 2), ' %')}, recibe las clases
-        {firma(", ".join(str(c) for c in _mv['clases']))} según el esquema —un recorrido de
-        {firma(ent(m4['rango_max']))} clases—, y no es una rareza:
-        {firma(ent(m4['n_con_rango_max']))} municipios tienen ese mismo recorrido.</p>
+        {firma(", ".join(str(c) for c in _mv['clases']))}, en el mismo orden: una distinta con cada
+        esquema. Les pasa lo mismo a {firma(ent(m4['n_con_clases_distintas_max']))} municipios, y
+        en {firma(ent(m4['n_con_rango_max']))} la clase más baja y la más alta que reciben distan
+        {ent(m4['rango_max'])} escalones.</p>
 
 {sim('cap3-discordancia', 'La matriz de discordancia',
      'Cada barra es una pareja de esquemas y su altura, el porcentaje de municipios que cambian de clase.', 300,
@@ -841,9 +961,15 @@ MOD4 = cabecera(
 
 {mapa_html('cap3-desercion', 'Colombia · deserción escolar municipal bajo los cinco esquemas', controles=True)}
 
-      <p>Conmuta el esquema en el mapa y mira el norte del país. No estás mirando cinco
-        versiones de un mapa: estás mirando cinco afirmaciones distintas sobre dónde está el
-        problema, todas ciertas y ninguna completa. Por eso el capítulo insiste en que
+      <p>Conmuta el esquema en el mapa y mira el norte del país. La quinta vista es Head/tails, con
+        sus {ent(_ht4['n_clases'])} clases partidas en la media, {n(_ht4['corte'], 2)} %: la oscura
+        tiene {firma(ent(_ht4['tam'][-1]))} municipios, el {n(_ht4['pct_alta'], 1)} % del país, y
+        significa «por encima de la media», no «entre los peores».</p>
+
+      <p>No son cinco versiones de un mapa: son cinco respuestas a preguntas distintas —qué
+        valores están lejos en la escala, quién está en el quinto más alto, dónde hay un salto, a
+        cuántas desviaciones de la media, quién la supera— y cada una deja fuera lo que contestan las
+        otras. Por eso el capítulo insiste en que
         <strong>elegir el mapa es una decisión de modelado, no de presentación</strong>, y en
         que la honestidad no consiste en elegir bien sino en <em>declarar</em> lo que se eligió
         —y, cuando importa, publicar el mapa junto a su sensibilidad—.</p>
@@ -852,28 +978,37 @@ MOD4 = cabecera(
       '''library(classInt)
 d &lt;- read.csv("precalculo/salidas/cap3_desercion.csv",
               colClasses = c(divipola = "character"))
-cl &lt;- d[, c("clase_equal", "clase_quantile", "clase_fisher",
-            "clase_sd", "clase_headtails")]
+cl &lt;- d[, c("clase_equal", "clase_quantile", "clase_fisher", "clase_sd")]
 
-# Cuántos municipios reciben la MISMA clase en los cinco
+# Antes de comparar: ¿tienen todos cinco clases?
+sapply(cl, max)
+#&gt;    clase_equal clase_quantile   clase_fisher       clase_sd
+#&gt;              5              5              5              5
+max(d$clase_headtails)      # head/tails no: por eso queda fuera
+#&gt; [1] 2
+
+# Cuántos municipios reciben la MISMA clase en los cuatro
 sum(apply(cl, 1, function(v) length(unique(v)) == 1))
-#&gt; [1] 224
+#&gt; [1] 225
 
-# Y cuántos van a la clase más alta segun el esquema
+# Y cuántos van a la clase más alta según el esquema
 sapply(cl, function(v) sum(v == 5))
-#&gt;    clase_equal clase_quantile   clase_fisher       clase_sd clase_headtails
-#&gt;              2            225             48              1               0''',
+#&gt;    clase_equal clase_quantile   clase_fisher       clase_sd
+#&gt;              2            225             48              1''',
       '''import pandas as pd, numpy as np
 d = pd.read_csv("precalculo/salidas/cap3_desercion.csv", dtype={"divipola": str})
-cols = ["clase_equal", "clase_quantile", "clase_fisher",
-        "clase_sd", "clase_headtails"]
+cols = ["clase_equal", "clase_quantile", "clase_fisher", "clase_sd"]
 cl = d[cols].to_numpy()
 
+# Antes de comparar: ¿tienen todos cinco clases? Head/tails, no
+print([int(d[c].max()) for c in cols], int(d["clase_headtails"].max()))
+#&gt; [5, 5, 5, 5] 2
+
 print(int((cl.max(axis=1) == cl.min(axis=1)).sum()))
-#&gt; 224
+#&gt; 225
 
 print([int((d[c] == 5).sum()) for c in cols])
-#&gt; [2, 225, 48, 1, 0]''')}
+#&gt; [2, 225, 48, 1]''')}
 """ + CIERRE
 
 
@@ -932,6 +1067,16 @@ _ARIA_PALETAS = (
 if _suelo["tipo"] != "protanopia" or _suelo["id"] != "Blues":
     sys.exit(f"PARADO: el suelo de las secuenciales es ahora {_suelo['id']} bajo {_suelo['tipo']}, "
              "y la prosa del módulo 5 dice Blues bajo protanopía")
+# «Las únicas que aguantan en gris», y bajo daltonismo NO son las que más conservan (T1.4): las no
+# secuenciales que quedan por encima de la secuencial más baja, vista a vista, salen de R.
+_V5 = {v["vista"]: v for v in m5["vistas"]}
+_prot = _V5["protanopia"]
+if (_V5["gris"]["otras_por_encima"] or _prot["peor"] != "Set1"
+        or "Set1" not in {o["id"] for o in _prot["otras_por_encima"]}
+        or any(max(m5["paletas"], key=lambda p: p["simulaciones"][i]["dpar"])["id"] != "RdBu"
+               for i in range(len(m5["tipos"])))):
+    sys.exit("PARADO: el módulo 5 dice que en gris solo aguantan las secuenciales, que Set1 cae y sigue por "
+             "encima de Blues bajo protanopía, y que RdBu es la que más conserva con daltonismo")
 MOD5 = cabecera(
     5, "Color", "Colour in thematic mapping",
     "Elegir la familia de paleta que corresponde al dato, y medir —no suponer— si sobrevive al daltonismo."
@@ -992,11 +1137,12 @@ MOD5 = cabecera(
       <div class="key-insight">
         <p style="margin:0;">Lo que ningún daltonismo quita es el claro-oscuro, y solo las
         <strong>secuenciales</strong> lo recorren <strong>en un único sentido</strong>, de la
-        primera clase a la última. Por eso son las únicas que sobreviven a todo: en gris y bajo
-        cualquiera de los tres tipos de daltonismo. Las que se hunden son las
-        <strong>cualitativas</strong>, que casi no recorren luminosidad, y con ellas
-        <strong>RdYlGn</strong>, una divergente cuyos dos brazos solo se distinguen por el
-        matiz: rojo o verde.</p>
+        primera clase a la última. Por eso son las únicas que aguantan <strong>en gris</strong>.
+        Con daltonismo la cuenta es otra: las que más caen son las <strong>cualitativas</strong>,
+        que casi no recorren luminosidad, y con ellas, bajo deuteranopía y protanopía,
+        <strong>RdYlGn</strong>, una divergente cuyos dos brazos solo se distinguen por el matiz, rojo
+        o verde; pero la que más distancia conserva
+        no es una secuencial, es RdBu.</p>
       </div>
 
       <p>La tabla lo dice con cifras. En gris, la peor secuencial conserva
@@ -1009,7 +1155,7 @@ MOD5 = cabecera(
         {ent(_par_rg[0])} y {ent(_par_rg[1])}: una a cada lado del centro, con casi la misma
         luminosidad, y distintas solo en ese rojo y ese verde.</p>
 
-      <p>Que una secuencial sobreviva no quiere decir que no pierda nada. YlOrRd pierde el
+      <p>Que una secuencial aguante en gris no quiere decir que no pierda nada. YlOrRd pierde el
         {firma(n(_ylorrd['simulaciones'][0]['caida_pct']), ' %')} bajo deuteranopía, porque su
         amarillo-naranja-rojo es justo el matiz que la deuteranopía confunde. Pero se queda en
         {firma(n(_ylorrd['simulaciones'][0]['dpar']))}, casi lo mismo que Blues con visión normal
@@ -1033,7 +1179,10 @@ MOD5 = cabecera(
 
       <p>Recorre las cuatro vistas. La que más cae es siempre una cualitativa, y ninguna
         secuencial baja de {firma(n(_suelo['dpar']), ' ΔE')}, que es lo que le queda a Blues bajo
-        protanopía.</p>
+        protanopía. Pero caer más no es quedar más abajo. En esa misma vista Set1 pierde el
+        {n(_prot['peor_caida_pct'], 1)} % y aun así conserva {firma(n(_prot['peor_dpar']))}, algo
+        más que Blues, que partía de mucho menos. Para saber si dos clases se distinguen cuenta la
+        distancia que queda, no la que se perdió.</p>
 
       <div class="tip-box">
         <h4>El conmutador vale para todo el material</h4>
@@ -1053,7 +1202,8 @@ MOD5 = cabecera(
       </div>
 
       <p>Tres reglas prácticas para cerrar. Si el dato es ordenado, una secuencial: es la única
-        familia que sobrevive a todo. Si hace falta una divergente, que sus dos brazos no sean
+        familia que se lee también en gris, y en ninguna vista su par más parecido baja de
+        {n(min(v['secuencial_min_dpar'] for v in m5['vistas']), 1)} ΔE. Si hace falta una divergente, que sus dos brazos no sean
         rojo y verde —RdBu, no RdYlGn—, y si el mapa va a imprimirse en gris, recuerda que sus
         dos lados se confunden. Y no confíes en el matiz como único portador de información: si
         el mapa deja de leerse al conmutar el botón de arriba, el mapa está mal, no el
@@ -1095,6 +1245,11 @@ print(round(dpar_lab(p, gris=True), 3))
 # =====================================================================
 # MÓDULO 6 · tmap
 # =====================================================================
+_dfT, _dfG, _dfP = m6["defecto"]["tmap"], m6["defecto"]["ggplot2"], m6["defecto"]["geopandas"]
+_ggq = m6["ggplot2_cuantiles"]
+if not (_dfT["estilo"] == "pretty" and _dfT["n_clases_desercion"] != _dfT["n"] and m6["codigo_tmap3"]["corre"]
+        and _dfP["scheme"] == "None" and _ggq["tam"] == m3["programas"]["cuantiles_derecha"]["desercion"]):
+    sys.exit("PARADO: lo que el módulo 6 dice que hacen tmap, ggplot2 y GeoPandas por defecto ya no es lo medido")
 MOD6 = cabecera(
     6, "La gramática del mapa temático", "tmap and the grammar of maps",
     "Escribir mapas con una gramática por capas en R y en Python, y reconocer qué versión de tmap se está leyendo."
@@ -1104,22 +1259,26 @@ MOD6 = cabecera(
         ranura explícita —la variable, la escala de clases, la paleta, la leyenda—.</p>
 
       <div class="warning-box">
-        <h4>La versión importa, y casi todo lo que hay escrito está desactualizado</h4>
+        <h4>La versión importa: la 4 cambió la manera de escribir el mapa</h4>
         <p style="margin-bottom:0;">Este material usa <strong>tmap {m6['version_tmap']}</strong>.
         La versión 4 cambió la API respecto de la 3: la estética va en
         <code>fill=</code> y la clasificación en un objeto <code>tm_scale_*()</code>, donde
-        antes había <code>col=</code> y <code>style=</code>. La mayoría de tutoriales en línea
-        son de la 3 y <strong>no corren</strong> aquí. Los
-        {firma(ent(m6['n_verbos']))} verbos que usa este capítulo están verificados contra el
-        paquete instalado, no escritos de memoria.</p>
+        antes había <code>col=</code> y <code>style=</code>. El código escrito para la 3
+        <strong>todavía se ejecuta</strong>: tmap 4 lo reconoce, dibuja el mapa y avisa de lo que
+        hay que cambiar. El coropleto de abajo, escrito a la manera antigua, deja
+        {ent(m6['codigo_tmap3']['n_mensajes'])} mensajes; el primero empieza por
+        «{m6['codigo_tmap3']['primer_aviso']}». Son la guía de migración, y conviene leerlos en vez
+        de silenciarlos. Los {firma(ent(m6['n_verbos']))} verbos de tmap que usa este capítulo están
+        verificados contra el paquete instalado.</p>
       </div>
 
-      <p>Los tres bloques de abajo dibujan <em>el mismo</em> coropleto de tres formas: con la
-        gramática de <code>tmap</code>, con <code>ggplot2</code> —que también sabe dibujar
-        objetos <code>sf</code>— y con GeoPandas. Compararlos ayuda a ver que la gramática es
-        la misma en los tres y que lo único que cambia es el vocabulario.</p>
+      <p>El código de abajo dibuja el mismo coropleto de tres formas: en la pestaña de R, con la
+        gramática de <code>tmap</code> y con <code>ggplot2</code> —que también sabe dibujar
+        objetos <code>sf</code>—; en la de Python, con GeoPandas. Los tres parten por los mismos
+        cortes. Donde difieren es en el lado que cierran (módulo 3): <code>tmap</code> por la
+        izquierda, y los otros dos por la derecha.</p>
 
-{tabs('El mismo mapa con tmap 4 y con GeoPandas',
+{tabs('El mismo mapa con tmap 4, con ggplot2 y con GeoPandas',
       '''library(tmap); library(sf)
 source("precalculo/fuentes.R")
 mun &lt;- carga_municipios()
@@ -1134,8 +1293,24 @@ tm_shape(mun) +
   tm_layout(frame = FALSE)
 
 as.character(packageVersion("tmap"))
-#&gt; [1] "4.2"''',
-      '''import geopandas as gpd, pandas as pd
+#&gt; [1] "4.2"
+
+# Con ggplot2 los cortes se calculan aparte: su escala no sabe de
+# cuantiles ni de Fisher-Jenks, solo recibe los cortes en `breaks=`
+library(ggplot2); library(classInt)
+des &lt;- mun$desercion[is.finite(mun$desercion)]
+cortes &lt;- classIntervals(des, n = 5, style = "quantile")$brks
+
+ggplot(mun) +
+  geom_sf(aes(fill = desercion), colour = "white", linewidth = 0.1) +
+  scale_fill_fermenter(palette = "YlOrRd", direction = 1,
+                       breaks = cortes[2:5], na.value = "grey85") +
+  labs(fill = "Deserción (%)") +
+  theme_void()
+
+round(cortes, 2)
+#&gt; [1]  0.00  1.92  2.83  3.61  4.79 14.81''',
+      '''import geopandas as gpd, pandas as pd, mapclassify as mc
 
 mun = gpd.read_file("datos/procesado/colombia_adm2.gpkg")
 llave = pd.read_csv("datos/procesado/municipios_llave.csv",
@@ -1144,7 +1319,11 @@ mun = mun.merge(llave, on="shapeID")
 
 mun.plot(column="desercion", scheme="quantiles", k=5,
          cmap="YlOrRd", edgecolor="white", linewidth=0.2,
-         legend=True, legend_kwds={"title": "Deserción (%)"})''')}
+         legend=True, legend_kwds={"title": "Deserción (%)"})
+
+# Los cortes que usa por dentro: los mismos que en R
+print(mc.Quantiles(mun["desercion"].dropna(), k=5).bins.round(2))
+#&gt; [ 1.92  2.83  3.61  4.79 14.81]''')}
 
       <div class="table-wrapper">
         <table>
@@ -1152,14 +1331,19 @@ mun.plot(column="desercion", scheme="quantiles", k=5,
           <thead><tr><th scope="col">Decisión</th><th scope="col">tmap 4</th>
             <th scope="col">ggplot2</th><th scope="col">GeoPandas</th></tr></thead>
           <tbody>
-{fila("Qué variable", "<code>fill=</code>", "<code>aes(fill=)</code>", "<code>column=</code>")}{fila("Esquema de clases", "<code>tm_scale_intervals(style=)</code>", "<code>scale_fill_fermenter()</code>", "<code>scheme=</code>")}{fila("Número de clases", "<code>n=</code>", "<code>n.breaks=</code>", "<code>k=</code>")}{fila("Paleta", "<code>values=</code>", "<code>palette=</code>", "<code>cmap=</code>")}{fila("Leyenda", "<code>tm_legend()</code>", "<code>labs(fill=)</code>", "<code>legend_kwds=</code>")}          </tbody>
+{fila("Qué variable", "<code>fill=</code>", "<code>aes(fill=)</code>", "<code>column=</code>")}{fila("Esquema de clases", "<code>tm_scale_intervals(style=)</code>", "cortes de <code>classIntervals(style=)</code>, en <code>breaks=</code>", "<code>scheme=</code>")}{fila("Número de clases", "<code>n=</code>", "cortes de <code>classIntervals(n=)</code>", "<code>k=</code>")}{fila("Paleta", "<code>values=</code>", "<code>scale_fill_fermenter(palette=)</code>", "<code>cmap=</code>")}{fila("Leyenda", "<code>tm_legend()</code>", "<code>labs(fill=)</code>", "<code>legend_kwds=</code>")}{fila("Si no se declara nada", f"clases «{_dfT['estilo']}», <code>n = {_dfT['n']}</code>", "rampa continua, sin clases", "rampa continua, sin clases")}          </tbody>
         </table>
       </div>
 
-      <p>La tabla tiene una lectura que va más allá del vocabulario: <strong>los tres sistemas
-        te obligan a declarar el esquema y el número de clases</strong>. Ninguno los adivina, y
-        eso es una virtud. El problema del módulo 4 no era que las herramientas escondieran la
-        decisión, sino que el mapa publicado no la contaba.</p>
+      <p>La última fila es la que importa: <strong>ninguno de los tres obliga a declarar el esquema
+        ni el número de clases</strong>. Si no se dice nada, deciden ellos, y el mapa sale igual.
+        Con la deserción, <code>tmap</code> busca cortes redondos y, aunque parte de
+        <code>n = {_dfT['n']}</code>, dibuja {ent(_dfT['n_clases_desercion'])} clases, con cortes en
+        {enumera(ent(c) for c in _dfT['cortes_desercion'])}. <code>scale_fill_fermenter()</code> sin
+        <code>breaks=</code> también elige los suyos: {enumera(ent(c) for c in _dfG['cortes_desercion'])}.
+        Y a GeoPandas le basta con <code>scheme=</code> para poner él <code>k = {_dfP['k']}</code>.
+        Por eso hay que escribirlo siempre, en el código y en la leyenda: el problema del módulo 4
+        empieza muchas veces en un valor por defecto que nadie eligió.</p>
 """ + CIERRE
 
 
@@ -1176,6 +1360,18 @@ _ARIA_CARTO = (
 _ct = "".join(fila(c["nombre"], c["origen"], n(c["corr"], 6), n(c["max_error_rel"], 5))
               for c in m7["cartogramas"])
 _bc = " → ".join(f"{b['itermax']}: {n(b['corr'], 4)}" for b in m7["barrido_contiguo"])
+# Lo que estanca al contiguo es una opción del paquete, no la contigüidad (T1.5): medido con las dos.
+_pp = m7["prepare_contiguo"]
+_pn = {b["itermax"]: b for b in _pp["none"]}
+_pa = {b["itermax"]: b for b in _pp["adjust"]}
+_itp = m7["barrido_contiguo"][-1]["itermax"]
+_itu = _pp["none"][-1]["itermax"]
+_bogA = dict(zip(D["visto"]["m7"]["departamento"], D["visto"]["m7"]["area_pct_cont"]))["Bogotá, D.C."]
+if not (_itp in _pn and _pn[_itp]["corr"] > 0.999 > 0.9 > _pa[_itu]["corr"]
+        and "San Andrés" in _pn[_itu]["peor"] and _pn[_itu]["peor_razon_pct"] < 5
+        and _bogA < _pp["bogota_est_pct"] / 3):
+    sys.exit("PARADO: el módulo 7 dice que el contiguo se estanca por `prepare` y que sin él roza 1")
+_hx, _dd7 = m7["hexbin"], m7["dot_density"]
 MOD7 = cabecera(
     7, "Más allá del coropleto", "Beyond the choropleth",
     "Conocer cuatro alternativas al coropleto y la propiedad exacta que juzga a cada una."
@@ -1200,15 +1396,17 @@ MOD7 = cabecera(
       <p>Un punto por cada {firma(ent(m7['dot_density']['por_punto']))} estudiantes, colocado
         <strong>al azar</strong> dentro de su unidad. Da una sensación de densidad muy legible,
         y trae una propiedad que hay que decir en voz alta: <strong>el mapa depende de la
-        semilla</strong>. Al repetir el sorteo, cada punto se desplaza
-        {firma(n(m7['dot_density']['dmin_media_km'], 5), ' km')} de media
-        (mediana {n(m7['dot_density']['dmin_mediana_km'], 5)} km, máximo
-        {n(m7['dot_density']['dmin_max_km'], 5)} km). El punto no dice dónde está nadie.</p>
+        semilla</strong>. Los puntos de dos sorteos no se corresponden uno a uno, pero se puede medir
+        cuánto se parecen los dos mapas: desde un punto del primero, el más próximo del segundo queda
+        a unos {firma(n(_dd7['proximo_media_km'], 1), ' km')} de media (entre
+        {n(_dd7['proximo_min_km'], 1)} y {n(_dd7['proximo_max_km'], 1)} km en
+        {ent(_dd7['n_parejas'])} parejas de sorteos). El punto no dice dónde está nadie.</p>
 
       <h3>Hexbin</h3>
       <p>Se sustituyen las unidades administrativas por una rejilla regular de
-        {firma(ent(m7['hexbin']['n_hexagonos']))} hexágonos de {m7['hexbin']['lado_km']} km y se
-        reparte el valor proporcionalmente al área. Elimina el sesgo de las unidades
+        {firma(ent(_hx['n_hexagonos']))} hexágonos de {ent(_hx['entre_lados_km'])} km entre lados
+        opuestos —cada lado mide {n(_hx['lado_km'], 1)} km, y el hexágono,
+        {ent(_hx['area_km2'])} km²— y se reparte el valor proporcionalmente al área. Elimina el sesgo de las unidades
         desiguales… <strong>creando unas nuevas</strong>: es el MAUP otra vez, y los módulos
         siguientes tratan justo de eso.</p>
 
@@ -1229,15 +1427,32 @@ MOD7 = cabecera(
 
       <div class="key-insight">
         <p style="margin:0;">Los dos primeros dan <strong>1 exacta</strong>: son
-        proporcionales por construcción. El contiguo <strong>no puede</strong> serlo, y no es
-        un defecto de implementación: tiene que conservar la topología —que los vecinos sigan
-        siendo vecinos— y esa restricción compite con el área. Al aumentar las iteraciones
-        mejora y se estanca ({_bc}). Un cartograma contiguo es siempre un compromiso, y saberlo
-        forma parte de leerlo.</p>
+        proporcionales por construcción. El contiguo, dibujado con <code>cartogram_cont()</code> y
+        sus opciones por defecto, mejora con las primeras iteraciones y <strong>se estanca</strong>
+        ({_bc}). No es que conservar la vecindad lo impida: es una opción del paquete.</p>
       </div>
 
+      <p>Antes de deformar nada, <code>cartogram_cont()</code> limita cuánto puede pedir crecer o
+        encoger cada unidad: recorta la razón entre el área que le toca y la que tiene a los cuantiles
+        del {ent(_pp['umbral_pct'])} y del {ent(_pp['umbral_alto_pct'])} % (es
+        <code>prepare = "adjust"</code>, el valor por defecto). Bogotá es la que más área pide por la
+        que tiene, así que entra recortada, y acaba con el {firma(n(_bogA, 2), ' %')} del área
+        teniendo el {n(_pp['bogota_est_pct'], 2)} % de los estudiantes. Sin ese recorte
+        (<code>prepare = "none"</code>), y sobre los mismos departamentos simplificados a
+        {ent(_pp['tolerancia_km'])} km para que la cuenta tarde segundos, con
+        {ent(_itp)} iteraciones la correlación llega a {firma(n(_pn[_itp]['corr'], 4))} y Bogotá al
+        {n(_pn[_itp]['bogota_area_pct'], 2)} %; con el recorte, esa misma geometría se queda en
+        {n(_pa[_itp]['corr'], 4)}.</p>
+
+      <p>Y una correlación de casi 1 todavía no es proporcionalidad. Sin recorte y con
+        {ent(_itu)} iteraciones vale {n(_pn[_itu]['corr'], 5)}, y el archipiélago de San Andrés
+        sigue ocupando el {n(_pn[_itu]['peor_razon_pct'], 1)} % del área que le tocaría: es tan
+        pequeño que la correlación no lo nota. Por eso la tabla da también el error relativo máximo,
+        que delata a la unidad más desviada, sobre todo si le sobra área: a la que le falta, ese error
+        no puede pasarle de 1.</p>
+
 {sim('cap3-carto-sim', 'Hasta dónde llega cada cartograma',
-     'La correlación entre área y valor: exacta en los dos propios, y un límite en el contiguo.', 280,
+     'La correlación entre área y valor: exacta en los dos propios; en el contiguo, la que da el paquete con sus opciones por defecto.', 280,
      mandos=False, aria=_ARIA_CARTO)}
 
 {mapa_html('cap3-carto', 'Los 33 departamentos · coropleto, símbolos proporcionales y dot density', controles=True)}
@@ -1246,36 +1461,57 @@ MOD7 = cabecera(
 
 {mapa_html('cap3-carto-dorling', 'Cartograma de Dorling: círculos proporcionales con repulsión')}
 
-{mapa_html('cap3-carto-cont', 'Cartograma contiguo (Dougenik): conserva la vecindad, y por eso no es exacto')}
+{mapa_html('cap3-carto-cont', 'Cartograma contiguo (Dougenik): conserva la vecindad; con las opciones por defecto, Bogotá se queda corta')}
 
 {mapa_html('cap3-hexbin', 'Hexbin: se cambian las unidades administrativas por una rejilla regular')}
 
-      <p>Conmuta entre las seis vistas con la misma caja de referencia: lo que se ve encoger o
-        crecer es área de verdad, no un cambio de encuadre. Y fíjate en Bogotá, que en el
-        coropleto es un punto y en los cartogramas es el país entero. Ninguna de las seis vistas
-        es «la correcta»: cada una contesta una pregunta distinta, y la elección vuelve a ser
-        de modelado.</p>
+      <p>Los cinco mapas comparten la caja de referencia: lo que se ve encoger o crecer es área de
+        verdad, no un cambio de encuadre. Y fíjate en Bogotá, que en el coropleto es un punto, en los
+        dos cartogramas exactos ocupa el {n(_pp['bogota_est_pct'], 1)} % del dibujo y en el contiguo
+        se queda en el {n(_bogA, 1)} %. Ninguna de las vistas es «la correcta»: cada una contesta
+        una pregunta distinta, y la elección vuelve a ser de modelado.</p>
 
 {tabs('Los tres cartogramas y su propiedad exacta',
       '''library(sf); library(cartogram)
 source("precalculo/geo.R")
 dep &lt;- readRDS("precalculo/cache/dep_disuelto_1122.rds")
-dep$n_est &lt;- read.csv("precalculo/salidas/cap3_departamentos.csv")$n_est
+val &lt;- read.csv("precalculo/salidas/cap3_departamentos.csv",
+                colClasses = c(cod_dep = "character"))
+# Se casa por CÓDIGO, nunca por posición: las filas pueden ir en otro orden
+dep$n_est &lt;- val$n_est[match(dep$cod_dep, val$cod_dep)]
 
 # Olson, implementación propia: área proporcional POR CONSTRUCCIÓN
 o &lt;- geo_carto_ncont(dep, dep$n_est)
 round(cor(as.numeric(st_area(o)), dep$n_est), 10)
 #&gt; [1] 1
 
-# El contiguo NO alcanza la proporcionalidad exacta
+# El contiguo, con las opciones por defecto, se estanca
 c60 &lt;- cartogram_cont(dep, "n_est", itermax = 60, verbose = FALSE)
 round(cor(as.numeric(st_area(c60)), dep$n_est), 6)
-#&gt; [1] 0.816941''',
+#&gt; [1] 0.816941
+
+# Sin el recorte previo, no (sobre la geometría simplificada a 2 km)
+dep2 &lt;- st_simplify(dep, dTolerance = 2000, preserveTopology = TRUE)
+n60 &lt;- cartogram_cont(dep2, "n_est", itermax = 60, prepare = "none",
+                      verbose = FALSE)
+round(cor(as.numeric(st_area(n60)), dep$n_est), 4)
+#&gt; [1] 0.9991''',
       '''import geopandas as gpd, numpy as np, pandas as pd
 from shapely import affinity
 
-dep = gpd.read_file("datos/procesado/colombia_adm1.gpkg")
-val = pd.read_csv("precalculo/salidas/cap3_departamentos.csv")["n_est"].to_numpy()
+# La capa de departamentos no trae el código del DANE: se disuelven los
+# municipios, cuyo código empieza por el de su departamento
+mun = gpd.read_file("datos/procesado/colombia_adm2.gpkg")
+llave = pd.read_csv("datos/procesado/municipios_llave.csv",
+                    dtype={"divipola": str})[["shapeID", "divipola"]]
+mun = mun.merge(llave, on="shapeID")
+mun["cod_dep"] = mun["divipola"].str[:2]
+dep = mun.dissolve("cod_dep")
+
+# Se casa por CÓDIGO, nunca por posición: las filas van en otro orden
+n_est = pd.read_csv("precalculo/salidas/cap3_departamentos.csv",
+                    dtype={"cod_dep": str}).set_index("cod_dep")["n_est"]
+val = n_est.loc[dep.index].to_numpy()
 
 # Olson a mano: escalar cada polígono alrededor de su centroide.
 # `scale` no acepta un vector, así que se aplica UNO A UNO — y ese
@@ -1286,7 +1522,16 @@ carto = [affinity.scale(g, xfact=f, yfact=f, origin="centroid")
          for g, f in zip(dep.geometry, k)]
 a = np.array([g.area for g in carto])
 print(round(float(np.corrcoef(a, val)[0, 1]), 10))
-#&gt; 1.0''')}
+#&gt; 1.0
+
+# Esa correlación saldría 1 aunque los valores estuvieran cambiados de
+# departamento. Lo que lo delataría es un caso conocido: Bogotá (11),
+# su parte del área antes y después, y su parte de los estudiantes
+b = dep.index.get_loc("11")
+a0 = dep.geometry.area.to_numpy()
+print(round(100 * a0[b] / a0.sum(), 2), round(100 * a[b] / a.sum(), 2),
+      round(100 * n_est["11"] / n_est.sum(), 2))
+#&gt; 0.14 14.32 14.32''')}
 """ + CIERRE
 
 
@@ -1321,6 +1566,20 @@ if not (_fo["cima_zonas"] == m9["n_zonas"] == _f30["bache_zonas"]
         and _fo["sd_min_zonas"] == _fo["inicio_zonas"] == m8["escalas"][-1]
         and _coh["n_rep_curva"] == m8["n_rep"]):
     sys.exit("PARADO: la curva del módulo 8 cambió de forma y la prosa nombra sus escalas")
+# Por qué cambia r al agregar (T1.2): la identidad de las tres partes y el contraste al azar, de R.
+_me, _po = m8["mecanismo"], m8["ponderada"]
+_mm, _md, _mz = _me["municipios"], _me["departamentos"], _me["azar"]
+if not (m8["r_municipio"] < m8["r_individuo"] < m8["r_departamento"]
+        and _po["r_municipio"] > _po["r_departamento"] > m8["r_individuo"]
+        and _mm["cov"] > max(_mm["edu"], _mm["puntaje"]) and _md["cov"] > max(_md["edu"], _md["puntaje"])
+        and _md["cov"] - _md["puntaje"] < 0.3 and _md["cov"] > 2 * _md["edu"]
+        and abs(_mz["r_media"] - m8["r_individuo"]) < 0.5 * _mz["r_sd"] and max(_mz["edu"], _mz["puntaje"], _mz["cov"]) < 0.5):
+    sys.exit("PARADO: el módulo 8 explica la escalera con las partes entre unidades y ya no cuadran con la prosa")
+_partes8 = "".join(fila(q, n(d["edu"], 2) + "&nbsp;%", n(d["puntaje"], 2) + "&nbsp;%", n(d["cov"], 2) + "&nbsp;%", n(rr, 5))
+                   for q, d, rr in (
+    (f"Los {ent(m8['n_municipios'])} municipios", _mm, _mm["r_entre"]),
+    (f"Los {ent(m8['n_departamentos'])} departamentos", _md, _md["r_entre"]),
+    (f"{ent(_mz['n_grupos'])} grupos al azar (media de {ent(_mz['n_rep'])})", _mz, _mz["r_media"])))
 MOD8 = cabecera(
     8, "MAUP I · el efecto escala", "MAUP: the scale effect",
     "Medir cómo cambia una correlación al cambiar el nivel de agregación, y entender por qué cambia."
@@ -1341,12 +1600,12 @@ MOD8 = cabecera(
         <p style="margin:0;">Individuo {firma(n(m8['r_individuo'], 5))} →
         municipio {firma(n(m8['r_municipio'], 5))} →
         departamento {firma(n(m8['r_departamento'], 5))}. Es el mismo dato y la misma pareja de
-        variables. Al pasar de estudiante a departamento la correlación sube un
-        {firma(n(m8['subida_ind_dep_pct'], 5), ' %')}.</p>
+        variables, y la correlación baja al pasar a municipios y sube al pasar a departamentos,
+        hasta un {firma(n(m8['subida_ind_dep_pct'], 5), ' %')} más que entre estudiantes.</p>
       </div>
 
-      <p>Y ni siquiera es monótono. Para ver escalas que no existen en ningún mapa
-        administrativo se construyen zonas intermedias: se agrupan municipios contiguos al azar
+      <p>Con tres peldaños no se ve la forma del cambio. Para ver escalas que no existen en ningún
+        mapa administrativo se construyen zonas intermedias: se agrupan municipios contiguos al azar
         hasta tener <em>k</em> zonas, se mide la correlación y se repite
         {firma(ent(m8['n_rep']))} veces por escala. Leída de abajo arriba, de muchas zonas a
         pocas, la correlación media sube de {n(_fo['inicio_media'])} con
@@ -1404,19 +1663,62 @@ MOD8 = cabecera(
         importa más <em>cuáles</em> sean que <em>cuántas</em>, y esa es la segunda cara del
         MAUP, la del módulo 9.</p>
 
-      <p>La causa de la subida no es magia estadística, es aritmética. Al agregar se destruye la variación
-        <em>dentro</em> de cada unidad y solo sobrevive la que hay <em>entre</em> unidades. Con
-        estos datos, la varianza entre municipios es apenas el
-        {firma(n(D['m8']['pct_var_entre'], 5), ' %')} de la varianza total del puntaje: el
-        {firma(n(m10['pct_var_dentro'], 5), ' %')} restante vive dentro de los municipios y
-        desaparece en cuanto se promedia. Lo que queda es una relación más limpia, más fuerte
-        y <strong>referida a otra cosa</strong>.</p>
+      <h3>Por qué cambia la correlación</h3>
+      <p>La explicación habitual es que al agregar se destruye la variación <em>dentro</em> de cada
+        unidad y solo queda la que hay <em>entre</em> unidades. Es verdad, y no basta: si bastara,
+        agregar subiría la correlación siempre. Se comprueba repartiendo a los mismos estudiantes
+        <strong>al azar</strong> en {ent(_mz['n_grupos'])} grupos con los tamaños de los municipios.
+        La variación de dentro se destruye igual —entre grupos queda el
+        {n(_mz['puntaje'], 2)} % de la varianza del puntaje— y la correlación entre las medias,
+        promediada sobre {ent(_mz['n_rep'])} repartos, es {firma(n(_mz['r_media'], 5))}: la de los
+        estudiantes, {n(m8['r_individuo'], 5)}, sin moverse.</p>
+
+      <p>Lo que la mueve es <strong>cómo están repartidas en el territorio</strong> las dos variables
+        y lo que tienen en común. La varianza de cada una y su covarianza se parten en un trozo entre
+        unidades y otro dentro. Si \(a\) y \(b\) son las fracciones de las dos varianzas que quedan
+        entre unidades, y \(c\) la de la covarianza, la correlación entre las medias, contando cada
+        unidad por sus estudiantes, es exactamente</p>
+
+      <p>\( r_{{\\text{{entre}}}} = r_{{\\text{{individuo}}}} \cdot \dfrac{{c}}{{\sqrt{{a\,b}}}} \)</p>
+
+      <div class="table-wrapper">
+        <table>
+          <caption>Qué parte de cada cantidad queda entre unidades, y la correlación entre sus medias ponderada por estudiantes.</caption>
+          <thead><tr><th scope="col">Unidades</th><th scope="col">Educación (a)</th>
+            <th scope="col">Puntaje (b)</th><th scope="col">Covarianza (c)</th>
+            <th scope="col">r entre medias</th></tr></thead>
+          <tbody>
+{_partes8}          </tbody>
+        </table>
+      </div>
+
+      <p>Si las tres fracciones son iguales, como al repartir estudiantes al azar, \(r\) no cambia. Aquí la covarianza está
+        más concentrada entre municipios que cualquiera de las dos varianzas, y la correlación entre
+        medias sube hasta {firma(n(_po['r_municipio'], 5))}. Con una covarianza menos concentrada
+        bajaría: agregar no tiene un sentido fijo, y el que tenga depende de la geografía del dato. El
+        {firma(n(m10['pct_var_dentro'], 5), ' %')} de la varianza del puntaje que vive dentro de los
+        municipios ya no se ve en ninguna de estas cifras, y la relación que queda está
+        <strong>referida a otra cosa</strong>: a las unidades, no a las personas.</p>
+
+      <div class="warning-box">
+        <h4>Dos escaleras con los mismos datos</h4>
+        <p style="margin-bottom:0;">Ese {n(_po['r_municipio'], 5)} no es el {n(m8['r_municipio'], 5)}
+        del principio, y las dos cuentas están bien. La primera escalera cuenta cada unidad una vez,
+        como un mapa: {n(m8['r_individuo'], 5)} → {n(m8['r_municipio'], 5)} →
+        {n(m8['r_departamento'], 5)}. La de la identidad cuenta cada unidad por sus estudiantes:
+        {n(m8['r_individuo'], 5)} → {firma(n(_po['r_municipio'], 5))} →
+        {firma(n(_po['r_departamento'], 5))}. En una el peldaño municipal es el más bajo y en la otra,
+        el más alto. Sin pesos mandan los municipios pequeños, que son muchos puntos y pocos
+        estudiantes; el módulo 10 enseña cuánto se mueve la cifra al quitarlos. En la curva de este
+        módulo, y en el 9, la media de cada zona pesa a sus estudiantes y después cada zona cuenta
+        una vez.</p>
+      </div>
 
       <div class="warning-box">
         <h4>Un detalle que no es un detalle: quién entra en el mapa</h4>
         <p style="margin-bottom:0;">La escalera de arriba usa todos los estudiantes con código
-        de municipio. Pero {firma(ent(_ca['n_fuera_del_mapa']))} de ellos viven en municipios
-        que <strong>el mapa no tiene</strong>, y en cuanto el análisis pasa por la geometría
+        de municipio. Pero {firma(ent(_ca['n_fuera_del_mapa']))} de ellos estudian en colegios cuyo
+        municipio <strong>el mapa no tiene</strong>, y en cuanto el análisis pasa por la geometría
         desaparecen. La correlación departamental pasa de {n(m8['r_departamento'], 5)} a
         {firma(n(_ca['r_departamento'], 5))}: un desvío de
         {firma(n(_ca['desvio_departamental'], 5))}. Es pequeño y aquí no cambia ninguna
@@ -1482,7 +1784,27 @@ _ARIA_ZONIFICACION = (
     f"{n(_ar['min'], 2)} a {n(_ar['max'], 2)}. Una línea vertical naranja discontinua marca el trazado "
     f"departamental real, r = {n(m9['r_real'], 2)}, que cae en el percentil {n(_co['percentil_real'], 1)} del "
     f"reparto contiguo y en el {n(_ar['percentil_real'], 1)} del arbitrario. La lectura da su correlación, la "
-    "media y el recorrido del reparto elegido y en qué percentil de él cae el real.")
+    "media, el recorrido y el 90 % central del reparto elegido, y en qué percentil de él cae el real.")
+# EN QUÉ SE DIFERENCIAN LAS DOS FAMILIAS, con las tres cuentas separadas (V-01 a V-03, 2026-12-15). Las r
+# publicadas cuentan cada zona UNA VEZ; la identidad del módulo 8 pesa cada zona por sus estudiantes o por sus
+# municipios. La tabla compara familias dentro de cada cuenta, y la prosa no pasa de una a otra.
+_pz, _pie9 = m9["partes_entre_zonas"], m9["piezas"]
+_ce, _cm = _pz["contiguas"]["por_estudiantes"], _pz["contiguas"]["por_municipios"]
+_ae, _am = _pz["arbitrarias"]["por_estudiantes"], _pz["arbitrarias"]["por_municipios"]
+_apz = m9["arbitrarias_por_zonas"]
+if not (_sp["brecha_sin_ponderar"] > 1.5 * _sp["brecha_ponderada"] > 0
+        and _ae["factor"] - _ce["factor"] > 0.15 and _am["factor"] - _cm["factor"] > 0.15
+        and _ce["factor"] < 1 < _ae["factor"] and 50 < _ce["pct_factor_menor_1"] < 95
+        and abs(_sp["arbitrarias_media"] - _pie9["r_sin_ponderar"]) < 0.05
+        and _apz[0]["media"] - _apz[-1]["media"] > 0.15
+        and _sp["real"] > 0.3 and abs(_pz["real"]["por_municipios"]["r_identidad"]) < 0.1
+        and _sp["real_desviaciones"] > 2):
+    sys.exit("PARADO: el módulo 9 compara las contiguas y las arbitrarias con las partes entre zonas, "
+             "y `partes_entre_zonas`, `arbitrarias_por_zonas` o `sin_ponderar` ya no lo sostienen")
+_partes9 = "".join(fila(q, n(d["edu"], 1) + "&nbsp;%", n(d["puntaje"], 1) + "&nbsp;%", n(d["cov"], 1) + "&nbsp;%",
+                        n(d["factor"], 2))
+                   for q, d in (("Por estudiantes · contiguas", _ce), ("Por estudiantes · al azar", _ae),
+                                ("Uno por municipio · contiguas", _cm), ("Uno por municipio · al azar", _am)))
 _dist = "".join(fila(ent(d["escanos"]), ent(d["n"]), n(d["pct"], 2) + " %")
                 for d in GY["distribucion"] if d["n"])
 MOD9 = cabecera(
@@ -1505,40 +1827,82 @@ MOD9 = cabecera(
         <p style="margin:0;">Con la partición departamental real, r =
         {firma(n(m9['r_real'], 5))}. Con {ent(m9['n_particiones'])} particiones contiguas del
         mismo número de zonas, r va de {firma(n(_co['min'], 5))} a
-        {firma(n(_co['max'], 5))} —un recorrido de
-        {firma(n(m9['recorrido_contiguas'], 5))}—, con media {n(_co['media'], 5)}. La
-        partición real cae en el <strong>percentil {n(_co['percentil_real'], 5)}</strong>: no
-        tiene nada de especial.</p>
+        {firma(n(_co['max'], 5))}, con media {n(_co['media'], 5)} y desviación típica
+        {n(_co['sd'], 5)}; nueve de cada diez quedan entre {firma(n(_co['q05'], 3))} y
+        {firma(n(_co['q95'], 3))}. La partición real cae en el
+        <strong>percentil {n(_co['percentil_real'], 5)}</strong>: es una más.</p>
       </div>
 
       <p>Ese percentil es respecto de un muestreador, no de «todos los trazados». Las particiones salen de
         hacer crecer {m9['n_zonas']} regiones contiguas desde semillas al azar: no son todas las posibles —son
         incontables— ni salen todas con la misma frecuencia, y otro muestreador podría poner la partición real
-        en otro sitio. Al final del módulo, en una rejilla donde sí se pueden contar todos los trazados, se
+        en otro sitio. Y los dos extremos crecen con el número de sorteos —las primeras 200 particiones
+        abarcan {n(m9['recorrido_200'], 2)} y las {ent(m9['n_particiones'])}, {n(m9['recorrido_contiguas'], 2)}—,
+        así que para comparar conviene usar el tramo central. Al final del módulo, en una rejilla donde sí se pueden contar todos los trazados, se
         cuentan en vez de sortearlos.</p>
 
-{sim('cap3-zonificacion', 'Mil trazados distintos del mismo país',
-     'La distribución de la correlación sobre 1 000 particiones, con el trazado departamental real marcado.', 300,
+{sim('cap3-zonificacion', f"{ent(m9['n_particiones'])} trazados distintos del mismo país",
+     f"La distribución de la correlación sobre {ent(m9['n_particiones'])} particiones, con el trazado departamental real marcado.", 300,
      aria=_ARIA_ZONIFICACION)}
 
-      <p>Y hay una segunda distribución que enseña el mecanismo. Si en vez de zonas contiguas
+      <p>Y hay una segunda distribución con la que comparar. Si en vez de zonas contiguas
         se reparten los municipios <strong>al azar</strong>, sin mirar dónde están —conservando
-        los tamaños reales—, la correlación no baja: <strong>sube</strong>, a
-        {firma(n(_ar['media'], 5))} de media, y la real cae en su percentil {firma(n(_ar['percentil_real'], 5))}.</p>
+        los tamaños reales—, la correlación media no es menor sino <strong>mayor</strong>:
+        {firma(n(_ar['media'], 5))}, y la real cae en su percentil {firma(n(_ar['percentil_real'], 5))}.</p>
+
+      <h3>En qué se diferencian las dos familias</h3>
+      <p>La cuenta del módulo 8 sirve también aquí, ahora de municipios a zonas: qué parte de la
+        varianza de la educación (<em>a</em>), de la del puntaje (<em>b</em>) y de su covarianza
+        (<em>c</em>) queda entre zonas. Las partes dependen de cuánto
+        cuente cada municipio, y la tabla da las dos maneras: por sus estudiantes, o uno por municipio.
+        Dentro de una misma cuenta, si \(c/\sqrt{{ab}}\) es menor que 1, la correlación entre zonas
+        sale más baja que entre municipios; si es mayor que 1, más alta.</p>
+
+      <div class="table-wrapper">
+        <table>
+          <caption>Parte que queda entre las {ent(m9['n_zonas'])} zonas. Cada cifra es la media de {ent(m9['n_particiones'])} particiones.</caption>
+          <thead><tr><th scope="col">Cuenta y familia</th><th scope="col">Educación (a)</th>
+            <th scope="col">Puntaje (b)</th><th scope="col">Covarianza (c)</th>
+            <th scope="col">c/√(ab)</th></tr></thead>
+          <tbody>
+{_partes9}          </tbody>
+        </table>
+      </div>
+
+      <p>Con las dos cuentas pasa lo mismo: las zonas de vecinos dejan entre ellas
+        <strong>menos covarianza, en proporción a las dos varianzas</strong>, que las zonas al azar. La
+        brecha entre {n(_co['media'], 3)} y {n(_ar['media'], 3)} va en ese mismo sentido. La tabla
+        describe la diferencia; no demuestra su causa. Y habla de medias: por estudiantes,
+        \(c/\sqrt{{ab}}\) es menor que 1 en el {firma(n(_ce['pct_factor_menor_1'], 1), ' %')} de las
+        particiones contiguas, no en todas. La parte negativa de la covarianza quiere decir que, entre esas
+        zonas, las dos variables se mueven de media en sentido contrario a como lo hacen entre
+        municipios.</p>
 
       <div class="warning-box">
-        <h4>Por qué las zonas arbitrarias dan correlaciones MÁS altas</h4>
-        <p>Es lo contrario de lo que casi todo el mundo espera, así que conviene comprobar el
-        mecanismo en vez de contar una historia. La causa es el <strong>ponderador</strong>: una
-        zona arbitraria reúne municipios de todo el país, así que su media ponderada acaba
-        fijada por el municipio grande que le tocó, y comparar 33 zonas así se parece a comparar
-        33 ciudades grandes, donde la relación es más fuerte. Una zona contigua reúne vecinos,
-        que ya se parecen entre sí, y promediarlos añade poco.</p>
-        <p style="margin-bottom:0;">La prueba: al quitar el ponderador, la brecha entre las dos
-        familias pasa de {firma(n(_sp['brecha_ponderada'], 5))} a
-        {firma(n(_sp['brecha_sin_ponderar'], 5))}, y las contiguas caen hasta
-        {firma(n(_sp['contiguas_media'], 5))}. <strong>El ponderador es parte del trazado
-        aunque no se dibuje.</strong></p>
+        <h4>Tres cuentas que no son la misma</h4>
+        <p>Las correlaciones de este módulo cuentan <strong>cada zona una vez</strong>, grande o
+        pequeña. Las partes de la tabla, en cambio, cuentan cada zona por sus estudiantes o por sus
+        municipios. No dan lo mismo: con los departamentos reales y sin pesar a los estudiantes, la correlación es
+        {firma(n(_sp['real'], 3))} si cada departamento cuenta una vez, y
+        {firma(n(_pz['real']['por_municipios']['r_identidad'], 3))} si cuenta por sus municipios. Por
+        eso la tabla sirve para comparar las dos familias, no para reconstruir una cifra del
+        módulo.</p>
+        <p>Repartir al azar tampoco conserva siempre la relación que había. En el módulo 8 la conservaba
+        porque se repartían estudiantes, que cuentan todos igual. Aquí se reparten municipios. Si cada
+        uno cuenta una vez, pasa casi lo mismo: la media de las arbitrarias es
+        {firma(n(_sp['arbitrarias_media'], 3))} y la correlación entre los municipios sin agrupar,
+        {n(_pie9['r_sin_ponderar'], 3)}. Contados por sus estudiantes pesan muy distinto: las tres
+        partes ya no son iguales, y la media depende de cuántas zonas se hagan. Con {ent(_apz[0]['zonas'])} zonas al azar del mismo número
+        de municipios, la media es {firma(n(_apz[0]['media'], 2))}; con {ent(_apz[-1]['zonas'])},
+        {firma(n(_apz[-1]['media'], 2))}.</p>
+        <p style="margin-bottom:0;"><strong>El ponderador no es lo que separa a las dos familias.</strong>
+        Si las medias de zona se calculan sin pesar a los estudiantes, la brecha no se cierra: crece, de
+        {firma(n(_sp['brecha_ponderada'], 3))} a {firma(n(_sp['brecha_sin_ponderar'], 3))}. Lo que sí
+        hace es mover todas las cifras: las contiguas caen a {firma(n(_sp['contiguas_media'], 3))}, las
+        arbitrarias a {n(_sp['arbitrarias_media'], 3)}, y la partición real, con
+        {n(_sp['real'], 3)}, deja de ser una más y queda
+        {n(_sp['real_desviaciones'], 1)} desviaciones típicas por encima de la media de las
+        contiguas. <strong>Cómo se pesa es parte del trazado aunque no se dibuje.</strong></p>
       </div>
 
       <h3>El caso donde el trazado se elige a propósito</h3>
@@ -1648,7 +2012,7 @@ MOD10 = cabecera(
         en 1950: <strong>una correlación entre agregados no dice nada directamente sobre los
         individuos que los componen</strong>. Suponer que sí es la falacia ecológica.</p>
 
-      <p>Aquí las tres cifras van en la misma dirección, así que la falacia no salta a la vista
+      <p>Aquí las tres cifras son positivas, así que la falacia no salta a la vista
         —en el caso de Robinson llegaba a invertir el signo—. Pero la magnitud cambia lo
         bastante como para que una política dimensionada con la cifra departamental esté
         hablando de otra cosa que una dimensionada con la individual.</p>
@@ -1695,9 +2059,13 @@ _tipo = "".join(fila(t["tipo"], ent(t["n"]), n(t["media"], 5))
                 for t in m11["por_tipo"])
 _est = m11["estrato"]
 _sp11 = m11["sin_poligono"]
+_b0, _b1 = _est["barrido"][0], _est["barrido"][-1]
+if not (_b0["lo"] < 0 < _b0["hi"] and _b1["lo"] > 0.4 and _b1["n_fuera"] > 0.8 * _est["n_municipios"]):
+    sys.exit("PARADO: el módulo 11 dice que sin filtrar la r del estrato no se distingue de cero, y que la fuerte "
+             "exige quitar casi nueve de cada diez municipios")
 _casos = "".join(
-    f"""        <li><strong>{c['titulo']}</strong> ({c['anos']}). {c['leccion'].capitalize()}.
-          <br><span class="text-sm text-gray-500">Fuente: {c['fuente']} · <a href="{c['url']}">{c['url']}</a></span></li>\n"""
+    f"""        <li><strong>{c['titulo']}</strong>. {c['que_es']}.
+          <br><span class="text-sm text-gray-500">{c['fuente']} · <a href="{c['url']}">{c['url']}</a></span></li>\n"""
     for c in m11["casos_citados"])
 MOD11 = cabecera(
     11, "Cartografía y ética", "Maps, classification and consequence",
@@ -1720,14 +2088,18 @@ MOD11 = cabecera(
         {firma(ent(_est['n_municipios']))} municipios.</p>
 
       <div class="warning-box">
-        <h4>La misma variable, dos signos</h4>
-        <p style="margin-bottom:0;">Sin filtrar, r = {firma(n(_est['r_sin_umbral'], 5))}:
-        <strong>negativa</strong>. Con los {ent(_est['n_municipios_umbral_1000'])} municipios de
-        mil estudiantes o más, r = {firma(n(_est['r_umbral_1000'], 5))}:
-        <strong>positiva y fuerte</strong>. El signo lo decide un puñado de municipios diminutos,
-        y la decisión de filtrarlos o no casi nunca se declara. Un informe que citara la primera
-        cifra y otro que citara la segunda dirían cosas opuestas sin que ninguno mintiera en un
-        número.</p>
+        <h4>La misma variable: de una r que no se distingue de cero a una fuerte</h4>
+        <p>Sin filtrar, r = {firma(n(_est['r_sin_umbral'], 5))}, con un intervalo del 95 % de
+        {n(_b0['lo'], 3)} a {n(_b0['hi'], 3)}: no se distingue de cero. Con los
+        {ent(_est['n_municipios_umbral_1000'])} municipios de mil estudiantes o más,
+        r = {firma(n(_est['r_umbral_1000'], 5))} (de {n(_b1['lo'], 3)} a {n(_b1['hi'], 3)}):
+        positiva y fuerte.</p>
+        <p style="margin-bottom:0;">Para pasar de una a otra hay que dejar fuera
+        {firma(ent(_b1['n_fuera']))} de los {ent(_est['n_municipios'])} municipios, el
+        {n(_est['pct_fuera_umbral_1000'], 1)} %. Un informe que citara la primera cifra diría que el
+        estrato y el puntaje no tienen que ver; otro que citara la segunda, que van de la mano; y
+        ninguno mentiría en un número. Lo que cambia es de qué municipios se habla, y eso es lo que
+        el informe tiene que decir.</p>
       </div>
 
       <h3>Quien no tiene polígono no sale en el mapa</h3>
@@ -1745,7 +2117,7 @@ MOD11 = cabecera(
         esos estudiantes existen en la tabla y no en el mapa, así que cualquier política
         asignada cartográficamente los salta.</p>
 
-{mapa_html('cap3-presencia', 'Municipios sin un solo estudiante en Saber 11 de 2022 (calendario A)')}
+{mapa_html('cap3-presencia', 'Municipios y áreas no municipalizadas sin un solo estudiante en Saber 11 de 2022 (calendario A)')}
 
       <p>La misma capa permite ver otra brecha, esta sí grande. Los territorios se clasifican
         por tipo, y el puntaje medio no es igual en todos:</p>
@@ -1760,16 +2132,17 @@ MOD11 = cabecera(
         </table>
       </div>
 
-      <h3>Dos casos documentados, para poner nombre al patrón</h3>
-      <p>El patrón —una clasificación por zonas que se convierte en criterio de decisión— tiene
-        historia, y conviene conocerla con su fuente:</p>
+      <h3>Dos lecturas para seguir el patrón</h3>
+      <p>Una clasificación por zonas que acaba usándose para decidir sobre personas no es un problema
+        solo de este dato. Dos lecturas recomendadas para seguirlo en otros campos, el crédito y la
+        vigilancia policial:</p>
 
       <ul>
 {_casos}      </ul>
 
       <div class="key-insight">
-        <p style="margin:0;">Lo que estos casos tienen en común no es la mala fe: es que
-        <strong>la unidad geográfica sustituye al individuo</strong>. Un mapa asigna a cada
+        <p style="margin:0;">No hace falta mala fe: basta con que
+        <strong>la unidad geográfica sustituya al individuo</strong>. Un mapa asigna a cada
         persona el valor de su zona, y a partir de ahí la zona decide. Eso es la falacia
         ecológica del módulo 10 convertida en política, y es el motivo por el que el MAUP no es
         una curiosidad metodológica.</p>
@@ -2093,7 +2466,7 @@ _D_DES["sd"] = (
 _o, _v = _OSC["headtails"], _VDES["headtails"]
 _D_DES["headtails"] = (
     f"Con head/tails el mapa se queda en {ent(len(_v['tam']))} clases, partidas en "
-    f"{n(_v['cortes'][1], 2)} %: {ent(_v['tam'][0])} municipios claros y {ent(_v['tam'][1])} oscuros. "
+    f"{n(_v['cortes'][1], 2)} %, la media: {ent(_v['tam'][0])} municipios claros y {ent(_v['tam'][1])} oscuros. "
     f"Casi medio país sale del naranja más oscuro, {ent(_en_zona(_o, 'centro'))} de esos municipios en el "
     f"centro del dibujo y {ent(_en_zona(_o, 'norte'))} en el norte.")
 DESC_DES = [_D_DES[v["estilo"]] for v in _DES["vistas"]]
@@ -2152,13 +2525,13 @@ DESC_CONT = (
     f"El país se deforma sin romperse: cada departamento sigue tocando a sus vecinos, pero cambia de "
     f"tamaño. " + lista_y([_c(_m7["departamento"][i]) for i in _por_est[1:4]]) + " crecen, y la Amazonía "
     f"encoge: el {_AMZ} pasa del {n(_g(_AMZ, 'area_pct_mapa'), 2)} % del área al "
-    f"{n(_g(_AMZ, 'area_pct_cont'), 2)} %. No llega a ser exacto: Bogotá, con el "
+    f"{n(_g(_AMZ, 'area_pct_cont'), 2)} %. Con las opciones por defecto del paquete no es exacto: Bogotá, con el "
     f"{n(_g(_B, 'est_pct'), 2)} % de los estudiantes, se queda en el {n(_g(_B, 'area_pct_cont'), 2)} % del "
     f"área.")
 _HX = M["dep_hexbin"]
 DESC_HEXBIN = (
-    f"Son {ent(_m7d['hexbin']['n_hexagonos'])} hexágonos iguales, de {ent(_m7d['hexbin']['lado_km'])} km de "
-    f"lado, con los estudiantes de cada departamento repartidos según el área que cae en cada uno. El más "
+    f"Son {ent(_m7d['hexbin']['n_hexagonos'])} hexágonos iguales, de {ent(_m7d['hexbin']['entre_lados_km'])} km "
+    f"entre lados opuestos, con los estudiantes de cada departamento repartidos según el área que cae en cada uno. El más "
     f"oscuro suma {ent(_m7['hex_max'])} estudiantes, el {n(_m7['hex_max_aporta_pct'], 1)} % de ellos de "
     f"{_c(_m7['hex_max_aporta'])}, y los {ent(_HX['tam'][0])} de la clase más clara no llegan a "
     f"{ent(_HX['cortes'][1])}.")
@@ -2171,8 +2544,8 @@ for x in _SIN:
     if x["depto"] not in _dep_sin:
         _dep_sin.append(x["depto"])
 DESC_PRESENCIA = (
-    f"Casi todo el mapa es verde oscuro: {ent(_PRES['tam'][1])} municipios aportan al menos un estudiante. Los "
-    f"{ent(_PRES['tam'][0])} que no aportan ninguno salen en café, todos en el sur y el oriente del "
+    f"Casi todo el mapa es verde oscuro: {ent(_PRES['tam'][1])} unidades aportan al menos un estudiante. Las "
+    f"{ent(_PRES['tam'][0])} que no aportan ninguno —municipios y áreas no municipalizadas— salen en café, todas en el sur y el oriente del "
     f"dibujo, en la Amazonía: "
     + "; ".join(lista_y([x["municipio"] for x in _SIN if x["depto"] == d]) + f", en {d}" for d in _dep_sin)
     + ".")
@@ -2247,7 +2620,7 @@ def guardas_de_las_descripciones() -> list[str]:
           "Dorling: el área de los dos más grandes no es su parte de los estudiantes")
     exige(all(_m7["area_pct_cont"][i] > _m7["area_pct_mapa"][i] for i in _por_est[1:4])
           and _g(_AMZ, "area_pct_cont") < _g(_AMZ, "area_pct_mapa") and _g(_B, "area_pct_cont") < _g(_B, "est_pct"),
-          "contiguo: «crecen», «la Amazonía encoge» o «no llega a ser exacto» ya no vale")
+          "contiguo: «crecen», «la Amazonía encoge» o «no es exacto» ya no vale")
     exige(abs(_m7["hex_max"] - max(_HX["valor"])) < 1e-6 and _m7["hex_max_aporta_pct"] > 50
           and sum(1 for c in _HX["clase"] if c == min(_HX["clase"])) == _HX["tam"][0],
           "hexbin: el más oscuro, quién lo aporta o la clase más clara ya no cuadran con el mapa")
@@ -2330,6 +2703,8 @@ SIMULADORES_JS = f"""
     // nº 4 de A.13, y con la misma causa: escribir de memoria el nombre
     // de una función en vez de comprobarlo.
     const n5 = (x, d) => Number(x).toFixed(d == null ? 5 : d);
+    // Como `ent()` en la prosa: `miles3` usa el formato es-ES, que no agrupa los números de cuatro cifras.
+    const mil3 = x => String(x).replace(/\B(?=(\d{{3}})+(?!\d))/g, '\u202f');
     const miles3 = x => Math.round(Number(x)).toLocaleString('es-ES').replace(/\./g, '\u202f');
 
     // CONTRATO DEL MOTOR: un simulador DEVUELVE sus gráficos. No existe
@@ -2444,7 +2819,7 @@ SIMULADORES_JS = f"""
       return [g];
     }};
 
-    // Módulo 2 · conteo contra tasa
+    // Módulo 2 · conteo contra puntaje medio
     SIMULADORES['cap3-conteo-tasa'] = function (raiz) {{
       const t = D3.m2;
       const ctx = raiz.querySelector('canvas').getContext('2d');
@@ -2467,7 +2842,7 @@ SIMULADORES_JS = f"""
         if (el && el.__geomapa) el.__geomapa.dibuja();
         lectura3(raiz, [
           ['r de Pearson', n5(t.r_conteo_tasa)],
-          ['rho de Spearman', n5(t.rho_conteo_tasa)],
+          ['rho de Spearman', n5(t.rho_conteo_tasa) + ' (p = ' + n5(t.rho_p, 2) + ')'],
           ['comparten del top-20', t.solape_top20 + ' de 20'],
           ['estudiantes en los 10 mayores', n5(t.pct_estudiantes_top10, 2) + ' %']
         ]);
@@ -2508,8 +2883,8 @@ SIMULADORES_JS = f"""
       lectura3(raiz, [
         ['condados', D3.m3.n],
         ['empatados en un corte', D3.m3.n_empatados],
-        ['convenio de R', D3.m3.convenio_r],
-        ['convenio de Python', D3.m3.convenio_python]
+        ['classInt (R) cierra', D3.m3.convenio_r],
+        ['mapclassify (Python) cierra', D3.m3.convenio_python]
       ]);
       return [g];
     }};
@@ -2553,7 +2928,7 @@ SIMULADORES_JS = f"""
       lectura3(raiz, [
         ['máximo', n5(D3.m4.pct_max, 2) + ' %'],
         ['mínimo', n5(D3.m4.pct_min, 2) + ' %'],
-        ['estables en los cinco', D3.m4.n_estables + ' de ' + D3.m4.n],
+        ['misma clase en los ' + D3.m4.n_esquemas, D3.m4.n_estables + ' de ' + D3.m4.n],
         ['en la clase más alta', D3.m4.n_en_clase_alta.join(' / ')]
       ]);
       return [g];
@@ -2604,10 +2979,7 @@ SIMULADORES_JS = f"""
       // Las dos curvas y su banda (media ± 2 errores) vienen de R: el
       // navegador no suma ni resta, solo elige cuál pinta.
       const M = D3.m8;
-      // Miles con espacio fino, como `ent()` en la prosa: `miles3` usa el
-      // formato es-ES, que no agrupa los números de cuatro cifras, y el
-      // simulador diría «5000» donde el texto dice «5 000».
-      const mil = x => String(x).replace(/\B(?=(\d{{3}})+(?!\d))/g, '\u202f');
+      const mil = mil3;
       let larga = true;
       const ctx = raiz.querySelector('canvas').getContext('2d');
       const g = new Chart(ctx, {{
@@ -2695,8 +3067,9 @@ SIMULADORES_JS = f"""
         g.update();
         lectura3(raiz, [
           ['trazado real', n5(D3.m9.r_real)],
-          ['media de las 1 000', n5(f.media)],
+          ['media de las ' + mil3(D3.m9.n_particiones), n5(f.media)],
           ['recorrido', n5(f.min) + ' a ' + n5(f.max)],
+          ['nueve de cada diez', n5(f.q05, 3) + ' a ' + n5(f.q95, 3)],
           ['percentil del real', n5(f.percentil_real, 2)]
         ]);
       }};
@@ -2846,9 +3219,9 @@ QUIZ_JS = f"""
         pregunta: 'Un mapa muestra el NÚMERO de casos de una enfermedad por municipio. ¿Qué está mostrando sobre todo?',
         opciones: [
           {{ texto: 'Dónde vive más gente', correcta: true,
-            retro: 'Exacto. Un conteo es casi siempre un mapa de población. En este capítulo, los 10 municipios más oscuros del mapa de conteos concentran el ' + n5(D3.m2.pct_estudiantes_top10, 2) + ' % de los estudiantes.' }},
+            retro: 'Exacto. Un conteo es casi siempre un mapa de población. En este capítulo, los 10 municipios con más estudiantes reúnen el ' + n5(D3.m2.pct_estudiantes_top10, 2) + ' % de los estudiantes.' }},
           {{ texto: 'Dónde el riesgo es mayor',
-            retro: 'No: para eso hace falta normalizar por población. El conteo y la tasa ordenan el país de formas casi independientes — aquí su rho de Spearman es ' + n5(D3.m2.rho_conteo_tasa) + '.' }},
+            retro: 'No: para eso hace falta normalizar por población. El municipio con más casos puede ser, sencillamente, el más poblado; el riesgo es la tasa, y con unidades pequeñas hace falta además algo que controle el tamaño.' }},
           {{ texto: 'Dónde el sistema de salud funciona peor',
             retro: 'No, y menos aún: eso exigiría normalizar y además controlar por otros factores.' }},
           {{ texto: 'Nada: los conteos no se pueden mapear',
@@ -2859,7 +3232,7 @@ QUIZ_JS = f"""
         pregunta: '¿Por qué classInt (R) y mapclassify (Python) dan clases distintas con "quantile" sobre el mismo dato?',
         opciones: [
           {{ texto: 'Porque cierran el intervalo por lados distintos y hay empates justo en los cortes', correcta: true,
-            retro: 'Eso es. R usa [a, b) y Python (a, b]. En SID74 hay ' + D3.m3.n_empatados + ' condados empatados justo en un corte, y ahí se decide todo.' }},
+            retro: 'Eso es. classInt cierra por defecto ' + D3.m3.convenio_r + ' y mapclassify ' + D3.m3.convenio_python + '. En SID74 hay ' + D3.m3.n_empatados + ' condados empatados justo en un corte, y ahí se decide todo.' }},
           {{ texto: 'Porque usan algoritmos de cuantiles distintos',
             retro: 'No: los cuantiles coinciden. Lo que difiere es a qué lado del corte va un valor que cae exactamente encima.' }},
           {{ texto: 'Por errores de redondeo en coma flotante',
@@ -2869,24 +3242,24 @@ QUIZ_JS = f"""
         ] }},
       {{
         tipo: 'multiple',
-        pregunta: '¿Cuáles de estas decisiones cambian el mapa sin cambiar ni un dato? (varias)',
+        pregunta: '¿Cuáles de estas decisiones cambian el mapa sin cambiar ni un dato individual? (varias)',
         opciones: [
           {{ texto: 'El esquema de clasificación', correcta: true,
-            retro: 'Sí: entre los dos esquemas más discordantes cambia de clase el ' + n5(D3.m4.pct_max, 2) + ' % de los municipios.' }},
+            retro: 'Sí: con cinco clases en los dos, entre ' + D3.m4.par_mas_discordante.etiqueta_a.toLowerCase() + ' y ' + D3.m4.par_mas_discordante.etiqueta_b.toLowerCase() + ' cambia de clase el ' + n5(D3.m4.pct_max, 2) + ' % de los municipios.' }},
           {{ texto: 'El número de clases k', correcta: true,
-            retro: 'Sí: las ' + D3.m1.n_configuraciones + ' combinaciones de esquema y k producen ' + D3.m1.n_mapas_distintos + ' particiones distintas.' }},
+            retro: 'Sí: con los tres esquemas que respetan k, las ' + D3.m1.n_config_respetan_k + ' combinaciones de esquema y k dan ' + D3.m1.n_distintos_respetan_k + ' particiones distintas.' }},
           {{ texto: 'La unidad territorial de agregación', correcta: true,
             retro: 'Sí, y es la más consecuente: es el MAUP.' }},
-          {{ texto: 'El número de decimales con que se guarda el dato',
-            retro: 'Con estos datos no: los cortes no caen en decimales tan finos. No es de la misma familia que las otras tres.' }}
+          {{ texto: 'Redondear la variable a un decimal antes de clasificarla',
+            retro: 'El mapa cambia, pero porque cambió el dato: con la deserción a un decimal y cuantiles, ' + D3.m4.redondeo[0].cambian[1].n + ' municipios cambian de clase; redondeada a enteros, ' + D3.m4.redondeo[1].cambian[1].n + '. Las otras tres no tocan ninguna cifra.' }}
         ] }},
       {{
         tipo: 'numerica',
-        pregunta: 'Con k = 5 y la deserción municipal, ¿cuántos municipios reciben la MISMA clase bajo los cinco esquemas?',
+        pregunta: 'Con k = 5 y la deserción municipal, ¿cuántos municipios reciben la MISMA clase con los cuatro esquemas que dan cinco clases (intervalos iguales, cuantiles, Fisher-Jenks y desviación estándar)?',
         respuesta: D3.m4.n_estables, tolerancia: 0,
-        pista: 'Son menos del 20 % de los ' + D3.m4.n + ' municipios con dato.',
-        retroAcierto: 'Solo ' + D3.m4.n_estables + ' de ' + D3.m4.n + ' — el ' + n5(D3.m4.pct_estables, 2) + ' %. Para los demás, la clase es una consecuencia del esquema.',
-        retroFallo: 'Solo ' + D3.m4.n_estables + ' de ' + D3.m4.n + ' — el ' + n5(D3.m4.pct_estables, 2) + ' %. Para los demás, la clase es una consecuencia del esquema.' }},
+        pista: 'Son aproximadamente uno de cada cinco de los ' + D3.m4.n + ' municipios con dato.',
+        retroAcierto: 'Solo ' + D3.m4.n_estables + ' de ' + D3.m4.n + ' — el ' + n5(D3.m4.pct_estables, 2) + ' %. De ellos, ' + D3.m4.estables_por_clase[0] + ' coinciden en la clase más baja. Para los demás, la clase es una consecuencia del esquema. (Head/tails queda fuera: con classInt da ' + D3.m4.headtails.n_clases + ' clases.)',
+        retroFallo: 'Solo ' + D3.m4.n_estables + ' de ' + D3.m4.n + ' — el ' + n5(D3.m4.pct_estables, 2) + ' %. De ellos, ' + D3.m4.estables_por_clase[0] + ' coinciden en la clase más baja. Para los demás, la clase es una consecuencia del esquema. (Head/tails queda fuera: con classInt da ' + D3.m4.headtails.n_clases + ' clases.)' }},
       {{
         tipo: 'opcion',
         pregunta: 'Una paleta rojo-verde se ve perfectamente en tu pantalla. ¿Basta con eso?',
@@ -2902,29 +3275,29 @@ QUIZ_JS = f"""
         ] }},
       {{
         tipo: 'opcion',
-        pregunta: 'La correlación educación-puntaje vale ' + n5(D3.m8.r_individuo, 4) + ' entre estudiantes y ' + n5(D3.m8.r_departamento, 4) + ' entre departamentos. ¿Por qué sube?',
+        pregunta: 'La correlación educación-puntaje vale ' + n5(D3.m8.r_individuo, 4) + ' entre estudiantes y ' + n5(D3.m8.r_departamento, 4) + ' entre departamentos. ¿Por qué no coinciden?',
         opciones: [
-          {{ texto: 'Porque al agregar se destruye la variación dentro de las unidades y solo queda la de entre unidades', correcta: true,
-            retro: 'Eso es. Aquí la varianza entre municipios es apenas el ' + n5(D3.m8.pct_var_entre, 2) + ' % de la total: el resto desaparece al promediar.' }},
-          {{ texto: 'Porque hay menos observaciones y el ruido baja',
-            retro: 'El número de observaciones afecta a la precisión, no al valor esperado de la correlación. Lo que cambia es qué variación queda.' }},
-          {{ texto: 'Porque los departamentos son más homogéneos',
-            retro: 'Al revés: son más heterogéneos entre sí. Lo que se pierde es la heterogeneidad interna.' }},
+          {{ texto: 'Porque la variación de cada variable y lo que tienen en común no quedan entre departamentos en la misma proporción', correcta: true,
+            retro: 'Eso es. Entre departamentos queda el ' + n5(D3.m8.mecanismo.departamentos.edu, 2) + ' % de la varianza de la educación, el ' + n5(D3.m8.mecanismo.departamentos.puntaje, 2) + ' % de la del puntaje y el ' + n5(D3.m8.mecanismo.departamentos.cov, 2) + ' % de su covarianza: casi la misma parte que del puntaje y más del doble que de la educación. Con esas tres partes, r ponderada por estudiantes sube a ' + n5(D3.m8.ponderada.r_departamento, 3) + '; contando cada departamento una vez, como en el enunciado, es ' + n5(D3.m8.r_departamento, 3) + '. Con tres partes iguales, la ponderada sería la de los estudiantes.' }},
+          {{ texto: 'Porque al promediar se destruye la variación de dentro, y eso siempre sube la correlación',
+            retro: 'Se destruye, pero eso solo no la sube: con los estudiantes repartidos al azar en grupos del tamaño de los municipios se destruye igual y r se queda en ' + n5(D3.m8.mecanismo.azar.r_media, 3) + '. Y entre los municipios reales, contando cada uno una vez, baja a ' + n5(D3.m8.r_municipio, 3) + '.' }},
+          {{ texto: 'Porque 33 grupos son pocos, y con pocos grupos la correlación sube, se agrupe como se agrupe',
+            retro: 'El número de grupos no la sube por sí solo: repartiendo a los estudiantes al azar en ' + D3.m8.mecanismo.azar_pocos.n_grupos + ' grupos del tamaño de los departamentos, la media es ' + n5(D3.m8.mecanismo.azar_pocos.r_sin_media, 3) + ', parecida a la de los estudiantes. Si en la curva del módulo la media es mayor con ' + D3.m9.n_zonas + ' zonas que con ' + D3.m8.curva[D3.m8.curva.length - 1].zonas + ', es porque esas zonas son trozos de territorio, no grupos cualesquiera.' }},
           {{ texto: 'Es un artefacto del cálculo y no significa nada',
-            retro: 'No es un artefacto: es un efecto real y sistemático, y tiene nombre — el efecto escala del MAUP.' }}
+            retro: 'No es un artefacto: las dos están bien calculadas y describen cosas distintas, personas y departamentos. Tiene nombre: el efecto escala del MAUP.' }}
         ] }},
       {{
         tipo: 'opcion',
         pregunta: 'Manteniendo 33 zonas y cambiando solo dónde van las fronteras, ¿qué le pasa a la correlación?',
         opciones: [
-          {{ texto: 'Varía mucho: sobre 1 000 trazados contiguos va de ' + n5(D3.m9.contiguas.min, 3) + ' a ' + n5(D3.m9.contiguas.max, 3), correcta: true,
-            retro: 'Sí. Y el trazado departamental real cae en el percentil ' + n5(D3.m9.contiguas.percentil_real, 1) + ': no tiene nada de especial.' }},
+          {{ texto: 'Varía mucho: nueve de cada diez trazados contiguos quedan entre ' + n5(D3.m9.contiguas.q05, 3) + ' y ' + n5(D3.m9.contiguas.q95, 3), correcta: true,
+            retro: 'Sí, y los demás llegan más lejos. El trazado departamental real cae en el percentil ' + n5(D3.m9.contiguas.percentil_real, 1) + ' de las ' + mil3(D3.m9.n_particiones) + ' particiones: es uno más.' }},
           {{ texto: 'No cambia: con el mismo número de zonas el resultado es el mismo',
             retro: 'Eso sería cierto si solo importara la escala. El efecto zonificación dice justo lo contrario.' }},
-          {{ texto: 'Cambia poco, dentro del error de muestreo',
-            retro: 'El recorrido es de ' + n5(D3.m9.recorrido_contiguas, 3) + ' unidades de correlación: mucho más que cualquier error de muestreo.' }},
-          {{ texto: 'Baja siempre, porque las zonas aleatorias son peores',
-            retro: 'Ni baja siempre ni las aleatorias son «peores»: con ponderación por tamaño, las arbitrarias dan una media MÁS alta (' + n5(D3.m9.arbitrarias.media, 3) + ').' }}
+          {{ texto: 'Cambia solo por error de muestreo: con más estudiantes dejaría de cambiar',
+            retro: 'Los estudiantes son los mismos en las ' + mil3(D3.m9.n_particiones) + ' particiones: no hay muestra que cambie, solo fronteras. Y la dispersión es del orden de un error de muestreo con 33 unidades (el 90 % central mide ' + n5(D3.m9.ancho90_contiguas, 2) + ', y un intervalo del 90 % para r, ' + n5(D3.m9.muestreo.ancho90, 2) + '), que ningún informe se permitiría callar.' }},
+          {{ texto: 'Baja siempre, porque los departamentos reales son la mejor partición',
+            retro: 'Ni baja siempre ni la real es la mejor: con ' + D3.m9.contiguas.n_por_encima + ' de las ' + mil3(D3.m9.n_particiones) + ' particiones contiguas sale más alta que con ella. Y repartiendo los municipios al azar la media es MÁS alta (' + n5(D3.m9.arbitrarias.media, 3) + ' frente a ' + n5(D3.m9.contiguas.media, 3) + ').' }}
         ] }},
       {{
         tipo: 'opcion',
