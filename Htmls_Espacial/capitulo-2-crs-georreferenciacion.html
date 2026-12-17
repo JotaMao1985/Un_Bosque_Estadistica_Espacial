@@ -438,6 +438,30 @@
       transition: all 0.3s ease;
     }
 
+    /* LOS BOTONES FLOTANTES EN EL TELÉFONO (C3-31, R2 del capítulo 3, 2026-12-17).
+
+       «‹» alterna la barra lateral, y por debajo de 768 px la barra lateral no
+       existe (`.sidebar-container` es `display: none`): era un mando muerto que,
+       además, se quedaba a media altura tapando el borde izquierdo de los
+       gráficos —el eje y del módulo 8, el del 10— mientras se leía. Ahí se
+       quita, y con `display: none` también sale del orden del tabulador.
+
+       «↑» pasa de 56 a 44 px, el tamaño de un botón táctil, y se pega más a la
+       esquina: a 375 px tapaba la última línea de la lectura de los simuladores.
+       Sigue siendo lo que aparece tras bajar 300 px; solo ocupa menos. */
+    @media (max-width: 767px) {
+      #sidebarToggle {
+        display: none;
+      }
+
+      .scroll-to-top {
+        width: 2.75rem;
+        height: 2.75rem;
+        bottom: 1rem;
+        right: 0.75rem;
+      }
+    }
+
     /* ==================================================================
        EL PREFIJO `html` DE LAS REGLAS DE ELEMENTO NO ES DECORATIVO.
 
@@ -596,6 +620,94 @@
 
     .warning strong {
       color: #9f1239;
+    }
+
+    /* LOS TRES RECUADROS QUE LOS CAPÍTULOS USAN Y NO TENÍAN HOJA
+       (R2 · T2.1 del capítulo 3, 2026-12-17).
+
+       `.key-insight` (9 recuadros en el capítulo 3 y 7 en el 4), `.insight-box`
+       (6 en el capítulo 2) y `.warning-box` (8 en el 3 y 4 en el 2) se escribían
+       en el marcado desde el principio y la hoja no traía NINGUNA regla para
+       ellos: salían como un párrafo corriente, pegado al siguiente, sin nada que
+       dijera «esto es lo que hay que quedarse» o «cuidado». Se vio mirando el
+       capítulo 3 a 375 px, no leyendo la hoja.
+
+       El del hallazgo (`key-insight`, `insight-box`) lleva el degradado de la casa
+       y una barra naranja gruesa a la izquierda; el de cuidado (`warning-box`) lleva
+       el rosa y el rojo de `.warning`. Los dos llevan además un borde de 1 px
+       alrededor, y NO es adorno: es lo que queda cuando el navegador quita los
+       fondos —en papel, o con colores forzados— y lo que separa el recuadro del
+       párrafo que lo rodea. En papel el recuadro se queda sin fondo, con el borde y
+       la barra en negro, y no se parte entre dos páginas. Con colores forzados los
+       bordes toman el color del sistema y la barra se sigue viendo.
+
+       El título de un recuadro (h3 del hallazgo, h4 del cuidado) va sin la
+       banda de relleno de los títulos de la hoja: dentro de una caja ya no hace
+       falta. */
+    .key-insight,
+    .insight-box,
+    .warning-box {
+      padding: 1.25rem 1.5rem;
+      margin: 1.75rem 0 2rem;
+      border-radius: 0.75rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      break-inside: avoid;
+    }
+
+    .key-insight,
+    .insight-box {
+      background: linear-gradient(135deg, rgba(1, 40, 32, 0.07) 0%, rgba(255, 102, 0, 0.07) 100%);
+      border: 1px solid rgba(1, 40, 32, 0.28);
+      border-left: 6px solid #FF6600;
+    }
+
+    .key-insight strong,
+    .insight-box strong {
+      color: #012820;
+    }
+
+    .warning-box {
+      background-color: #fff1f2;
+      border: 1px solid rgba(190, 18, 60, 0.35);
+      border-left: 6px solid #FF4500;
+    }
+
+    .warning-box strong {
+      color: #9f1239;
+    }
+
+    .key-insight > :last-child,
+    .insight-box > :last-child,
+    .warning-box > :last-child {
+      margin-bottom: 0;
+    }
+
+    /* El título del cuidado es un h4 en el capítulo 3 y un h3 en el 2 (R2 · V-31): la regla cubre los dos, o el h3
+       del capítulo 2 conservaba el margen de arriba de los títulos de la hoja y dejaba un hueco dentro del recuadro. */
+    .warning-box h3,
+    .warning-box h4,
+    .insight-box h3,
+    .insight-box h4 {
+      background: none;
+      border-left: none;
+      padding: 0;
+      margin-top: 0;
+    }
+
+    .warning-box h3,
+    .warning-box h4 {
+      color: #9f1239;
+    }
+
+    @media print {
+      .key-insight,
+      .insight-box,
+      .warning-box {
+        background: none;
+        border: 1px solid #000;
+        border-left: 6px solid #000;
+        box-shadow: none;
+      }
     }
 
     .formula {
@@ -1143,6 +1255,61 @@
       .tabla-scroll table {
         width: max-content;
         min-width: min-content;
+      }
+    }
+
+    /* LA COLUMNA DE RÓTULOS SE QUEDA A LA VISTA (R2 · T2.1 del capítulo 3,
+       2026-12-17).
+
+       A 375 px la caja de una tabla mide 303 y casi toda tabla de más de tres
+       columnas se desplaza. Al hacerlo, la primera columna —la que dice de qué
+       fila se está leyendo— se iba por la izquierda: medido en los doce
+       documentos que se reensamblan, 89 de 128 tablas se desplazan a 375 px, y
+       en 59 el rótulo quedaba fuera de la vista al llegar a su última columna; el
+       capítulo 3 ya traía en
+       su ensamblador una receta tabla por tabla (`fila_rotulo()`: `sticky` más un
+       renglón partido a la mitad de la caja) que los demás capítulos no tenían.
+       Va aquí, una sola vez, en vez de recordarla en cada ensamblador.
+
+       La receta son tres cosas, y las tres hacen falta:
+
+       · `position: sticky; left: 0` la deja pegada al borde de la caja que
+         desplaza (el envoltorio `.tabla-scroll`). Las cabeceras de columna
+         traen su fondo verde; las celdas de datos, no, así que se les da el
+         blanco de la tabla (y el gris de las filas pares), o las cifras que
+         pasan por debajo se leerían a través del rótulo.
+       · `max-width: 42cqw` con el renglón partido (`white-space: normal`): sin
+         tope, una columna de rótulos de 426 px ocupa ella sola más que la caja y
+         el resto no se ve nunca, que es peor que lo de antes. `cqw` es el ancho
+         de la caja (`container-type` de `.tabla-scroll`), y 42 % es el de la
+         receta del ensamblador. La tabla sigue siendo `max-content`: lo único
+         que cambia es que el rótulo largo se parte en renglones.
+       · `:not([colspan])`: una cabecera que abarca varias columnas no es una
+         columna de rótulos, y pegarla al borde la sacaría de su sitio.
+
+       Solo en el teléfono (hasta 768 px), que es donde se midió. Entre 769 y
+       ~1 100 px las tablas anchas se desplazan también y no se midieron. */
+    @media (max-width: 768px) {
+      .tabla-scroll table > thead > tr > :first-child:not([colspan]),
+      .tabla-scroll table > tbody > tr > :first-child:not([colspan]) {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        max-width: 42cqw;
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+
+      .tabla-scroll table > tbody > tr > td:first-child:not([colspan]) {
+        background-color: #fff;
+      }
+
+      .tabla-scroll table > tbody > tr:nth-child(even) > td:first-child:not([colspan]) {
+        background-color: #f9fafb;
+      }
+
+      .tabla-scroll table > tbody > tr:hover > td:first-child:not([colspan]) {
+        background-color: #fff7ed;
       }
     }
 
@@ -11487,9 +11654,19 @@ une("sedes", "municipios")
             relleno = nCl > 0 ? geomapaColorClase(o.paleta, cp.cortes, k, centro)
                               : geomapaColor(o.paleta, 0.5);
           } else {
-            relleno = geomapaTinta(GEOMAPA_SIN_DATO);
+            // Una capa CLASIFICADA pinta el «sin dato» con el rayado de la
+            // categórica, que es el de su caja en la leyenda (C3-18). Un mapa
+            // que solo enseña geometría (sin `clase`) conserva el gris liso.
+            relleno = clase ? (rayado || (rayado = geomapaRayado(ctx)))
+                            : geomapaTinta(GEOMAPA_SIN_DATO);
           }
         }
+        // FONDO NEUTRO (C3-04, 2026-12-17). Un dot density se lee sobre un fondo
+        // que no codifica nada: sobre el coropleto de la misma variable los puntos
+        // desaparecían justo en los departamentos de más estudiantes, y el ojo leía
+        // más densidad donde el fondo era claro. El registro lo pide con
+        // `fondoNeutro` mientras la superposición lo necesita.
+        if (o.fondoNeutro === true && !cat) relleno = geomapaTinta(GEOMAPA_FONDO_NEUTRO);
         if ((o.resaltado != null && o.resaltado === i) || iRes === i) {
           // En una capa categórica el resalte NO tapa el relleno: el color
           // es la respuesta (¿es alto-alto?), y pintarlo de naranja la
@@ -11546,6 +11723,9 @@ une("sedes", "municipios")
     // pantalla (CSS). 11 es el cuerpo de las marcas de los ejes de los
     // gráficos: por debajo no se lee en un teléfono.
     const GEOMAPA_ROTULO_MIN = 11;
+    // El gris cálido del fondo neutro de un dot density: más claro que cualquier
+    // clase de las rampas, para que los puntos de tinta se lean sobre él.
+    const GEOMAPA_FONDO_NEUTRO = '#e6ebe7';
 
     function geomapaPintaLineas(ctx, d, aj, o) {
       if (!d.lineas || !d.lineas.length || o.lineas === false) return null;
@@ -11659,10 +11839,45 @@ une("sedes", "municipios")
       if (!sup || !sup.length) return;
       const activos = o.superpuestas == null ? [] :
         (Array.isArray(o.superpuestas) ? o.superpuestas : [o.superpuestas]);
+      // TEXTO DENTRO DEL LIENZO (C3-03, C3-04, C3-24, 2026-12-17). Los nombres de
+      // los cartogramas y las leyendas de tamaño van PINTADOS en el lienzo, con el
+      // cuerpo de las marcas de los ejes como suelo (11 px de pantalla) y un halo
+      // blanco: caen sobre el coropleto, sobre un círculo y sobre el fondo. El
+      // número se agrupa con el espacio fino de la prosa.
+      const dpr = o.dpr || window.devicePixelRatio || 1;
+      const px = Math.max(GEOMAPA_ROTULO_MIN * dpr, Math.min(ctx.canvas.width, ctx.canvas.height) * 0.028);
+      const letra = `700 ${px}px ui-sans-serif, system-ui, -apple-system, sans-serif`;
+      const agr = v => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      const texto = (t, x, y, alinea) => {
+        ctx.save();
+        ctx.font = letra; ctx.textAlign = alinea; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = geomapaTinta('rgba(255,255,255,.92)'); ctx.lineWidth = 3.4 * dpr;
+        ctx.strokeText(t, x, y);
+        ctx.fillStyle = geomapaTinta('#012820'); ctx.fillText(t, x, y);
+        ctx.restore();
+      };
       sup.forEach((s, idx) => {
         if (!activos.includes(s.id) && !activos.includes(idx)) return;
         const pts = s.pts;
-        if (s.modo === 'simbolo') {
+        if (s.modo === 'rotulo') {
+          // Un nombre por unidad, en el orden en que R los da (de más a menos
+          // importante): el que caería encima de uno ya puesto no se pinta, y el que
+          // se saldría por la derecha del lienzo va a la izquierda de su punto.
+          ctx.save(); ctx.font = letra;
+          const puestos = [];
+          for (let i = 0; i < s.n; i++) {
+            const t = String((s.textos || [])[i] || '');
+            if (!t) continue;
+            const w = ctx.measureText(t).width, X = aj.x(pts[2 * i]), Y = aj.y(pts[2 * i + 1]);
+            let x = X + 5 * dpr, alinea = 'left';
+            if (x + w > ctx.canvas.width - 2 * dpr) { x = X - 5 * dpr; alinea = 'right'; }
+            const caja = alinea === 'left' ? [x, Y - px / 2, x + w, Y + px / 2] : [x - w, Y - px / 2, x, Y + px / 2];
+            if (puestos.some(b => caja[0] < b[2] && caja[2] > b[0] && caja[1] < b[3] && caja[3] > b[1])) continue;
+            puestos.push(caja);
+            texto(t, x, Y, alinea);
+          }
+          ctx.restore();
+        } else if (s.modo === 'simbolo') {
           const v = s.valor || [];
           let hi = 0;
           for (let i = 0; i < v.length; i++) if (isFinite(v[i]) && v[i] > hi) hi = v[i];
@@ -11678,6 +11893,24 @@ une("sedes", "municipios")
             ctx.arc(aj.x(pts[2 * i]), aj.y(pts[2 * i + 1]), r, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
           }
+          // LA LEYENDA DE TAMAÑOS (C3-24): círculos de referencia anidados, con el
+          // valor que R declara en `referencias`, a la misma escala que los
+          // símbolos (el radio de cada uno sale del mismo rMax y del mismo máximo).
+          if (Array.isArray(s.referencias) && s.referencias.length && hi > 0) {
+            const refs = s.referencias.slice().sort((a, b) => b - a);
+            const rs = refs.map(vr => rMax * Math.sqrt(Math.min(vr, hi) / hi));
+            const x0 = 8 * dpr + rs[0], base = ctx.canvas.height - 8 * dpr;
+            ctx.save();
+            ctx.strokeStyle = geomapaTinta('rgba(1,40,32,.8)'); ctx.lineWidth = 1 * dpr;
+            ctx.fillStyle = geomapaTinta('rgba(255,102,0,.18)');
+            refs.forEach((vr, k) => {
+              const arriba = base - 2 * rs[k];
+              ctx.beginPath(); ctx.arc(x0, base - rs[k], rs[k], 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(x0, arriba); ctx.lineTo(x0 + rs[0] + 5 * dpr, arriba); ctx.stroke();
+              texto(agr(vr) + (k === 0 ? ' estudiantes' : ''), x0 + rs[0] + 8 * dpr, arriba, 'left');
+            });
+            ctx.restore();
+          }
         } else {
           ctx.fillStyle = geomapaTinta('rgba(1,40,32,.72)');
           const r = Math.max(1, Math.min(ctx.canvas.width, ctx.canvas.height) / 260);
@@ -11685,6 +11918,13 @@ une("sedes", "municipios")
             ctx.beginPath();
             ctx.arc(aj.x(pts[2 * i]), aj.y(pts[2 * i + 1]), r, 0, Math.PI * 2);
             ctx.fill();
+          }
+          // LA LEYENDA DEL PUNTO (C3-04): «1 punto = N estudiantes», con el N que
+          // R declara en `por_punto`, y el punto dibujado un poco mayor para verlo.
+          if (s.por_punto > 0) {
+            const y = ctx.canvas.height - 10 * dpr, x = 8 * dpr + 2 * r;
+            ctx.beginPath(); ctx.arc(x, y, 2 * r, 0, Math.PI * 2); ctx.fill();
+            texto('1 punto = ' + agr(s.por_punto) + ' estudiantes', x + 2 * r + 6 * dpr, y, 'left');
           }
         }
       });
@@ -12315,7 +12555,20 @@ une("sedes", "municipios")
 
     // ---------------- leyenda ----------------
 
+    // LA VISTA SIMULADA SE DICE (C3-13, 2026-12-17). El conmutador de daltonismo
+    // es global y cambia el color de TODO mapa vivo; ninguno lo anunciaba, y un
+    // lector que lo dejó puesto veía ocres sin saber que eran una simulación.
+    // Toda leyenda lo dice mientras dure, y la etiqueta accesible del lienzo
+    // también (`geomapaAlt`).
+    const GEOMAPA_NOMBRE_CVD = { deuteranopia: 'deuteranopía', protanopia: 'protanopía',
+                                 tritanopia: 'tritanopía' };
     function geomapaLeyenda(d, o) {
+      const base = geomapaLeyendaBase(d, o);
+      if (!geomapaCVD) return base;
+      return base + `<p class="geomapa-pie geomapa-simulada"><strong>Vista simulada: ${GEOMAPA_NOMBRE_CVD[geomapaCVD] || geomapaCVD}.</strong> Los colores de este mapa no son los de la publicación: son los que vería un lector con esa visión.</p>`;
+    }
+
+    function geomapaLeyendaBase(d, o) {
       // Los decimales se deciden UNA VEZ para toda la leyenda, a partir del
       // recorrido que se va a rotular, no valor a valor. Con la regla de
       // antes —que miraba cada número por su cuenta— la misma escala salía
@@ -12333,7 +12586,17 @@ une("sedes", "municipios")
         if (r >= 0.01) return 3;
         return 4;
       };
-      const fmtCon = dec => v => v.toFixed(dec);
+      // LOS MILES SE AGRUPAN con el espacio fino de la prosa (U+202F), como
+      // `ent()` en los ensambladores y la tabla ordenable (R-B): la leyenda
+      // escribía «732 – 152536» donde el texto escribe «152 536»
+      // (C3-18 del capítulo 3). Vale también para los rangos enteros, los
+      // extremos de la rampa y los cortes de las marcas, que pasan todos por aquí.
+      const agrupa = s => {
+        const p = String(s).split('.');
+        p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+        return p.join('.');
+      };
+      const fmtCon = dec => v => agrupa(v.toFixed(dec));
       const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
                                 .replace(/>/g, '&gt;');
       const muestra = (color, texto) => `<span class="geomapa-clase">
@@ -12483,16 +12746,39 @@ une("sedes", "municipios")
       // cerradas por la izquierda (las de classInt): cada caja dice qué
       // enteros caben, «3 – 10», y la última incluye su extremo.
       let enteros = false;
+      // LA CAJA «SIN DATO» TAMBIÉN EN LA LEYENDA NUMÉRICA (C3-18, 2026-12-17).
+      // La categórica la llevaba desde T4.5; la numérica pintaba los polígonos
+      // sin dato y no decía qué eran: nueve municipios de la Amazonía de un
+      // gris que ninguna caja explicaba. Cuántos son lo dice R (`n_sin_dato`) o,
+      // si la capa no lo trae, se cuentan las clases que faltan: es la misma
+      // cuenta que el lienzo hace al pintar. Las pinta con el MISMO rayado que
+      // el lienzo (ver `geomapaPintaPoligonos`), que se separa del primer tono
+      // de la rampa donde el gris liso de antes (`#e5e7eb`) no se separaba.
+      let nSinDato = 0;
+      // RÓTULOS QUE ESCRIBE R (C3-15 y C3-19, 2026-12-17). Si la capa o la vista
+      // traen `rotulos`, uno por clase, la leyenda los pone tal cual: R sabe si
+      // los datos son enteros, qué lado cierra cada clase (classInt, [a, b);
+      // mapclassify, (a, b]) y dónde recortar un borde que el dato no alcanza
+      // (−1.11 muertes, −0.11 % de deserción). Sin ellos, todo igual que antes.
+      let rotulosR = null;
       if (d.modo === 'poligonos') {
         const cp = geomapaCapa(d, o);
         if (cp.tipo === 'categoria' && Array.isArray(cp.niveles)) cat = cp;
         else if (cp.cortes) {
+          nSinDato = cp.n_sin_dato != null ? cp.n_sin_dato
+            : (Array.isArray(cp.clase) ? cp.clase.filter(k => k == null || !isFinite(k)).length : 0);
           cortes = cp.cortes;
+          if (Array.isArray(cp.rotulos) && cp.rotulos.length === cp.cortes.length - 1) rotulosR = cp.rotulos;
           enteros = cp.cortes_enteros === true && cortes.every(v => Number.isInteger(v));
           const cPol = geomapaCentro(o.paleta, d, cp);
           tClase = k => geomapaTClase(cortes, k, cPol);
         }
         if (d.capas && d.capas.length && cp.leyenda) etiqueta = cp.leyenda;
+        // Con el fondo neutro el color no codifica nada: no hay clases que rotular.
+        if (o.fondoNeutro === true) { cortes = null; nSinDato = 0; cat = null; }
+        // El pie de la leyenda puede fijarlo el registro cuando la capa lo dice mal
+        // para ese estado del mapa (un fondo neutro no son «estudiantes»).
+        if (typeof o.pieLeyenda === 'string') etiqueta = o.pieLeyenda;
       }
       if (d.modo === 'rejilla' && d.cortes) {
         cortes = d.cortes;
@@ -12535,11 +12821,14 @@ une("sedes", "municipios")
         // mapa LISA con Bonferroni «Bajo-bajo 0» es el resultado, y una
         // leyenda que se lo callara diría que esa categoría no existe. El
         // recuento lo trae R (`tam`); aquí no se cuenta nada.
-        const cajas = cat.niveles.map((nv, k) => muestra(geomapaTinta(cat.colores[k]),
-          esc(nv) + (cat.tam ? ` <span class="geomapa-cuenta">${cat.tam[k]}</span>` : '')));
+        // `sin_clases` (C3-10): en un mapa de zonas el color solo separa a las
+        // vecinas y no significa nada, así que no hay clases que listar; queda el
+        // pie, que lo dice, y el hueco de las islas sin zona.
+        const cajas = cat.sin_clases ? [] : cat.niveles.map((nv, k) => muestra(geomapaTinta(cat.colores[k]),
+          esc(nv) + (cat.tam ? ` <span class="geomapa-cuenta">${agrupa(cat.tam[k])}</span>` : '')));
         if (cat.n_sin_dato) cajas.push(`<span class="geomapa-clase">
           <span class="geomapa-muestra geomapa-rayado"></span>
-          <span>${esc(o.nombreSinDato || 'sin dato')} <span class="geomapa-cuenta">${cat.n_sin_dato}</span></span>
+          <span>${esc(o.nombreSinDato || 'sin dato')} <span class="geomapa-cuenta">${agrupa(cat.n_sin_dato)}</span></span>
         </span>`);
         cajas.push(...extras);
         return `<div class="geomapa-leyenda">${cajas.join('')}</div>` + pie;
@@ -12557,13 +12846,18 @@ une("sedes", "municipios")
       const fmt = fmtCon(decimales(cortes));
       const rangoEntero = i => {
         const lo = cortes[i], hi = i === n - 1 ? cortes[n] : cortes[i + 1] - 1;
-        return lo === hi ? String(lo) : `${lo} – ${hi}`;
+        return lo === hi ? agrupa(lo) : `${agrupa(lo)} – ${agrupa(hi)}`;
       };
       const cajas = [];
       for (let i = 0; i < n; i++) {
         cajas.push(muestra(geomapaColor(o.paleta, tClase(i + 1)),
-          enteros ? rangoEntero(i) : `${fmt(cortes[i])} – ${fmt(cortes[i + 1])}`));
+          rotulosR ? esc(rotulosR[i])
+            : enteros ? rangoEntero(i) : `${fmt(cortes[i])} – ${fmt(cortes[i + 1])}`));
       }
+      if (nSinDato > 0) cajas.push(`<span class="geomapa-clase">
+          <span class="geomapa-muestra geomapa-rayado"></span>
+          <span>${esc(o.nombreSinDato || 'sin dato')} <span class="geomapa-cuenta">${agrupa(nSinDato)}</span></span>
+        </span>`);
       cajas.push(...extras);
       return `<div class="geomapa-leyenda">${cajas.join('')}</div>` + pie;
     }
@@ -12573,7 +12867,18 @@ une("sedes", "municipios")
     // una sola. Menciona las capas porque para quien no ve el mapa el
     // aria-label ES el mapa, y un «578 unidades» a secas se calla que hay
     // además 13 bombas y 528 calles dibujadas.
+    // Los miles del texto alternativo, con el mismo espacio fino que la prosa (R2 · V-12): «con estudiantes 1113»
+    // junto a «1 113» en la leyenda era el mismo número escrito de dos modos.
+    const geomapaMiles = x => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
     function geomapaAlt(d, o) {
+      const s = geomapaAltBase(d, o);
+      // Sin el punto final de la etiqueta, o el aviso salía «…lo que se elija.. Vista simulada» (R2 · V-26).
+      return geomapaCVD
+        ? `${s.replace(/[.\s]+$/, '')}. Vista simulada: ${GEOMAPA_NOMBRE_CVD[geomapaCVD] || geomapaCVD}`
+        : s;
+    }
+
+    function geomapaAltBase(d, o) {
       o = o || {};
       if (o.etiqueta) return o.etiqueta;
       let s = o.titulo || d.titulo || 'Mapa';
@@ -12587,8 +12892,8 @@ une("sedes", "municipios")
         if (cp.etiqueta) s += `, capa «${cp.etiqueta}»`;
         if (cp.tipo === 'categoria' && Array.isArray(cp.niveles)) {
           s += ': ' + cp.niveles.map((nv, k) =>
-            cp.tam ? `${nv} ${cp.tam[k]}` : nv).join(', ');
-          if (cp.n_sin_dato) s += `, y ${cp.n_sin_dato} ${o.nombreSinDato || 'sin dato'}`;
+            cp.tam ? `${nv} ${geomapaMiles(cp.tam[k])}` : nv).join(', ');
+          if (cp.n_sin_dato) s += `, y ${geomapaMiles(cp.n_sin_dato)} ${o.nombreSinDato || 'sin dato'}`;
         }
       }
       if (d.marcas && d.marcas_tipo === 'categoria' && d.niveles) {

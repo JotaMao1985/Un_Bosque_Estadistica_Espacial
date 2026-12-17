@@ -299,9 +299,11 @@ def prueba(texto: str, cuentas: dict[str, dict[str, int]], capitulos: list[str])
         print("  MAL  el control no está limpio: la portada ya viene rota")
         return 1
     print("  OK   control · la portada sale limpia sin inyectar nada")
+    total = re.search(r">(\d+) simuladores<", texto)
+    n_sim = int(total.group(1)) if total else 0
     casos = [
         ("una cifra de tarjeta que no es la contada", "12 módulos<", "11 módulos<", "≠"),
-        ("un total del bloque de entrada que no suma", "84 simuladores<", "85 simuladores<", "entrada"),
+        ("un total del bloque de entrada que no suma", f"{n_sim} simuladores<", f"{n_sim + 1} simuladores<", "entrada"),
         ("un capítulo publicado y pendiente a la vez",
          'tarjeta-pendiente p-5" data-capitulo="8"', 'tarjeta-pendiente p-5" data-capitulo="1"', "a la vez"),
         ("una página publicada sin enlace", 'href="Htmls_Espacial/taller-2-cap-4.html"', 'href="#"', "sin enlace"),

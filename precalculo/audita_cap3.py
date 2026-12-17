@@ -87,6 +87,8 @@ warnings.filterwarnings("ignore")
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+PERIODO_S11 = "20224"    # el periodo del archivo crudo; el capítulo lo lee de `fuente.periodo`, no lo escribe a mano (R2 · V-30)
+
 from audita_base import (Auditoria, audita_geomapa, carga as _carga,
                          decimales, sin_nan)
 
@@ -278,13 +280,16 @@ def main() -> int:
     # -----------------------------------------------------------------
     a.titulo("Fuentes: los conteos que todo lo demás supone")
     mun = pd.read_csv(PROCESADO / "municipios_llave.csv", dtype={"divipola": str})
+    a.cierto(D["fuente"]["periodo"] == PERIODO_S11 and D["fuente"]["anio"] == int(PERIODO_S11[:4]),
+             "la fuente: el periodo y el año que el capítulo escribe son los del archivo que se audita (calendario A de 2022)",
+             f"{D['fuente']['periodo']} · {D['fuente']['anio']}")
     a.igual(len(mun), D["fuente"]["n_municipios"], "municipios de la capa")
     a.igual(len(mun), 1122, "y son los 1 122 oficiales")
     a.igual(mun["divipola"].nunique(), 1122, "sin códigos DIVIPOLA repetidos")
 
     print("\n  leyendo los microdatos crudos (130 MB)...")
     s11 = pd.read_csv(
-        CRUDO / "saber11_20224.csv",
+        CRUDO / f"saber11_{PERIODO_S11}.csv",
         usecols=["estu_estadoinvestigacion", "cole_cod_mcpio_ubicacion",
                  "fami_educacionmadre", "fami_estratovivienda", "punt_global"],
         dtype={"cole_cod_mcpio_ubicacion": "Int64"}, low_memory=False)
@@ -404,6 +409,8 @@ def main() -> int:
     # El simulador del módulo 1 y el mapa de abajo cuentan lo mismo con k = 5.
     vd = next(c for c in M["municipios"]["capas"] if c["id"] == "desercion")["vistas"]
     for v in (vd if isinstance(vd, list) else []):
+        if v["estilo"] == "quantile_python":
+            continue        # no es un esquema de la rejilla: es la partición de GeoPandas, y se comprueba más abajo con m6.desercion_py
         r5 = next((r for r in rej if r["esquema"] == v["estilo"] and r["k"] == v["n"]), None)
         a.cierto(r5 is not None and r5["tam"] == v["tam"],
                  f"{v['estilo']}, k = {v['n']}: el simulador y el mapa dicen lo mismo")
@@ -430,7 +437,9 @@ def main() -> int:
     # Las vistas pueden llegar rotas (un objeto en vez de una lista: el arnés lo inyecta, y la
     # sección de los mapas lo denuncia): aquí se recuentan solo si son lo que dicen ser, para que
     # el auditor informe en vez de morir.
-    for nom, vs in (("nc_esquemas", M["nc_esquemas"]["vistas"]),
+    _ncc = {c["id"]: c for c in M["nc_esquemas"]["capas"]}
+    for nom, vs in (("nc_esquemas, conteo", _ncc["conteo"]["vistas"]),
+                    ("nc_esquemas, tasa", _ncc["tasa"]["vistas"]),
                     ("municipios", M["municipios"]["capas"][0]["vistas"])):
         if not isinstance(vs, list):
             a.salta(f"{nom}: tam recontado desde las clases", "las vistas no son una lista")
@@ -1232,6 +1241,25 @@ def main() -> int:
             t_p = max(1.0, 4 * math.sqrt(pct * (100 - pct) * (1 / N_PY + 1 / m9["n_particiones"])))
             a.cierto(abs(pct - pub["pct_factor_menor_1"]) < t_p, f"{fam}: {cta}, en cuántas c/√(ab) es menor que 1",
                      f"py {pct:.1f} % · R {pub['pct_factor_menor_1']:.1f} %")
+    # LA BANDA ANCHA RESUME, NO ENCIERRA (R2 · V-10): R publica qué parte de las particiones de cada escala cae dentro de
+    # media ± 2 desviaciones, y la prosa dice «entre el X y el Y %»; con 5 zonas la banda se corta en 1.
+    for c_ in D["m8"]["curva"]:
+        a.cierto(90 < c_["pct_en_banda"] < 100, f"curva de {c_['zonas']} zonas: la banda ancha deja dentro casi todas las particiones, no todas",
+                 f"{c_['pct_en_banda']} %")
+    for c_ in D["m8"]["curva_30"]:     # con 30 particiones la parte es de a 3.3 puntos: solo se exige que sea una parte
+        a.cierto(0 < c_["pct_en_banda"] <= 100 and abs(c_["pct_en_banda"] * c_["n_rep"] / 100 - round(c_["pct_en_banda"] * c_["n_rep"] / 100)) < 0.01,
+                 f"curva_30 de {c_['zonas']} zonas: la parte dentro de la banda es un número entero de particiones sobre {c_['n_rep']}",
+                 f"{c_['pct_en_banda']} %")
+    a.cierto(D["m8"]["curva"][0]["hi_sd"] > 1 and all(c_["hi_sd"] <= 1 for c_ in D["m8"]["curva"][1:]),
+             "solo con 5 zonas la banda ancha pasa de 1, y por eso se dibuja cortada")
+    c33_ = D["m8"]["curva"][D["m8"]["escalas"].index(m9["n_zonas"])]
+    r33_ = np.array(SO["contiguas"])[:, 0]
+    dentro_py = 100 * float((np.abs(r33_ - r33_.mean()) <= 2 * r33_.std(ddof=1)).mean())
+    t_b = 1.0 + 4 * math.sqrt(c33_["pct_en_banda"] * (100 - c33_["pct_en_banda"]) * (1 / N_PY + 1 / c33_["n_rep"]))
+    a.cierto(abs(dentro_py - c33_["pct_en_banda"]) < t_b,
+             f"con {m9['n_zonas']} zonas: la parte de las particiones dentro de la banda ancha, con un sorteo propio",
+             f"py {dentro_py:.1f} % · R {c33_['pct_en_banda']:.1f} %")
+    a.igual(m9["piezas"]["n_municipios"], len(pmm), "las piezas del módulo 9: los municipios con estudiantes y mapa (la base de la identidad)")
     # Con los departamentos no hay sorteo: exacto.
     real_ = mide(pd.factorize(pd.Series(pmm.index).str[:2])[0])
     a.igual(real_[0], m9["r_real"], "departamentos: r de zona con pesos", tol=1e-6)
@@ -1380,10 +1408,24 @@ def main() -> int:
     a.igual(muni["q"], 1024, "y va a la cuantización reducida declarada")
     a.igual(len(muni["geom"]), 1122, "un rasgo de geometría por municipio")
     ids = [c["id"] for c in muni["capas"]]
-    a.cierto(ids == ["desercion", "conteo", "tasa", "presencia"],
-             "las cuatro capas sobre una sola geometría", str(ids))
+    a.cierto(ids == ["desercion", "conteo", "tasa", "presencia", "pal_ylorrd", "pal_rdylgn", "des_cambian", "zonas8_5", "zonas8_33",
+                     "zonas8_200", "zonas9_real", "zonas9_min", "zonas9_max", "zonas9_arbitraria"],
+             "las catorce capas sobre una sola geometría: tres numéricas, la presencia, las dos paletas, los que cambian de clase y las siete zonificaciones",
+             str(ids))
     for cp in muni["capas"]:
         a.igual(len(cp["valor"]), 1122, f"capa {cp['id']}: un valor por municipio")
+        if cp.get("tipo") == "categoria":
+            # Una capa categórica no tiene cortes: sus valores son niveles 1..k, y lo que se cuenta es cada nivel.
+            k_ = len(cp["niveles"])
+            a.cierto(len(cp["colores"]) == k_ and all(v is None or (isinstance(v, int) and 1 <= v <= k_) for v in cp["valor"]),
+                     f"capa {cp['id']}: cada municipio en un nivel declarado, con su color",
+                     f"{k_} niveles")
+            nulos_ = sum(1 for v in cp["valor"] if v is None)
+            a.igual(nulos_, cp.get("n_sin_dato", 0), f"capa {cp['id']}: los sin dato declarados")
+            if "tam" in cp:
+                a.cierto(cp["tam"] == [sum(1 for v in cp["valor"] if v == j_) for j_ in range(1, k_ + 1)],
+                         f"capa {cp['id']}: cuántos municipios hay en cada nivel", str(cp["tam"]))
+            continue
         a.igual(len(cp["clase"]), 1122, f"capa {cp['id']}: una clase por municipio")
         # LA COMPROBACIÓN QUE ATA LOS CORTES AL DATO: no basta con que los
         # cortes estén ordenados; hay que confrontarlos con la asignación.
@@ -1402,15 +1444,15 @@ def main() -> int:
         a.igual(n_nulos, cp["n_sin_dato"], f"capa {cp['id']}: los sin dato declarados")
         a.igual(sum(cp["tam"]), 1122 - n_nulos, f"capa {cp['id']}: las clases reparten el resto")
     vistas = muni["capas"][0].get("vistas", [])
-    a.igual(len(vistas), 5, "la deserción trae los cinco esquemas como vistas")
+    a.igual(len(vistas), 6, "la deserción trae los cinco esquemas de R y la partición de Python como vistas")
     # Las vistas son SIEMPRE una lista, nunca un objeto con nombres: dos
     # formas para lo mismo obligarían al navegador a distinguirlas.
-    for nom, m0 in (("municipios", muni["capas"][0]), ("nc_esquemas", M["nc_esquemas"])):
+    for nom, m0 in (("municipios", muni["capas"][0]), ("nc_esquemas, conteo", _ncc["conteo"]), ("nc_esquemas, tasa", _ncc["tasa"])):
         a.cierto(isinstance(m0.get("vistas"), list),
                  f"{nom}: las vistas van como lista, no como objeto",
                  type(m0.get("vistas")).__name__)
-    a.cierto(len({v["estilo"] for v in vistas}) == 5,
-             "y los cinco estilos son distintos", str([v["estilo"] for v in vistas]))
+    a.cierto(len({v["estilo"] for v in vistas}) == 6,
+             "y los seis estilos son distintos", str([v["estilo"] for v in vistas]))
 
     dc = M["dep_coropleto"]
     sup = {s["id"]: s for s in dc.get("superpuestos", [])}
@@ -1426,23 +1468,49 @@ def main() -> int:
     # La caja COMPARTIDA del módulo 7: si no lo fuera, el navegador
     # reescalaría cada cartograma y desaparecería lo que enseñan.
     cajas7 = {k: tuple(M[k]["caja"]) for k in
-              ("dep_coropleto", "dep_ncont", "dep_dorling", "dep_cont", "dep_hexbin")}
+              ("dep_coropleto", "dep_dorling", "dep_cont", "dep_hexbin")}
     a.igual(len(set(cajas7.values())), 1,
-            "los cinco mapas del módulo 7 comparten caja")
-    # Y la comprobación que puede fallar de verdad: el cartograma tiene
-    # que ocupar MENOS lienzo que el coropleto.
+            "los cuatro mapas del módulo 7 que se comparan en área comparten caja")
+    # El Olson va en SU encuadre (R2 · C3-03): con la caja común, aun con el factor común, ocupa el 3 % del país.
+    # Su caja tiene que ser la de su dibujo, no la del país: no más que un 25 % mayor que lo que dibuja.
     def extension(m):
         g = [c for f in m["geom"] for p in f for c in p]
         xs, ys = g[0::2], g[1::2]
         return (max(xs) - min(xs)) * (max(ys) - min(ys))
-    a.cierto(extension(M["dep_ncont"]) < extension(M["dep_coropleto"]),
-             "Olson ocupa menos lienzo que el coropleto",
-             f"{extension(M['dep_ncont'])} < {extension(M['dep_coropleto'])}")
+    def _decod(m):
+        """Los vértices de un mapa en sus unidades reales (la caja), desde la geometría publicada."""
+        bx = m["caja"]; r_ = max(bx[2] - bx[0], bx[3] - bx[1]); cx_, cy_ = (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2
+        puntos = []
+        for f in m["geom"]:
+            for pp in f:
+                ax_ = ay_ = 0
+                for i_ in range(0, len(pp), 2):
+                    ax_ = pp[i_] if (i_ == 0 or m.get("codificacion") != "delta") else ax_ + pp[i_]
+                    ay_ = pp[i_ + 1] if (i_ == 0 or m.get("codificacion") != "delta") else ay_ + pp[i_ + 1]
+                    puntos.append((cx_ - r_ / 2 + ax_ / m["q"] * r_, cy_ - r_ / 2 + ay_ / m["q"] * r_))
+        return puntos
+    bo = M["dep_ncont"]["caja"]; po = np.array(_decod(M["dep_ncont"]))
+    anch_o, alto_o = po[:, 0].max() - po[:, 0].min(), po[:, 1].max() - po[:, 1].min()
+    a.cierto(max(bo[2] - bo[0], bo[3] - bo[1]) < 1.25 * max(anch_o, alto_o) and po[:, 0].min() > bo[0] and po[:, 0].max() < bo[2]
+             and po[:, 1].min() > bo[1] and po[:, 1].max() < bo[3],
+             "el Olson se dibuja en su encuadre: su caja encierra el dibujo con un margen corto",
+             f"caja {max(bo[2] - bo[0], bo[3] - bo[1]):.0f}, dibujo {max(anch_o, alto_o):.0f}")
 
     a.igual(M["nc_esquemas"]["n"], 100, "el mapa de nc trae los 100 condados")
-    a.igual(len(M["nc_esquemas"]["vistas"]), 5, "y sus cinco esquemas")
-    a.cierto(kb_total <= 260, "los mapas caben en el presupuesto declarado del capítulo",
-             f"{kb_total:.1f} KB de 260")
+    a.cierto(list(_ncc) == ["conteo", "tasa", "cambian"], "con tres capas: el conteo, la tasa y quiénes cambian", str(list(_ncc)))
+    def _vl(capa):
+        """Las vistas de una capa, o [] si no llegan como lista de objetos (la comprobación de arriba ya lo dice)."""
+        vv_ = capa.get("vistas")
+        return vv_ if isinstance(vv_, list) and all(isinstance(x_, dict) for x_ in vv_) else []
+    a.cierto(all(len(_vl(_ncc[k_])) == 6 for k_ in ("conteo", "tasa"))
+             and [v["estilo"] for v in _vl(_ncc["conteo"])] == [v["estilo"] for v in _vl(_ncc["tasa"])]
+             and [v["estilo"] for v in _vl(_ncc["conteo"])][-1:] == ["quantile_python"],
+             "y el conteo y la tasa, sus cinco esquemas de R y la partición de Python")
+    # El presupuesto del capítulo se mide en KB COMPACTOS, los de `geo_escribe` (sin espacios tras las comas): con los
+    # espacios que añade `json.dumps` por defecto la misma carga pesa un 28 % más y la cifra no sería la del archivo.
+    kb_compacto = sum(len(json.dumps(m_, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) for k_, m_ in M.items()) / 1024
+    a.cierto(kb_compacto <= 260, "los mapas caben en el presupuesto declarado del capítulo (KB compactos, como `geo_escribe`)",
+             f"{kb_compacto:.1f} KB de 260")
 
     # -----------------------------------------------------------------
     a.titulo("Lo que se ve en cada mapa")
@@ -1616,6 +1684,434 @@ def main() -> int:
              == [(_ascii(x["municipio"]), _ascii(x["depto"]), x["zona"]) for x in pub],
              "visto: los municipios sin un solo estudiante",
              ", ".join(g_mun[i] for i in sin))
+
+    # -----------------------------------------------------------------
+    a.titulo("R2 · las figuras nuevas, rehechas aquí")
+    # --- Módulo 2 · el embudo: un punto por municipio, la banda de cada quinto, y cuántos quedan fuera.
+    EM = D["m2"]["embudo"]
+    centro_e = float((agr["size"] * agr["mean"]).sum() / agr["size"].sum())
+    a.igual(centro_e, EM["centro"], "embudo: el centro es la media de los estudiantes", tol=1e-6)
+    par_py = sorted(zip(agr["size"].astype(int).tolist(), [float(x) for x in agr["mean"]]))
+    par_r = sorted(zip(EM["n"], EM["punt"]))
+    a.cierto(len(par_py) == len(par_r) and all(p_[0] == q_[0] and abs(p_[1] - q_[1]) < 1.5e-3 for p_, q_ in zip(par_py, par_r)),
+             "embudo: un punto por municipio, con su n y su puntaje medio", f"{len(par_r)} puntos")
+    qs_ = T["quintiles"]
+    for b_, q_ in zip(EM["banda"], qs_):
+        nb_ = np.array(b_["n"], dtype=float)
+        a.cierto(abs(b_["sd_dentro"] - q_["sd_dentro"]) < 1e-6 and int(nb_[0]) == q_["n_min"] and int(nb_[-1]) == q_["n_max"]
+                 and bool(np.all(np.diff(nb_) > 0))
+                 and bool(np.allclose(b_["lo"], centro_e - 2 * q_["sd_dentro"] / np.sqrt(nb_), atol=2e-8))
+                 and bool(np.allclose(b_["hi"], centro_e + 2 * q_["sd_dentro"] / np.sqrt(nb_), atol=2e-8)),
+                 f"embudo, quinto {b_['quintil']}: la banda es la media ± 2 errores con la desviación del quinto",
+                 f"de {q_['n_min']} a {q_['n_max']}")
+    def _sd_q(nn):
+        for q_ in qs_:
+            if q_["n_min"] <= nn <= q_["n_max"]:
+                return q_["sd_dentro"]
+        return qs_[-1]["sd_dentro"]
+    z_ = np.array([(m_ - centro_e) / (_sd_q(nn) / math.sqrt(nn)) for nn, m_ in zip(agr["size"], agr["mean"])])
+    ar_, ab_ = int((z_ > 2).sum()), int((z_ < -2).sum())
+    a.cierto(abs(ar_ - EM["fuera_n"]["arriba"]) <= 6 and abs(ab_ - EM["fuera_n"]["abajo"]) <= 6
+             and EM["fuera_n"]["arriba"] + EM["fuera_n"]["abajo"] + EM["fuera_n"]["dentro"] == len(agr),
+             "embudo: los municipios fuera de la banda, por arriba y por abajo",
+             f"py {ar_} y {ab_} · R {EM['fuera_n']['arriba']} y {EM['fuera_n']['abajo']}")
+    a.igual(100 * (ar_ + ab_) / len(agr), EM["fuera_pct"], "embudo: el porcentaje fuera", tol=0.5)
+    a.cierto(EM["fuera_total"] == EM["fuera_n"]["arriba"] + EM["fuera_n"]["abajo"],
+             "embudo: los de fuera son los de arriba más los de abajo", f"{EM['fuera_total']}")
+    ext_py = sorted([(int(r_["size"]), round(float(r_["mean"]), 3)) for _, r_ in agr.sort_values("mean", ascending=False).head(10).iterrows()]
+                    + [(int(r_["size"]), round(float(r_["mean"]), 3)) for _, r_ in agr.sort_values("mean").head(10).iterrows()])
+    ext_r = sorted((x_["n"], round(x_["punt"], 3)) for x_ in EM["extremos"])
+    a.cierto(ext_py == ext_r and [x_["lado"] for x_ in EM["extremos"]].count("alto") == 10,
+             "embudo: los diez puntajes más altos y los diez más bajos, con su n")
+    # LA AFIRMACIÓN DEL EMBUDO (R2 · V-01): los puntos NO se cierran hacia la derecha: su desviación es casi la misma en
+    # los cinco quintos de tamaño, y es la BANDA la que se cierra (el error de muestreo cae con la raíz de n).
+    sds_q = [q_["sd"] for q_ in qs_]
+    a.cierto(max(sds_q) < 1.15 * min(sds_q) and qs_[0]["ee"] > 4 * qs_[-1]["ee"]
+             and EM["fuera_pct_por_quintil"][0] < EM["fuera_pct_por_quintil"][-1],
+             "embudo: los puntos no se cierran hacia la derecha (misma desviación en los cinco quintos); la que se cierra es la banda",
+             f"desviación de {min(sds_q):.2f} a {max(sds_q):.2f} · error de {qs_[0]['ee']:.2f} a {qs_[-1]['ee']:.2f}")
+    # Y los nombres, escritos como los escribe el capítulo: con su tilde, igual en el embudo, los diez y el mapa.
+    et_mapa = {_ascii(x_): x_ for x_ in M["municipios"]["etiquetas"]}
+    nom_rotulados = ([x_["municipio"] for x_ in EM["extremos"]] + [x_["municipio"] for x_ in D["m2"]["top10_conteo"]]
+                     + [x_["municipio"] for x_ in D["m2"]["top10_tasa"]])
+    a.cierto(all(et_mapa.get(_ascii(nm_), nm_) == nm_ for nm_ in nom_rotulados),
+             "los nombres del embudo se escriben como en el mapa (con su tilde)",
+             ", ".join(nm_ for nm_ in nom_rotulados if et_mapa.get(_ascii(nm_), nm_) != nm_) or "todos")
+
+    # --- Módulo 3 · R y Python lado a lado, el dato y su tasa
+    PY3, TS3, CM3 = D["m3"]["python"], D["m3"]["tasa"], D["m3"]["condado_mayor"]
+    cq_ = np.array(esq["quantile"]["cortes"])
+    cl_r_, cl_p_ = np.searchsorted(cq_[1:-1], sid, side="right"), mc.Quantiles(sid, k=5).yb
+    a.cierto(PY3["tam"] == np.bincount(cl_p_, minlength=5).tolist() and PY3["tam_r"] == list(esq["quantile"]["tam"]),
+             "SID74: los tamaños de clase de R y de Python, recontados")
+    a.cierto(int((cl_r_ != cl_p_).sum()) == PY3["n_cambian"] == D["m3"]["n_empatados"]
+             and bool(np.all((cl_r_ - cl_p_)[cl_r_ != cl_p_] == 1)),
+             "SID74: cambian de clase los empatados en un corte, y R los sube una clase",
+             f"{int((cl_r_ != cl_p_).sum())} de {len(sid)}")
+    a.cierto(int((cl_r_ == cl_p_).sum()) == PY3["n_iguales"],
+             "SID74: los condados que no cambian de clase entre R y Python", f"{PY3['n_iguales']}")
+    vt3_ = {v_["estilo"]: v_ for v_ in {c_["id"]: c_ for c_ in M["nc_esquemas"]["capas"]}["tasa"]["vistas"]}
+    top3_ = {e_: sum(k_ == max(v_["clase"]) for k_ in v_["clase"]) for e_, v_ in vt3_.items()}
+    a.cierto({o_["estilo"]: (o_["n"], o_["n_sin_nombrar"]) for o_ in TS3["oscura"]}
+             == {e_: (k_, max(k_ - 3, 0)) for e_, k_ in top3_.items()},
+             "tasa de Carolina del Norte: los condados de la clase más alta de cada vista, y los que no se nombran",
+             str(top3_))
+    for cc_ in PY3["cambian_por_corte"]:
+        a.cierto(int((sid == cc_["corte"]).sum()) == cc_["n"]
+                 and set((cl_r_ + 1)[sid == cc_["corte"]]) == {cc_["de_clase_r"]}
+                 and set((cl_p_ + 1)[sid == cc_["corte"]]) == {cc_["a_clase_python"]},
+                 f"SID74: los {cc_['n']} condados empatados en {cc_['corte']}, de la clase de R a la de Python")
+    bir_ = nc["bir74"].to_numpy(dtype=float)
+    tasa_ = sid / bir_ * 1000
+    ct_ = np.quantile(tasa_, np.linspace(0, 1, 6))
+    clt_i, clt_d = np.searchsorted(ct_[1:-1], tasa_, side="right"), np.searchsorted(ct_[1:-1], tasa_, side="left")
+    a.cierto(int(sum((tasa_ == c_).sum() for c_ in ct_[1:-1])) == TS3["n_empatados"] == 0
+             and int((clt_i != clt_d).sum()) == TS3["n_cambian"] == 0
+             and bool(np.array_equal(mc.Quantiles(tasa_, k=5).yb, clt_d))
+             and np.bincount(clt_i, minlength=5).tolist() == TS3["tam"] == [20] * 5
+             and bool(np.allclose(TS3["cortes"], ct_, atol=1e-6)),
+             "la tasa por mil nacimientos: ningún empate en los cortes, y R y Python dan la misma partición",
+             f"{TS3['tam']}")
+    a.cierto(abs(TS3["max"] - float(tasa_.max())) < 1e-6 and abs(TS3["min"] - float(tasa_.min())) < 1e-6,
+             "la tasa: su mínimo y su máximo")
+    imax_ = int(np.argmax(sid))
+    a.cierto(nc["condado"][imax_] == CM3["nombre"] and int(sid[imax_]) == CM3["sid"] and int(bir_[imax_]) == CM3["nacimientos"]
+             and int(np.argmax(bir_)) == imax_,
+             "el condado con más muertes súbitas es también el de más nacimientos", f"{CM3['nombre']}")
+    from scipy.stats import spearmanr as _sp3
+    a.igual(float(_sp3(sid, bir_).statistic), CM3["rho_sid_nacimientos"], "y la rho de Spearman entre muertes y nacimientos", tol=1e-6)
+    # el mapa de Carolina del Norte, capa a capa
+    ncm_ = {c_["id"]: c_ for c_ in M["nc_esquemas"]["capas"]}
+    a.cierto(ncm_["conteo"]["valor"] == sid.tolist() and bool(np.allclose(ncm_["tasa"]["valor"], tasa_, atol=1e-6)),
+             "el mapa de nc: el conteo y la tasa son los del CSV")
+    vp_c, vp_t = (_vl(ncm_["conteo"]) or [{}])[-1], (_vl(ncm_["tasa"]) or [{}])[-1]
+    a.cierto(vp_c.get("clase") == (cl_p_ + 1).tolist() and vp_t.get("clase") == (clt_d + 1).tolist()
+             and vp_c.get("cierre") == vp_t.get("cierre") == "derecha",
+             "el mapa de nc: la vista de Python es la de mapclassify, en el conteo y en la tasa")
+    cb_ = ncm_["cambian"]
+    a.cierto(cb_["valor"] == [1 + int(x_) for x_ in (cl_r_ != cl_p_)] and cb_["tam"] == [100 - PY3["n_cambian"], PY3["n_cambian"]],
+             "el mapa de nc: quiénes cambian entre R y Python")
+    def _rot_ent(cortes, val, cierre):
+        c_ = list(cortes); c_[0] = max(c_[0], min(val)); c_[-1] = min(c_[-1], max(val)); n_ = len(c_) - 1; out_ = []
+        for i_ in range(n_):
+            if cierre == "izquierda":
+                lo_ = c_[0] if i_ == 0 else math.ceil(c_[i_] - 1e-9)
+                hi_ = c_[-1] if i_ == n_ - 1 else math.ceil(c_[i_ + 1] - 1e-9) - 1
+            else:
+                lo_ = c_[0] if i_ == 0 else math.floor(c_[i_] + 1e-9) + 1
+                hi_ = math.floor(c_[i_ + 1] + 1e-9)
+            out_.append(f"{int(lo_)}" if lo_ == hi_ else f"{int(lo_)} – {int(hi_)}")
+        return out_
+    for v_ in _vl(ncm_["conteo"]):
+        if "rotulos" in v_:
+            a.cierto(v_["rotulos"] == _rot_ent(v_["cortes"], sid.tolist(), v_.get("cierre", "izquierda")),
+                     f"los rótulos de clase del conteo, {v_['estilo']}: enteros, con el lado que cierra cada programa",
+                     " | ".join(v_["rotulos"]))
+    # el mapa del módulo 6: la deserción con el lado que cierra ggplot2 y GeoPandas
+    DP6 = D["m6"]["desercion_py"]
+    qd_ = mc.Quantiles(des, k=5)
+    cdq_ = np.quantile(des, np.linspace(0, 1, 6))
+    cr_des_ = np.searchsorted(cdq_[1:-1], des, side="right")
+    a.cierto(DP6["tam_python"] == np.bincount(qd_.yb, minlength=5).tolist() == D["m6"]["ggplot2_cuantiles"]["tam"]
+             and DP6["tam_tmap"] == np.bincount(cr_des_, minlength=5).tolist()
+             and DP6["n_cambian"] == int((cr_des_ != qd_.yb).sum()) and DP6["n_con_dato"] == len(des)
+             and DP6["n_iguales"] == int((cr_des_ == qd_.yb).sum()),
+             "la deserción: tmap y ggplot2/GeoPandas, los tamaños de clase y cuántos municipios cambian",
+             f"{DP6['tam_tmap']} · {DP6['tam_python']} · {DP6['n_cambian']} cambian")
+
+    # LOS QUE CAMBIAN, uno por uno (R2 · V-13): la tercera vista del mapa y la lista que la descripción nombra se rehacen aquí
+    # desde la deserción de cada municipio y los cortes de cuantiles, con los dos cierres.
+    cap_d_ = {c_["id"]: c_ for c_ in M["municipios"]["capas"]}
+    val_d_ = cap_d_["desercion"]["valor"]
+    fil_d_ = [i_ for i_, v_ in enumerate(val_d_) if v_ is not None]
+    vv_ = np.array([val_d_[i_] for i_ in fil_d_])
+    cl_t_ = np.searchsorted(cdq_[1:-1], vv_, side="right"); cl_p_d_ = np.searchsorted(cdq_[1:-1], vv_, side="left")
+    cam_ = [fil_d_[i_] for i_ in np.flatnonzero(cl_t_ != cl_p_d_)]
+    dc_ = cap_d_["des_cambian"]
+    a.cierto(dc_["tam"] == [len(fil_d_) - len(cam_), len(cam_)] == [DP6["n_con_dato"] - DP6["n_cambian"], DP6["n_cambian"]]
+             and [i_ for i_, v_ in enumerate(dc_["valor"]) if v_ == 2] == cam_,
+             "el mapa «quiénes cambian» de la deserción: son los que cambian de clase entre los dos cierres, rehechos aquí",
+             f"{len(cam_)} de {len(fil_d_)}")
+    pub_c_ = sorted((_ascii(x_["municipio"]), _ascii(x_["depto"]), round(x_["valor"], 2), x_["clase_tmap"], x_["clase_python"]) for x_ in DP6["cambian"])
+    mio_c_ = sorted((_ascii(g_mun[i_]), _ascii(g_dep[i_]), round(val_d_[i_], 2), int(cl_t_[fil_d_.index(i_)]) + 1, int(cl_p_d_[fil_d_.index(i_)]) + 1) for i_ in cam_)
+    a.cierto(pub_c_ == mio_c_, "y los nombres, el departamento, el valor y las dos clases de cada uno son los que la descripción nombra",
+             ", ".join(x_[0] for x_ in mio_c_))
+    a.cierto(all(x_["clase_tmap"] == x_["clase_python"] + 1 for x_ in DP6["cambian"]),
+             "los que cambian caen una clase más arriba con el cierre por la izquierda (tmap) que con el cierre por la derecha")
+    # El corte que NO cambia a nadie: el de classInt trae ruido de coma flotante (3.61 + 1e-15), y los dos que valen 3.61 caen
+    # en la clase de abajo con los dos cierres. Se cuenta cuántos datos hay a menos de 1e-9 de un corte y cuántos valen exactamente
+    # lo que un corte; la diferencia son los que NO cambian.
+    EMP = DP6["empates"]
+    cortes_ex_ = [float(c_["corte_completo"]) for c_ in EMP["cortes"]]
+    cerca_ = [int((np.abs(vv_ - c_) <= 1e-9).sum()) for c_ in (c_["corte"] for c_ in EMP["cortes"])]
+    a.cierto(cerca_ == [c_["n_en_el_corte"] for c_ in EMP["cortes"]] and sum(cerca_) == EMP["n_en_un_corte"]
+             and EMP["n_exactos"] == DP6["n_cambian"] and EMP["n_en_un_corte"] - EMP["n_exactos"] == EMP["n_por_ruido"] > 0
+             and all(abs(float(c_["corte_completo"]) - c_["corte"]) < 1e-9 for c_ in EMP["cortes"])
+             and sum(c_["n_exactos"] for c_ in EMP["cortes"]) == EMP["n_exactos"],
+             "los empates en un corte: cuántos datos hay pegados a cada corte, y cuántos de ellos cambian (los exactos) y cuántos no (el ruido)",
+             f"{EMP['n_en_un_corte']} en un corte · {EMP['n_exactos']} exactos · {EMP['n_por_ruido']} por ruido")
+
+    # --- Módulo 5 · el gris de cada paleta, desde la L* de sus colores
+    def _gris_hex(h_):
+        L_ = srgb_a_lab([h_])[0][0]
+        Y_ = ((L_ + 16) / 116) ** 3 if L_ > 8 else L_ / 903.3
+        v_ = 12.92 * Y_ if Y_ <= 0.0031308 else 1.055 * Y_ ** (1 / 2.4) - 0.055
+        return round(255 * min(1, max(0, v_)))
+    for p_ in D["m5"]["paletas"]:
+        pub_ = [int(c_[1:3], 16) for c_ in p_["gris"]["colores"]]
+        mio_ = [_gris_hex(c_) for c_ in p_["colores"]]
+        a.cierto(len(pub_) == len(mio_) and all(abs(x_ - y_) <= 2 for x_, y_ in zip(pub_, mio_))
+                 and all(c_[1:3] == c_[3:5] == c_[5:7] for c_ in p_["gris"]["colores"]),
+                 f"{p_['id']}: los grises publicados son la luminosidad de sus colores, sin croma", f"{pub_} · {mio_}")
+
+    # --- Módulo 7 · el Olson a un factor común, los nombres y las leyendas de tamaño
+    OL = D["m7"]["olson"]
+    def _rasgos(m):
+        bx = m["caja"]; r_ = max(bx[2] - bx[0], bx[3] - bx[1]); cx_, cy_ = (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2
+        out_ = []
+        for f_ in m["geom"]:
+            pts_ = []
+            for pp_ in f_:
+                ax_ = ay_ = 0
+                for i_ in range(0, len(pp_), 2):
+                    ax_ = pp_[i_] if (i_ == 0 or m.get("codificacion") != "delta") else ax_ + pp_[i_]
+                    ay_ = pp_[i_ + 1] if (i_ == 0 or m.get("codificacion") != "delta") else ay_ + pp_[i_ + 1]
+                    pts_.append((cx_ - r_ / 2 + ax_ / m["q"] * r_, cy_ - r_ / 2 + ay_ / m["q"] * r_))
+            out_.append(np.array(pts_))
+        return out_
+    def _area_real(m):
+        bx = m["caja"]; r_ = max(bx[2] - bx[0], bx[3] - bx[1])
+        return sum(_areas(m)) * (r_ / m["q"]) ** 2
+    pct_p = 100 * _area_real(M["dep_ncont"]) / _area_real(M["dep_coropleto"])
+    a.cierto(OL["factor"] > 1 and abs(pct_p - OL["area_pct_pais"]) < 0.06 * OL["area_pct_pais"]
+             and OL["area_pct_pais"] > 2 * OL["area_pct_pais_sin_factor"] and OL["corr"] > 0.999999
+             and abs(OL["corr"] - D["m7"]["cartogramas"][0]["corr"]) < 1e-9,
+             "el Olson: el factor común, y el área que ocupa frente al país, desde su geometría publicada",
+             f"factor {OL['factor']} · {pct_p:.2f} % publicado {OL['area_pct_pais']:.2f} %")
+    # Multiplicar todos los lados por f multiplica el área por f²: el factor publicado es el que lleva el área de Bogotá-como-
+    # referencia a la del mapa. (Sin esto, un factor falso con el área bien publicada pasaba.)
+    a.cierto(abs(OL["area_pct_pais"] / OL["area_pct_pais_sin_factor"] - OL["factor"] ** 2) < 0.002 * OL["factor"] ** 2,
+             "el Olson: el área sube con el factor al cuadrado",
+             f"{OL['area_pct_pais'] / OL['area_pct_pais_sin_factor']:.4f} frente a {OL['factor'] ** 2:.4f}")
+    # QUÉ PARES SE SOLAPAN EN EL OLSON PUBLICADO (R2 · V-02, V-16 b). El capítulo dice «el mayor factor con el que no se
+    # solapa ningún par de departamentos, salvo Bogotá y Cundinamarca»: aquí se cuentan los pares que de verdad se pisan en la
+    # geometría publicada, y han de ser esos dos y solo esos.
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    def _poligonos(m):
+        out_ = []
+        for rasgo in m["geom"]:
+            ps_ = []
+            for parte in rasgo:
+                xs_, ys_, ax_, ay_ = [], [], 0, 0
+                for i_ in range(0, len(parte), 2):
+                    ax_ = parte[i_] if (i_ == 0 or m.get("codificacion") != "delta") else ax_ + parte[i_]
+                    ay_ = parte[i_ + 1] if (i_ == 0 or m.get("codificacion") != "delta") else ay_ + parte[i_ + 1]
+                    xs_.append(ax_); ys_.append(ay_)
+                if len(xs_) >= 3:
+                    ps_.append(Polygon(zip(xs_, ys_)).buffer(0))
+            out_.append(unary_union(ps_))
+        return out_
+    pol_o_ = _poligonos(M["dep_ncont"]); et_o_ = M["dep_ncont"]["etiquetas"]
+    pisan_ = []
+    for i_ in range(len(pol_o_)):
+        for j_ in range(i_ + 1, len(pol_o_)):
+            inter_ = pol_o_[i_].intersection(pol_o_[j_]).area
+            if inter_ > 0.01 * min(pol_o_[i_].area, pol_o_[j_].area):
+                pisan_.append((et_o_[i_], et_o_[j_]))
+    a.cierto(len(pisan_) == 1 and sorted(pisan_[0]) == sorted(OL["par_solapado"]) == ["Bogotá, D.C.", "Cundinamarca"],
+             "el Olson: los pares de departamentos que se solapan, en la geometría publicada, son exactamente Bogotá y Cundinamarca",
+             " · ".join(f"{x_} y {y_}" for x_, y_ in pisan_) or "ninguno")
+    top6_ = [nom7[i_] for i_ in np.argsort(-np.array(est), kind="stable")[:6]]
+    for k_ in ("dep_ncont", "dep_dorling", "dep_cont"):
+        m_ = M[k_]; sp_ = next(x_ for x_ in m_["superpuestos"] if x_["id"] == "nombres")
+        a.cierto(sp_["modo"] == "rotulo" and sp_["n"] == 6 == len(sp_["textos"]) == len(sp_["pts"]) // 2
+                 and sp_["textos"] == [x_.replace(", D.C.", "") for x_ in top6_],
+                 f"{k_}: los seis nombres son los de los seis departamentos con más estudiantes", ", ".join(sp_["textos"]))
+        rs_ = _rasgos(m_); bx_ = m_["caja"]; r0_ = max(bx_[2] - bx_[0], bx_[3] - bx_[1]); cx0_, cy0_ = (bx_[0] + bx_[2]) / 2, (bx_[1] + bx_[3]) / 2
+        dentro_ = 0
+        for j_, nm_ in enumerate(top6_):
+            pa_ = rs_[m_["etiquetas"].index(nm_)]
+            xr_ = cx0_ - r0_ / 2 + sp_["pts"][2 * j_] / m_["q"] * r0_
+            yr_ = cy0_ - r0_ / 2 + sp_["pts"][2 * j_ + 1] / m_["q"] * r0_
+            mg_ = 0.05 * max(pa_[:, 0].max() - pa_[:, 0].min(), pa_[:, 1].max() - pa_[:, 1].min())
+            dentro_ += int(pa_[:, 0].min() - mg_ <= xr_ <= pa_[:, 0].max() + mg_ and pa_[:, 1].min() - mg_ <= yr_ <= pa_[:, 1].max() + mg_)
+        a.igual(dentro_, 6, f"{k_}: cada nombre cae sobre su departamento")
+    # LOS COLORES QUE UNA DESCRIPCIÓN NOMBRA son los que su capa pinta (R2 · V-06, V-16 d): el marrón de la presencia pasó a naranja y la
+    # descripción siguió diciendo «café». El ensamblador nombra cada color desde su hex; aquí se fija a qué color corresponde cada
+    # nombre, para que cambiar la capa sin cambiar la descripción —o al revés— no pase.
+    NOMBRE_COLOR = {"naranja": "#FF6600", "verde": "#1a7358", "gris verdoso": "#c7d8d0"}
+    a.cierto(cap_d_["presencia"]["colores"] == [NOMBRE_COLOR["naranja"], NOMBRE_COLOR["verde"]]
+             and cap_d_["des_cambian"]["colores"] == [NOMBRE_COLOR["gris verdoso"], NOMBRE_COLOR["naranja"]]
+             and M["nc_esquemas"]["capas"][2]["colores"] == [NOMBRE_COLOR["gris verdoso"], NOMBRE_COLOR["naranja"]],
+             "los colores que las descripciones nombran: la presencia, naranja los que no aportan y verde los demás; quiénes cambian, naranja los que cambian y gris verdoso el resto",
+             f"{cap_d_['presencia']['colores']} · {cap_d_['des_cambian']['colores']}")
+    # Los rótulos de clase de los conteos por departamento no repiten el extremo en dos clases, y cada valor cae dentro del
+    # rótulo de su clase (R2 · V-15); el hexbin dice qué lado cierra cada una, y su rótulo contiene a todos sus hexágonos.
+    for k_ in ("dep_coropleto", "dep_ncont", "dep_dorling", "dep_cont"):
+        rt_ = [x_.replace("\u202f", "") for x_ in M[k_]["rotulos"]]
+        a.cierto(rt_ == _rot_ent(M[k_]["cortes"], est, "izquierda"),
+                 f"{k_}: los rótulos de clase son enteros, sin repetir el corte en dos clases", " | ".join(rt_))
+    hx_ = M["dep_hexbin"]
+    def _pr_(l_):
+        # Un rótulo que no es «[a, b)» o «[a, b]» no hace morir al auditor: cuenta como hexágono fuera (nan no cumple ninguna desigualdad).
+        try:
+            a_, b_ = l_.replace("\u202f", "")[1:-1].split(", ")
+            return float(a_), float(b_)
+        except ValueError:
+            return float("nan"), float("nan")
+    cl_hx_ = [None if x_ is None else min(int(np.searchsorted(hx_["cortes"], x_, side="right")) - 1, len(hx_["cortes"]) - 2) for x_ in hx_["valor"]]
+    mal_hx_ = 0
+    for x_, k_ in zip(hx_["valor"], cl_hx_):
+        if x_ is None:
+            continue
+        lo_h_, hi_h_ = _pr_(hx_["rotulos"][k_])
+        mal_hx_ += int(not (lo_h_ <= x_ < hi_h_ if k_ < len(hx_["rotulos"]) - 1 else lo_h_ <= x_ <= hi_h_))
+    a.cierto(mal_hx_ == 0 and all(l_.startswith("[") for l_ in hx_["rotulos"])
+             and [l_[-1] for l_ in hx_["rotulos"]] == [")"] * (len(hx_["rotulos"]) - 1) + ["]"],
+             "hexbin: «[a, b)» por clase, la última «[a, b]», y cada hexágono cae dentro del rótulo de su clase",
+             f"{mal_hx_} fuera · " + " | ".join(hx_["rotulos"]))
+    supc = {s_["id"]: s_ for s_ in M["dep_coropleto"]["superpuestos"]}
+    a.cierto(supc["simbolos"]["referencias"] == D["m7"]["simbolos"]["referencias"] == [10000, 50000, 100000]
+             and max(est) > max(supc["simbolos"]["referencias"]) and min(supc["simbolos"]["referencias"]) < max(est),
+             "los símbolos proporcionales: los tres círculos de referencia caben en el rango del dato")
+    pp_ = supc["densidad"]["por_punto"]
+    a.cierto(pp_ == D["m7"]["dot_density"]["por_punto"] > 0
+             and abs(supc["densidad"]["n"] - sum(round(e_ / pp_) for e_ in est)) <= len(est),
+             "el dot density: «1 punto = N estudiantes» es el N con que R sembró los puntos", f"{pp_}")
+
+    # --- Módulos 8 y 9 · las bandas, las zonificaciones dibujadas y sus r, rehechas desde los colores
+    for cv_ in D["m8"]["curva"] + D["m8"]["curva_30"]:
+        a.cierto(abs(cv_["lo_sd"] - (cv_["media"] - 2 * cv_["sd"])) < 2e-9 and abs(cv_["hi_sd"] - (cv_["media"] + 2 * cv_["sd"])) < 2e-9
+                 and cv_["lo_sd"] < cv_["lo"] < cv_["hi"] < cv_["hi_sd"],
+                 f"curva de {cv_['zonas']} zonas: la banda ancha es la media ± 2 desviaciones, y encierra a la del error")
+    MZ = D["m8"]["mecanismo"]
+    a.igual(MZ["azar"]["r_entre"], D["m8"]["mecanismo"]["azar"]["r_media"], "el azar: r entre medias, la misma cifra con los dos nombres", tol=1e-9)
+    a.igual(MZ["azar"]["r_entre"] / D["m8"]["r_individuo"], MZ["azar"]["factor"], "el azar: su factor, r_entre sobre r_individuo", tol=1e-6)
+    cap_ = {c_["id"]: c_ for c_ in M["municipios"]["capas"]}
+    def _zona_de(valor):
+        """Las zonas de una partición CONTIGUA, desde los colores: dos vecinas nunca comparten color, así que cada
+        componente conexa de un color es una zona."""
+        z_ = np.full(len(valor), -1); k_ = 0
+        for i0_ in range(len(valor)):
+            if valor[i0_] is None or z_[i0_] >= 0:
+                continue
+            z_[i0_] = k_; pila_ = [i0_]
+            while pila_:
+                i_ = pila_.pop()
+                for j_ in vec[i_]:
+                    if z_[j_] < 0 and valor[j_] == valor[i0_]:
+                        z_[j_] = k_; pila_.append(j_)
+            k_ += 1
+        return z_, k_
+    def _r_zonas(valor):
+        z_, k_ = _zona_de(valor)
+        zz_ = np.full(len(pmm), -1); zz_[sitio[sitio >= 0]] = z_[sitio >= 0]
+        return mide(zz_)[0], k_
+    casos_ = [(f"zonas8_{z_['zonas']}", z_["r"], z_["zonas"], z_["n_sin_zona"]) for z_ in D["m8"]["mapa_zonas"]] + \
+             [(f"zonas9_{z_['id']}", z_["r"], z_["zonas"], z_["n_sin_zona"]) for z_ in D["m9"]["mapa_zonas"]]
+    for id_, r_pub_, zonas_, sin_ in casos_:
+        cp_z = cap_[id_]
+        a.cierto(cp_z.get("sin_clases") is True and cp_z["tipo"] == "categoria" and len(cp_z["niveles"]) == len(cp_z["colores"]) == 7,
+                 f"{id_}: una capa categórica de siete colores, sin clases que listar")
+        a.igual(sum(1 for v_ in cp_z["valor"] if v_ is None), sin_, f"{id_}: los municipios sin zona")
+        # Y QUIÉNES son, que es lo que la leyenda y la descripción dicen: las islas en las contiguas, los municipios
+        # sin un solo estudiante en la arbitraria.
+        quienes_ = sorted(i_ for i_, v_ in enumerate(cp_z["valor"]) if v_ is None)
+        if id_ == "zonas9_arbitraria":
+            a.cierto(quienes_ == sin, f"{id_}: los que quedan sin zona son los municipios sin estudiantes", f"{len(quienes_)}")
+        else:
+            a.cierto(all(_ascii(g_mun[i_]) in ("San Andres", "Providencia") for i_ in quienes_),
+                     f"{id_}: los que quedan sin zona son las islas de San Andrés y Providencia",
+                     ", ".join(g_mun[i_] for i_ in quienes_) or "ninguno")
+        # LA ZONA DE CADA MUNICIPIO es un dato publicado (R2 · V-04, V-16): con ella se rehace la correlación de TODAS las
+        # particiones, también la arbitraria (antes saltada con un `continue`), y se cuenta lo que dicen la leyenda y la lectura.
+        zb_ = cp_z["zona"]
+        a.cierto(len(zb_) == 1122 and [v_ is None for v_ in zb_] == [v_ is None for v_ in cp_z["valor"]],
+                 f"{id_}: hay zona exactamente donde hay color")
+        zi_ = np.array([-1 if v_ is None else v_ - 1 for v_ in zb_])
+        K_ = int(zi_.max()) + 1
+        a.cierto(K_ == zonas_ and cp_z["tam_zona"] == np.bincount(zi_[zi_ >= 0], minlength=K_).tolist()
+                 and sum(cp_z["tam_zona"]) == 1122 - sin_,
+                 f"{id_}: {zonas_} zonas y cuántos municipios tiene cada una (lo que dice la lectura al señalar)",
+                 f"de {min(cp_z['tam_zona'])} a {max(cp_z['tam_zona'])} municipios")
+        zz_p_ = np.full(len(pmm), -1); zz_p_[sitio[sitio >= 0]] = zi_[sitio >= 0]
+        r_zona_ = mide(zz_p_)[0]
+        a.cierto(abs(r_zona_ - r_pub_) < 1e-6,
+                 f"{id_}: la correlación de la partición, rehecha desde la zona de cada municipio (también la arbitraria)",
+                 f"r = {r_zona_:.5f} · publicada {r_pub_:.5f}")
+        # Cada zona lleva UN color, y cuántos colores usa la partición es lo que la leyenda dice: el color se repite en
+        # zonas que no se tocan (menos colores que zonas), y solo en la arbitraria dos zonas vecinas pueden compartirlo.
+        col_de_ = {}
+        for zv_, cv_ in zip(zb_, cp_z["valor"]):
+            if zv_ is not None:
+                col_de_.setdefault(zv_, set()).add(cv_)
+        usados_ = len({c_ for s_ in col_de_.values() for c_ in s_})
+        a.cierto(all(len(s_) == 1 for s_ in col_de_.values()) and usados_ <= 7 and usados_ < zonas_,
+                 f"{id_}: cada zona lleva un solo color, y la partición usa menos colores que zonas (el color se repite, como dice la leyenda)",
+                 f"{usados_} colores para {zonas_} zonas")
+        comparten_ = sum(1 for i_ in range(len(vec)) for j_ in vec[i_] if i_ < j_ and zb_[i_] is not None and zb_[j_] is not None
+                         and zb_[i_] != zb_[j_] and cp_z["valor"][i_] == cp_z["valor"][j_])
+        if id_ == "zonas9_arbitraria":
+            a.cierto(comparten_ > 0 and usados_ == 7,
+                     f"{id_}: siete colores repartidos entre las {zonas_} zonas, y las vecinas pueden compartir color (como dice la leyenda)",
+                     f"{comparten_} pares de municipios vecinos de zonas distintas con el mismo color")
+            continue    # sin contigüidad: no hay manchas que contar
+        a.igual(comparten_, 0, f"{id_}: dos zonas vecinas nunca comparten color")
+        if id_ != "zonas9_real":
+            a.igual(_zona_de(list(zb_))[1], zonas_, f"{id_}: cada zona es una sola mancha (contigua)")
+        if id_ == "zonas9_real":
+            # Los departamentos reales no son «componentes de un color»: San Andrés y Providencia, dos municipios sin
+            # frontera entre sí, forman un solo departamento. La zona es el prefijo del código, y lo que se comprueba
+            # del mapa es que cada departamento lleva un solo color.
+            zd_ = pd.factorize(pd.Series([c_[:2] for c_ in cods]))[0]
+            col_por_dep = {}
+            for i_, v_ in enumerate(cp_z["valor"]):
+                if v_ is not None:
+                    col_por_dep.setdefault(int(zd_[i_]), set()).add(v_)
+            zz_ = np.full(len(pmm), -1); zz_[sitio[sitio >= 0]] = zd_[sitio >= 0]
+            r_py_, k_py_ = mide(zz_)[0], (len(col_por_dep) if all(len(c_) == 1 for c_ in col_por_dep.values()) else -1)
+            # La zona publicada de cada municipio es su departamento, y cada zona se llama como él (la lectura al señalar lo dice).
+            nm_z_ = cp_z["zona_nombres"]
+            a.cierto(len(set(zip(zi_.tolist(), zd_.tolist()))) == zonas_ == len(set(zd_.tolist())) and len(nm_z_) == zonas_
+                     and all(_ascii(nm_z_[zi_[i_]]) == _ascii(g_dep[i_]) for i_ in range(len(zi_)) if zi_[i_] >= 0),
+                     "zonas9_real: la zona de cada municipio es su departamento, y cada zona se llama como él")
+        else:
+            r_py_, k_py_ = _r_zonas(cp_z["valor"])
+        a.cierto(k_py_ == zonas_ and abs(r_py_ - r_pub_) < 1e-6,
+                 f"{id_}: las {zonas_} zonas que dibujan sus colores y la correlación de la partición, rehecha",
+                 f"{k_py_} zonas, r = {r_py_:.5f} · publicada {r_pub_:.5f}")
+    mz8_ = {z_["zonas"]: z_ for z_ in D["m8"]["mapa_zonas"]}
+    a.cierto(all(abs(mz8_[c_["zonas"]]["media_escala"] - c_["media"]) < 1e-9 and abs(mz8_[c_["zonas"]]["sd_escala"] - c_["sd"]) < 1e-9
+                 for c_ in D["m8"]["curva"] if c_["zonas"] in mz8_),
+             "las particiones dibujadas del módulo 8: la media y la desviación de su escala son las de la curva")
+    # la partición departamental, en el mapa: sus colores no repiten entre departamentos vecinos
+    cdep_ = [c_[:2] for c_ in cods]
+    veci_ = sum(1 for i_ in range(len(vec)) for j_ in vec[i_]
+                if cdep_[i_] != cdep_[j_] and cap_["zonas9_real"]["valor"][i_] is not None
+                and cap_["zonas9_real"]["valor"][i_] == cap_["zonas9_real"]["valor"][j_])
+    a.igual(veci_, 0, "los departamentos reales dibujados: dos vecinos nunca comparten color")
+    H9 = D["m9"]["hist_comun"]
+    a.cierto(all(sum(H9[k_]) == D["m9"]["n_particiones"] for k_ in ("contiguas", "arbitrarias", "contiguas_sin_ponderar", "arbitrarias_sin_ponderar"))
+             and bool(np.allclose(np.diff(H9["cortes"]), H9["ancho"], atol=1e-9))
+             and all(len(H9[k_]) == len(H9["cortes"]) - 1 for k_ in ("contiguas", "arbitrarias", "contiguas_sin_ponderar", "arbitrarias_sin_ponderar"))
+             and H9["cortes"][0] <= min(D["m9"]["contiguas"]["min"], D["m9"]["arbitrarias"]["min"])
+             and H9["cortes"][-1] >= max(D["m9"]["contiguas"]["max"], D["m9"]["arbitrarias"]["max"]),
+             "el histograma común de las dos familias: mismas clases, cada una suma las particiones, y cubre el recorrido",
+             f"{len(H9['cortes']) - 1} clases de {H9['ancho']}")
+    cen_ = [(H9["cortes"][i_] + H9["cortes"][i_ + 1]) / 2 for i_ in range(len(H9["contiguas"]))]
+    mh_ = sum(c_ * k_ for c_, k_ in zip(cen_, H9["contiguas"])) / D["m9"]["n_particiones"]
+    a.cierto(abs(mh_ - D["m9"]["contiguas"]["media"]) < H9["ancho"] / 2, "y la media que sale del histograma es la de las contiguas, a media clase")
+
+    # --- Módulo 11 y el conteo · el 0 es un dato, y la presencia es una variable de dos niveles
+    pres_ = cap_["presencia"]
+    a.cierto([i_ for i_, v_ in enumerate(pres_["valor"]) if v_ == 1] == sin and pres_["tam"] == [len(sin), 1122 - len(sin)]
+             and pres_["niveles"] == ["sin estudiantes", "con estudiantes"],
+             "la presencia: una capa categórica, y las unidades «sin estudiantes» son las del módulo 11", f"{len(sin)} sin estudiantes")
+    ct_c = cap_["conteo"]
+    a.cierto(ct_c["n_sin_dato"] == 0 and all(ct_c["valor"][i_] == 0 for i_ in sin) and all(v_ is not None for v_ in ct_c["valor"]),
+             "el conteo: los municipios sin estudiantes valen 0 y están en la primera clase, no «sin dato»")
+    a.cierto(all(ct_c["clase"][i_] == 1 for i_ in sin), "y todos caen en la clase más baja")
 
     # -----------------------------------------------------------------
     a.titulo("Los ejercicios")

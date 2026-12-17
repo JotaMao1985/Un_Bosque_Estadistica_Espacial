@@ -53,14 +53,16 @@ ANTES_DE_LA_TABLA = "DESCRIPCIONES = {\n"
 # que la salida tiene que decir).
 MUTANTES = [
     ("Carolina del Norte sin `descripcion` en el registro",
-     '''              ", descripcion: () => DESC3_NC[ncVista]")''', '''              "")''',
+     '''              ", descripcion: () => ncCapa === 'cambian' ? DESC3_NX : (ncCapa === 'conteo' ? DESC3_NC : DESC3_NT)[ncVista]"''',
+     '''              ""''',
      "no trae `descripcion`"),
     ("la descripción de la presencia, corta",
      ANTES_DE_LA_TABLA, 'DESC_PRESENCIA = "Corto."\n' + ANTES_DE_LA_TABLA, "caracteres"),
     ("un esquema de Carolina del Norte, igual a la etiqueta",
      ANTES_DE_LA_TABLA,
-     'DESC_NC[0] = "Los 100 condados de Carolina del Norte coloreados por SID74, con el esquema de '
-     'clasificación que se elija."\n' + ANTES_DE_LA_TABLA, "repite la etiqueta"),
+     'DESC_NC[0] = "Los 100 condados de Carolina del Norte coloreados por SID74, por su tasa por 1 000 '
+     'nacimientos o por si cambian de clase entre R y Python, con el esquema de clasificación que se elija."\n'
+     + ANTES_DE_LA_TABLA, "repite la etiqueta"),
     ("intervalos iguales deja de llenar la primera clase",
      ANTES_DE_LA_TABLA, '_VNC["equal"]["tam"][0] = 40\n' + ANTES_DE_LA_TABLA, "intervalos iguales:"),
     ("los tres puntajes más bajos, de dos departamentos",
@@ -85,14 +87,34 @@ MUTANTES = [
     # la falsea. La guarda mira el registro publicado de los cuatro mapas.
     ("el cartograma no contiguo vuelve a llevar silueta",
      '''    + geomapa('cap3-carto-ncont', 'dep_ncont', 'verde',
-              ", silueta: false, descripcion: "''', '''    + geomapa('cap3-carto-ncont', 'dep_ncont', 'verde',
-              ", descripcion: "''', "no apaga la silueta"),
+              ", silueta: false, altoMax: 560, superpuestas: ['nombres']"''', '''    + geomapa('cap3-carto-ncont', 'dep_ncont', 'verde',
+              ", altoMax: 560, superpuestas: ['nombres']"''', "no apaga la silueta"),
     ("el cartograma contiguo vuelve a llevar silueta",
      '''    + geomapa('cap3-carto-cont', 'dep_cont', 'verde',
-              ", silueta: false, descripcion: "''', '''    + geomapa('cap3-carto-cont', 'dep_cont', 'verde',
-              ", descripcion: "''', "no apaga la silueta"),
+              ", silueta: false, altoMax: 560, superpuestas: ['nombres']"''', '''    + geomapa('cap3-carto-cont', 'dep_cont', 'verde',
+              ", altoMax: 560, superpuestas: ['nombres']"''', "no apaga la silueta"),
     ("un municipio sin estudiantes aparece en el norte",
      ANTES_DE_LA_TABLA, '_SIN[0]["zona"] = "norte"\n' + ANTES_DE_LA_TABLA, "presencia:"),
+    # Las guardas de la ronda 2 (2026-12-17): las figuras nuevas atan su prosa a un dato, y el dato se rompe justo
+    # donde la guarda lo lee.
+    ("el embudo deja de tener más de la mitad de los municipios fuera de la banda",
+     '_EM = m2["embudo"]\n', '_EM = m2["embudo"]\n_EM["fuera_pct"] = 40.0\n', "la prosa del embudo"),
+    ("la tasa vuelve a tener empates en los cortes",
+     '_NCM, _NT, _PYM = m3["condado_mayor"], m3["tasa"], m3["python"]\n',
+     '_NCM, _NT, _PYM = m3["condado_mayor"], m3["tasa"], m3["python"]\n_NT["n_empatados"] = 3\n',
+     "la tasa no tiene empates"),
+    ("la matriz del módulo 4 abrevia un esquema que ya no existe",
+     '_ESQ_CORTO_M4 = {"Intervalos iguales"', '_ESQ_CORTO_M4 = {"Intervalos desiguales"', "abrevia los nombres"),
+    ("tmap y GeoPandas dejan de discrepar en algún municipio",
+     '_DPY = m6["desercion_py"]\n', '_DPY = m6["desercion_py"]\n_DPY["n_cambian"] = 0\n', "casi el mismo coropleto"),
+    ("el Olson con factor común deja de ocupar más área que con Bogotá",
+     '_OL = m7["olson"]\n', '_OL = m7["olson"]\n_OL["factor"] = 0.9\n', "el Olson, con un factor común"),
+    ("la identidad del módulo 8 deja de cumplirse",
+     '_ARIA_DESCOMP = (\n', '_mm["factor"] = 5.0\n_ARIA_DESCOMP = (\n', "descomposición del módulo 8"),
+    ("la identidad del módulo 9 deja de cumplirse",
+     '_base9 = {', '_pz["real"]["por_estudiantes"]["factor"] = 3.0\n_base9 = {', "descomposición del módulo 9"),
+    ("el mapa de presencia cuenta otras unidades que las del módulo 11",
+     'if _PRES["tam"][0] != len(_SIN):', '_PRES["tam"][0] = 3\nif _PRES["tam"][0] != len(_SIN):', "el mapa de presencia"),
     # Las guardas de la ronda 1 (2026-12-14): la prosa explica un mecanismo o nombra un orden, y el dato
     # que los sostiene se rompe justo después de leerlo.
     ("los puntajes más altos pasan a ser de municipios pequeños",
@@ -134,6 +156,29 @@ MUTANTES = [
     ("la r del estrato sin filtrar se distingue de cero",
      '_b0, _b1 = _est["barrido"][0], _est["barrido"][-1]\n',
      '_b0, _b1 = _est["barrido"][0], _est["barrido"][-1]\n_b0["hi"] = -0.01\n', "módulo 11"),
+    # Las guardas de la verificación independiente de la R2 (2026-12-17): lo que cada frase corregida afirma, atado al dato.
+    ("el Olson se solapa con otro par que Bogotá y Cundinamarca",
+     '_OL = m7["olson"]\n', '_OL = m7["olson"]\n_OL["par_solapado"] = ["Bogotá, D.C.", "Boyacá"]\n',
+     "solo se pisan Bogotá y Cundinamarca"),
+    ("el Olson deja de declarar el par que se pisa",
+     '_OL = m7["olson"]\n', '_OL = m7["olson"]\n_OL["par_solapado"] = []\n', "solo se pisan Bogotá y Cundinamarca"),
+    ("la desviación del puntaje medio de un quinto se dispara: los puntos sí formarían un embudo",
+     '_sds = [q["sd"] for q in _tm["quintiles"]]\n', '_sds = [q["sd"] for q in _tm["quintiles"]]\n_sds[0] = 40.0\n',
+     "la prosa del módulo 2 sobre el tamaño"),
+    ("la banda ancha deja dentro al 100 % de las particiones de una escala",
+     '_pb = [c["pct_en_banda"] for c in m8["curva"]]\n', '_pb = [c["pct_en_banda"] for c in m8["curva"]]\n_pb[2] = 100.0\n',
+     "deja dentro a casi todas las particiones"),
+    ("la banda ancha de 5 zonas deja de pasar de 1",
+     '_c_hi = max(m8["curva"], key=lambda c: c["hi_sd"])\n', '_c_hi = max(m8["curva"], key=lambda c: c["hi_sd"])\n_c_hi["hi_sd"] = 0.9\n',
+     "deja dentro a casi todas las particiones"),
+    ("uno de los once que cambian entre tmap y GeoPandas desaparece de la lista",
+     '_DPY = m6["desercion_py"]\n', '_DPY = m6["desercion_py"]\n_DPY["cambian"] = _DPY["cambian"][:-1]\n', "casi el mismo coropleto"),
+    ("los datos pegados a un corte que no cambian dejan de existir (nada explicaría el ruido)",
+     '_DPY = m6["desercion_py"]\n', '_DPY = m6["desercion_py"]\n_DPY["empates"]["n_por_ruido"] = 0\n', "casi el mismo coropleto"),
+    ("la presencia vuelve a pintarse de un color que ninguna descripción sabe nombrar",
+     "_dep_sin = []\n", '_PRES["colores"][0] = "#8a5a2b"\n_dep_sin = []\n', "ninguna descripción sabe cómo se llama ese color"),
+    ("la base de la identidad del módulo 9 pasa a ser los 1 122 y no los municipios con estudiantes y mapa",
+     '_base9 = {', 'm9["piezas"]["n_municipios"] = m8["n_municipios"]\n_base9 = {', "descomposición del módulo 9"),
 ]
 
 # La copia vive en un directorio temporal: sus dos rutas relativas a

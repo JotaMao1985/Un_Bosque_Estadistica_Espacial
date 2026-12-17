@@ -1323,6 +1323,35 @@ FALSAS_CAP3_R1 = [
 ]
 
 
+# Las frases que la ronda 2 de las gráficas del capítulo 3 retiró (2026-12-17), una por PROHIBIDA y en su orden.
+FALSAS_CAP3_R2 = [
+    "El código de abajo dibuja el mismo coropleto de tres formas.",
+    "Los cinco mapas comparten la caja de referencia.",
+    "Con la tasa por mil nacimientos, R y Python dan dos mapas visiblemente distintos del mismo dato.",
+    "Bogotá, la que más estudiantes tiene por kilómetro cuadrado, conserva su tamaño.",
+    "Los nueve municipios sin estudiantes quedan fuera de las clases.",
+    "Sobre el coropleto, un círculo por departamento.",
+    "La presencia es 1 = con estudiantes, 0 = ninguno.",
+    "Quedan sin zona, y se dibujan en gris.",
+    # La verificación independiente de la R2 (2026-12-17), una por PROHIBIDA nueva y en su orden.
+    "Los puntos forman un embudo que se cierra hacia la derecha.",
+    "Es el mayor factor con el que ningún par de departamentos se solapa.",
+    "Cada color es una zona; dos zonas vecinas nunca comparten color.",
+    "Con esa caja el dibujo cabe en una esquina.",
+    "Los nueve que no aportan ninguno salen en café.",
+    "Una partición no es la curva: es un punto de la nube que la banda ancha encierra.",
+    "Así se ven cuatro de esos trazados de 33 zonas, cada zona de un color distinto del de sus vecinas.",
+    "Lo que falla por sortear tan pocas particiones.",
+    "Cuenta uno cada uno.",
+    "Conmútalo y vuelve a cualquier mapa de este capítulo, o de los capítulos 1 y 2, y lo verás igual.",
+    "El segundo botón de arriba pinta la tasa por mil nacimientos.",
+    "['su familia', v.peor_tipo],",
+    "Ahí los colores no forman manchas, y el dibujo es sal y pimienta.",
+    "controlesMapa3(z8, [0, 1, 2], ['5 zonas', '33 zonas', '200 zonas'], i => { zonas8 = i; }, 0);",
+    "De verde claro a verde oscuro, de la clase más baja a la más alta, con los colores del mapa de abajo.",
+]
+
+
 def defectos_cap3() -> list[tuple[str, str, str]]:
     """Los defectos del capítulo 3, construidos DESDE su precálculo.
 
@@ -1425,6 +1454,53 @@ def defectos_cap3() -> list[tuple[str, str, str]]:
         # meten en un comentario al final: una PROHIBIDA lee el documento entero, y así el defecto es
         # solo la frase y no arrastra otra comprobación.
         *[(f"R1 · vuelve «{frase}»", "</body>", f"<p>{frase}</p>\n</body>") for frase in FALSAS_CAP3_R1],
+        # --- 7c. LO QUE LA R2 RETIRÓ NO VUELVE, y lo que las figuras nuevas obligan a decir (2026-12-17) ----
+        *[(f"R2 · vuelve «{frase}»", "</body>", f"<p>{frase}</p>\n</body>") for frase in FALSAS_CAP3_R2],
+        ("cierre R2 · la primera columna del tablero electoral pierde el color del partido en el teléfono",
+         "background: #ffe3d1 !important;", "background: #ffe3d1;"),
+        ("R2 · desaparece cuántos municipios caen fuera de la banda del embudo",
+         "caen fuera de la\n        banda, 644", "caen dentro de la\n        banda, 644"),
+        ("R2 · desaparece qué forma tendría el embudo si el tamaño solo sumara ruido",
+         "formarían un\n        embudo alrededor", "formarían una\n        nube alrededor"),
+        ("R2 · desaparece que con la tasa ningún condado empata en un corte",
+         "Con ella ningún condado empata en un corte,", "Con ella algunos condados empatan en un corte,"),
+        ("R2 · desaparece que los dos mapas de Carolina del Norte se rotulan igual",
+         "los dos mapas se rotulan igual", "los dos mapas se rotulan distinto"),
+        ("R2 · desaparece que el conteo es otra vez un mapa de dónde nacen niños",
+         "es otra vez un\n        mapa de dónde nacen niños", "es otra vez un\n        mapa de la mortalidad"),
+        ("R2 · el código de los tres paquetes vuelve a dibujar «el mismo» coropleto, sin el «casi»",
+         "casi</strong> el mismo coropleto", "</strong> exactamente el mismo coropleto"),
+        ("R2 · desaparece que la divergente inventa un centro",
+         "la divergente\n        inventa uno,", "la divergente\n        elige uno,"),
+        ("R2 · desaparece que el Olson se pinta en un encuadre propio",
+         "se pinta en un encuadre propio", "se pinta en el encuadre común"),
+        ("R2 · desaparece el factor común del Olson",
+         "con todos los lados multiplicados\n        por un mismo factor", "con todos los lados\n        multiplicados por factores distintos"),
+        ("R2 · desaparece que cuatro de los mapas comparten la caja",
+         "Cuatro de los mapas comparten la caja de referencia", "Algunos de los mapas comparten la caja de referencia"),
+        ("R2 · desaparece que una partición no es la curva",
+         "Una partición no es la curva", "Una partición es la curva"),
+        ("R2 · desaparece qué es el factor c/√(ab)",
+         "es el que multiplica a la correlación entre estudiantes", "es otro factor cualquiera"),
+        ("R2 · desaparece que con las tres fracciones iguales r no cambia",
+         "Si las tres fracciones son iguales", "Si las tres fracciones son parecidas"),
+        ("R2 · desaparece que la presencia es una variable de dos valores",
+         "se pinta con dos colores sin orden", "se pinta con una rampa de colores"),
+        ("R2 · desaparece que el condado con más muertes súbitas es el de más nacimientos",
+         "es también el de más nacimientos", "tiene pocos nacimientos"),
+        # La verificación independiente de la R2 (2026-12-17): lo que la prosa corregida tiene que seguir diciendo.
+        ("V-02 · desaparece la excepción de Bogotá y Cundinamarca en el factor del Olson",
+         "salvo Bogotá y Cundinamarca", "sin excepciones", True),
+        ("V-04 · desaparece qué es una mancha de color en las zonificaciones",
+         "En las tres contiguas, cada mancha de un", "En las tres contiguas, cada tinta de un"),
+        ("V-10 · desaparece cuánto deja dentro la banda ancha",
+         "Esa banda deja dentro entre el", "Esa banda deja dentro todos"),
+        ("V-11 · desaparece qué compara cada una de las dos correlaciones de los departamentos",
+         "entre los estudiantes de los municipios que tienen mapa", "entre los estudiantes de unos municipios"),
+        ("V-13 · desaparece que otros datos quedan pegados a un corte y no cambian",
+         "valen casi un corte y no cambian", "valen un corte y cambian", True),
+        ("V-33 · desaparece cómo se ve la partición arbitraria",
+         "una mezcla sin manchas", "un mapa cualquiera"),
         ("la fórmula del módulo 8 pierde su \\text por un tabulador",
          "r_{\\text{entre}}", "r_{\text{entre}}"),
         ("R1 · vuelve el contiguo que no puede, con la negación en negrita",
@@ -1437,8 +1513,10 @@ def defectos_cap3() -> list[tuple[str, str, str]]:
         ("un lienzo se queda sin aria-label",
          'canvas role="img" aria-label="Gráfico de barras: cuántos municipios caen',
          'canvas role="img" data-label="Gráfico de barras: cuántos municipios caen'),
-        ("TODOS los mapas de capas se quedan sin tabla de respaldo",
-         "tabla: d => tablaCapa", "sinTabla: d => tablaCapa", True),
+        # Los cartogramas y el coropleto departamental llevan su propia tabla (`tablaCarto3`): hay que quitarla de TODOS
+        # los registros, no solo de los de capas, o `con_tabla >= 1` sigue cumpliéndose con uno solo.
+        ("TODOS los mapas se quedan sin tabla de respaldo",
+         "tabla: d =>", "sinTabla: d =>", True),
         # --- 9. La codificación ---------------------------------------
         ("una tilde se rompe en bytes crudos", "Bogotá", "Bogot<c3><a1>"),
         # --- 10. El enlace local roto ---------------------------------
@@ -1449,7 +1527,9 @@ def defectos_cap3() -> list[tuple[str, str, str]]:
         # Hasta entonces este capítulo no inyectaba el ensamblado
         # desbocado, así que su comprobación de peso nunca se había visto
         # fallar. Con el tope subido a 720 KB hay que demostrar que sigue
-        # mordiendo: 703 + 312 queda por encima.
+        # mordiendo: 703 + 312 queda por encima. (Subió a 800, a 900 y, el
+        # 2026-12-17, a 1 300 KB con las figuras de la R2: 1 026 + 312 = 1 338
+        # queda por encima. La cuenta, en el encabezado de `audita_texto_cap3.py`.)
         ("el documento desbocado",
          "  <script>", "  <script>\n    // " + "x" * 320000 + "\n"),
         # --- LA COMA DECIMAL (2026-09-25). Este capítulo no tenía ninguna:
