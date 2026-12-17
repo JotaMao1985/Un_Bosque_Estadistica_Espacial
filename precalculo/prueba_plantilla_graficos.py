@@ -96,6 +96,7 @@ const ESCRITO = [];
 const nodoFalso = () => ({ set innerHTML(v) { ESCRITO.push(String(v)); }, textContent: '', className: '', partes: [],
                            querySelectorAll: () => [], querySelector: () => null, addEventListener() {},
                            setAttribute() {}, appendChild() {}, append(...x) { this.partes.push(...x); }, focus() {},
+                           getContext() { return lienzoFalso(0, 0); },
                            classList: { add() {}, remove() {}, toggle() {} } });
 const document = { createElement: nodoFalso, getElementById: () => null };
 const mainContent = { lista: [], querySelectorAll() { return this.lista; } };
@@ -1265,6 +1266,134 @@ seccion('G2', () => {
        'G2: (control) sin `cortes_enteros` la leyenda también da rangos enteros');
 });
 
+
+// ================= G3 · las leyendas numéricas y la simulación (R2 del cap. 3, 2026-12-17) =================
+// C3-18: la leyenda numérica lleva su caja «sin dato» (con el rayado que pinta el lienzo) y agrupa los
+// miles con U+202F, también en los rangos enteros, la rampa y los cortes de las marcas. C3-13: toda
+// leyenda y la etiqueta del lienzo dicen que la vista es simulada mientras dure la simulación.
+seccion('G3', () => {
+  DPR = 1;
+  const q = 4096;
+  // `\s` casa con U+202F: se aplanan solo los espacios y saltos de verdad
+  const sinTags = h => h.replace(/<[^>]+>/g, ' ').replace(/[ \t\n\r]+/g, ' ');
+  const pol = extra => Object.assign({ modo: 'poligonos', caja: [0, 0, 1, 1], q, n: 3,
+    geom: [[[0, 0, 100, 0, 100, 100]], [[200, 0, 300, 0, 300, 100]], [[400, 0, 500, 0, 500, 100]]],
+    cortes: [0, 1000, 47670, 152536], clase: [1, 2, 3] }, extra || {});
+  // los miles
+  const ley = sinTags(geomapaLeyenda(pol(), { paleta: 'verde' }));
+  pide(/47 670 – 152 536/.test(ley) && /1 000 – 47 670/.test(ley),
+       'G3: la leyenda numérica no agrupa los miles con U+202F (' + ley + ')');
+  pide(!/\d{5}/.test(ley.replace(/ /g, '')) || /\d \d{3}/.test(ley),
+       'G3: (control) la leyenda con cifras de cinco dígitos las agrupa');
+  const ent = sinTags(geomapaLeyenda(pol({ cortes_enteros: true }), { paleta: 'verde' }));
+  pide(/1 000 – 47 669/.test(ent) && /47 670 – 152 536/.test(ent),
+       'G3: los rangos enteros no agrupan los miles (' + ent + ')');
+  const pun = (extra) => Object.assign({ modo: 'puntos', caja: [0, 0, 1, 1], q, n: 2, pts: [1, 1, 2, 2],
+                                         marcas: [1500, 98000], marcas_tipo: 'numero' }, extra || {});
+  const ram = sinTags(geomapaLeyenda(pun(), { paleta: 'verde' }));
+  pide(/1 500/.test(ram) && /98 000/.test(ram), 'G3: los extremos de la rampa no agrupan los miles (' + ram + ')');
+  const cm = sinTags(geomapaLeyenda(pun({ cortes: [1500, 5000, 98000] }), { paleta: 'verde' }));
+  pide(/1 500 – 5 000/.test(cm) && /5 000 – 98 000/.test(cm),
+       'G3: los cortes de las marcas no agrupan los miles (' + cm + ')');
+  // la caja «sin dato»
+  const conSin = geomapaLeyenda(pol({ n_sin_dato: 7 }), { paleta: 'verde' });
+  pide(/geomapa-rayado[^>]*><\/span>\s*<span>sin dato <span class="geomapa-cuenta">7<\/span>/.test(conSin),
+       'G3: la leyenda numérica no lleva la caja «sin dato» con su cuenta y su rayado');
+  pide(/>valores que faltan </.test(geomapaLeyenda(pol({ n_sin_dato: 7 }), { paleta: 'verde', nombreSinDato: 'valores que faltan' })),
+       'G3: la caja «sin dato» no usa el nombre que le da el registro');
+  const contada = geomapaLeyenda(pol({ clase: [1, null, 3] }), { paleta: 'verde' });
+  pide(/sin dato <span class="geomapa-cuenta">1<\/span>/.test(contada),
+       'G3: sin `n_sin_dato`, la leyenda no cuenta las clases que faltan');
+  pide(!/sin dato/.test(geomapaLeyenda(pol(), { paleta: 'verde' })),
+       'G3: (control) un mapa sin huecos lleva una caja «sin dato»');
+  pide(!/sin dato/.test(geomapaLeyenda(pol({ cortes: undefined, clase: undefined }), { paleta: 'verde' })),
+       'G3: (control) un mapa sin clases lleva una caja «sin dato»');
+  // el lienzo pinta lo que dice la caja
+  const lienzo = d => { const l = lienzoMapa(400); l.cv.parentElement = { clientWidth: 400 };
+                        pintarGeomapa(l.cv, d, { paleta: 'verde' }); return l.ctx.log.filter(x => x[0] === 'fill').map(x => x[1]); };
+  pide(lienzo(pol({ clase: [1, null, 3] })).includes('rayado'),
+       'G3: el lienzo no pinta el «sin dato» con el rayado de la caja');
+  pide(!lienzo(pol()).includes('rayado'), 'G3: (control) un mapa sin huecos pinta rayado');
+  pide(!lienzo(pol({ clase: undefined, cortes: undefined })).includes('rayado'),
+       'G3: un mapa que solo enseña geometría pinta rayado');
+  // la vista simulada
+  geomapaCVD = 'deuteranopia';
+  try {
+    pide(/Vista simulada: deuteranopía/.test(geomapaLeyenda(pol(), { paleta: 'verde' })),
+         'G3: la leyenda no dice que la vista es simulada');
+    pide(/Vista simulada: deuteranopía/.test(geomapaLeyenda({ modo: 'puntos', caja: [0, 0, 1, 1], q, n: 1, pts: [1, 1] }, {})),
+         'G3: la leyenda de un mapa de puntos no dice que la vista es simulada');
+    pide(/Vista simulada: deuteranopía/.test(geomapaAlt(pol(), { paleta: 'verde' })) &&
+         /Vista simulada: deuteranopía/.test(geomapaAlt(pol(), { etiqueta: 'Un mapa.' })),
+         'G3: la etiqueta del lienzo no dice que la vista es simulada');
+  } finally { geomapaCVD = null; }
+  pide(!/simulada/.test(geomapaLeyenda(pol(), { paleta: 'verde' })) && !/simulada/.test(geomapaAlt(pol(), {})),
+       'G3: (control) sin simulación, la leyenda o la etiqueta hablan de una vista simulada');
+
+  // ---- los rótulos de clase que escribe R (C3-15, C3-19)
+  const rot = sinTags(geomapaLeyenda(pol({ rotulos: ['0 – 1', '2 – 4', '5 – 44'] }), { paleta: 'verde' }));
+  pide(/0 – 1/.test(rot) && /2 – 4/.test(rot) && /5 – 44/.test(rot) && !/47\u202f670/.test(rot),
+       'G3: la leyenda no pone los rótulos de clase que R escribe (' + rot + ')');
+  const rotMal = sinTags(geomapaLeyenda(pol({ rotulos: ['a', 'b'] }), { paleta: 'verde' }));
+  pide(/1\u202f000 – 47\u202f670/.test(rotMal),
+       'G3: unos rótulos que no son uno por clase tapan los cortes de la leyenda (' + rotMal + ')');
+  // ---- una capa categórica «sin clases» (C3-10): el color solo separa vecinas y no hay nada que listar
+  const catg = ex => Object.assign(pol({ cortes: undefined, clase: undefined }), { capas: [Object.assign({
+    id: 'c', tipo: 'categoria', niveles: ['uno', 'dos'], colores: ['#112233', '#445566'], tam: [2, 1], valor: [1, 2, 1] }, ex || {})] });
+  pide(!/uno|dos/.test(sinTags(geomapaLeyenda(catg({ sin_clases: true }), {}))),
+       'G3: una capa «sin clases» lista sus niveles en la leyenda');
+  pide(/uno/.test(sinTags(geomapaLeyenda(catg(), {}))) && /dos/.test(sinTags(geomapaLeyenda(catg(), {}))),
+       'G3: (control) una capa categórica normal no lista sus niveles');
+  // ---- los miles de las cuentas de la leyenda categórica y de la etiqueta del lienzo (R2 · V-12), y el aviso sin doble punto (V-26)
+  const gr = catg({ tam: [1113, 9], n_sin_dato: 1122 });
+  pide(/uno 1\u202f113/.test(sinTags(geomapaLeyenda(gr, {}))),
+       'G3: la leyenda categórica no agrupa los miles de la cuenta de un nivel (1 113)');
+  pide(/sin dato 1\u202f122/.test(sinTags(geomapaLeyenda(gr, {}))),
+       'G3: la leyenda categórica no agrupa los miles de los «sin dato» (1 122)');
+  const altc = geomapaAlt(gr, {});
+  pide(/uno 1\u202f113/.test(altc) && /1\u202f122 sin dato/.test(altc),
+       'G3: la etiqueta del lienzo no agrupa los miles de la capa categórica (' + altc + ')');
+  geomapaCVD = 'deuteranopia';
+  try {
+    pide(!/\.\./.test(geomapaAlt(gr, { etiqueta: 'Un mapa según lo que se elija.' })) &&
+         /elija\. Vista simulada/.test(geomapaAlt(gr, { etiqueta: 'Un mapa según lo que se elija.' })),
+         'G3: el aviso de la vista simulada deja un doble punto tras la etiqueta que ya acababa en punto (' +
+         geomapaAlt(gr, { etiqueta: 'Un mapa según lo que se elija.' }) + ')');
+  } finally { geomapaCVD = null; }
+  // ---- el fondo neutro (C3-04): ni el lienzo codifica color ni la leyenda lista clases
+  const lienzo2 = (d, o) => { const l = lienzoMapa(400); l.cv.parentElement = { clientWidth: 400 };
+                              pintarGeomapa(l.cv, d, o); return l.ctx.log.filter(x => x[0] === 'fill').map(x => x[1]); };
+  pide(lienzo2(pol(), { paleta: 'verde', fondoNeutro: true }).every(c => c === '#e6ebe7'),
+       'G3: con `fondoNeutro` el lienzo sigue pintando el color de cada clase');
+  pide(!lienzo2(pol(), { paleta: 'verde' }).includes('#e6ebe7'), 'G3: (control) sin `fondoNeutro` el lienzo pinta el gris neutro');
+  const neutra = sinTags(geomapaLeyenda(pol({ n_sin_dato: 7 }), { paleta: 'verde', fondoNeutro: true }));
+  pide(!/47 670|sin dato/.test(neutra), 'G3: con `fondoNeutro` la leyenda sigue listando clases o «sin dato» (' + neutra + ')');
+  // ---- el pie que fija el registro
+  pide(/Fondo neutro: el color no dice nada/.test(geomapaLeyenda(pol(), { paleta: 'verde', pieLeyenda: 'Fondo neutro: el color no dice nada' })),
+       'G3: el pie de la leyenda que fija el registro no llega');
+  pide(!/Fondo neutro/.test(geomapaLeyenda(pol(), { paleta: 'verde' })), 'G3: (control) sin `pieLeyenda` la leyenda dice algo de un fondo neutro');
+  // ---- las superposiciones pintadas con texto (C3-03, C3-04, C3-24)
+  const sup = (sp, o, w, h) => { const c = lienzoFalso(w || 600, h || 400);
+    geomapaPintaSuperpuestos(c, { superpuestos: [sp] }, identidad, Object.assign({ superpuestas: [sp.id], dpr: 1 }, o || {})); return c.log; };
+  const textos = lg => lg.filter(x => x[0] === 'texto').map(x => x[1]);
+  const nom = textos(sup({ id: 'nombres', modo: 'rotulo', n: 3, pts: [100, 100, 102, 101, 300, 300], textos: ['Cota', 'Paipa', 'Sucre'] }));
+  pide(nom.join('|') === 'Cota|Sucre', 'G3: un nombre que cae encima de otro ya puesto se pinta (' + nom + ')');
+  // En un lienzo CHICO (200 px de alto): ahí el cuerpo proporcional (2.8 % del lado menor) queda en 5.6 px y solo el suelo lo sostiene.
+  const cuerpos = sup({ id: 'nombres', modo: 'rotulo', n: 1, pts: [100, 100], textos: ['Cota'] }, null, 300, 200).filter(x => x[0] === 'texto').map(x => cuerpo(x[2]));
+  pide(cuerpos.length === 1 && cuerpos[0] >= 11, 'G3: el nombre de un departamento se pinta por debajo de 11 px (' + cuerpos + ')');
+  const conRef = sup({ id: 's', modo: 'simbolo', n: 1, pts: [300, 200], valor: [100000], referencias: [10000, 50000, 100000] });
+  pide(conRef.filter(x => x[0] === 'arc').length === 4 && textos(conRef).some(t => /^100.000 estudiantes$/.test(t)) &&
+       textos(conRef).some(t => /^10.000$/.test(t)),
+       'G3: los símbolos proporcionales no llevan su leyenda de tamaños (' + textos(conRef) + ')');
+  pide(sup({ id: 's', modo: 'simbolo', n: 1, pts: [300, 200], valor: [100000] }).filter(x => x[0] === 'arc').length === 1,
+       'G3: (control) unos símbolos sin `referencias` dibujan una leyenda de tamaños');
+  const conPunto = sup({ id: 'd', modo: 'densidad', n: 2, pts: [10, 10, 20, 20], por_punto: 5000 });
+  pide(textos(conPunto).some(t => /^1 punto = 5.000 estudiantes$/.test(t)),
+       'G3: el dot density no dice cuántos estudiantes vale un punto (' + textos(conPunto) + ')');
+  pide(textos(sup({ id: 'd', modo: 'densidad', n: 2, pts: [10, 10, 20, 20] })).length === 0,
+       'G3: (control) un dot density sin `por_punto` escribe una leyenda');
+});
+
 // =========================== R-B · la tabla ordenable ===========================
 seccion('R-B', () => {
   // `formatea` es interna de pintarTablaRanking: se le pide una tabla y se lee.
@@ -1328,6 +1457,35 @@ def css_ok(texto: str) -> list[str]:
         b = re.search(r"\." + clase + r" \{([^}]*)\}", texto)
         if not b or not re.search(r"text-align:\s*left", b.group(1)):
             return [f"G2: `.{clase}` hereda el `text-align: justify` de los párrafos"]
+    # G3 (cap. 3): los tres recuadros que los capítulos usan tienen hoja, con borde (que es lo
+    # que queda sin fondos) y una barra a la izquierda, y en papel salen en negro.
+    reglas = [(sel, cuerpo) for sel, cuerpo in re.findall(r"([^{}]+)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", texto, flags=re.S))]
+    for clase in ("key-insight", "insight-box", "warning-box"):
+        dec = " ".join(c for s, c in reglas if "." + clase in s and "@media" not in s and ">" not in s and " h" not in s
+                       and "#000" not in c)
+        if not (re.search(r"border-left:\s*6px solid", dec) and re.search(r"border:\s*1px solid", dec)
+                and re.search(r"background", dec)):
+            return [f"G3: `.{clase}` no tiene hoja con fondo, borde de 1 px y barra de 6 px a la izquierda"]
+        impr = re.search(r"@media print \{\s*\.key-insight,\s*\.insight-box,\s*\.warning-box \{([^}]*)\}", texto)
+        if not impr or "border-left: 6px solid #000" not in impr.group(1):
+            return ["G3: en papel los recuadros no conservan el borde y la barra en negro"]
+    # G3 (R2 · V-31): el título de un recuadro es un h3 en el capítulo 2 y un h4 en el 3; los dos, sin el margen de arriba de los títulos.
+    cab = re.search(r"\.warning-box h3,\s*\.warning-box h4,\s*\.insight-box h3,\s*\.insight-box h4 \{([^}]*)\}", texto)
+    if not cab or not all(x in cab.group(1) for x in ("margin-top: 0", "padding: 0", "background: none")):
+        return ["G3: el título (h3 o h4) de un recuadro de aviso o de dato conserva el margen y el relleno de los títulos de la hoja"]
+    # G3 (C3-31): en el teléfono no hay barra lateral que alternar, así que su botón no estorba;
+    # y el de volver arriba mide lo de un botón táctil, no más.
+    tel = re.search(r"@media \(max-width: 767px\) \{\s*#sidebarToggle \{\s*display: none;\s*\}\s*"
+                    r"\.scroll-to-top \{([^}]*)\}", texto)
+    if not tel or "width: 2.75rem" not in tel.group(1) or "height: 2.75rem" not in tel.group(1):
+        return ["G3: en el teléfono el botón de la barra lateral (un mando muerto) tapa los gráficos, o el de volver arriba mide más de 44 px"]
+    # G3: la columna de rótulos de las tablas anchas se queda a la vista en el teléfono.
+    col = re.search(r"@media \(max-width: 768px\) \{\s*\.tabla-scroll table > thead > tr > :first-child:not\(\[colspan\]\),\s*"
+                    r"\.tabla-scroll table > tbody > tr > :first-child:not\(\[colspan\]\) \{([^}]*)\}", texto)
+    if not col or not all(x in col.group(1) for x in ("position: sticky", "left: 0", "max-width: 42cqw", "white-space: normal")):
+        return ["G3: la primera columna de las tablas anchas no queda pegada al borde, con su rótulo partido, en el teléfono"]
+    if not re.search(r"tbody > tr > td:first-child:not\(\[colspan\]\) \{\s*background-color: #fff;", texto):
+        return ["G3: la celda de rótulos pegada no tiene fondo: las cifras se leerían a través de ella"]
     return []
 
 
@@ -1811,6 +1969,76 @@ INYECCIONES = [
      "${capa.muestra === 'linea'", "${false", "G2"),
     ("el título del mapa vuelve a justificarse",
      "(C2-30 del capítulo 2). */\n      text-align: left;", "(C2-30 del capítulo 2). */\n      text-align: justify;", "G2"),
+    # ------------------------------------------------------------------- G3
+    ("la leyenda numérica vuelve a no agrupar los miles",
+     "const fmtCon = dec => v => agrupa(v.toFixed(dec));", "const fmtCon = dec => v => v.toFixed(dec);", "G3"),
+    ("los rangos enteros vuelven a no agrupar los miles",
+     "return lo === hi ? agrupa(lo) : `${agrupa(lo)} – ${agrupa(hi)}`;", "return lo === hi ? String(lo) : `${lo} – ${hi}`;", "G3"),
+    ("la leyenda numérica vuelve a no tener la caja «sin dato»",
+     "      if (nSinDato > 0) cajas.push(", "      if (false) cajas.push(", "G3"),
+    ("sin `n_sin_dato`, la leyenda no cuenta las clases que faltan",
+     "            : (Array.isArray(cp.clase) ? cp.clase.filter(k => k == null || !isFinite(k)).length : 0);",
+     "            : 0;", "G3"),
+    ("el lienzo vuelve a pintar el sin dato en gris liso",
+     "relleno = clase ? (rayado || (rayado = geomapaRayado(ctx)))", "relleno = false ? (rayado || (rayado = geomapaRayado(ctx)))", "G3"),
+    ("un mapa que solo enseña geometría se pinta de rayado",
+     "relleno = clase ? (rayado || (rayado = geomapaRayado(ctx)))", "relleno = true ? (rayado || (rayado = geomapaRayado(ctx)))", "G3"),
+    ("la leyenda no dice que la vista es simulada",
+     "      if (!geomapaCVD) return base;\n", "      return base;\n", "G3"),
+    ("la etiqueta del lienzo no dice que la vista es simulada",
+     "      return geomapaCVD\n        ? `${s.replace(/[.\\s]+$/, '')}. Vista simulada", "      return false\n        ? `${s.replace(/[.\\s]+$/, '')}. Vista simulada", "G3"),
+    ("la cuenta de un nivel de la leyenda categórica deja de agrupar los miles",
+     "<span class=\"geomapa-cuenta\">${agrupa(cat.tam[k])}</span>", "<span class=\"geomapa-cuenta\">${cat.tam[k]}</span>", "G3"),
+    ("los «sin dato» de la leyenda categórica dejan de agrupar los miles",
+     "<span class=\"geomapa-cuenta\">${agrupa(cat.n_sin_dato)}</span>", "<span class=\"geomapa-cuenta\">${cat.n_sin_dato}</span>", "G3"),
+    ("la etiqueta del lienzo deja de agrupar los miles de la cuenta de un nivel",
+     "`${nv} ${geomapaMiles(cp.tam[k])}`", "`${nv} ${cp.tam[k]}`", "G3"),
+    ("la etiqueta del lienzo deja de agrupar los miles de los «sin dato»",
+     "`, y ${geomapaMiles(cp.n_sin_dato)} ${", "`, y ${cp.n_sin_dato} ${", "G3"),
+    ("el aviso de la vista simulada vuelve a dejar un doble punto",
+     "`${s.replace(/[.\\s]+$/, '')}. Vista simulada", "`${s}. Vista simulada", "G3"),
+    ("la leyenda vuelve a ignorar los rótulos de clase que escribe R",
+     "          rotulosR ? esc(rotulosR[i])\n", "          false ? esc(rotulosR[i])\n", "G3"),
+    ("una capa «sin clases» vuelve a listar sus niveles",
+     "const cajas = cat.sin_clases ? [] : cat.niveles.map(", "const cajas = false ? [] : cat.niveles.map(", "G3"),
+    ("el fondo neutro deja de pintar el gris del registro",
+     "if (o.fondoNeutro === true && !cat) relleno = geomapaTinta(GEOMAPA_FONDO_NEUTRO);", "", "G3"),
+    ("con el fondo neutro la leyenda sigue listando clases",
+     "if (o.fondoNeutro === true) { cortes = null; nSinDato = 0; cat = null; }", "", "G3"),
+    ("el pie de la leyenda que fija el registro no llega",
+     "if (typeof o.pieLeyenda === 'string') etiqueta = o.pieLeyenda;", "", "G3"),
+    ("los símbolos proporcionales pierden su leyenda de tamaños",
+     "if (Array.isArray(s.referencias) && s.referencias.length && hi > 0) {", "if (false) {", "G3"),
+    ("el dot density pierde su «1 punto = N»",
+     "if (s.por_punto > 0) {", "if (false) {", "G3"),
+    ("los nombres de los cartogramas se amontonan unos sobre otros",
+     "if (puestos.some(b => caja[0] < b[2] && caja[2] > b[0] && caja[1] < b[3] && caja[3] > b[1])) continue;", "", "G3"),
+    ("los nombres de los cartogramas se pintan con un cuerpo minúsculo",
+     "const px = Math.max(GEOMAPA_ROTULO_MIN * dpr,", "const px = Math.max(5 * dpr,", "G3"),
+    ("la caja del «sin dato» deja de ser un rayado",
+     '          <span class="geomapa-muestra geomapa-rayado"></span>\n          <span>${esc(o.nombreSinDato || \'sin dato\')} <span class="geomapa-cuenta">${agrupa(nSinDato)}</span>',
+     '          <span class="geomapa-muestra" style="background:#e5e7eb"></span>\n          <span>${esc(o.nombreSinDato || \'sin dato\')} <span class="geomapa-cuenta">${agrupa(nSinDato)}</span>', "G3"),
+    ("el recuadro de hallazgo pierde su barra",
+     "      border-left: 6px solid #FF6600;\n    }\n\n    .key-insight strong,", "    }\n\n    .key-insight strong,", "G3"),
+    ("el recuadro de cuidado pierde su borde",
+     "      border: 1px solid rgba(190, 18, 60, 0.35);\n", "", "G3"),
+    ("el botón de la barra lateral vuelve a tapar los gráficos en el teléfono",
+     "      #sidebarToggle {\n        display: none;\n      }", "      #sidebarToggle {\n        display: flex;\n      }", "G3"),
+    ("el botón de volver arriba vuelve a medir 56 px en el teléfono",
+     "        width: 2.75rem;\n        height: 2.75rem;\n        bottom: 1rem;", "        width: 3.5rem;\n        height: 3.5rem;\n        bottom: 1rem;", "G3"),
+    ("la primera columna de las tablas anchas deja de pegarse al borde",
+     "        position: sticky;\n        left: 0;\n        z-index: 1;\n        max-width: 42cqw;",
+     "        position: static;\n        left: 0;\n        z-index: 1;\n        max-width: 42cqw;", "G3"),
+    ("el rótulo largo vuelve a ocupar la caja entera",
+     "        max-width: 42cqw;\n        white-space: normal;", "        white-space: normal;", "G3"),
+    ("las celdas de rótulos pegadas se quedan sin fondo",
+     "      .tabla-scroll table > tbody > tr > td:first-child:not([colspan]) {\n        background-color: #fff;",
+     "      .tabla-scroll table > tbody > tr > td:first-child:not([colspan]) {\n        background-color: transparent;", "G3"),
+    ("el título h3 de un recuadro de aviso vuelve a conservar el margen de arriba (R2 · V-31)",
+     "    .warning-box h3,\n    .warning-box h4,\n    .insight-box h3,\n    .insight-box h4 {\n      background: none;",
+     "    .warning-box h4,\n    .insight-box h3,\n    .insight-box h4 {\n      background: none;", "G3"),
+    ("en papel los recuadros pierden el borde negro",
+     "        border-left: 6px solid #000;\n        box-shadow: none;", "        box-shadow: none;", "G3"),
     # ------------------------------------------------------------------ R-B
     ("la rúbrica deja de leer el nombre que le pasan los talleres",
      "spec.rotuloAnula ||", "spec.letreroAnula ||", "R-B"),

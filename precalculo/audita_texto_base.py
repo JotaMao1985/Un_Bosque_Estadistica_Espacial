@@ -679,7 +679,19 @@ class Auditor:
             # clasifica tiene que traer los cortes de R, y el que colorea
             # por categoría tiene que traer sus niveles**. Ningún mapa se
             # queda sin nada que comprobar.
-            if modo in ("poligonos", "rejilla"):
+            if modo in ("poligonos", "rejilla") and spec.get("capas"):
+                # UN MAPA CON VARIAS CAPAS sobre una sola geometría (R2 del capítulo 3, 2026-12-17): los
+                # cortes no cuelgan del mapa sino de cada capa numérica, y la capa categórica trae niveles.
+                # Se exige lo mismo, capa por capa: el que clasifica trae los cortes de R, el que colorea por
+                # categoría trae sus niveles.
+                cs_ = spec["capas"]
+                num_ = [c for c in cs_ if c.get("tipo") != "categoria"]
+                cat_ = [c for c in cs_ if c.get("tipo") == "categoria"]
+                self.exige(all(bool(c.get("cortes")) for c in num_) and all(bool(c.get("niveles")) for c in cat_)
+                           and bool(num_ or cat_),
+                           f"'{ident}' ({modo}, con capas) trae los cortes de cada capa numérica y los niveles de cada categórica",
+                           f"{len(num_)} numéricas, {len(cat_)} categóricas")
+            elif modo in ("poligonos", "rejilla"):
                 self.exige("cortes" in spec and bool(spec["cortes"]),
                            f"'{ident}' ({modo}) trae los cortes calculados en R",
                            f"{len(spec.get('cortes', []))} cortes")
@@ -712,12 +724,18 @@ class Auditor:
             # el capítulo 1 tiene 4 045 de las 10 000 cifras de la forma
             # 0.dddd. Un corte falso de nc, 0.87483108, pasaba porque su
             # redondeo, 0.8748, es el de una correlación de la agregación.
-            if spec.get("cortes"):
-                lista = tuple(float(c) for c in spec["cortes"])
-                self.exige(lista in self.listas_de_cortes,
+            listas_ = [spec["cortes"]] if spec.get("cortes") else []
+            # En un mapa con capas, los de cada capa y los de cada una de sus vistas.
+            for cp_ in spec.get("capas") or []:
+                if cp_.get("cortes"):
+                    listas_.append(cp_["cortes"])
+                listas_ += [v_["cortes"] for v_ in cp_.get("vistas") or [] if v_.get("cortes")]
+            if listas_:
+                malas_ = [l_ for l_ in listas_ if tuple(float(c) for c in l_) not in self.listas_de_cortes]
+                self.exige(not malas_,
                            f"  y cada corte de '{ident}' está en el precálculo",
-                           "" if lista in self.listas_de_cortes
-                           else f"NINGÚN MAPA DE R LLEVA ESTOS: {spec['cortes']}")
+                           f"{len(listas_)} listas" if not malas_
+                           else f"NINGÚN MAPA DE R LLEVA ESTOS: {malas_[0]}")
 
             n_decl = spec.get("n")
             if n_decl is not None:

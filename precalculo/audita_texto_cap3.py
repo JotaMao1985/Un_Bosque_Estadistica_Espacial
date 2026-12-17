@@ -79,6 +79,24 @@ El documento no cambió una palabra y se pasaba del tope de 800:
     fijó Javier: el peso nunca recorta explicación, y el tope se sube de una vez hasta donde el
     arnés sigue mordiendo, no de 20 en 20. Quedan rondas de mejora sobre esta misma plantilla.
 
+SUBIÓ A 1 300 KB el 2026-12-17, con la ronda 2 de las gráficas del capítulo (R2, T2.1–T2.3).
+El documento pasó de 891.5 KB (los 900 de entonces ya no lo dejaban respirar: con la primera parte de la
+plantilla ya iba en 899.9) a 1 026.2:
+
+  · **14.8 son de la plantilla**, que llega por igual a los doce documentos que la comparten: la leyenda
+    numérica con su caja de «sin dato» y los miles, la capa categórica, el fondo neutro, los nombres y la
+    leyenda de tamaños de las superposiciones, el conmutador de daltonismo, los recuadros de hallazgo, la
+    columna de rótulos fija de las tablas anchas;
+  · **120 son de las figuras del capítulo**: el embudo, la matriz de discordancia, las tiras de color, el
+    mapa de Carolina del Norte con sus tres capas y la partición de Python, los de las zonificaciones, el
+    histograma común y las dos descomposiciones, con la descripción de cada uno y la tabla de respaldo de
+    cada capa nueva (los datos que R publica para ellas, dentro de `DATOS_CAP3` y de los mapas, son el resto);
+  · la cota con el arnés: 1 026.2 + 312 = 1 338 > 1 300 > 1 026.2. El defecto «el capítulo se pasa de su
+    propio tope» sigue mordiendo: un comentario de 320 000 caracteres lo saca de los 1 300;
+  · 1 300 deja **274 KB de margen**. Es explicación, y el peso vuelve a ceder: el criterio es el de las
+    otras rondas (Javier: el peso nunca recorta explicación, y el tope se sube de una vez hasta donde el
+    arnés sigue mordiendo, no de 20 en 20).
+
 Uso:  python3 precalculo/audita_texto_cap3.py
 Devuelve 1 si algo falla.
 """
@@ -90,7 +108,7 @@ import sys
 from audita_texto_base import Auditor
 
 # El tope de peso de ESTE capítulo. La aritmética, en el encabezado.
-TOPE_CAP3_KB = 900.0
+TOPE_CAP3_KB = 1300.0
 
 # Cifras que NO son resultados: identificadores, años, códigos y versiones.
 ESTRUCTURALES = {
@@ -290,6 +308,50 @@ AFIRMACIONES = [
      "decir quién falta"),
     ("remite el MAUP al capítulo 4",
      "tamaño del cuadrante"),
+    # R2 (2026-12-17): lo que las figuras nuevas obligan a decir.
+    ("dice cuántos municipios caen fuera de la banda del embudo, por los dos lados",
+     "caen fuera de la banda"),
+    ("explica qué forma tendría el embudo si el tamaño solo sumara ruido",
+     "formarían un embudo alrededor de la media"),
+    ("dice que con la tasa no hay empates en los cortes y R y Python coinciden",
+     "ningún condado empata en un corte"),
+    ("dice que 39 de 100 condados cambian de clase entre R y Python con dos mapas rotulados igual",
+     "los dos mapas se rotulan igual"),
+    ("dice que el conteo de muertes súbitas es otra vez un mapa de dónde nacen niños",
+     "es otra vez un mapa de dónde nacen niños"),
+    ("dice que el código de tmap, ggplot2 y GeoPandas dibuja casi el mismo coropleto, no el mismo",
+     "casi el mismo coropleto"),
+    ("dice que la divergente inventa un centro y se hunde bajo la deuteranopía",
+     "la divergente inventa uno"),
+    ("dice que el Olson se pinta en un encuadre propio, algo más ceñido, y su área absoluta no se compara con la de los otros mapas",
+     "se pinta en un encuadre propio, algo más ceñido"),
+    ("dice que el Olson multiplica todos los lados por un mismo factor",
+     "todos los lados multiplicados por un mismo factor"),
+    ("dice que los cuatro mapas restantes del módulo 7 comparten la caja de referencia",
+     "Cuatro de los mapas comparten la caja de referencia"),
+    ("dice que una partición no es la curva",
+     "Una partición no es la curva"),
+    ("dice qué es el factor c/√(ab)",
+     "es el que multiplica a la correlación entre estudiantes"),
+    ("dice que si las tres fracciones son iguales la correlación no cambia",
+     "Si las tres fracciones son iguales"),
+    ("presenta la presencia como una variable de dos valores, no una rampa",
+     "se pinta con dos colores sin orden"),
+    ("dice cuál es el condado con más muertes súbitas y que también es el de más nacimientos",
+     "es también el de más nacimientos"),
+    # La verificación de la R2 (2026-12-17): lo que la prosa corregida tiene que seguir diciendo.
+    ("V-02 · dice que el Olson solapa a Bogotá y Cundinamarca ya sin ampliar nada",
+     "salvo bogotá y cundinamarca"),
+    ("V-04 · dice qué es una mancha de color en las zonificaciones: una zona, y que el color se repite",
+     "en las tres contiguas, cada mancha de un mismo color es una zona"),
+    ("V-10 · dice que la banda ancha resume la nube y cuánto deja dentro",
+     "esa banda deja dentro entre el"),
+    ("V-11 · distingue la correlación de los municipios con mapa de la de todos los estudiantes, con cuatro decimales",
+     "entre los estudiantes de los municipios que tienen mapa"),
+    ("V-13 · dice que los que cambian de clase entre tmap y GeoPandas son los que valen justo un corte, y que otros no cambian",
+     "valen casi un corte y no cambian"),
+    ("V-33 · dice cómo se ve la partición arbitraria: una mezcla sin manchas",
+     "una mezcla sin manchas"),
 ]
 
 # Si la codificación se rompe, las tildes no desaparecen: se convierten en
@@ -365,6 +427,58 @@ PROHIBIDAS = [
     ("T1.6 · lecciones sin fuente leída (fue:C3-01, C3-02)", r"criterio\s+de\s+cr[eé]dito|se\s+ha\s+patrullado|2011-2020"),
     ("T1.6 · el código es del colegio, no de la residencia (par:C3-24)", r"viven\s+en\s+municipios"),
     ("T1.6 · E4 no «puede cambiar el signo» (eje:C3-18)", r"pueden\s+cambiar\s+el\s+signo"),
+    # R2 (2026-12-17): lo que las figuras nuevas retiraron. Cada una era cierta de la figura de antes y es falsa o
+    # confusa de la de ahora, y entra por un sitio del capítulo que sigue en pie.
+    ("R2 · «dibuja el mismo coropleto de tres formas»: tmap y classInt cierran por un lado y ggplot2 y GeoPandas por el otro (C3-16)",
+     r"dibuja\s+el\s+mismo\s+coropleto\s+de\s+tres\s+formas"),
+    ("R2 · «los cinco mapas comparten la caja»: el Olson va en su propio encuadre (C3-03)",
+     r"los\s+cinco\s+mapas\s+comparten\s+la\s+caja"),
+    # ACOTADA (R2 · V-33): con el CONTEO, que tiene empates justo en los cortes, R y Python SÍ dan dos mapas visiblemente
+    # distintos, y decirlo es cierto. Lo que no se puede decir es lo mismo de la TASA, con la que no empata ningún condado.
+    ("R2 · «dos mapas visiblemente distintos» dicho de la TASA: con la tasa no hay discrepancia, solo con el conteo (C3-07)",
+     r"tasa[^.]{0,160}dos\s+mapas\s+visiblemente\s+distintos"),
+    ("R2 · Bogotá «conserva su tamaño» en el Olson: con un factor común también se reduce (C3-03)",
+     r"bogotá,\s+la\s+que\s+más\s+estudiantes\s+tiene\s+por\s+kilómetro\s+cuadrado,\s+conserva"),
+    ("R2 · el conteo deja fuera de las clases a los municipios sin estudiantes: el 0 es un dato (C3-14)",
+     r"quedan\s+fuera\s+de\s+las\s+clases"),
+    ("R2 · los símbolos proporcionales «sobre el coropleto»: van sobre un fondo neutro (C3-24)",
+     r"sobre\s+el\s+coropleto,\s+un\s+círculo|símbolos\s+proporcionales\s+sobre\s+el\s+coropleto"),
+    ("R2 · la presencia como «1 = con estudiantes, 0 = ninguno»: es una variable categórica (C3-34)",
+     r"1\s*=\s*con\s+estudiantes"),
+    ("R2 · los municipios sin zona «se dibujan en gris»: van rayados (C3-10)",
+     r"sin\s+zona,\s+y\s+se\s+dibujan\s+en\s+gris"),
+    # La verificación independiente de la R2 (2026-12-17). Una por frase que la verificación tumbó, acotada a lo que era falso.
+    ("V-01 · los puntos del embudo no forman un embudo: es la banda la que se cierra (la frase condicional «formarían un embudo» sí vale)",
+     r"los\s+puntos\s+forman\s+un\s+embudo"),
+    ("V-02 · el factor del Olson se limita por todos los pares MENOS Bogotá y Cundinamarca, que ya se pisan sin ampliar nada",
+     r"el\s+mayor(?:\s+factor)?\s+con\s+el\s+que\s+ningún\s+par\s+de\s+departamentos\s+se\s+solapa|no\s+se\s+solapa\s+ningún\s+par\s+de\s+departamentos(?!,\s+salvo)"),
+    ("V-04 · cada mancha de un color es una zona, pero el color se repite: «cada color es una zona» es falso",
+     r"cada\s+color\s+es\s+una\s+zona"),
+    ("V-05 · con la caja común el Olson no «cabe en una esquina»: lo poco que ocupa es la tinta, no la extensión",
+     r"con\s+esa\s+caja\s+el\s+dibujo\s+cabe\s+en\s+una\s+esquina"),
+    ("V-06 · los municipios sin estudiantes salen en naranja, no «en café»",
+     r"salen\s+en\s+café"),
+    ("V-10 · la banda ancha resume la nube de particiones, no la encierra",
+     r"nube\s+que\s+la\s+banda\s+ancha\s+encierra"),
+    ("V-11 · en las cuatro particiones no todas llevan un color distinto del de sus vecinas: la arbitraria no",
+     r"cuatro\s+de\s+esos\s+trazados[^.]{0,80}cada\s+zona\s+de\s+un\s+color\s+distinto"),
+    ("V-19 · con 5 000 particiones ya no son «tan pocas»: es un número finito",
+     r"lo\s+que\s+falla\s+por\s+sortear\s+tan\s+pocas"),
+    ("V-23 · «uno cada uno» no se entiende: cada municipio cuenta igual",
+     r"uno\s+cada\s+uno"),
+    ("V-27 · el conmutador de daltonismo no pasa a otro documento: vale para los mapas de la página",
+     r"o\s+de\s+los\s+capítulos\s+1\s+y\s+2"),
+    ("V-28 · los botones del mapa de Carolina del Norte están debajo del párrafo, no «arriba»",
+     r"segundo\s+botón\s+de\s+arriba"),
+    ("V-29 · la familia de una paleta es «cualitativa», concordando con «familia»",
+     r"\['su\s+familia',\s+v\.peor_tipo\]"),
+    ("V-33 · «sal y pimienta» no se entiende: una mezcla sin manchas",
+     r"sal\s+y\s+pimienta"),
+    ("V-03/V-07 · el botón puesto de un mapa se lee del estado que el mapa dibuja (una función), no de un número escrito a mano",
+     r"controlesmapa3\((?:(?!controlesmapa3)[^`]){0,800}?,\s*\d+\s*\)\s*;"),
+    # La pasada visual del cierre (2026-12-17): la barra de Desviación estándar va en durazno y verdes, como su mapa.
+    ("cierre R2 · no todas las barras del módulo 3 van «de verde claro a verde oscuro»: la de Desviación estándar es divergente",
+     r"de\s+verde\s+claro\s+a\s+verde\s+oscuro,\s+de\s+la\s+clase\s+más\s+baja\s+a\s+la\s+más\s+alta|de\s+la\s+más\s+baja,\s+en\s+verde\s+muy\s+claro"),
 ]
 
 
@@ -386,6 +500,16 @@ def prohibidas(a: Auditor) -> None:
         a.exige(m is None, que,
                 "" if m is None else "aparece: «"
                 + d[max(0, m.start() - 30):m.end() + 20].replace("\n", " ") + "»")
+
+
+def tablero_con_color(a: Auditor) -> None:
+    """Las casillas del tablero electoral (M9) conservan el color del partido también en la primera columna. En el teléfono
+    la plantilla da fondo blanco a la primera columna de toda tabla ancha (la de rótulos), y aquí es de casillas."""
+    print("\n=== El tablero del módulo 9, con su color en las cinco columnas ===")
+    for clase, partido in (("gerry-a", "A"), ("gerry-b", "B")):
+        m = re.search(r"\.gerry-tablero td\." + clase + r",[^{}]*\{\s*background:\s*#[0-9a-f]{6}\s*!important;", a.doc)
+        a.exige(m is not None, f"el fondo de las casillas de {partido} gana al blanco de la columna de rótulos",
+                "" if m else f"la regla de `.{clase}` perdió su `!important`")
 
 
 def main() -> int:
@@ -413,6 +537,7 @@ def main() -> int:
     a.fuentes(FUENTES)
     a.afirmaciones(AFIRMACIONES)
     prohibidas(a)
+    tablero_con_color(a)
     a.accesibilidad()
     a.geomapas()
     a.decimales_con_punto()

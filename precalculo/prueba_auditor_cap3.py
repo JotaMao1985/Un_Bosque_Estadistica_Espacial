@@ -60,6 +60,11 @@ PY = json.loads((PRECALCULO / "versiones_py.json").read_text(
     encoding="utf-8"))["ejecutable"]
 
 
+def capa(m, id_):
+    """La capa del mapa municipal por su id, no por su lugar: añadir una capa (R2 · V-13) corría todos los índices."""
+    return next(c for c in m["municipios"]["capas"] if c["id"] == id_)
+
+
 def defectos():
     """(nombre, archivo, tipo, acción). tipo ∈ {'obj', 'txt'}."""
     D = []
@@ -165,9 +170,9 @@ def defectos():
     obj("8 · un municipio queda clasificado fuera de su intervalo",
         "mapas", lambda m: m["municipios"]["capas"][0]["cortes"].__setitem__(
             1, m["municipios"]["capas"][0]["cortes"][1] * 0.31))
-    obj("8 · los mapas del módulo 7 dejan de compartir caja",
-        "mapas", lambda m: m["dep_ncont"]["caja"].__setitem__(
-            0, m["dep_ncont"]["caja"][0] - 171717.0))
+    obj("8 · los mapas del módulo 7 que se comparan en área dejan de compartir caja",
+        "mapas", lambda m: m["dep_dorling"]["caja"].__setitem__(
+            0, m["dep_dorling"]["caja"][0] - 171717.0))
     obj("8 · una capa del mapa municipal pierde valores",
         "mapas", lambda m: m["municipios"]["capas"][1].__setitem__(
             "valor", m["municipios"]["capas"][1]["valor"][:1100]))
@@ -179,12 +184,12 @@ def defectos():
     obj("8 · el cartograma de Olson pasa a ocupar más lienzo que el coropleto",
         "mapas", lambda m: m["dep_ncont"].__setitem__(
             "geom", m["dep_coropleto"]["geom"]))
-    obj("8 · el mapa de nc pierde uno de sus cinco esquemas",
-        "mapas", lambda m: m["nc_esquemas"].__setitem__(
-            "vistas", list(m["nc_esquemas"]["vistas"])[:4]))
+    obj("8 · el mapa de nc pierde uno de sus esquemas",
+        "mapas", lambda m: m["nc_esquemas"]["capas"][0].__setitem__(
+            "vistas", list(m["nc_esquemas"]["capas"][0]["vistas"])[:4]))
     obj("8 · las vistas dejan de ser una lista y pasan a ser un objeto",
-        "mapas", lambda m: m["nc_esquemas"].__setitem__(
-            "vistas", {v["estilo"]: v for v in m["nc_esquemas"]["vistas"]}))
+        "mapas", lambda m: m["nc_esquemas"]["capas"][0].__setitem__(
+            "vistas", {v["estilo"]: v for v in m["nc_esquemas"]["capas"][0]["vistas"]}))
 
     # --- 9. La codificación ------------------------------------------
     txt("9 · una tilde se convierte en bytes crudos", "datos",
@@ -303,7 +308,7 @@ def defectos():
     obj("17 · SID74 «sd» vuelve a contar solo 5 de sus 6 clases",
         "datos", lambda d: d["m3"]["esquemas"][3].__setitem__("tam", [66, 22, 7, 2, 1]))
     obj("17 · el mapa de SID74 vuelve a contar 5 de 6",
-        "mapas", lambda d: d["nc_esquemas"]["vistas"][3].__setitem__("tam", [66, 22, 7, 2, 1]))
+        "mapas", lambda d: d["nc_esquemas"]["capas"][0]["vistas"][3].__setitem__("tam", [66, 22, 7, 2, 1]))
     obj("17 · Head/tails vuelve a rellenar con ceros hasta k",
         "mapas", lambda d: d["municipios"]["capas"][0]["vistas"][4].__setitem__("tam", [623, 498, 0, 0, 0]))
     obj("17 · vuelven las siete clases vacías",
@@ -510,6 +515,183 @@ def defectos():
         "soluciones", lambda d: d["ejercicios"][3]["solucion"].__setitem__("cambia_de_signo", True))
     obj("19 · un intervalo de E4 deja de salir de su r y su n",
         "soluciones", lambda d: d["ejercicios"][3]["solucion"]["barrido"][1].__setitem__("lo", 0.2717171717))
+
+    # --- 20. R2 (2026-12-17) · las figuras nuevas: cada control, un defecto --------------------------
+    # El embudo del módulo 2
+    obj("20 · el embudo cuenta de más a los de arriba de la banda",
+        "datos", lambda d: d["m2"]["embudo"]["fuera_n"].__setitem__("arriba", 271))
+    obj("20 · el centro del embudo ya no es la media de los estudiantes",
+        "datos", lambda d: d["m2"]["embudo"].__setitem__("centro", 253.1717))
+    obj("20 · un municipio del embudo cambia de tamaño",
+        "datos", lambda d: d["m2"]["embudo"]["n"].__setitem__(7, d["m2"]["embudo"]["n"][7] + 1717))
+    obj("20 · la banda de un quinto del embudo deja de ser la media ± 2 errores",
+        "datos", lambda d: d["m2"]["embudo"]["banda"][0]["lo"].__setitem__(3, d["m2"]["embudo"]["banda"][0]["lo"][3] - 1.5))
+    obj("20 · el embudo pierde uno de sus extremos nombrados",
+        "datos", lambda d: d["m2"]["embudo"]["extremos"].pop())
+    obj("20 · el porcentaje fuera de la banda se aparta del recuento",
+        "datos", lambda d: d["m2"]["embudo"].__setitem__("fuera_pct", 41.7))
+    # Módulo 3: R y Python, y la tasa
+    obj("21 · SID74: los condados que cambian entre R y Python dejan de ser 39",
+        "datos", lambda d: d["m3"]["python"].__setitem__("n_cambian", 38))
+    obj("21 · SID74: el tamaño de una clase de Python deja de ser el que mapclassify da",
+        "datos", lambda d: d["m3"]["python"]["tam"].__setitem__(0, 25))
+    obj("21 · SID74: un corte empatado cambia de clase",
+        "datos", lambda d: d["m3"]["python"]["cambian_por_corte"][0].__setitem__("a_clase_python", 3))
+    obj("21 · la tasa declara empates en los cortes",
+        "datos", lambda d: d["m3"]["tasa"].__setitem__("n_empatados", 3))
+    obj("21 · la tasa deja de repartir 20 condados por clase",
+        "datos", lambda d: d["m3"]["tasa"]["tam"].__setitem__(0, 21))
+    obj("21 · el condado con más muertes súbitas ya no es el de más nacimientos",
+        "datos", lambda d: d["m3"]["condado_mayor"].__setitem__("nacimientos", 20000))
+    obj("21 · la rho entre muertes y nacimientos cambia",
+        "datos", lambda d: d["m3"]["condado_mayor"].__setitem__("rho_sid_nacimientos", 0.4171717))
+    obj("21 · el mapa de nc: una clase de la partición de Python cambia",
+        "mapas", lambda m: m["nc_esquemas"]["capas"][0]["vistas"][-1]["clase"].__setitem__(
+            0, (m["nc_esquemas"]["capas"][0]["vistas"][-1]["clase"][0] % 5) + 1))
+    obj("21 · el mapa de nc: un rótulo de clase del conteo deja de ser su intervalo entero",
+        "mapas", lambda m: m["nc_esquemas"]["capas"][0]["vistas"][1]["rotulos"].__setitem__(1, "2 – 3"))
+    obj("21 · el mapa de nc: la capa «quiénes cambian» se aparta del recuento",
+        "mapas", lambda m: m["nc_esquemas"]["capas"][2].__setitem__("tam", [60, 40]))
+    obj("21 · la tasa del mapa de nc deja de ser la del CSV",
+        "mapas", lambda m: m["nc_esquemas"]["capas"][1]["valor"].__setitem__(0, 9.1717))
+    obj("21 · la deserción: los municipios que cambian entre tmap y GeoPandas dejan de ser 11",
+        "datos", lambda d: d["m6"]["desercion_py"].__setitem__("n_cambian", 12))
+    obj("21 · la deserción: una clase de tmap cambia de tamaño",
+        "datos", lambda d: d["m6"]["desercion_py"]["tam_tmap"].__setitem__(0, 225))
+    # Módulo 5: el gris
+    obj("22 · el gris de una paleta ya no es la luminosidad de su color",
+        "datos", lambda d: d["m5"]["paletas"][0]["gris"]["colores"].__setitem__(0, "#171717"))
+    obj("22 · un «gris» publicado trae croma",
+        "datos", lambda d: d["m5"]["paletas"][1]["gris"]["colores"].__setitem__(0, "#a01717"))
+    # Módulo 7: el Olson a factor común, los nombres, las leyendas de tamaño
+    obj("23 · el factor común del Olson cambia",
+        "datos", lambda d: d["m7"]["olson"].__setitem__("factor", 1.5))
+    obj("23 · el área que ocupa el Olson deja de ser la de su geometría",
+        "datos", lambda d: d["m7"]["olson"].__setitem__("area_pct_pais", 5.1717))
+    obj("23 · el Olson vuelve a la caja común (el dibujo ocupa una parte menor del encuadre que dice el dato)",
+        "mapas", lambda m: m["dep_ncont"].__setitem__("caja", list(m["dep_coropleto"]["caja"])))
+    obj("23 · un nombre del Olson deja de ser el de uno de los seis mayores",
+        "mapas", lambda m: m["dep_ncont"]["superpuestos"][0]["textos"].__setitem__(0, "Chocó"))
+    obj("23 · un nombre del Dorling cae lejos de su departamento",
+        "mapas", lambda m: m["dep_dorling"]["superpuestos"][0]["pts"].__setitem__(0, 17))
+    obj("23 · los círculos de referencia de los símbolos dejan de ser los de R",
+        "mapas", lambda m: m["dep_coropleto"]["superpuestos"][0].__setitem__("referencias", [5, 6, 7]))
+    obj("23 · «1 punto = N estudiantes» deja de ser el N con que R sembró los puntos",
+        "mapas", lambda m: m["dep_coropleto"]["superpuestos"][1].__setitem__("por_punto", 7171))
+    # Módulos 8 y 9: las bandas, las particiones dibujadas, el histograma común
+    obj("24 · la banda ancha de una escala deja de ser la media ± 2 desviaciones",
+        "datos", lambda d: d["m8"]["curva"][2].__setitem__("lo_sd", d["m8"]["curva"][2]["lo_sd"] + 0.3))
+    obj("24 · el factor del azar deja de ser r_entre sobre r_individuo",
+        "datos", lambda d: d["m8"]["mecanismo"]["azar"].__setitem__("factor", 1.2))
+    obj("24 · la correlación de una partición dibujada del módulo 8 se aparta de sus colores",
+        "datos", lambda d: d["m8"]["mapa_zonas"][0].__setitem__("r", 0.5385))
+    obj("24 · dos zonas dibujadas del módulo 8 se funden en un color",
+        "mapas", lambda m: [capa(m, "zonas8_33").__setitem__(
+            "valor", [(1 if v == 2 else v) for v in capa(m, "zonas8_33")["valor"]])])
+    obj("24 · una partición del módulo 9 pierde su municipio sin zona",
+        "mapas", lambda m: capa(m, "zonas9_real").__setitem__("n_sin_dato", 3))
+    obj("24 · el histograma común del módulo 9 deja de sumar las particiones",
+        "datos", lambda d: d["m9"]["hist_comun"]["contiguas"].__setitem__(20, d["m9"]["hist_comun"]["contiguas"][20] + 5))
+    obj("24 · el histograma común cambia el ancho de sus clases",
+        "datos", lambda d: d["m9"]["hist_comun"].__setitem__("ancho", 0.1))
+    obj("24 · la correlación de la partición real dibujada deja de ser la de los departamentos",
+        "datos", lambda d: d["m9"]["mapa_zonas"][0].__setitem__("r", 0.6171717))
+    # Módulo 11 y el conteo
+    obj("25 · el conteo vuelve a dejar a un municipio sin estudiantes como «sin dato»",
+        "mapas", lambda m: capa(m, "conteo")["valor"].__setitem__(capa(m, "presencia")["valor"].index(1), None))
+    obj("25 · la presencia deja de contar a los municipios sin estudiantes",
+        "mapas", lambda m: capa(m, "presencia").__setitem__("tam", [10, 1112]))
+    obj("25 · la presencia pierde el color de uno de sus niveles",
+        "mapas", lambda m: capa(m, "presencia")["colores"].pop())
+    obj("25 · los mapas pasan de su presupuesto declarado",
+        "mapas", lambda m: m["municipios"].__setitem__("relleno", "x" * 90000))
+
+    # --- 26. La verificación independiente de la R2 (2026-12-17): un defecto por cada hueco que ella encontró -------
+    # (V-16 a) el botón puesto es la vista dibujada: no es del JSON sino del ensamblado, y lo cubren la PROHIBIDA
+    # `controlesMapa3(..., <número>)` y su frase falsa en `prueba_texto.py`, y `prueba_ensambla_cap3.py`.
+    # (V-16 b) qué pares se solapan en el Olson
+    obj("26 · el Olson declara que se solapa otro par de departamentos que el publicado",
+        "datos", lambda d: d["m7"]["olson"].__setitem__("par_solapado", ["Bogotá, D.C.", "Boyacá"]))
+    obj("26 · el Olson deja de declarar el par que se solapa",
+        "datos", lambda d: d["m7"]["olson"].__setitem__("par_solapado", ["Bogotá, D.C."]))
+    # (V-16 c) los colores de cada zonificación y su zona
+    obj("26 · una zona de 5 deja de ser una sola mancha de color: dos municipios de otra zona se pintan con el color de la primera",
+        "mapas", lambda m: [capa(m, "zonas8_5")["valor"].__setitem__(i, 1) for i, z in enumerate(capa(m, "zonas8_5")["zona"])
+                            if z == 2][:40])
+    obj("26 · cada zona de 200 deja de llevar un solo color",
+        "mapas", lambda m: capa(m, "zonas8_200")["valor"].__setitem__(
+            capa(m, "zonas8_200")["zona"].index(7), (capa(m, "zonas8_200")["valor"][capa(m, "zonas8_200")["zona"].index(7)] % 7) + 1))
+    obj("26 · la partición de 5 zonas usa un color por zona (la leyenda dice que el color se repite)",
+        "mapas", lambda m: capa(m, "zonas8_5").__setitem__(
+            "valor", [z if z is not None else None for z in capa(m, "zonas8_5")["zona"]]))
+    def cambia_zona(m):
+        zz = capa(m, "zonas9_arbitraria")["zona"]
+        i = next(k for k, v in enumerate(zz) if v is not None)
+        zz[i] = (zz[i] % 33) + 1
+
+    def intercambia_zonas(m):
+        zz = capa(m, "zonas9_arbitraria")["zona"]
+        i = next(k for k, v in enumerate(zz) if v is not None)
+        j = next(k for k, v in enumerate(zz) if v is not None and v != zz[i] and k > i + 50)
+        zz[i], zz[j] = zz[j], zz[i]
+        vv = capa(m, "zonas9_arbitraria")["valor"]
+        vv[i], vv[j] = vv[j], vv[i]     # con su color: cada zona sigue llevando uno solo, y solo la r puede delatarlo
+
+    obj("26 · la zona de un municipio de la arbitraria cambia (antes ni se miraba)", "mapas", cambia_zona)
+    obj("26 · dos municipios de la arbitraria intercambian zona (los tamaños siguen cuadrando, la r no)", "mapas", intercambia_zonas)
+    obj("26 · el tamaño de una zona deja de ser los municipios que tiene",
+        "mapas", lambda m: capa(m, "zonas9_min")["tam_zona"].__setitem__(0, capa(m, "zonas9_min")["tam_zona"][0] + 1))
+    obj("26 · una zona de los departamentos reales se llama como otro",
+        "mapas", lambda m: capa(m, "zonas9_real")["zona_nombres"].__setitem__(0, "Chocó"))
+    obj("26 · la arbitraria deja de repartirse en siete colores",
+        "mapas", lambda m: capa(m, "zonas9_arbitraria").__setitem__(
+            "valor", [(1 if (v is not None and v > 5) else v) for v in capa(m, "zonas9_arbitraria")["valor"]]))
+    # (V-16 d) los colores que una descripción nombra
+    obj("26 · la presencia vuelve a pintar a los municipios sin estudiantes de café, y la descripción dice naranja",
+        "mapas", lambda m: capa(m, "presencia")["colores"].__setitem__(0, "#8a5a2b"))
+    obj("26 · la capa «quiénes cambian» de la deserción cambia el color de los que cambian",
+        "mapas", lambda m: capa(m, "des_cambian")["colores"].__setitem__(1, "#1a7358"))
+    # V-13 y V-18: la tercera vista y los empates
+    obj("26 · un municipio que cambia entre tmap y GeoPandas deja de estar en la capa «quiénes cambian»",
+        "mapas", lambda m: capa(m, "des_cambian")["valor"].__setitem__(capa(m, "des_cambian")["valor"].index(2), 1))
+    obj("26 · la lista de los once cambia el valor de uno",
+        "datos", lambda d: d["m6"]["desercion_py"]["cambian"][0].__setitem__("valor", 7.17))
+    obj("26 · la lista de los once pierde a uno",
+        "datos", lambda d: d["m6"]["desercion_py"]["cambian"].pop())
+    obj("26 · uno de los once se queda en la misma clase con los dos cierres",
+        "datos", lambda d: d["m6"]["desercion_py"]["cambian"][0].__setitem__("clase_python", 2))
+    obj("26 · los datos pegados a un corte, pero que no cambian, dejan de ser 2",
+        "datos", lambda d: d["m6"]["desercion_py"]["empates"].__setitem__("n_por_ruido", 3))
+    obj("26 · el corte de classInt deja de traer el ruido que se explica",
+        "datos", lambda d: d["m6"]["desercion_py"]["empates"]["cortes"][2].__setitem__("corte_completo", "3.7"))
+    # Las cuatro cifras que la prosa restaba o sumaba por su cuenta y ahora publica R.
+    obj("26 · embudo: el total de los de fuera no es la suma de los dos lados",
+        "datos", lambda d: d["m2"]["embudo"].__setitem__("fuera_total", 874))
+    obj("26 · SID74: los condados que no cambian de clase, uno de más",
+        "datos", lambda d: d["m3"]["python"].__setitem__("n_iguales", 62))
+    obj("26 · deserción: los municipios que no cambian de clase, uno de menos",
+        "datos", lambda d: d["m6"]["desercion_py"].__setitem__("n_iguales", 1109))
+    obj("26 · tasa de Carolina del Norte: los condados sin nombrar de la clase más alta",
+        "datos", lambda d: d["m3"]["tasa"]["oscura"][1].__setitem__("n_sin_nombrar", 16))
+    # V-01, V-02, V-10, V-15, V-20, V-22, V-30
+    obj("26 · la desviación de un quinto del embudo se dispara (los puntos SÍ formarían un embudo)",
+        "datos", lambda d: d["m2"]["tamano"]["quintiles"][0].__setitem__("sd", 30.0))
+    obj("26 · un nombre del embudo pierde su tilde",
+        "datos", lambda d: [x.__setitem__("municipio", "Bojaya") for x in d["m2"]["embudo"]["extremos"] if x["municipio"] == "Bojayá"])
+    obj("26 · la parte de particiones dentro de la banda ancha se publica como 100 %",
+        "datos", lambda d: d["m8"]["curva"][3].__setitem__("pct_en_banda", 100.0))
+    obj("26 · la parte dentro de la banda ancha se aparta del sorteo propio",
+        "datos", lambda d: d["m8"]["curva"][3].__setitem__("pct_en_banda", 99.5))
+    obj("26 · el rótulo de una clase de un mapa departamental repite el extremo en dos clases",
+        "mapas", lambda m: m["dep_coropleto"]["rotulos"].__setitem__(1, "7\u202f078 – 19\u202f483"))
+    obj("26 · el rótulo de la primera clase del hexbin deja fuera a su hexágono más bajo",
+        "mapas", lambda m: m["dep_hexbin"]["rotulos"].__setitem__(0, "[0.5, 124.4)"))
+    obj("26 · el hexbin deja de decir qué lado cierra cada clase",
+        "mapas", lambda m: m["dep_hexbin"]["rotulos"].__setitem__(1, "124.4 – 529.4"))
+    obj("26 · la base de la identidad del módulo 9 deja de ser los municipios con estudiantes y mapa",
+        "datos", lambda d: d["m9"]["piezas"].__setitem__("n_municipios", 1114))
+    obj("26 · el año de Saber 11 deja de ser el del periodo del archivo",
+        "datos", lambda d: d["fuente"].__setitem__("anio", 2023))
 
     return D
 

@@ -27,7 +27,7 @@ LO QUE SÍ ESTRENA, y va declarado:
     municipios—, porque pagar esa geometría cuatro veces se lleva el
     presupuesto entero del capítulo. Ver A.14.
   · El **conmutador de daltonismo del motor**, que alcanza a los mapas de
-    los capítulos 1 y 2 y no solo a los de éste.
+    todos los mapas de la página y no solo a los de este módulo.
 
 Y LA REGLA DEL RITMO (§9.1 del plan), que aquí rige entera: ningún módulo
 abre pidiendo trabajo · todo componente interactivo va con dos párrafos,
@@ -85,6 +85,13 @@ def ent(x):
 def ent_mate(x):
     """El mismo entero para DENTRO de una fórmula: KaTeX no entiende U+202F."""
     return f"{int(round(float(x))):,}".replace(",", r"\,")
+
+
+# Las cuentas que los títulos de las figuras decían como literales (R2 · C3-33): si el dato cambia, cambian ellas.
+N_CONF = ent(m1["n_configuraciones"])
+N_MUN = ent(M["municipios"]["n"])
+N_DEP = ent(m7["n_departamentos"])
+N_COND = ent(M["nc_esquemas"]["n"])
 
 
 def enumera(xs, conj="y"):
@@ -292,9 +299,11 @@ CSS_GERRY = """
       transition: box-shadow 0.35s ease;
     }
 
+    /* `!important`: en el teléfono la plantilla pega la primera columna de toda tabla ancha y le da fondo blanco, y aquí la
+       primera columna no es de rótulos sino de casillas: las cinco de la izquierda perdían el color del partido. */
     .gerry .gerry-tablero td.gerry-a,
     .gerry .gerry-distritos td.gerry-gana-a {
-      background: #ffe3d1;
+      background: #ffe3d1 !important;
       color: #8a3300;
     }
 
@@ -303,7 +312,7 @@ CSS_GERRY = """
        #003a5e, sigue a 7.4 : 1. */
     .gerry .gerry-tablero td.gerry-b,
     .gerry .gerry-distritos td.gerry-gana-b {
-      background: #a8d1ee;
+      background: #a8d1ee !important;
       color: #003a5e;
     }
 
@@ -486,7 +495,9 @@ if m1["n_con_clase_vacia"]:
     sys.exit("PARADO: la prosa del módulo 1 dice que ninguna configuración deja una clase vacía, y alguna la deja")
 # Lo que oye quien no ve el gráfico (M9): qué dibuja, con qué ejes y qué da la
 # lectura. Las cifras salen del JSON, como las de la prosa.
-_vistas_des = next(c for c in M["municipios"]["capas"] if c["id"] == "desercion")["vistas"]
+# Los cinco esquemas de R; la sexta vista de la capa, la de Python, es del mapa del módulo 6.
+_vistas_des = [v for v in next(c for c in M["municipios"]["capas"] if c["id"] == "desercion")["vistas"]
+               if v["estilo"] != "quantile_python"]
 # El simulador parte de Cuantiles con k = 5, el mismo esquema y la misma k que el mapa de abajo.
 _K_INI = 5
 _ini = next(r for r in m1["rejilla"] if r["esquema"] == "quantile" and r["k"] == _K_INI)
@@ -553,7 +564,7 @@ MOD1 = cabecera(
         de esquema. Y pide <em>k</em> = {_ej[1]} con {_ej[0]['etiqueta']}: salen
         {ent(_ej[2])}.</p>
 
-{sim('cap3-config', 'Las 35 formas de dibujar el mismo dato',
+{sim('cap3-config', f'Las {N_CONF} formas de dibujar el mismo dato',
      'Elige el esquema y el número de clases: la barra muestra cuántos municipios caen en cada una.', 300,
      aria=_ARIA_CONFIG)}
 
@@ -624,6 +635,28 @@ if not (_tm["altos"]["n_mediana"] > _tm["n_mediana"] > _tm["bajos"]["n_mediana"]
     sys.exit("PARADO: la prosa del módulo 2 sobre el tamaño y el puntaje medio ya no es lo que dice el dato")
 _t10 = "".join(fila(t["municipio"], t["depto"], ent(t["n"]), n(t["punt"], 2))
                for t in m2["top10_conteo"][:6])
+# El embudo (R2 · T2.3): un punto por municipio con dato, puntaje medio contra n, con la banda de error de
+# muestreo del grupo de tamaño al que pertenece. Todo sale de `m2.embudo`; aquí solo se ata la prosa.
+_EM = m2["embudo"]
+_emb_ext = {l: [x for x in _EM["extremos"] if x["lado"] == l] for l in ("alto", "bajo")}
+_emb_fuera = _EM["fuera_n"]
+if not (_EM["fuera_pct"] > 50 and _emb_fuera["abajo"] > _emb_fuera["arriba"] > 0
+        and sum(_emb_fuera.values()) == len(_EM["n"]) == len(_EM["punt"])
+        and len(_EM["banda"]) == 5
+        and all(a["sd_dentro"] < 60 for a in _EM["banda"])
+        and _EM["fuera_pct_por_quintil"][0] < _EM["fuera_pct_por_quintil"][-1]):
+    sys.exit("PARADO: la prosa del embudo del módulo 2 (más de la mitad fuera de la banda, más abajo que "
+             "arriba, y la fracción creciendo con el tamaño) ya no es lo que dice `m2.embudo`")
+_ARIA_EMBUDO = (
+    f"Gráfico de dispersión de {ent(len(_EM['n']))} municipios con puntaje: en el eje horizontal el número "
+    "de estudiantes, en escala logarítmica, y en el vertical el puntaje global medio. Los puntos no forman un "
+    f"embudo: la desviación típica del puntaje medio va de {n(min(_sds), 1)} a {n(max(_sds), 1)} puntos en los "
+    "cinco grupos de tamaño, casi la misma en los municipios pequeños que en los grandes. El embudo lo dibujan dos "
+    "líneas naranjas, calculadas con la desviación de cada quinto de tamaño, que marcan la media de los "
+    f"estudiantes, {n(_EM['centro'], 0)}, más y menos dos errores de muestreo, y se cierran hacia la derecha. "
+    f"{ent(_emb_fuera['arriba'])} municipios quedan por encima de la banda y {ent(_emb_fuera['abajo'])} por "
+    f"debajo; {ent(_emb_fuera['dentro'])} caen dentro. Diez municipios de puntaje alto y diez de puntaje "
+    "bajo van marcados en azul. El botón «Solo los puntos» oculta las bandas.")
 MOD2 = cabecera(
     2, "Normalizar o mentir", "Counts versus rates",
     "Entender por qué el mapa de conteos es casi siempre el mapa de la población, y qué hacer en su lugar."
@@ -632,8 +665,8 @@ MOD2 = cabecera(
         «número de delitos» o «número de estudiantes» es, con muy poca variación,
         <strong>un mapa de dónde vive la gente</strong>.</p>
 
-      <p>Lo medimos sobre Saber 11 de 2022, la aplicación de calendario A (el ICFES la archiva
-        como periodo 20224). Tenemos {firma(ent(m2['n_estudiantes']))} estudiantes
+      <p>Lo medimos sobre Saber 11 de {D['fuente']['anio']}, la aplicación de calendario A (el ICFES la archiva
+        como periodo {D['fuente']['periodo']}). Tenemos {firma(ent(m2['n_estudiantes']))} estudiantes
         repartidos en {firma(ent(m2['n_municipios']))} municipios, y dos formas de mirarlos:
         el <em>conteo</em> de estudiantes por municipio y su <em>puntaje global medio</em>.
         Son dos mapas del mismo archivo. Aquí el conteo <em>es</em> la población, sin disfraz:
@@ -668,7 +701,7 @@ MOD2 = cabecera(
 {sim('cap3-conteo-tasa', 'Conteo contra puntaje medio: dos mapas del mismo archivo',
      'Conmuta entre las dos variables y mira cómo se reordena el país.', 300, aria=_ARIA_CONTEO)}
 
-{mapa_html('cap3-conteo-tasa-mapa', 'Los 1 122 municipios: conteo de estudiantes contra puntaje medio')}
+{mapa_html('cap3-conteo-tasa-mapa', f'Los {N_MUN} municipios: conteo de estudiantes contra puntaje medio')}
 
       <p>La lección no es «usar siempre la tasa». Dividir por el tamaño trae otro problema, el de
         los <strong>números pequeños</strong>: una tasa o una media calculada con pocos casos
@@ -693,6 +726,26 @@ MOD2 = cabecera(
         ruido: su media está {n(_br['distancia'], 0)} puntos por debajo de la de los municipios, y el
         error de muestreo de ninguno pasa de {n(_br['ee_max'], 1)}. De los veinte,
         {ent(_br['n_depto'])} son de {_br['depto']}.</p>
+
+      <p>El <strong>gráfico de embudo</strong> pone todo eso en una sola figura. Cada punto es un
+        municipio, con su número de estudiantes en el eje horizontal (en escala logarítmica, porque
+        los municipios van de {ent(min(_EM['n']))} estudiantes a {ent(max(_EM['n']))}) y su puntaje
+        medio en el vertical. Si el tamaño no hiciera nada más que sumar ruido, los puntos formarían un
+        embudo alrededor de la media de los estudiantes, {firma(n(_EM['centro'], 0))}, ancho a la
+        izquierda y cada vez más estrecho a la derecha: las dos líneas naranjas marcan esa media más
+        y menos dos errores de muestreo, con la desviación de dentro del quinto de tamaño al que
+        pertenece cada municipio. Y los puntos
+        se salen: {firma(ent(_EM['fuera_total']))} de los
+        {ent(len(_EM['n']))} municipios, el {firma(n(_EM['fuera_pct'], 1), ' %')}, caen fuera de la
+        banda, {ent(_emb_fuera['abajo'])} por debajo y {ent(_emb_fuera['arriba'])} por encima. En el quinto
+        con menos estudiantes son el {n(_EM['fuera_pct_por_quintil'][0], 1)} % y en el de más, el
+        {n(_EM['fuera_pct_por_quintil'][-1], 1)} %: cuanto más grande el municipio, más se nota que
+        su diferencia con el resto del país no es azar.</p>
+
+{sim('cap3-embudo', 'El embudo: puntaje medio contra número de estudiantes',
+     'Cada punto es un municipio. Con «Puntos y banda» se ven además las líneas naranjas: la media de los '
+     'estudiantes más y menos dos errores de muestreo, con la desviación de dentro del quinto de tamaño al '
+     'que pertenece cada municipio, no la de cada municipio por separado.', 360, aria=_ARIA_EMBUDO)}
 
       <p>Por eso la respuesta es <strong>la tasa con algo que controle el tamaño</strong> —un
         umbral de <em>n</em> declarado, un intervalo por unidad o un suavizado— y decirlo en el pie
@@ -743,14 +796,22 @@ if ([e["esquema"] for e in _m3_otro] != ["sd"]
     sys.exit("PARADO: el módulo 3 dice que solo Desviación estándar se sale de las k clases pedidas sobre "
              "SID74, y por qué, y que todos reparten los condados; la tabla ya no lo sostiene")
 _M3_OTRO = enumera(f"{e['etiqueta']} da {ent(len(e['tam']))} clases" for e in _m3_otro)
+# Los colores de la barra de Desviación estándar son los de su mapa, una divergente centrada en la media: la primera
+# clase es la única que queda por debajo de ella, y por eso la única en durazno.
+_m3_sd = next(e for e in m3["esquemas"] if e["esquema"] == "sd")
+if (abs(_m3_sd["cortes"][1] - m3["sid_resumen"]["media"]) > 1e-6):
+    sys.exit("PARADO: el pie del módulo 3 dice que en la barra de Desviación estándar el durazno es lo que queda bajo la "
+             "media y el verde lo que queda encima, y el primer corte interior ya no es la media")
 _PIE_ESQUEMAS = (f"Los tamaños de clase que produce cada esquema sobre SID74, pidiendo k = {m3['k']}: "
-                 f"{_M3_OTRO}. De verde claro a verde oscuro, de la clase más baja a la más alta, con "
-                 "los colores del mapa de abajo.")
+                 f"{_M3_OTRO}. Cada barra lleva los colores de su mapa, el de abajo, con la clase más baja en "
+                 "la base: de verde claro a verde oscuro y, en la de Desviación estándar, en "
+                 "durazno lo que queda bajo la media y en verdes lo que queda encima.")
 _ARIA_ESQUEMAS = (
     f"Gráfico de barras apiladas, una por esquema —{enumera(e['etiqueta'] for e in m3['esquemas'])}—: "
     f"cada barra reparte los {ent(m3['n'])} condados de Carolina del Norte entre las clases de SID74 que "
-    f"salen pidiendo {m3['k']} —{_M3_OTRO}—, de la más baja, en verde muy claro, a la más alta, en verde "
-    "oscuro, con los colores del mapa de abajo y el eje en condados desde cero. La lectura da cuántos "
+    f"salen pidiendo {m3['k']} —{_M3_OTRO}—, con la más baja en la base, los colores del mapa de abajo y "
+    "el eje en condados desde cero: de verde claro a verde oscuro y, en la de Desviación "
+    "estándar, en durazno la clase que queda bajo la media y en verdes las de encima. La lectura da cuántos "
     "condados son, cuántos están empatados en un corte y cómo cierra el intervalo cada paquete: classInt, "
     f"{m3['convenio_r']}, y mapclassify, {m3['convenio_python']}.")
 _esq = "".join(fila(e["etiqueta"], "/".join(str(t) for t in e["tam"]),
@@ -769,6 +830,12 @@ if not (_HTP["cabeza_pct_desercion"] > _HTP["umbral_pct"] > _HTP["cabeza_pct_sid
         and _PR["cierre"]["ggplot2"] == _PR["cierre"]["mapclassify"] == m3["convenio_python"]):
     sys.exit("PARADO: el módulo 3 explica por el umbral de classInt las clases de Head/tails, y agrupa los "
              "paquetes por el lado que cierran; `m3.programas` ya no lo sostiene")
+_NCM, _NT, _PYM = m3["condado_mayor"], m3["tasa"], m3["python"]
+if not (_NT["n_empatados"] == 0 and _NT["n_cambian"] == 0 and _NT["tam"] == [20] * 5
+        and _NCM["rho_sid_nacimientos"] > 0.8 and _PYM["n_cambian"] == m3["n_empatados"]
+        and sum(c["n"] for c in _PYM["cambian_por_corte"]) == _PYM["n_cambian"]):
+    sys.exit("PARADO: el módulo 3 dice que la tasa no tiene empates en los cortes, que el conteo sí, y que "
+             "los condados que cambian entre R y Python son los empatados; `m3.tasa`/`m3.python` ya no lo sostienen")
 MOD3 = cabecera(
     3, "Esquemas de clasificación", "Class interval schemes",
     "Conocer los cinco esquemas, qué optimiza cada uno, y por qué dos programas pueden discrepar sobre el mismo."
@@ -817,7 +884,17 @@ MOD3 = cabecera(
 {sim('cap3-esquemas', 'Los cinco esquemas sobre el mismo dato canónico', _PIE_ESQUEMAS, 280,
      mandos=False, aria=_ARIA_ESQUEMAS)}
 
-{mapa_html('cap3-nc', 'Carolina del Norte · SID74 bajo los cinco esquemas', controles=True)}
+      <p>El mapa de abajo se queda con el dato canónico de estos programas, el conteo
+        <code>SID74</code>, <strong>a propósito</strong>: es el que tiene empates justo en los cortes,
+        y por eso es el que enseña la discrepancia entre R y Python. Pero ese conteo es otra vez un
+        mapa de dónde nacen niños: el condado con más muertes súbitas, {firma(_NCM['nombre'])}, con
+        {ent(_NCM['sid'])}, es también el de más nacimientos ({firma(ent(_NCM['nacimientos']))}), y la
+        correlación de orden entre muertes y nacimientos es de {n(_NCM['rho_sid_nacimientos'], 2)}. El
+        segundo botón de la primera fila pinta la tasa por mil nacimientos, que es lo que se mapea de
+        verdad. Con ella ningún condado empata en un corte, y R y Python dan la misma partición,
+        {firma('/'.join(ent(t) for t in _NT['tam']))}.</p>
+
+{mapa_html('cap3-nc', f'Los {N_COND} condados de Carolina del Norte · muertes súbitas y tasa por mil nacimientos, bajo los cinco esquemas', controles=True)}
 
       <p>Fíjate en la primera columna. Intervalos iguales deja
         {firma("/".join(str(t) for t in m3['esquemas'][0]['tam']))} y cuantiles
@@ -837,8 +914,11 @@ MOD3 = cabecera(
         da {firma(_b(_PR['cuantiles_derecha']['sid']))}, lo mismo que Python.</p>
         <p style="margin-bottom:0;">La diferencia solo se nota si hay <em>empates justo en un
         corte</em>, y aquí los hay: {firma(ent(m3['n_empatados']))} condados
-        ({_emp}). Dos mapas visiblemente distintos del mismo dato, los dos rotulados
-        «clasificación por cuantiles». <strong>Fisher-Jenks, en cambio, coincide exactamente</strong>
+        ({_emp}). De los {ent(m3['n'])} condados, {firma(ent(_PYM['n_cambian']))} cambian de clase
+        entre R y Python, y los dos mapas se rotulan igual, «clasificación por cuantiles».
+        Conmuta «Cuantiles (R)» y «Cuantiles (Python)» en el mapa de arriba, o elige «Quiénes
+        cambian entre R y Python» y los {ent(_PYM['n_cambian'])} salen en naranja.
+        <strong>Fisher-Jenks, en cambio, coincide exactamente</strong>
         en los dos programas: lo que cambia allí es solo cómo se imprime la frontera.</p>
       </div>
 
@@ -907,11 +987,19 @@ print(np.bincount(mc.HeadTailBreaks(sid).yb))
 # =====================================================================
 # MÓDULO 4 · El mismo dato, cinco mapas
 # =====================================================================
+_ESQ_CORTO_M4 = {"Intervalos iguales": "Iguales", "Cuantiles": "Cuantiles", "Fisher-Jenks": "Fisher",
+                 "Desviación estándar": "Desv. est."}
+if set(m4["esquemas"]) != set(_ESQ_CORTO_M4) or {p["etiqueta_a"] for p in m4["pares"]} | \
+        {p["etiqueta_b"] for p in m4["pares"]} != set(_ESQ_CORTO_M4):
+    sys.exit("PARADO: la matriz del módulo 4 abrevia los nombres de los cuatro esquemas y ahora son otros")
 _ARIA_DISCORDANCIA = (
-    f"Gráfico de barras: las {len(m4['pares'])} parejas de esquemas, ordenadas de mayor a menor, y en cada "
-    "una el porcentaje de municipios que cambian de clase al pasar de un esquema al otro, sobre un eje de "
-    "0 a 100. Las parejas en que cambia más de la mitad van en rojo y las demás en verde. La lectura da el "
-    f"máximo y el mínimo, cuántos municipios se quedan en la misma clase con los {ent(m4['n_esquemas'])} "
+    f"Matriz de {ent(m4['n_esquemas'])} por {ent(m4['n_esquemas'])}: cada fila y cada columna es un esquema "
+    f"—{enumera(m4['esquemas'])}— y cada celda, el porcentaje de municipios que cambian de clase al pasar "
+    "de uno al otro, entre "
+    f"{n(m4['pct_min'], 1)} y {n(m4['pct_max'], 1)} %. Más oscura es más discordancia; la diagonal queda "
+    "vacía y la pareja que más coincide lleva un borde naranja. El segundo botón la cambia por seis barras "
+    "horizontales ordenadas de mayor a menor, con el nombre de cada pareja. La lectura da la pareja más y "
+    f"menos discordante, cuántos municipios quedan en la misma clase con los {ent(m4['n_esquemas'])} "
     "esquemas y cuántos caen en la clase más alta con cada uno.")
 _pares = "".join(fila_rotulo(f"{p['etiqueta_a']} vs. {p['etiqueta_b']}", n(p["pct_cambian"], 5) + " %")
                  for p in sorted(m4["pares"], key=lambda z: -z["pct_cambian"]))
@@ -973,8 +1061,9 @@ MOD4 = cabecera(
         {ent(m4['rango_max'])} escalones.</p>
 
 {sim('cap3-discordancia', 'La matriz de discordancia',
-     'Cada barra es una pareja de esquemas y su altura, el porcentaje de municipios que cambian de clase.', 300,
-     mandos=False, aria=_ARIA_DISCORDANCIA)}
+     'Cada celda es una pareja de esquemas y su número, el porcentaje de municipios que cambian de clase al '
+     'pasar de uno al otro; más oscura, más discordancia. La pareja que más coincide va con un borde naranja. '
+     'El otro botón ordena las seis parejas en barras.', 320, aria=_ARIA_DISCORDANCIA)}
 
 {mapa_html('cap3-desercion', 'Colombia · deserción escolar municipal bajo los cinco esquemas', controles=True)}
 
@@ -1078,7 +1167,8 @@ _ARIA_PALETAS = (
     f"botones, {enumera((_NOMBRE_VISTA[v['vista']] for v in m5['vistas']), 'o')}. Cuanto más baja la "
     "naranja respecto a la verde, más se confunden esas dos clases. La lectura da la paleta que más cae y "
     "su familia, la secuencial más baja y cuánto cae, bajo deuteranopía, un rojo y un verde de la misma "
-    "luminosidad.")
+    "luminosidad. Encima del gráfico, una tira de colores por paleta, con visión normal y en la vista "
+    "elegida, y las dos clases más parecidas marcadas con un anillo.")
 # La prosa dice «bajo protanopía» del suelo de las secuenciales, y nombra a
 # Blues: si R elige otra vista u otra paleta, la frase miente.
 if _suelo["tipo"] != "protanopia" or _suelo["id"] != "Blues":
@@ -1202,14 +1292,24 @@ MOD5 = cabecera(
         distancia que queda, no la que se perdió.</p>
 
       <div class="tip-box">
-        <h4>El conmutador vale para todo el material</h4>
+        <h4>El conmutador vale para todos los mapas de la página</h4>
         <p style="margin-bottom:0;">Los botones de abajo no simulan el daltonismo en este
         simulador: lo simulan <strong>en el motor de mapas</strong>. Conmútalo y vuelve a
-        cualquier mapa de este capítulo —o de los capítulos 1 y 2— y lo verás como lo vería
+        cualquier mapa de este capítulo y lo verás como lo vería
         un lector con esa visión. La simulación es la de Machado, Oliveira y Fernandes (2009),
         la misma que calcula R, y el capítulo trae {firma(ent(m5['n_comparaciones_cvd']))}
         anclas para comprobar que las dos implementaciones coinciden color a color.</p>
       </div>
+
+      <p>Y para ver cómo se sienten, el mismo dato de deserción municipal en cinco clases de cuantiles,
+        con una secuencial y con una divergente. YlOrRd es la secuencial de la tabla y RdYlGn la
+        divergente que se hunde. El dato no tiene un centro con significado, de modo que la divergente
+        inventa uno, y bajo deuteranopía su par más parecido cae a
+        {firma(n(_rdylgn['simulaciones'][0]['dpar'], 1), ' ΔE')}, frente a los
+        {n(_ylorrd['simulaciones'][0]['dpar'], 1)} de YlOrRd. Elige una paleta, y después una vista con
+        los botones de más abajo.</p>
+
+{mapa_html('cap3-paleta-mapa', 'Colombia · deserción escolar con una paleta secuencial y con una divergente', controles=True)}
 
       <div class="geomapa-controles" id="cap3-ctrl-cvd">
         <button type="button" class="geomapa-boton activo" aria-pressed="true" data-cvd="">Visión normal</button>
@@ -1267,6 +1367,21 @@ _ggq = m6["ggplot2_cuantiles"]
 if not (_dfT["estilo"] == "pretty" and _dfT["n_clases_desercion"] != _dfT["n"] and m6["codigo_tmap3"]["corre"]
         and _dfP["scheme"] == "None" and _ggq["tam"] == m3["programas"]["cuantiles_derecha"]["desercion"]):
     sys.exit("PARADO: lo que el módulo 6 dice que hacen tmap, ggplot2 y GeoPandas por defecto ya no es lo medido")
+_DPY = m6["desercion_py"]
+_DES_CAPA = next(c for c in M["municipios"]["capas"] if c["id"] == "desercion")
+_DC_CAPA = next(c for c in M["municipios"]["capas"] if c["id"] == "des_cambian")
+_VDES = {v["estilo"]: v for v in _DES_CAPA["vistas"]}
+if not (_DPY["tam_python"] == _ggq["tam"] and _DPY["tam_tmap"] == _VDES["quantile"]["tam"]
+        and _DPY["tam_python"] == _VDES["quantile_python"]["tam"] and 0 < _DPY["n_cambian"] < 0.1 * _DPY["n_con_dato"]
+        and _DPY["tam_tmap"] != _DPY["tam_python"]
+        and len(_DPY["cambian"]) == _DPY["n_cambian"] == _DPY["empates"]["n_exactos"]
+        and all(x["clase_tmap"] == x["clase_python"] + 1 for x in _DPY["cambian"])
+        and _DPY["empates"]["n_por_ruido"] > 0):
+    sys.exit("PARADO: el módulo 6 dice que tmap y los otros dos dan casi el mismo coropleto de la deserción, con "
+             "algunas clases distintas, que cambian los empatados exactamente en un corte y que otros quedan a 1e-15 de él, "
+             "y `m6.desercion_py` ya no lo sostiene")
+# Los que valen casi un corte y NO cambian (R2 · V-18): el corte de classInt trae ruido de coma flotante.
+_RUIDO = next(c for c in _DPY["empates"]["cortes"] if c["n_en_el_corte"] > c["n_exactos"])
 MOD6 = cabecera(
     6, "La gramática del mapa temático", "tmap and the grammar of maps",
     "Escribir mapas con una gramática por capas en R y en Python, y reconocer qué versión de tmap se está leyendo."
@@ -1289,11 +1404,19 @@ MOD6 = cabecera(
         verificados contra el paquete instalado.</p>
       </div>
 
-      <p>El código de abajo dibuja el mismo coropleto de tres formas: en la pestaña de R, con la
-        gramática de <code>tmap</code> y con <code>ggplot2</code> —que también sabe dibujar
+      <p>El código de abajo dibuja <strong>casi</strong> el mismo coropleto de tres formas: en la pestaña
+        de R, con la gramática de <code>tmap</code> y con <code>ggplot2</code> —que también sabe dibujar
         objetos <code>sf</code>—; en la de Python, con GeoPandas. Los tres parten por los mismos
         cortes. Donde difieren es en el lado que cierran (módulo 3): <code>tmap</code> por la
-        izquierda, y los otros dos por la derecha.</p>
+        izquierda, y los otros dos por la derecha. Por eso no sale exactamente el mismo mapa:
+        <code>tmap</code> deja {firma('/'.join(ent(t) for t in _DPY['tam_tmap']))} municipios en sus cinco
+        clases, y <code>ggplot2</code> y GeoPandas, {firma('/'.join(ent(t) for t in _DPY['tam_python']))};
+        cambian de clase {firma(ent(_DPY['n_cambian']))} de los {ent(_DPY['n_con_dato'])} municipios con
+        dato. Es la discrepancia del módulo 3 a otra escala: cambian los que valen exactamente lo que un corte,
+        y el mapa de más abajo los marca en su tercera vista. Otros {ent(_DPY['empates']['n_por_ruido'])}, con
+        {n(_RUIDO['corte'], 2)} %, valen casi un corte y no cambian: el corte que calcula <code>classInt</code> es
+        {_RUIDO['corte_completo']}, un poco por encima de {n(_RUIDO['corte'], 2)}, y los dos quedan en la misma clase con
+        los dos cierres.</p>
 
 {tabs('El mismo mapa con tmap 4, con ggplot2 y con GeoPandas',
       '''library(tmap); library(sf)
@@ -1352,6 +1475,8 @@ print(mc.Quantiles(mun["desercion"].dropna(), k=5).bins.round(2))
         </table>
       </div>
 
+{mapa_html('cap3-tmap-mapa', 'Colombia · la deserción por cuantiles, con el intervalo cerrado por un lado o por el otro', controles=True)}
+
       <p>La última fila es la que importa: <strong>ninguno de los tres obliga a declarar el esquema
         ni el número de clases</strong>. Si no se dice nada, deciden ellos, y el mapa sale igual.
         Con la deserción, <code>tmap</code> busca cortes redondos y, aunque parte de
@@ -1369,11 +1494,14 @@ print(mc.Quantiles(mun["desercion"].dropna(), k=5).bins.round(2))
 # =====================================================================
 _ARIA_CARTO = (
     "Gráfico de barras: la correlación entre el área que cada departamento ocupa en el cartograma y su "
-    f"valor, sobre un eje de 0 a 1.05, para los {len(m7['cartogramas'])} cartogramas, rotulados "
-    f"{enumera(c['id'] for c in m7['cartogramas'])}: "
+    f"valor, sobre un eje de 0 a 1, para los {len(m7['cartogramas'])} cartogramas, rotulados "
+    f"{enumera(c['nombre'] for c in m7['cartogramas'])}: "
     + "; ".join(f"{c['nombre']}, {n(c['corr'], 3)}" for c in m7["cartogramas"]) + ". Los que llegan a 1 "
     "van en verde y el que no, en naranja. La lectura da las tres correlaciones y el error relativo máximo "
-    f"del contiguo tras {ent(m7['barrido_contiguo'][-1]['itermax'])} iteraciones.")
+    f"del contiguo tras {ent(m7['barrido_contiguo'][-1]['itermax'])} iteraciones. El segundo botón cambia el "
+    "gráfico por una línea que sigue al cartograma contiguo con "
+    f"{enumera(ent(b['itermax']) for b in m7['barrido_contiguo'])} iteraciones: la correlación, en verde, "
+    "y el error relativo máximo, en naranja discontinuo, sobre un segundo eje a la derecha.")
 _ct = "".join(fila_rotulo(c["nombre"], c["origen"], n(c["corr"], 6), n(c["max_error_rel"], 5))
               for c in m7["cartogramas"])
 _bc = " → ".join(f"{b['itermax']}: {n(b['corr'], 4)}" for b in m7["barrido_contiguo"])
@@ -1389,6 +1517,15 @@ if not (_itp in _pn and _pn[_itp]["corr"] > 0.999 > 0.9 > _pa[_itu]["corr"]
         and _bogA < _pp["bogota_est_pct"] / 3):
     sys.exit("PARADO: el módulo 7 dice que el contiguo se estanca por `prepare` y que sin él roza 1")
 _hx, _dd7 = m7["hexbin"], m7["dot_density"]
+# El Olson, con un factor común a todos los lados (R2 · C3-03): lo que dice la prosa de su tamaño sale de aquí.
+_OL = m7["olson"]
+if not (_OL["corr"] > 0.999999 and _OL["factor"] > 1 and _OL["area_pct_pais"] > 2 * _OL["area_pct_pais_sin_factor"]
+        and sorted(_OL["par_solapado"]) == ["Bogotá, D.C.", "Cundinamarca"]):
+    sys.exit("PARADO: el módulo 7 dice que el Olson, con un factor común, sigue siendo proporcional, ocupa más "
+             "del doble del área que con Bogotá como referencia y solo se pisan Bogotá y Cundinamarca, y "
+             "`m7.olson` ya no lo sostiene")
+# El único par que se pisa en el dibujo (R2 · V-02): la prosa y la descripción lo nombran; no dicen «ningún par».
+_PAR_OL = " y ".join(x.replace(", D.C.", "") for x in _OL["par_solapado"])
 MOD7 = cabecera(
     7, "Más allá del coropleto", "Beyond the choropleth",
     "Conocer cuatro alternativas al coropleto y la propiedad exacta que juzga a cada una."
@@ -1469,10 +1606,10 @@ MOD7 = cabecera(
         no puede pasarle de 1.</p>
 
 {sim('cap3-carto-sim', 'Hasta dónde llega cada cartograma',
-     'La correlación entre área y valor: exacta en los dos propios; en el contiguo, la que da el paquete con sus opciones por defecto.', 280,
-     mandos=False, aria=_ARIA_CARTO)}
+     'La correlación entre área y valor: exacta en los dos propios; en el contiguo, la que da el paquete con sus opciones por defecto. El segundo botón sigue al contiguo iteración a iteración.', 300,
+     aria=_ARIA_CARTO)}
 
-{mapa_html('cap3-carto', 'Los 33 departamentos · coropleto, símbolos proporcionales y dot density', controles=True)}
+{mapa_html('cap3-carto', f'Los {N_DEP} departamentos · coropleto, símbolos proporcionales y dot density', controles=True)}
 
 {mapa_html('cap3-carto-ncont', 'Cartograma no contiguo (Olson): el área ES el número de estudiantes')}
 
@@ -1482,11 +1619,18 @@ MOD7 = cabecera(
 
 {mapa_html('cap3-hexbin', 'Hexbin: se cambian las unidades administrativas por una rejilla regular')}
 
-      <p>Los cinco mapas comparten la caja de referencia: lo que se ve encoger o crecer es área de
-        verdad, no un cambio de encuadre. Y fíjate en Bogotá, que en el coropleto es un punto, en los
+      <p>Cuatro de los mapas comparten la caja de referencia: lo que se ve encoger o crecer es área de
+        verdad, no un cambio de encuadre. El de Olson es la excepción: se pinta en un encuadre propio, algo más
+        ceñido que el de los otros, de modo que su área absoluta no se compara con la de los
+        otros mapas, solo la de unos departamentos con la de otros. Y fíjate en Bogotá, que en el coropleto es un punto, en los
         dos cartogramas exactos ocupa el {n(_pp['bogota_est_pct'], 1)} % del dibujo y en el contiguo
-        se queda en el {n(_bogA, 1)} %. Ninguna de las vistas es «la correcta»: cada una contesta
-        una pregunta distinta, y la elección vuelve a ser de modelado.</p>
+        se queda en el {n(_bogA, 1)} %. El de Olson se dibuja, además, con todos los lados multiplicados
+        por un mismo factor, {firma(n(_OL['factor'], 3))}, el mayor con el que no se solapa ningún par de
+        departamentos, salvo {_PAR_OL}, que ya se pisan con la escala de Olson tal cual, antes de ampliar nada: ocupa el {n(_OL['area_pct_pais'], 2)} % del área del país y no el
+        {n(_OL['area_pct_pais_sin_factor'], 2)} % que le daría tomar a Bogotá como referencia, y la
+        proporcionalidad no se pierde, porque el factor es el mismo para todos. Ninguna de las
+        vistas es «la correcta»: cada una contesta una pregunta distinta, y la elección vuelve a ser
+        de modelado.</p>
 
 {tabs('Los tres cartogramas y su propiedad exacta',
       '''library(sf); library(cartogram)
@@ -1563,16 +1707,29 @@ _ca = m8["cartografica"]
 _fo, _f30, _coh = m8["forma"], m8["forma_30"], m9["coherencia_curva"]
 _c5 = m8["curva"][0]
 _zon = [c["zonas"] for c in m8["curva"]]
+# La banda ancha RESUME la nube de particiones, no la encierra (R2 · V-10): R cuenta qué parte de cada escala deja dentro,
+# y la banda se dibuja cortada en 1 porque una correlación no pasa de 1. La prosa dice las dos cosas con estas cifras.
+_pb = [c["pct_en_banda"] for c in m8["curva"]]
+_c_hi = max(m8["curva"], key=lambda c: c["hi_sd"])
+if not (all(90 < x < 100 for x in _pb) and _c_hi["hi_sd"] > 1 and _c5["min"] < _c5["lo_sd"]):
+    sys.exit("PARADO: el módulo 8 dice que la banda de ±2 desviaciones deja dentro a casi todas las particiones de cada "
+             "escala y no a todas, que con pocas zonas se pasa de 1 y que hay una partición bajo la banda; `m8.curva` ya no lo sostiene")
+_Z8 = m8["mapa_zonas"]
 _ARIA_ESCALA = (
     "Gráfico de línea: la correlación entre la educación de la madre y el puntaje, calculada sobre "
-    f"particiones contiguas del país en {len(_zon)} escalas, de {ent(_zon[0])} a {ent(_zon[-1])} zonas, "
-    "puestas a la misma distancia en el eje aunque no lo estén. En verde, la media de las particiones, con "
-    "su banda de más y menos dos errores sombreada en verde claro; en naranja discontinuo, la de los "
-    f"{m8['n_departamentos']} departamentos reales, y en gris punteado, la de los estudiantes uno a uno. "
-    f"Con {ent(_zon[-1])} zonas, a la derecha, la media es la más baja, y crece hacia la izquierda hasta "
-    f"una cima. Los botones eligen cuántas particiones se promedian por escala, {ent(m8['n_rep'])} o "
-    f"{ent(m8['n_rep_30'])}. La lectura da dónde está la cima, lo justo que es el paso más corto de la "
-    f"subida —o, con {ent(m8['n_rep_30'])}, el bache— y las dos referencias.")
+    f"particiones contiguas del país en {len(_zon)} escalas, de {ent(_zon[0])} a {ent(_zon[-1])} zonas, con el "
+    "eje horizontal en escala logarítmica y una marca en cada escala. En verde, la media de las particiones, "
+    f"con un punto por escala y el de las {ent(m9['n_zonas'])} zonas, que son los departamentos, más grande; alrededor, dos "
+    "bandas: una verde estrecha, de más y menos dos errores de la media, que es lo que falla por haber "
+    "sorteado un número finito de particiones, y una naranja pálida mucho más ancha, de más y menos dos "
+    "desviaciones típicas, que es cuánto cambia la correlación de una partición a otra y que se corta en 1, porque una "
+    "correlación no pasa de 1. En naranja "
+    f"discontinuo, la de los {m8['n_departamentos']} departamentos reales, y en gris punteado, la de los "
+    f"estudiantes uno a uno. Con {ent(_zon[-1])} zonas, a la derecha, la media es la más baja, y crece hacia "
+    f"la izquierda hasta una cima. Los botones eligen cuántas particiones se promedian por escala, "
+    f"{ent(m8['n_rep'])} o {ent(m8['n_rep_30'])}. La lectura da dónde está la cima, lo justo que es el paso "
+    f"más corto de la subida —o, con {ent(m8['n_rep_30'])}, el bache—, la desviación entre particiones con "
+    f"{ent(_zon[0])} y con {ent(m8['n_departamentos'])} zonas y las dos referencias.")
 # La prosa nombra escalas concretas: la cima con las 33 zonas del módulo 9, el
 # bache de la curva de 30 en esa misma escala, y los extremos de la dispersión
 # en la primera y la última fila de la tabla. Si una regeneración los mueve,
@@ -1597,6 +1754,19 @@ _partes8 = "".join(fila_rotulo(q, n(d["edu"], 2) + "&nbsp;%", n(d["puntaje"], 2)
     (f"Los {ent(m8['n_municipios'])} municipios", _mm, _mm["r_entre"]),
     (f"Los {ent(m8['n_departamentos'])} departamentos", _md, _md["r_entre"]),
     (f"{ent(_mz['n_grupos'])} grupos al azar (media de {ent(_mz['n_rep'])})", _mz, _mz["r_media"])))
+_ARIA_DESCOMP = (
+    "Gráfico de barras horizontales con tres barras: el porcentaje de la varianza de la educación de la madre (a), "
+    "de la varianza del puntaje (b) y de su covarianza (c) que queda entre unidades, para la partición que "
+    f"elijan los botones: los {ent(m8['n_municipios'])} municipios, los {ent(m8['n_departamentos'])} departamentos "
+    f"o {ent(_mz['n_grupos'])} grupos de estudiantes repartidos al azar. Cada unidad cuenta por sus estudiantes. "
+    "La lectura da las tres cifras, el factor c sobre la raíz de a por b, la correlación entre estudiantes y "
+    "la que queda entre las medias de las unidades, que es la primera por ese factor.")
+if not (abs(_mm["factor"] - _mm["cov"] / (_mm["edu"] * _mm["puntaje"]) ** .5) < 1e-3
+        and abs(_md["factor"] - _md["cov"] / (_md["edu"] * _md["puntaje"]) ** .5) < 1e-3
+        and abs(_mz["r_entre"] - m8["r_individuo"] * _mz["factor"]) < 1e-3
+        and abs(_mm["r_entre"] - m8["r_individuo"] * _mm["factor"]) < 1e-3):
+    sys.exit("PARADO: la figura de la descomposición del módulo 8 dibuja las partes a, b y c y el factor, y "
+             "`m8.mecanismo` ya no cumple r_entre = r_individuo · c / sqrt(a·b)")
 MOD8 = cabecera(
     8, "MAUP I · el efecto escala", "MAUP: the scale effect",
     "Medir cómo cambia una correlación al cambiar el nivel de agregación, y entender por qué cambia."
@@ -1667,8 +1837,25 @@ MOD8 = cabecera(
 
 {sim('cap3-escala', 'La correlación en función del número de zonas',
      'Cada punto es la correlación media de las particiones contiguas con ese número de zonas, '
-     'y la banda sombreada, esa media más y menos dos errores. Conmuta entre '
-     + ent(m8['n_rep_30']) + ' y ' + ent(m8['n_rep']) + ' particiones por escala.', 300, aria=_ARIA_ESCALA)}
+     'y las dos bandas: la estrecha, esa media más y menos dos errores —lo que falla por sortear un número finito de '
+     'particiones—, y la ancha, más y menos dos desviaciones —lo que cambia la correlación de una partición a otra—, '
+     'cortada en 1 porque una correlación no pasa de 1. Conmuta entre '
+     + ent(m8['n_rep_30']) + ' y ' + ent(m8['n_rep']) + ' particiones por escala.', 340, aria=_ARIA_ESCALA)}
+
+      <p>Para que las zonas intermedias no sean solo una cifra, el mapa siguiente dibuja una partición
+        de cada una de tres escalas: {enumera(ent(z['zonas']) for z in _Z8)} zonas. Cada mancha de un
+        mismo color es una zona, y el color se repite en zonas que no se tocan; al señalar un municipio, la
+        lectura dice su zona y cuántos municipios tiene. En el título de cada dibujo va la correlación de
+        <em>esa</em> partición y la media de su escala en la curva. Con
+        {ent(_Z8[0]['zonas'])} zonas esa partición da {firma(n(_Z8[0]['r'], 2))},
+        frente a {n(_Z8[0]['media_escala'], 2)} de media; con
+        {ent(_Z8[2]['zonas'])}, {firma(n(_Z8[2]['r'], 2))} frente a
+        {n(_Z8[2]['media_escala'], 2)}. Una partición no es la curva: es un punto de la nube
+        que la banda ancha resume. Esa banda deja dentro entre el {n(min(_pb), 1)} % y el {n(max(_pb), 1)} % de las
+        particiones de cada escala, y las demás caen fuera de ella; y se dibuja cortada en 1, porque una
+        correlación no pasa de 1: con {ent(_c_hi['zonas'])} zonas llegaría a {n(_c_hi['hi_sd'], 2)}.</p>
+
+{mapa_html('cap3-zonas8', f"Colombia · una partición contigua al azar de {enumera((ent(z['zonas']) for z in _Z8), 'o')} zonas", controles=True)}
 
       <p>Por debajo de la cima, la media ya dice poco. Se mueve entre
         {n(_fo['izq_media_min'])} y {n(_fo['izq_media_max'])}, pero la desviación típica entre
@@ -1708,6 +1895,11 @@ MOD8 = cabecera(
 {_partes8}          </tbody>
         </table>
       </div>
+
+{sim('cap3-descomposicion', 'Qué parte queda entre unidades',
+     'Para cada partición, qué parte de la varianza de la educación (a), de la del puntaje (b) y de su covarianza (c) '
+     'queda entre unidades. Cada unidad cuenta por sus estudiantes. El factor c/√(ab) es el que multiplica a la '
+     'correlación entre estudiantes para dar la correlación entre las medias.', 260, aria=_ARIA_DESCOMP)}
 
       <p>Si las tres fracciones son iguales, como al repartir estudiantes al azar, \(r\) no cambia. Aquí la covarianza está
         más concentrada entre municipios que cualquiera de las dos varianzas, y la correlación entre
@@ -1794,14 +1986,17 @@ print(round(gm["x"].corr(gm["p"]), 7))
 # =====================================================================
 _co, _ar, _sp = m9["contiguas"], m9["arbitrarias"], m9["sin_ponderar"]
 _ARIA_ZONIFICACION = (
-    f"Histograma: cuántas de las {ent(m9['n_particiones'])} particiones del país en {m9['n_zonas']} zonas "
+    f"Histograma doble: cuántas de las {ent(m9['n_particiones'])} particiones del país en {m9['n_zonas']} zonas "
     "dan cada correlación, con la correlación en el eje horizontal y el conteo, desde cero, en el vertical. "
-    f"Los botones eligen el reparto: zonas contiguas, en verde, de {n(_co['min'], 2)} a {n(_co['max'], 2)}, "
-    "o zonas arbitrarias —los municipios repartidos al azar, sin mirar dónde están—, en azul, de "
+    "Las dos familias van sobre el mismo eje y con las mismas clases, una encima de la otra: las zonas "
+    f"contiguas, en verde, de {n(_co['min'], 2)} a {n(_co['max'], 2)}, y las zonas arbitrarias —los "
+    "municipios repartidos al azar, sin mirar dónde están—, en azul semitransparente, de "
     f"{n(_ar['min'], 2)} a {n(_ar['max'], 2)}. Una línea vertical naranja discontinua marca el trazado "
     f"departamental real, r = {n(m9['r_real'], 2)}, que cae en el percentil {n(_co['percentil_real'], 1)} del "
-    f"reparto contiguo y en el {n(_ar['percentil_real'], 1)} del arbitrario. La lectura da su correlación, la "
-    "media, el recorrido y el 90 % central del reparto elegido, y en qué percentil de él cae el real.")
+    f"reparto contiguo y en el {n(_ar['percentil_real'], 1)} del arbitrario. Los botones eligen la cuenta: con "
+    "las medias de zona ponderadas por estudiantes, o sin ponderar, con cada zona una vez; sin ponderar las "
+    f"dos distribuciones se desplazan hacia abajo y el real queda en {n(_sp['real'], 2)}. La lectura da el "
+    "real, las dos medias y su posición.")
 # EN QUÉ SE DIFERENCIAN LAS DOS FAMILIAS, con las tres cuentas separadas (V-01 a V-03, 2026-12-15). Las r
 # publicadas cuentan cada zona UNA VEZ; la identidad del módulo 8 pesa cada zona por sus estudiantes o por sus
 # municipios. La tabla compara familias dentro de cada cuenta, y la prosa no pasa de una a otra.
@@ -1824,6 +2019,23 @@ _partes9 = "".join(fila_rotulo(q, n(d["edu"], 1) + "&nbsp;%", n(d["puntaje"], 1)
                                 ("Uno por municipio · contiguas", _cm), ("Uno por municipio · al azar", _am)))
 _dist = "".join(fila(ent(d["escanos"]), ent(d["n"]), n(d["pct"], 2) + " %")
                 for d in GY["distribucion"] if d["n"])
+_ARIA_DESCOMP9 = (
+    "Gráfico de barras horizontales con tres barras: el porcentaje de la varianza de la educación de la madre (a), "
+    f"de la del puntaje (b) y de su covarianza (c) que queda entre las {ent(m9['n_zonas'])} zonas. Un primer grupo de "
+    "botones elige la partición —los departamentos reales, la media de las contiguas o la de las arbitrarias— y un "
+    "segundo, cómo cuenta cada zona: por sus estudiantes o por sus municipios, que dan cifras distintas y no se "
+    "comparan entre sí. La lectura da las tres cifras, el factor c sobre la raíz de a por b, la correlación entre "
+    "los municipios con esa misma cuenta y la que queda entre las medias de las zonas, que es la primera por el factor.")
+# La base de la identidad son los municipios CON estudiantes Y con mapa (los que se agrupan en zonas), no los
+# {m8.n_municipios} con puntaje: 0.67424 y no 0.67462 (R2 · V-22). Con ella la identidad es exacta en los departamentos reales.
+_base9 = {"por_estudiantes": m9["piezas"]["r_ponderada"], "por_municipios": m9["piezas"]["r_sin_ponderar"]}
+if not (all(abs(_pz[f][k]["r_identidad"] - _base9[k] * _pz[f][k]["factor"]) < 0.01
+            for f in ("real", "contiguas", "arbitrarias") for k in ("por_estudiantes", "por_municipios"))
+        and all(abs(_pz["real"][k]["r_identidad"] - _base9[k] * _pz["real"][k]["factor"]) < 1e-6
+                for k in ("por_estudiantes", "por_municipios"))
+        and m9["piezas"]["n_municipios"] < m8["n_municipios"]):
+    sys.exit("PARADO: la figura de la descomposición del módulo 9 dibuja las partes y el factor, y "
+             "`partes_entre_zonas` ya no cumple r_zonas = r_municipios · c / sqrt(a·b) con la misma cuenta")
 MOD9 = cabecera(
     9, "MAUP II · el efecto zonificación", "MAUP: the zoning effect",
     "Ver que a igual número de zonas el trazado de las fronteras cambia el resultado, y medir cuánto."
@@ -1850,6 +2062,17 @@ MOD9 = cabecera(
         <strong>percentil {n(_co['percentil_real'], 5)}</strong>: es una más.</p>
       </div>
 
+      <p>Así se ven cuatro particiones en {ent(m9['n_zonas'])} zonas. En las tres contiguas, cada mancha de un
+        mismo color es una zona, y el color se repite en zonas que no se tocan: los departamentos reales, con
+        r = {n(m9['mapa_zonas'][0]['r'], 4)} entre los estudiantes de los municipios que tienen mapa (con todos los
+        estudiantes, {n(m9['r_real_todos'], 4)}); la partición contigua de r más baja,
+        {n(m9['mapa_zonas'][1]['r'], 2)}; y la de r más alta, {n(m9['mapa_zonas'][2]['r'], 2)}. La cuarta es una
+        arbitraria, de r {n(m9['mapa_zonas'][3]['r'], 2)}, con los tamaños de los departamentos pero los
+        municipios repartidos al azar: ahí los colores solo separan, a veces, zonas vecinas, y el dibujo es
+        una mezcla sin manchas.</p>
+
+{mapa_html('cap3-zonas9', f"Colombia · cuatro formas de partir el país en {ent(m9['n_zonas'])} zonas", controles=True)}
+
       <p>Ese percentil es respecto de un muestreador, no de «todos los trazados». Las particiones salen de
         hacer crecer {m9['n_zonas']} regiones contiguas desde semillas al azar: no son todas las posibles —son
         incontables— ni salen todas con la misma frecuencia, y otro muestreador podría poner la partición real
@@ -1859,7 +2082,7 @@ MOD9 = cabecera(
         cuentan en vez de sortearlos.</p>
 
 {sim('cap3-zonificacion', f"{ent(m9['n_particiones'])} trazados distintos del mismo país",
-     f"La distribución de la correlación sobre {ent(m9['n_particiones'])} particiones, con el trazado departamental real marcado.", 300,
+     f"La distribución de la correlación sobre {ent(m9['n_particiones'])} particiones de cada familia, en el mismo eje, con el trazado departamental real marcado. El segundo botón calcula las medias de zona sin ponderar.", 320,
      aria=_ARIA_ZONIFICACION)}
 
       <p>Y hay una segunda distribución con la que comparar. Si en vez de zonas contiguas
@@ -1885,6 +2108,11 @@ MOD9 = cabecera(
 {_partes9}          </tbody>
         </table>
       </div>
+
+{sim('cap3-descomposicion-zonas', f"Qué parte queda entre las {ent(m9['n_zonas'])} zonas",
+     'La misma descomposición del módulo 8, ahora para las zonas: los departamentos reales, y la media de las contiguas y de las arbitrarias. '
+     'El segundo grupo de botones elige cómo cuenta cada zona, por sus estudiantes o por sus municipios; las dos cuentas no se comparan entre sí.', 260,
+     aria=_ARIA_DESCOMP9)}
 
       <p>Con las dos cuentas pasa lo mismo: las zonas de vecinos dejan entre ellas
         <strong>menos covarianza, en proporción a las dos varianzas</strong>, que las zonas al azar. La
@@ -2084,6 +2312,23 @@ _casos = "".join(
     f"""        <li><strong>{c['titulo']}</strong>. {c['que_es']}.
           <br><span class="text-sm text-gray-500">{c['fuente']} · <a href="{c['url']}">{c['url']}</a></span></li>\n"""
     for c in m11["casos_citados"])
+# Las unidades sin un solo estudiante (el mapa de presencia): las cuenta R y las nombra `visto.m11`.
+_SIN = D["visto"]["m11"]["sin_estudiantes"]
+_PRES = next(c for c in M["municipios"]["capas"] if c["id"] == "presencia")
+# El color que una descripción NOMBRA sale del color que la capa PINTA (R2 · V-06): el marrón de la presencia pasó a
+# naranja y la descripción siguió diciendo «café». Un hex que no esté aquí para el ensamblado: se añade con su nombre.
+_COLOR_NOMBRE = {"#FF6600": "naranja", "#1a7358": "verde", "#c7d8d0": "gris verdoso"}
+def _cn(capa, k):
+    h = capa["colores"][k]
+    if h not in _COLOR_NOMBRE:
+        sys.exit(f"PARADO: la capa «{capa['id']}» pinta {h} y ninguna descripción sabe cómo se llama ese color")
+    return _COLOR_NOMBRE[h]
+_dep_sin = []
+for x in _SIN:
+    if x["depto"] not in _dep_sin:
+        _dep_sin.append(x["depto"])
+if _PRES["tam"][0] != len(_SIN):
+    sys.exit("PARADO: el mapa de presencia cuenta unas unidades sin estudiantes y `visto.m11` nombra otras")
 MOD11 = cabecera(
     11, "Cartografía y ética", "Maps, classification and consequence",
     "Reconocer que el sesgo entra por la unidad geográfica, y qué obligaciones impone eso al que dibuja el mapa."
@@ -2134,7 +2379,13 @@ MOD11 = cabecera(
         esos estudiantes existen en la tabla y no en el mapa, así que cualquier política
         asignada cartográficamente los salta.</p>
 
-{mapa_html('cap3-presencia', 'Municipios y áreas no municipalizadas sin un solo estudiante en Saber 11 de 2022 (calendario A)')}
+      <p>El mapa que sigue enseña lo contrario. Belén de Bajirá no sale en él, porque no tiene polígono; lo
+        que dibuja son las unidades que <strong>sí están en el mapa y no aportan ni un estudiante</strong>:
+        {firma(ent(_PRES['tam'][0]))} áreas y municipios de {enumera(_dep_sin)}. Es una variable de dos
+        valores —hay estudiantes o no los hay—, así que se pinta con dos colores sin orden, y no con una
+        rampa.</p>
+
+{mapa_html('cap3-presencia', f"Municipios y áreas no municipalizadas sin un solo estudiante en Saber 11 de {D['fuente']['anio']} (calendario A)")}
 
       <p>La misma capa permite ver otra brecha, esta sí grande. Los territorios se clasifican
         por tipo, y el puntaje medio no es igual en todos:</p>
@@ -2331,21 +2582,29 @@ def geomapa(ident, clave, paleta=None, extra=""):
 # cortes, el n y el peso.
 TABLA_RESPALDO = """    // La tabla de respaldo de los mapas de capas. Para quien no ve el
     // mapa, ESTO es el mapa: por eso describe la capa y el esquema que
-    // están activos, y no una vista fija.
+    // están activos, y no una vista fija. Los rótulos de clase son los que R
+    // escribió (`rotulos`: rangos de enteros con el lado que cierra cada
+    // programa); sin ellos, los cortes. Una capa categórica lista sus niveles.
     function tablaCapa(d, capa, vista) {
       const cp = (d.capas && d.capas.length)
         ? (typeof capa === 'string' ? d.capas.find(c => c.id === capa) : d.capas[capa || 0])
         : d;
       const base = cp || d;
       const v = (base.vistas && vista != null && base.vistas[vista]) || base;
-      const filas = (v.tam || []).map((t, i) =>
-        `<tr><th scope="row">${n5(v.cortes[i], 2)} – ${n5(v.cortes[i + 1], 2)}</th>` +
-        `<td>${t}</td><td>${n5(100 * t / d.n, 2)} %</td></tr>`).join('');
-      const sin = v.n_sin_dato
-        ? `<tr><th scope="row">sin dato</th><td>${v.n_sin_dato}</td>` +
-          `<td>${n5(100 * v.n_sin_dato / d.n, 2)} %</td></tr>` : '';
-      return `<table><caption>${base.etiqueta || d.titulo} · esquema ` +
-        `${v.estilo} (n = ${d.n}).</caption><thead><tr>` +
+      const pct = k => n5(100 * k / d.n, 2) + ' %';
+      let filas, cuerpo, esquema = '';
+      if (base.tipo === 'categoria') {
+        filas = base.niveles.map((nv, i) => `<tr><th scope="row">${nv}</th><td>${miles3(base.tam[i])}</td><td>${pct(base.tam[i])}</td></tr>`).join('');
+        if (base.sin_clases) filas = '';
+      } else {
+        filas = (v.tam || []).map((t, i) =>
+          `<tr><th scope="row">${(v.rotulos && v.rotulos[i]) || (n5(v.cortes[i], 2) + ' – ' + n5(v.cortes[i + 1], 2))}</th>` +
+          `<td>${miles3(t)}</td><td>${pct(t)}</td></tr>`).join('');
+        esquema = ' · ' + (v.etiqueta || v.estilo);
+      }
+      const nSin = v.n_sin_dato != null ? v.n_sin_dato : (base.n_sin_dato || 0);
+      const sin = nSin ? `<tr><th scope="row">sin dato</th><td>${miles3(nSin)}</td><td>${pct(nSin)}</td></tr>` : '';
+      return `<table><caption>${base.etiqueta || d.titulo}${esquema} (n = ${miles3(d.n)}).</caption><thead><tr>` +
         `<th scope="col">Clase</th><th scope="col">Unidades</th>` +
         `<th scope="col">%</th></tr></thead><tbody>${filas}${sin}</tbody></table>`;
     }
@@ -2373,12 +2632,20 @@ _VI = D["visto"]
 # y cuáles quedan en la más oscura: las dos cosas están en las vistas del
 # mapa (`tam` y `clase`), y los nombres en sus `etiquetas`.
 _NC = M["nc_esquemas"]
+_NX_CAPA = next(c for c in _NC["capas"] if c["id"] == "cambian")
+# Desde R2 el mapa lleva tres capas: el conteo (SID74), su tasa por mil nacimientos y los condados que
+# cambian de clase entre R y Python. Las vistas de las dos primeras son los cinco esquemas de R y, al
+# final, la partición de Python.
+_NCC = {c["id"]: c for c in _NC["capas"]}
+_NCV, _NCT, _NCX = _NCC["conteo"], _NCC["tasa"], _NCC["cambian"]
+_NC_PY = "quantile_python"
 
 
-def _oscuros_nc(v):
-    """Los condados de la clase más alta de una vista, del mayor SID74 al menor."""
+def _oscuros_nc(v, cp=None):
+    """Los condados de la clase más alta de una vista, del mayor valor al menor."""
+    cp = cp or _NCV
     top = max(v["clase"])
-    return sorted(((_NC["valor"][i], _NC["etiquetas"][i]) for i, c in enumerate(v["clase"]) if c == top),
+    return sorted(((cp["valor"][i], _NC["etiquetas"][i]) for i, c in enumerate(v["clase"]) if c == top),
                   key=lambda t: (-t[0], t[1]))
 
 
@@ -2387,8 +2654,10 @@ def _nombres_nc(osc):
     return lista_y([f"{nom} ({ent(val)}{' muertes' if k == 0 else ''})" for k, (val, nom) in enumerate(osc)])
 
 
-_VNC = {v["estilo"]: v for v in _NC["vistas"]}
+_VNC = {v["estilo"]: v for v in _NCV["vistas"]}
+_VNT = {v["estilo"]: v for v in _NCT["vistas"]}
 _o_nc = {e: _oscuros_nc(v) for e, v in _VNC.items()}
+_o_nt = {e: _oscuros_nc(v, _NCT) for e, v in _VNT.items()}
 _D_NC = {
     "equal": (
         f"Con intervalos iguales casi todo el estado sale del verde más claro: "
@@ -2408,14 +2677,56 @@ _D_NC = {
         f"{ent(len(_o_nc['fisher']))}: {_nombres_nc(_o_nc['fisher'])}."),
     "sd": (
         f"Con desviación estándar salen {ent(len(_VNC['sd']['tam']))} clases y no las "
-        f"{ent(_VNC['sd']['n'])} pedidas, contadas desde la media: {ent(_VNC['sd']['tam'][0])} condados en la "
-        f"más clara y {ent(len(_o_nc['sd']))} en la más oscura, {_nombres_nc(_o_nc['sd'])}."),
+        f"{ent(_VNC['sd']['n'])} pedidas, contadas desde la media: {ent(_VNC['sd']['tam'][0])} condados por "
+        f"debajo de ella, en durazno, y {ent(len(_o_nc['sd']))} en la más oscura, {_nombres_nc(_o_nc['sd'])}."),
     "headtails": (
         f"Con head/tails cada clase separa la cola de la anterior: "
         + ", ".join(ent(t) for t in _VNC["headtails"]["tam"][:-1]) + f" y {ent(_VNC['headtails']['tam'][-1])} "
         f"condados, y en la más oscura otra vez {_nombres_nc(_o_nc['headtails'])}."),
 }
-DESC_NC = [_D_NC[v["estilo"]] for v in _NC["vistas"]]
+# La partición de Python sobre el conteo: los mismos cortes, cerrados por la derecha.
+_cpc = _PYM["cambian_por_corte"]
+_D_NC[_NC_PY] = (
+    f"Con los mismos cinco cuantiles pero el intervalo cerrado por la derecha, como en mapclassify, las "
+    f"clases dejan " + "/".join(ent(t) for t in _VNC[_NC_PY]["tam"]) + f" condados, y no "
+    + "/".join(ent(t) for t in _VNC["quantile"]["tam"]) + f": los {ent(_PYM['n_cambian'])} condados "
+    f"empatados justo en un corte caen en la clase de abajo.")
+DESC_NC = [_D_NC[v["estilo"]] for v in _NCV["vistas"]]
+
+
+def _y_esquema(etiqueta):
+    """«y cuantiles», «e intervalos iguales» (la «y» ante «i» es «e»), «y Fisher-Jenks» (nombre propio, con mayúscula): R2 · V-25."""
+    nombre = etiqueta if etiqueta.startswith("Fisher") else etiqueta[:1].lower() + etiqueta[1:]
+    return ("e " if nombre[:1] == "i" else "y ") + nombre
+
+
+_RES_NT = {o["estilo"]: o["n_sin_nombrar"] for o in _NT["oscura"]}
+
+
+def _desc_tasa(v):
+    """Una vista de la tasa por mil nacimientos: cuántos condados por clase y quiénes quedan arriba."""
+    osc = _o_nt[v["estilo"]]
+    quedan = "queda" if len(osc) == 1 else "quedan"
+    if v["estilo"] == _NC_PY:
+        return ("Con la tasa por mil nacimientos y los cuantiles cerrados por la derecha, como en mapclassify, "
+                "las clases son las mismas que con el lado izquierdo, de "
+                + "/".join(ent(t) for t in v["tam"]) + " condados: ningún condado empata en un corte.")
+    return (f"Con la tasa por mil nacimientos {_y_esquema(v['etiqueta'])}, las clases dejan "
+            + "/".join(ent(t) for t in v["tam"]) + f" condados, de la "
+            + ("más baja a la más alta, en durazno las que quedan bajo la media" if v["estilo"] == "sd"
+               else "más clara a la más oscura")
+            + f"; en la más oscura {quedan} {ent(len(osc))}: "
+            + lista_y([f"{nom} ({n(val, 2)} por mil)" for val, nom in osc[:3]])
+            + (f" y {ent(_RES_NT[v['estilo']])} más" if _RES_NT[v["estilo"]] else "") + ".")
+
+
+DESC_NT = [_desc_tasa(v) for v in _NCT["vistas"]]
+DESC_NX = (
+    f"En {_cn(_NX_CAPA, 1)}, los {ent(_PYM['n_cambian'])} condados que cambian de clase entre R y Python con los "
+    f"cuantiles del conteo; los otros {ent(_PYM['n_iguales'])} salen en {_cn(_NX_CAPA, 0)}. Son los "
+    f"empatados justo en un corte: "
+    + lista_y([f"{ent(c['n'])} con {ent(c['corte'])} {'muerte' if c['corte'] == 1 else 'muertes'}"
+               for c in _cpc]) + ". R los pone una clase más arriba que Python.")
 
 # --- Módulo 2: el conteo y el puntaje medio ------------------------------
 _CAPAS = {c["id"]: c for c in M["municipios"]["capas"]}
@@ -2428,7 +2739,7 @@ _D_CONTEO = (
     f"municipios con {ent(_CT['cortes'][-2])} estudiantes o más, reúne el "
     f"{n(_m2v['conteo_alta_pct_estudiantes'], 1)} % de los estudiantes del país; ahí están "
     + lista_y([f"{x['municipio']} ({ent(x['n'])})" for x in _top[:3]])
-    + f". Los {ent(_CT['n_sin_dato'])} municipios sin un solo estudiante quedan fuera de las clases.")
+    + f". Los {ent(_PRES['tam'][0])} municipios sin un solo estudiante valen 0 y están en la clase más clara.")
 _D_TASA = (
     f"Con el puntaje medio el país se reordena y las ciudades grandes dejan de dominar. Los puntajes "
     f"más altos son los de "
@@ -2484,7 +2795,7 @@ _D_DES["headtails"] = (
     f"{n(_v['cortes'][1], 2)} %, la media: {ent(_v['tam'][0])} municipios claros y {ent(_v['tam'][1])} oscuros. "
     f"Casi medio país sale del naranja más oscuro, {ent(_en_zona(_o, 'centro'))} de esos municipios en el "
     f"centro del dibujo y {ent(_en_zona(_o, 'norte'))} en el norte.")
-DESC_DES = [_D_DES[v["estilo"]] for v in _DES["vistas"]]
+DESC_DES = [_D_DES[v["estilo"]] for v in _DES["vistas"] if v["estilo"] != "quantile_python"]
 
 # --- Módulo 7: el coropleto, sus dos superposiciones y los cartogramas --
 _m7 = _VI["m7"]
@@ -2512,12 +2823,12 @@ _D_CARTO = {
         f"{n(_m7['clase_baja_area_pct'], 1)} % del país con el {n(_m7['clase_baja_est_pct'], 2)} % de los "
         f"estudiantes: un tercio del mapa, en el color más claro, para lo que menos pesa."),
     "simbolos": (
-        f"Sobre el coropleto, un círculo por departamento con el área proporcional a sus estudiantes. El "
+        f"Sobre un fondo neutro, un círculo por departamento con el área proporcional a sus estudiantes. El "
         f"de Bogotá es el más grande, con un radio {n(_m7d['simbolos']['radio_max_rel'], 1)} veces el del "
         f"más pequeño, el de {_m7['departamento'][_por_est[-1]]}, que es apenas un punto: el tamaño "
         f"devuelve a Bogotá el peso que el color le quitaba."),
     "densidad": (
-        f"Sobre el coropleto, {ent(_m7d['dot_density']['n_puntos'])} puntos, uno por cada "
+        f"Sobre un fondo neutro, {ent(_m7d['dot_density']['n_puntos'])} puntos, uno por cada "
         f"{ent(_m7d['dot_density']['por_punto'])} estudiantes, sorteados al azar dentro de cada "
         f"departamento: {ent(_dd.get('centro', 0))} caen en el centro del dibujo y {ent(_dd.get('norte', 0))} "
         f"en el norte, y el oriente y el sur quedan casi vacíos, con {ent(_dd.get('oriente', 0))} y "
@@ -2525,11 +2836,15 @@ _D_CARTO = {
 }
 DESC_CARTO = _D_CARTO
 DESC_NCONT = (
-    f"Cada departamento encoge alrededor de su centro, sin moverse de su sitio, hasta que su área es "
-    f"proporcional a sus estudiantes. Bogotá, la que más estudiantes tiene por kilómetro cuadrado, "
-    f"conserva su tamaño, y por eso su parte del área dibujada sube del {n(_g(_B, 'area_pct_mapa'), 2)} % al "
-    f"{n(_g(_B, 'area_pct_ncont'), 2)} %; todos los demás encogen, y el {_AMZ}, que ocupa el "
-    f"{n(_g(_AMZ, 'area_pct_mapa'), 2)} % del mapa, queda en el {n(_g(_AMZ, 'area_pct_ncont'), 2)} %.")
+    f"Cada departamento se escala alrededor de su centro, sin moverse de su sitio, hasta que su área es "
+    f"proporcional a sus estudiantes, y todos con el mismo factor de ampliación, {n(_OL['factor'], 3)}, el mayor "
+    f"con el que no se solapa ningún par de departamentos, salvo {_PAR_OL}, que ya se pisan con la escala de Olson "
+    f"tal cual, antes de ampliar nada. Así el dibujo ocupa el {n(_OL['area_pct_pais'], 2)} % del "
+    f"área del país, y no el {n(_OL['area_pct_pais_sin_factor'], 2)} % que ocuparía tomando a Bogotá como "
+    f"referencia. Bogotá, la que más estudiantes tiene por kilómetro cuadrado, pasa de ser el "
+    f"{n(_g(_B, 'area_pct_mapa'), 2)} % del mapa a ser el {n(_g(_B, 'area_pct_ncont'), 2)} % del dibujo, y el "
+    f"{_AMZ}, que ocupa el {n(_g(_AMZ, 'area_pct_mapa'), 2)} % del mapa, queda en el "
+    f"{n(_g(_AMZ, 'area_pct_ncont'), 2)} %.")
 DESC_DORLING = (
     f"Un círculo por departamento, de área proporcional a sus estudiantes, empujado hasta que no se "
     f"solape con los vecinos. Los más grandes son " + lista_y(
@@ -2552,21 +2867,75 @@ DESC_HEXBIN = (
     f"{ent(_HX['cortes'][1])}.")
 
 # --- Módulo 11: los municipios sin un solo estudiante --------------------
-_SIN = _VI["m11"]["sin_estudiantes"]
-_PRES = _CAPAS["presencia"]
-_dep_sin = []
-for x in _SIN:
-    if x["depto"] not in _dep_sin:
-        _dep_sin.append(x["depto"])
 DESC_PRESENCIA = (
-    f"Casi todo el mapa es verde oscuro: {ent(_PRES['tam'][1])} unidades aportan al menos un estudiante. Las "
-    f"{ent(_PRES['tam'][0])} que no aportan ninguno —municipios y áreas no municipalizadas— salen en café, todas en el sur y el oriente del "
+    f"Casi todo el mapa es {_cn(_PRES, 1)}: {ent(_PRES['tam'][1])} unidades aportan al menos un estudiante. Las "
+    f"{ent(_PRES['tam'][0])} que no aportan ninguno —municipios y áreas no municipalizadas— salen en {_cn(_PRES, 0)}, todas en el sur y el oriente del "
     f"dibujo, en la Amazonía: "
     + "; ".join(lista_y([x["municipio"] for x in _SIN if x["depto"] == d]) + f", en {d}" for d in _dep_sin)
     + ".")
 
+# --- Módulo 5: la deserción con una secuencial y con una divergente ------
+_PAL_Y, _PAL_R = _CAPAS["pal_ylorrd"], _CAPAS["pal_rdylgn"]
+_DES5 = ("Los {n} municipios con dato de deserción, en cinco clases de cuantiles de {a} a {b} municipios cada "
+         "una, de {lo} a {hi} %. ")
+_base5 = _DES5.format(n=ent(sum(_PAL_Y["tam"])), a=ent(min(_PAL_Y["tam"])), b=ent(max(_PAL_Y["tam"])),
+                      lo=_PAL_Y["niveles"][0].split(" – ")[0], hi=_PAL_Y["niveles"][-1].split(" – ")[1].replace(" %", ""))
+DESC_PAL = [
+    _base5 + "Con YlOrRd, una secuencial, la clase más baja es la más clara y la más alta la más oscura: cada "
+    "clase se distingue de la anterior por su claro-oscuro, y por eso la rampa se lee también en gris.",
+    _base5 + "Con RdYlGn, una divergente, la clase más baja sale en verde y la más alta en rojo, con el amarillo "
+    "en medio. El dato no tiene un centro con significado, así que el mapa inventa uno, y el rojo y el verde "
+    "solo se distinguen por su matiz.",
+]
+
+# --- Módulos 8 y 9: las zonificaciones dibujadas -------------------------
+_Z8 = m8["mapa_zonas"]
+_Z9 = {z["id"]: z for z in m9["mapa_zonas"]}
+# Quién queda sin zona: en las contiguas, las islas (San Andrés y Providencia), que ninguna zona alcanza por tierra;
+# en la arbitraria, los municipios sin un solo estudiante, que no entran en el reparto. El auditor lo comprueba por nombre.
+_sin_z = lambda z: (f" {ent(z['n_sin_zona'])} {'municipio queda' if z['n_sin_zona'] == 1 else 'municipios quedan'}"
+                    + (" sin zona, por no tener un solo estudiante, y " if z.get("id") == "arbitraria" else
+                       " sin zona, por ser isla que ninguna zona alcanza por tierra, y ")
+                    + ("se dibuja rayado." if z["n_sin_zona"] == 1 else "se dibujan rayados.")
+                    if z["n_sin_zona"] else "")
+DESC_Z8 = [
+    (f"Una partición contigua al azar en {ent(z['zonas'])} zonas, cada una de un color distinto del de sus vecinas "
+     f"(el color se repite en zonas que no se tocan). "
+     f"Su correlación es {n(z['r'], 2)}, y la media de las particiones de esta escala, {n(z['media_escala'], 2)}."
+     + _sin_z(z)) for z in _Z8]
+DESC_Z9 = [
+    (f"Los {ent(z['zonas'])} departamentos reales, cada uno de un color distinto del de sus vecinos (el color se "
+     f"repite en departamentos que no se tocan); la correlación entre sus medias es {n(z['r'], 4)}, con los "
+     f"estudiantes de los municipios que tiene el mapa, y {n(m9['r_real_todos'], 4)} con todos los estudiantes."
+     if z["id"] == "real" else
+     f"{z['etiqueta'].capitalize()}: {ent(z['zonas'])} zonas contiguas, cada una de un color distinto del de sus "
+     f"vecinas (el color se repite en zonas que no se tocan), con una correlación de {n(z['r'], 2)}."
+     if z["id"] in ("min", "max") else
+     f"Una de las particiones arbitrarias: {ent(z['zonas'])} zonas con los tamaños de los departamentos reales, "
+     f"pero repartiendo los municipios al azar, sin contigüidad; los colores se repiten entre las {ent(z['zonas'])} "
+     f"y no separan zonas vecinas. Su correlación es {n(z['r'], 2)}.") + _sin_z(z)
+    for z in (_Z9[i] for i in ("real", "min", "max", "arbitraria"))]
+
+DESC_TMAP = [
+    (f"Los {ent(_DPY['n_con_dato'])} municipios con dato de deserción en cinco clases de cuantiles, con el intervalo "
+     f"cerrado por la izquierda, como <code>tmap</code> y <code>classInt</code>: las clases dejan "
+     + "/".join(ent(t) for t in _DPY['tam_tmap']) + " municipios.").replace("<code>", "").replace("</code>", ""),
+    (f"Los mismos cortes con el intervalo cerrado por la derecha, como <code>ggplot2</code> y GeoPandas: las clases "
+     f"dejan " + "/".join(ent(t) for t in _DPY['tam_python']) + f" municipios, y {ent(_DPY['n_cambian'])} cambian de "
+     "clase respecto al mapa anterior.").replace("<code>", "").replace("</code>", ""),
+    # La tercera vista (R2 · V-13): quiénes son. Los once se nombran, con su departamento y su deserción.
+    (f"De los {ent(_DPY['n_con_dato'])} municipios con dato, {ent(_DPY['n_iguales'])} quedan en la "
+     f"misma clase con los dos cierres, en {_cn(_DC_CAPA, 0)}, y {ent(_DPY['n_cambian'])} cambian de clase entre tmap y "
+     f"ggplot2 o GeoPandas, en {_cn(_DC_CAPA, 1)}: " + lista_y([f"{x['municipio']} ({x['depto']}, {n(x['valor'], 2)} %)"
+                                                    for x in _DPY['cambian']])
+     + f". Valen exactamente lo que un corte: con el cierre por la izquierda caen en la clase de arriba y con el cierre por la derecha, "
+       f"en la de abajo. Otros {ent(_DPY['empates']['n_por_ruido'])}, con {n(_RUIDO['corte'], 2)} %, valen casi un corte y no "
+       f"cambian: el corte que calcula classInt es {_RUIDO['corte_completo']}."),
+]
 DESCRIPCIONES = {
-    "cap3-nc": DESC_NC, "cap3-desercion": DESC_DES,
+    "cap3-tmap-mapa": DESC_TMAP,
+    "cap3-nc": DESC_NC + DESC_NT + [DESC_NX], "cap3-desercion": DESC_DES,
+    "cap3-paleta-mapa": DESC_PAL, "cap3-zonas8": DESC_Z8, "cap3-zonas9": DESC_Z9,
     "cap3-conteo-tasa-mapa": [DESC_CT["conteo"], DESC_CT["tasa"]],
     "cap3-carto": [DESC_CARTO["nada"], DESC_CARTO["simbolos"], DESC_CARTO["densidad"]],
     "cap3-carto-ncont": [DESC_NCONT], "cap3-carto-dorling": [DESC_DORLING],
@@ -2646,45 +3015,181 @@ def guardas_de_las_descripciones() -> list[str]:
     return malos
 
 
+_I_SD_NC = [v["estilo"] for v in _NCV["vistas"]].index("sd")
+_I_SD_DES = [v["estilo"] for v in _DES["vistas"] if v["estilo"] != "quantile_python"].index("sd")
+_NC_ETIQ = [v["etiqueta"] for v in _NCV["vistas"]]
+_DES_ETIQ = [v["etiqueta"] for v in _DES["vistas"] if v["estilo"] != "quantile_python"]
+_M7J = D["visto"]["m7"]
+for _k_ in ("dep_ncont", "dep_dorling", "dep_cont", "dep_coropleto", "dep_hexbin"):
+    if M[_k_].get("etiquetas") != _M7J["departamento"] and _k_ != "dep_hexbin":
+        sys.exit(f"PARADO: las etiquetas de {_k_} ya no son los departamentos de `visto.m7`, en su orden")
+
+# Lo que cada mapa dice al señalar una unidad (C3-05): el nombre y el valor de la capa que se ve, en la
+# unidad que R declara. El navegador no calcula nada: lee el valor de la capa o de `visto.m7`.
+LECTURA_JS = """
+    // --- lo que dice cada mapa al señalar una unidad -----------------------
+    function lecturaMapa3(i, d, o, unid) {
+      const cp = geomapaCapa(d, o);
+      const nom = (d.etiquetas || [])[i] || ('unidad ' + (i + 1));
+      const v = cp.valor ? cp.valor[i] : null;
+      if (cp.tipo === 'categoria') return nom + ': ' + (Number.isInteger(v) ? cp.niveles[v - 1] : 'sin dato');
+      if (v == null || !isFinite(v)) return nom + ': sin dato';
+      const u = unid[cp.id] || unid['*'] || [2, ''];
+      return nom + ': ' + (u[0] === 0 ? miles3(v) : n5(v, u[0])) + u[1];
+    }
+    // La zona y su tamaño al señalar un municipio (R2 · V-04): el color solo separa a las vecinas, y no dice ni a qué zona
+    // pertenece el municipio ni cuántos tiene. R publica la zona de cada uno (`zona`) y el tamaño de cada zona (`tam_zona`).
+    function lecturaZona3(i, d, o) {
+      const cp = geomapaCapa(d, o), nom = (d.etiquetas || [])[i] || ('unidad ' + (i + 1));
+      const z = cp.zona ? cp.zona[i] : null;
+      if (!Number.isInteger(z)) return nom + ': sin zona';
+      const k = cp.tam_zona[z - 1];
+      const quien = cp.zona_nombres ? cp.zona_nombres[z - 1] : 'zona ' + z + ' de ' + cp.tam_zona.length;
+      return nom + ': ' + quien + ', ' + miles3(k) + (k === 1 ? ' municipio' : ' municipios');
+    }
+    function lecturaCarto3(i, d, col) {
+      const V = D3.visto.m7, nom = (d.etiquetas || [])[i];
+      if (nom == null) return '';
+      return nom + ': ' + n5(V.est_pct[i], 2) + ' % de los estudiantes, ' + n5(V.area_pct_mapa[i], 2) +
+        ' % del área del país' + (col ? ' y ' + n5(V[col][i], 2) + ' % del área de este mapa' : '');
+    }
+    function tablaCarto3(d, col, titulo) {
+      const V = D3.visto.m7;
+      const filas = V.departamento.map((dep, i) =>
+        '<tr><th scope="row">' + dep + '</th><td>' + n5(V.est_pct[i], 2) + ' %</td><td>' + n5(V.area_pct_mapa[i], 2) +
+        ' %</td>' + (col ? '<td>' + n5(V[col][i], 2) + ' %</td>' : '') + '</tr>').join('');
+      return '<table><caption>' + titulo + '</caption><thead><tr><th scope="col">Departamento</th>' +
+        '<th scope="col">Estudiantes</th><th scope="col">Área en el mapa del país</th>' +
+        (col ? '<th scope="col">Área en este mapa</th>' : '') + '</tr></thead><tbody>' + filas + '</tbody></table>';
+    }
+"""
+
 GEOMAPAS_JS = (
     "    // Estado de los mapas conmutables del capítulo.\n"
-    "    let ncVista = 1, desVista = 1, ctCapa = 'conteo', cartoSuper = [];\n\n"
+    "    let ncVista = 1, ncCapa = 'conteo', desVista = 1, ctCapa = 'conteo', cartoSuper = [];\n"
+    "    // El estado INICIAL de cada mando es el que se dibuja y el que pone `controlesMapa3`: los botones lo leen de aquí\n"
+    "    // (R2 · V-03, V-07), no de un literal propio; tmapVista es 1 (tmap), 5 (Python) o 'cambian'.\n"
+    "    let palCapa = 'pal_ylorrd', zonas8 = 1, zonas9 = 0, tmapVista = 1;\n\n"
     + "    // Lo que se ve en cada estado de los mapas conmutables (ver «Describir el\n"
       "    // mapa» en el ensamblador): el registro elige el texto con la misma\n"
       "    // variable que elige lo que se pinta.\n"
     + "    const DESC3_NC = " + json.dumps(DESC_NC, ensure_ascii=False) + ";\n"
+    + "    const DESC3_NT = " + json.dumps(DESC_NT, ensure_ascii=False) + ";\n"
+    + "    const DESC3_NX = " + json.dumps(DESC_NX, ensure_ascii=False) + ";\n"
     + "    const DESC3_DES = " + json.dumps(DESC_DES, ensure_ascii=False) + ";\n"
     + "    const DESC3_CT = " + json.dumps(DESC_CT, ensure_ascii=False) + ";\n"
-    + "    const DESC3_CARTO = " + json.dumps(DESC_CARTO, ensure_ascii=False) + ";\n\n"
+    + "    const DESC3_CARTO = " + json.dumps(DESC_CARTO, ensure_ascii=False) + ";\n"
+    + "    const DESC3_PAL = " + json.dumps(DESC_PAL, ensure_ascii=False) + ";\n"
+    + "    const DESC3_TMAP = " + json.dumps(DESC_TMAP, ensure_ascii=False) + ";\n"
+    + "    const DESC3_Z8 = " + json.dumps(DESC_Z8, ensure_ascii=False) + ";\n"
+    + "    const DESC3_Z9 = " + json.dumps(DESC_Z9, ensure_ascii=False) + ";\n"
+    + "    const NC_ETIQ = " + json.dumps(_NC_ETIQ, ensure_ascii=False) + ";\n"
+    + "    const DES_ETIQ = " + json.dumps(_DES_ETIQ, ensure_ascii=False) + ";\n\n"
     + "    // Los 1 122 municipios, UNA sola vez: tres mapas del capítulo\n"
       "    // los comparten y solo cambian de capa.\n"
     + "    const MAPA_MUNICIPIOS = " + json.dumps(M["municipios"], ensure_ascii=False) + ";\n\n"
-    + TABLA_RESPALDO
-    + geomapa('cap3-nc', 'nc_esquemas', 'verde',
-              ", get vista() { return ncVista; }"
-              ", etiqueta: 'Los 100 condados de Carolina del Norte coloreados por SID74,"
-              " con el esquema de clasificación que se elija.'"
-              ", tabla: d => tablaCapa(d, 0, ncVista)"
-              ", descripcion: () => DESC3_NC[ncVista]")
-    + "    GEOMAPAS['cap3-desercion'] = { fuente: MAPA_MUNICIPIOS, paleta: 'naranja',"
-      " capa: 'desercion', get vista() { return desVista; },"
-      " etiqueta: 'Los 1 122 municipios de Colombia coloreados por su tasa de deserción"
+    + TABLA_RESPALDO + LECTURA_JS
+    # Carolina del Norte: tres capas (conteo, tasa, condados que cambian) y, en las dos primeras, los cinco
+    # esquemas de R y el de Python. Con «Desviación estándar» la paleta es divergente, centrada en la media.
+    + geomapa('cap3-nc', 'nc_esquemas', None,
+              ", get capa() { return ncCapa; }"
+              ", get vista() { return ncCapa === 'cambian' ? null : ncVista; }"
+              f", get paleta() {{ return ncCapa !== 'cambian' && ncVista === {_I_SD_NC} ? 'divergente' : 'verde'; }}"
+              ", get titulo() { return ncCapa === 'cambian' ? 'Carolina del Norte · condados que cambian de clase "
+              "entre R y Python' : 'Carolina del Norte · ' + (ncCapa === 'conteo' ? 'muertes súbitas (SID74)' : "
+              "'tasa por 1 000 nacimientos') + ' · ' + NC_ETIQ[ncVista]; }"
+              f", etiqueta: 'Los {ent(_NC['n'])} condados de Carolina del Norte coloreados por SID74, por su tasa "
+              "por 1 000 nacimientos o por si cambian de clase entre R y Python, con el esquema de clasificación "
+              "que se elija.'"
+              ", altoMax: 360"
+              ", tabla: d => tablaCapa(d, ncCapa, ncCapa === 'cambian' ? null : ncVista)"
+              ", descripcion: () => ncCapa === 'cambian' ? DESC3_NX : (ncCapa === 'conteo' ? DESC3_NC : DESC3_NT)[ncVista]"
+              ", lectura: (i, d, o) => lecturaMapa3(i, d, o, { conteo: [0, ' muertes súbitas'], "
+              "tasa: [2, ' muertes por 1 000 nacimientos'] })"
+              ", get nombreSinDato() { return 'sin dato'; }")
+    + "    GEOMAPAS['cap3-desercion'] = { fuente: MAPA_MUNICIPIOS,"
+      " get paleta() { return desVista === " + str(_I_SD_DES) + " ? 'divergente' : 'naranja'; },"
+      " capa: 'desercion', get vista() { return desVista; }, altoMax: 560,"
+      " get titulo() { return 'Colombia · deserción escolar (%) · ' + DES_ETIQ[desVista]; },"
+      " etiqueta: 'Los " + ent(len(M["municipios"]["etiquetas"])) + " municipios de Colombia coloreados por su tasa de deserción"
       " escolar, con el esquema de clasificación que se elija.',"
       " tabla: d => tablaCapa(d, 'desercion', desVista),"
+      " lectura: (i, d, o) => lecturaMapa3(i, d, o, { '*': [2, ' % de deserción'] }),"
       " descripcion: () => DESC3_DES[desVista] };\n"
+    + "    GEOMAPAS['cap3-tmap-mapa'] = { fuente: MAPA_MUNICIPIOS,"
+      " get paleta() { return tmapVista === 'cambian' ? 'verde' : 'naranja'; },"
+      " get capa() { return tmapVista === 'cambian' ? 'des_cambian' : 'desercion'; },"
+      " get vista() { return tmapVista === 'cambian' ? null : tmapVista; }, altoMax: 560,"
+      " get nombreSinDato() { return 'sin dato'; },"
+      " get pieLeyenda() { return tmapVista === 1 ? 'tmap y classInt: cada clase incluye su extremo izquierdo, [a, b), y la última "
+      "incluye los dos.' : tmapVista === 5 ? 'ggplot2 y GeoPandas: cada clase incluye su extremo derecho, (a, b], y la primera "
+      "incluye los dos.' : undefined; },"
+      " get titulo() { return tmapVista === 'cambian' ? 'Colombia · municipios que cambian de clase entre tmap y GeoPandas' : "
+      "'Colombia · deserción por cuantiles · ' + (tmapVista === 1 ? 'tmap y classInt: cierra por la izquierda'"
+      " : 'ggplot2 y GeoPandas: cierra por la derecha'); },"
+      " etiqueta: 'Los " + ent(len(M["municipios"]["etiquetas"])) + " municipios de Colombia coloreados por su tasa de deserción en cinco clases de "
+      "cuantiles, con el intervalo cerrado por la izquierda (tmap), cerrado por la derecha (ggplot2 y GeoPandas), o solo los que cambian de clase entre los dos.',"
+      " tabla: d => tablaCapa(d, tmapVista === 'cambian' ? 'des_cambian' : 'desercion', tmapVista === 'cambian' ? null : tmapVista),"
+      " lectura: (i, d, o) => lecturaMapa3(i, d, o, { '*': [2, ' % de deserción'] }),"
+      " descripcion: () => DESC3_TMAP[tmapVista === 1 ? 0 : tmapVista === 5 ? 1 : 2] };\n"
     + "    GEOMAPAS['cap3-conteo-tasa-mapa'] = { fuente: MAPA_MUNICIPIOS, paleta: 'verde',"
-      " get capa() { return ctCapa; },"
-      " etiqueta: 'Los 1 122 municipios coloreados por el conteo de estudiantes o por su"
+      " get capa() { return ctCapa; }, altoMax: 560,"
+      " get titulo() { return ctCapa === 'conteo' ? 'Colombia · estudiantes de Saber 11 por municipio (conteo)'"
+      " : 'Colombia · puntaje global medio por municipio'; },"
+      " get nombreSinDato() { return ctCapa === 'conteo' ? 'sin estudiantes (0)' : 'sin estudiantes, sin puntaje'; },"
+      " etiqueta: 'Los " + ent(len(M["municipios"]["etiquetas"])) + " municipios coloreados por el conteo de estudiantes o por su"
       " puntaje medio, según lo que se elija.',"
       " tabla: d => tablaCapa(d, ctCapa, null),"
+      " lectura: (i, d, o) => lecturaMapa3(i, d, o, { conteo: [0, ' estudiantes'], tasa: [1, ' puntos de puntaje medio'] }),"
       " descripcion: () => DESC3_CT[ctCapa] };\n"
-    + "    GEOMAPAS['cap3-presencia'] = { fuente: MAPA_MUNICIPIOS, paleta: 'divergente',"
-      " capa: 'presencia',"
-      " etiqueta: 'Los 1 122 municipios, distinguiendo los que aportan al menos un"
+    + "    GEOMAPAS['cap3-presencia'] = { fuente: MAPA_MUNICIPIOS,"
+      " capa: 'presencia', altoMax: 560,"
+      " titulo: 'Colombia · municipios con y sin estudiantes en Saber 11 de " + str(D["fuente"]["anio"]) + "',"
+      " etiqueta: 'Los " + ent(len(M["municipios"]["etiquetas"])) + " municipios, distinguiendo los que aportan al menos un"
       " estudiante a la cohorte de los que no aportan ninguno.',"
       " tabla: d => tablaCapa(d, 'presencia', null),"
+      " lectura: (i, d, o) => lecturaMapa3(i, d, o, {}),"
       " descripcion: " + json.dumps(DESC_PRESENCIA, ensure_ascii=False) + " };\n"
+    # El módulo 5: la deserción con las dos paletas, para que el conmutador de daltonismo tenga algo que mover.
+    + "    GEOMAPAS['cap3-paleta-mapa'] = { fuente: MAPA_MUNICIPIOS,"
+      " get capa() { return palCapa; }, altoMax: 420,"
+      " get titulo() { return 'Colombia · deserción escolar con ' + (palCapa === 'pal_ylorrd' ? 'YlOrRd, una secuencial'"
+      " : 'RdYlGn, una divergente'); },"
+      " etiqueta: 'La deserción escolar municipal en cinco clases de cuantiles, pintada con una paleta secuencial "
+      "(YlOrRd) o con una divergente (RdYlGn), según lo que se elija.',"
+      " tabla: d => tablaCapa(d, palCapa, null),"
+      " lectura: (i, d, o) => lecturaMapa3(i, d, o, {}),"
+      " descripcion: () => DESC3_PAL[palCapa === 'pal_ylorrd' ? 0 : 1] };\n"
+    # Los módulos 8 y 9: las particiones dibujadas.
+    + "    GEOMAPAS['cap3-zonas8'] = { fuente: MAPA_MUNICIPIOS,"
+      " get capa() { return 'zonas8_' + D3.m8.mapa_zonas[zonas8].zonas; }, altoMax: 420,"
+      " nombreSinDato: 'sin zona (isla)',"
+      " get titulo() { const z = D3.m8.mapa_zonas[zonas8]; return 'Colombia · ' + z.zonas + ' zonas contiguas al azar, r = ' + n5(z.r, 2) + "
+      "'; media de su escala, ' + n5(z.media_escala, 2); },"
+      " etiqueta: 'Los " + ent(len(M["municipios"]["etiquetas"])) + " municipios de Colombia agrupados en " + enumera((ent(z['zonas']) for z in _Z8), 'o') + " zonas contiguas "
+      "al azar; cada mancha de un mismo color es una zona.',"
+      " lectura: (i, d, o) => lecturaZona3(i, d, o),"
+      " descripcion: () => DESC3_Z8[zonas8] };\n"
+    + "    GEOMAPAS['cap3-zonas9'] = { fuente: MAPA_MUNICIPIOS,"
+      " get capa() { return 'zonas9_' + D3.m9.mapa_zonas[zonas9].id; }, altoMax: 420,"
+      " get nombreSinDato() { return D3.m9.mapa_zonas[zonas9].id === 'arbitraria' ? 'sin zona (sin estudiantes)' : 'sin zona (isla)'; },"
+      " get titulo() { const z = D3.m9.mapa_zonas[zonas9]; return 'Colombia · ' + D3.m9.n_zonas + ' zonas: ' + z.etiqueta + ', r = ' + n5(z.r, 2); },"
+      " etiqueta: 'Los " + ent(len(M["municipios"]["etiquetas"])) + " municipios de Colombia agrupados en " + ent(m9['n_zonas']) + " zonas, de cuatro formas: los "
+      "departamentos reales, la partición contigua de r más baja, la de r más alta y una arbitraria.',"
+      " lectura: (i, d, o) => lecturaZona3(i, d, o),"
+      " descripcion: () => DESC3_Z9[zonas9] };\n"
     + geomapa('cap3-carto', 'dep_coropleto', 'verde', ", get superpuestas() { return cartoSuper; }"
+              ", get fondoNeutro() { return cartoSuper.length > 0; }"
+              ", get pieLeyenda() { return cartoSuper[0] === 'densidad' ? 'Fondo neutro: el color de cada "
+              "departamento no codifica nada; la densidad la dan los puntos.' : cartoSuper[0] === 'simbolos' ? "
+              "'Fondo neutro: el color de cada departamento no codifica nada; el valor lo da el área del círculo.' "
+              ": undefined; }"
+              ", get titulo() { return cartoSuper[0] === 'simbolos' ? 'Símbolos proporcionales sobre un fondo "
+              "neutro' : cartoSuper[0] === 'densidad' ? 'Dot density sobre un fondo neutro' : "
+              "'Coropleto de estudiantes por departamento'; }"
+              ", altoMax: 560"
+              ", lectura: (i, d) => lecturaCarto3(i, d, null)"
+              ", tabla: d => tablaCarto3(d, null, 'Estudiantes y área de cada departamento')"
               ", descripcion: () => DESC3_CARTO[cartoSuper[0] || 'nada']")
     # `silueta: false` EN LOS TRES CARTOGRAMAS, y dicho a mano (R2, T2.1, 2026-11-17).
     # El motor traza una silueta en tinta alrededor de los coropletos para que la
@@ -2700,12 +3205,25 @@ GEOMAPAS_JS = (
     # los hexágonos de la clase más clara se pierden contra el fondo, que es el
     # defecto que la silueta vino a arreglar.
     + geomapa('cap3-carto-ncont', 'dep_ncont', 'verde',
-              ", silueta: false, descripcion: " + json.dumps(DESC_NCONT, ensure_ascii=False))
+              ", silueta: false, altoMax: 560, superpuestas: ['nombres']"
+              ", titulo: 'Cartograma de Olson · el área de cada departamento es su parte de los estudiantes'"
+              ", lectura: (i, d) => lecturaCarto3(i, d, 'area_pct_ncont')"
+              ", tabla: d => tablaCarto3(d, 'area_pct_ncont', 'Estudiantes, y área de cada departamento en el mapa y en el cartograma de Olson')"
+              ", descripcion: " + json.dumps(DESC_NCONT, ensure_ascii=False))
     + geomapa('cap3-carto-dorling', 'dep_dorling', 'verde',
-              ", silueta: false, descripcion: " + json.dumps(DESC_DORLING, ensure_ascii=False))
+              ", silueta: false, altoMax: 560, superpuestas: ['nombres']"
+              ", titulo: 'Cartograma de Dorling · un círculo por departamento'"
+              ", lectura: (i, d) => lecturaCarto3(i, d, 'area_pct_dorling')"
+              ", tabla: d => tablaCarto3(d, 'area_pct_dorling', 'Estudiantes, y área de cada departamento en el mapa y en el cartograma de Dorling')"
+              ", descripcion: " + json.dumps(DESC_DORLING, ensure_ascii=False))
     + geomapa('cap3-carto-cont', 'dep_cont', 'verde',
-              ", silueta: false, descripcion: " + json.dumps(DESC_CONT, ensure_ascii=False))
+              ", silueta: false, altoMax: 560, superpuestas: ['nombres']"
+              ", titulo: 'Cartograma contiguo de Dougenik · el país se deforma sin romperse'"
+              ", lectura: (i, d) => lecturaCarto3(i, d, 'area_pct_cont')"
+              ", tabla: d => tablaCarto3(d, 'area_pct_cont', 'Estudiantes, y área de cada departamento en el mapa y en el cartograma contiguo')"
+              ", descripcion: " + json.dumps(DESC_CONT, ensure_ascii=False))
     + geomapa('cap3-hexbin', 'dep_hexbin', 'naranja',
+              ", titulo: 'Hexbin · estudiantes repartidos por el área de cada hexágono'"
               ", descripcion: " + json.dumps(DESC_HEXBIN, ensure_ascii=False))
 )
 
@@ -2718,9 +3236,11 @@ SIMULADORES_JS = f"""
     // nº 4 de A.13, y con la misma causa: escribir de memoria el nombre
     // de una función en vez de comprobarlo.
     const n5 = (x, d) => Number(x).toFixed(d == null ? 5 : d);
-    // Como `ent()` en la prosa: `miles3` usa el formato es-ES, que no agrupa los números de cuatro cifras.
+    // Como `ent()` en la prosa: agrupa los miles con U+202F, también los de cuatro cifras.
     const mil3 = x => String(x).replace(/\B(?=(\d{{3}})+(?!\d))/g, '\u202f');
-    const miles3 = x => Math.round(Number(x)).toLocaleString('es-ES').replace(/\./g, '\u202f');
+    // Agrupa SIEMPRE los miles, también los de cuatro cifras (`toLocaleString('es-ES')` no agrupa «1736», y la prosa dice
+    // «1 736»): el mismo separador (U+202F) que `mil3`.
+    const miles3 = x => mil3(Math.round(Number(x)));
 
     // CONTRATO DEL MOTOR: un simulador DEVUELVE sus gráficos. No existe
     // `registrarGrafico` — escribirla de memoria costó un ReferenceError
@@ -2736,9 +3256,17 @@ SIMULADORES_JS = f"""
         `<span class="lectura-valor">${{v}}</span></span>`).join('');
     }}
 
-    function botones3(raiz, ops, alPulsar, activo) {{
-      const cont = raiz.querySelector('.simulador-controles');
+    function botones3(raiz, ops, alPulsar, activo, aparte) {{
+      let cont = raiz.querySelector('.simulador-controles');
       if (!cont) return;
+      if (aparte) {{
+        // Una segunda fila de botones en SU PROPIO contenedor, debajo de la primera.
+        const todos = raiz.querySelectorAll('.simulador-controles');
+        const nuevo = document.createElement('div');
+        nuevo.className = 'simulador-controles';
+        todos[todos.length - 1].insertAdjacentElement('afterend', nuevo);
+        cont = nuevo;
+      }}
       cont.innerHTML = '';
       ops.forEach((op, i) => {{
         const b = document.createElement('button');
@@ -2810,13 +3338,17 @@ SIMULADORES_JS = f"""
         type: 'bar',
         data: {{ labels: [], datasets: [{{ label: 'municipios por clase', data: [],
                  backgroundColor: C3.verde }}] }},
-        options: {{ responsive: true, maintainAspectRatio: false,
-          scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'municipios' }} }} }} }}
+        // Sin leyenda (R2 · V-32): su muestra era el verde casi blanco de la clase 1, y no dice nada de las demás; cada barra
+        // lleva el color de su clase y el eje dice qué cuenta.
+        options: {{ responsive: true, maintainAspectRatio: false, plugins: {{ legend: {{ display: false }} }},
+          scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'municipios por clase' }} }} }} }}
       }});
       const pinta = () => {{
         const r = R.find(c => c.esquema === ESQ[iEsq] && c.k === KS[iK]);
         g.data.labels = r.tam.map((_, i) => 'clase ' + (i + 1));
         g.data.datasets[0].data = r.tam;
+        // Cada barra con el color que su clase lleva en el mapa del módulo 4 (R2 · C3-22).
+        g.data.datasets[0].backgroundColor = r.tam.map((_, i) => geomapaColor('verde', r.tam.length > 1 ? i / (r.tam.length - 1) : 0.5));
         g.update();
         lectura3(raiz, [
           ['esquema', ETQ[iEsq]],
@@ -2838,15 +3370,20 @@ SIMULADORES_JS = f"""
     SIMULADORES['cap3-conteo-tasa'] = function (raiz) {{
       const t = D3.m2;
       const ctx = raiz.querySelector('canvas').getContext('2d');
-      let modo = 'conteo';
+      let modo = 'conteo', lista = t.top10_conteo;
       const g = new Chart(ctx, {{
         type: 'bar',
         data: {{ labels: [], datasets: [{{ label: '', data: [], backgroundColor: C3.verde }}] }},
+        // C3-27 / C3-08: en la vista del puntaje, la ventana emergente dice también cuántos estudiantes tiene el
+        // municipio: un puntaje medio alto sobre pocos estudiantes no es lo mismo que sobre miles.
         options: {{ indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: {{ tooltip: {{ callbacks: {{ label: (it) => modo === 'conteo'
+              ? miles3(it.raw) + ' estudiantes'
+              : n5(it.raw, 1) + ' puntos, sobre ' + miles3(lista[it.dataIndex].n) + ' estudiantes' }} }} }},
           scales: {{ x: {{ beginAtZero: true }} }} }}
       }});
       const pinta = () => {{
-        const lista = modo === 'conteo' ? t.top10_conteo : t.top10_tasa;
+        lista = modo === 'conteo' ? t.top10_conteo : t.top10_tasa;
         g.data.labels = lista.map(x => x.municipio);
         g.data.datasets[0].data = lista.map(x => modo === 'conteo' ? x.n : x.punt);
         g.data.datasets[0].label = modo === 'conteo' ? 'estudiantes' : 'puntaje medio';
@@ -2855,16 +3392,125 @@ SIMULADORES_JS = f"""
         ctCapa = modo === 'conteo' ? 'conteo' : 'tasa';
         const el = document.querySelector('[data-geomapa="cap3-conteo-tasa-mapa"]');
         if (el && el.__geomapa) el.__geomapa.dibuja();
+        const l0 = lista[0], l9 = lista[lista.length - 1];
         lectura3(raiz, [
+          modo === 'conteo' ? ['el primero', l0.municipio + ', ' + miles3(l0.n) + ' estudiantes']
+                            : ['el primero', l0.municipio + ', ' + n5(l0.punt, 1) + ' puntos'],
+          modo === 'conteo' ? ['el décimo', l9.municipio + ', ' + miles3(l9.n)]
+                            : ['el décimo', l9.municipio + ', ' + n5(l9.punt, 1)],
+          modo === 'conteo' ? ['estudiantes en los 10 mayores', n5(t.pct_estudiantes_top10, 2) + ' %']
+                            : ['estudiantes en los 10 de mayor puntaje',
+                               n5(100 * lista.reduce((a, x) => a + x.n, 0) / t.n_estudiantes, 2) + ' %'],
           ['r de Pearson', n5(t.r_conteo_tasa)],
           ['rho de Spearman', n5(t.rho_conteo_tasa) + ' (p = ' + n5(t.rho_p, 2) + ')'],
-          ['comparten del top-20', t.solape_top20 + ' de 20'],
-          ['estudiantes en los 10 mayores', n5(t.pct_estudiantes_top10, 2) + ' %']
+          ['comparten del top-20', t.solape_top20 + ' de 20']
         ]);
       }};
       botones3(raiz, [{{ etiqueta: 'Conteo de estudiantes', valor: 'conteo' }},
                       {{ etiqueta: 'Puntaje medio', valor: 'tasa' }}],
                m => {{ modo = m; pinta(); }});
+      pinta();
+      return [g];
+    }};
+
+    // Módulo 2 · el embudo: puntaje medio contra número de estudiantes, con la banda de error de muestreo
+    SIMULADORES['cap3-embudo'] = function (raiz) {{
+      const E = D3.m2.embudo;
+      const ctx = raiz.querySelector('canvas').getContext('2d');
+      let conBanda = true;
+      // La banda de cada quinto, como dos líneas con un hueco (null) entre quintos: el salto entre un
+      // grupo y el siguiente es el cambio de la desviación de dentro, y se queda a la vista.
+      const linea = (lado) => {{
+        const pts = [];
+        E.banda.forEach((b, i) => {{
+          b.n.forEach((nn, j) => pts.push({{ x: nn, y: b[lado][j] }}));
+          if (i < E.banda.length - 1) pts.push({{ x: null, y: null }});
+        }});
+        return pts;
+      }};
+      const ext = E.extremos.map(x => ({{ x: x.n, y: x.punt, nombre: x.municipio, lado: x.lado }}));
+      const rotular = {{
+        id: 'rotulosEmbudo',
+        afterDatasetsDraw(ch) {{
+          const c = ch.ctx, ds = ch.data.datasets[2], meta = ch.getDatasetMeta(2);
+          c.save(); c.font = '11px Montserrat, sans-serif'; c.fillStyle = '#012820';
+          // Los dos más extremos de cada lado, para no tapar el embudo con veinte nombres; en un lienzo estrecho
+          // (el teléfono) el segundo nombre pisaba al primero, y se rotula solo el más extremo.
+          const arr = ds.data.map((d, i) => [d, i]);
+          // Cada nombre se coloca donde no pise a otro punto marcado ni a otro nombre (R2 · V-21: «Paipa» tapaba el punto
+          // de Pamplona): a la derecha, a la izquierda, o un renglón más arriba o más abajo.
+          const puntos = meta.data.map(e => ({{ x: e.x, y: e.y }}));
+          const hechas = [];
+          const choca = r => hechas.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0) ||
+            puntos.some(p => p.x + 6 > r.x0 && p.x - 6 < r.x1 && p.y + 6 > r.y0 && p.y - 6 < r.y1);
+          [['alto', 1], ['bajo', -1]].forEach(([lado, sg]) => {{
+            arr.filter(([d]) => d.lado === lado).sort((a, b) => sg * (b[0].y - a[0].y)).slice(0, ch.width < 480 ? 1 : 2)
+              .forEach(([d, i]) => {{
+                const e = meta.data[i]; if (!e) return;
+                const w = c.measureText(d.nombre).width;
+                const prueba = [[7, 3, 'l'], [-7, 3, 'r'], [7, -9, 'l'], [7, 15, 'l'], [-7, -9, 'r'], [-7, 15, 'r'],
+                  [7, -20, 'l'], [-7, -20, 'r'], [16, 12, 'l']]
+                  .map(([dx, dy, al]) => {{
+                    const x0 = al === 'l' ? e.x + dx : e.x + dx - w;
+                    return {{ dx, dy, al, x0, x1: x0 + w, y0: e.y + dy - 9, y1: e.y + dy + 3 }};
+                  }});
+                const buena = prueba.find(r => r.x0 >= ch.chartArea.left + 2 && r.y1 <= ch.chartArea.bottom + 1 && r.x1 <= ch.chartArea.right + 10 && !choca(r)) ||
+                  prueba.find(r => r.x1 <= ch.chartArea.right + 10 && r.x0 >= 0) || prueba[1];
+                hechas.push(buena);
+                c.textAlign = buena.al === 'l' ? 'left' : 'right';
+                c.fillText(d.nombre, e.x + buena.dx, e.y + buena.dy);
+              }});
+          }});
+          c.restore();
+        }}
+      }};
+      const g = new Chart(ctx, {{
+        type: 'scatter',
+        data: {{ datasets: [
+          {{ label: 'municipios', data: E.n.map((nn, i) => ({{ x: nn, y: E.punt[i] }})),
+            backgroundColor: 'rgba(26,115,88,.45)', pointRadius: 2.5, pointHoverRadius: 5 }},
+          {{ label: 'media ± 2 errores de muestreo', data: linea('lo'), showLine: true, spanGaps: false,
+            borderColor: C3.naranja, borderWidth: 2, pointRadius: 0, backgroundColor: C3.naranja }},
+          {{ label: 'los 10 más altos y los 10 más bajos', data: ext, backgroundColor: C3.azul, pointRadius: 4.5, pointHoverRadius: 6 }},
+          {{ label: 'media ± 2 errores (superior)', data: linea('hi'), showLine: true, spanGaps: false,
+            borderColor: C3.naranja, borderWidth: 2, pointRadius: 0 }}
+        ] }},
+        options: {{ responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: {{ legend: {{ labels: {{ filter: (it) => it.datasetIndex < 3 }} }},
+            tooltip: {{ filter: (it) => it.datasetIndex === 0 || it.datasetIndex === 2,
+              callbacks: {{ label: (it) => (it.raw.nombre ? it.raw.nombre + ': ' : '') +
+                miles3(it.raw.x) + ' estudiantes, puntaje ' + n5(it.raw.y, 1) }} }} }},
+          // En un lienzo estrecho (el teléfono) las marcas de cada década se tocaban y la última se cortaba contra el borde:
+          // una marca cada dos décadas y un margen a la derecha.
+          layout: {{ padding: {{ right: 16 }} }},
+          scales: {{ x: {{ type: 'logarithmic', min: 10, title: {{ display: true, text: 'estudiantes del municipio (escala logarítmica)' }},
+                          ticks: {{ maxRotation: 0, autoSkip: false,
+                                   callback: function (v) {{ return (this.chart.width < 480 ? [10, 1000, 100000] : [10, 100, 1000, 10000, 100000]).includes(v) ? mil3(v) : ''; }} }} }},
+                    // Un paso de aire bajo el municipio más bajo: ahí va su nombre.
+                    y: {{ suggestedMin: Math.min(...E.punt) - 20, title: {{ display: true, text: 'puntaje global medio' }} }} }} }},
+        plugins: [rotular]
+      }});
+      const pinta = () => {{
+        g.data.datasets[1].hidden = !conBanda;
+        g.data.datasets[3].hidden = !conBanda;
+        g.update();
+        lectura3(raiz, conBanda ? [
+          ['municipios', mil3(E.n.length)],
+          ['media de los estudiantes', n5(E.centro, 1)],
+          ['por encima de la banda', E.fuera_n.arriba],
+          ['por debajo', E.fuera_n.abajo],
+          ['dentro', E.fuera_n.dentro],
+          ['fuera de la banda', n5(E.fuera_pct, 1) + ' %'],
+          ['fuera, por quintos de tamaño', E.fuera_pct_por_quintil.map(x => n5(x, 0) + ' %').join(' · ')]
+        ] : [
+          ['municipios', mil3(E.n.length)],
+          ['media de los estudiantes', n5(E.centro, 1)],
+          ['municipio más pequeño', mil3(Math.min(...E.n)) + ' estudiantes'],
+          ['municipio más grande', mil3(Math.max(...E.n)) + ' estudiantes']
+        ]);
+      }};
+      botones3(raiz, [{{ etiqueta: 'Puntos y banda', valor: true }}, {{ etiqueta: 'Solo los puntos', valor: false }}],
+               v => {{ conBanda = v; pinta(); }});
       pinta();
       return [g];
     }};
@@ -2884,13 +3530,30 @@ SIMULADORES_JS = f"""
                 datasets: Array.from({{ length: NMAX }}, (_, k) => ({{
                   label: 'clase ' + (k + 1),
                   data: E.map(e => k < e.tam.length ? e.tam[k] : null),
-                  backgroundColor: E.map(e => geomapaColor('verde', e.tam.length > 1 ? k / (e.tam.length - 1) : 0.5)),
+                  // Con «Desviación estándar» el mapa de abajo usa la paleta divergente, centrada en la media (R2 · V-14): la barra
+                  // lleva la misma, con el mismo centro, o «con los colores del mapa de abajo» sería falso.
+                  backgroundColor: E.map(e => e.esquema === 'sd'
+                    ? geomapaColorClase('divergente', e.cortes, k + 1, D3.m3.sid_resumen.media)
+                    : geomapaColor('verde', e.tam.length > 1 ? k / (e.tam.length - 1) : 0.5)),
                   borderColor: '#ffffff', borderWidth: 1
                 }})) }},
         // Sin leyenda: el color de «clase 3» no es el mismo en un esquema de cinco clases que en uno de
         // seis, y la leyenda de Chart.js solo sabe pintar uno. El pie dice cómo leer el color.
+        // R2 · C3-30: una clase de 1 o 2 condados es una franja de 1 a 3 px y no se ve. La ventana emergente dice
+        // cuál es, entre qué cortes y cuántos condados tiene; el lado cerrado es el de classInt, el de la lectura.
         options: {{ responsive: true, maintainAspectRatio: false,
-          plugins: {{ legend: {{ display: false }} }},
+          plugins: {{ legend: {{ display: false }},
+                     tooltip: {{ callbacks: {{
+                       title: it => it.length ? E[it[0].dataIndex].etiqueta : '',
+                       label: it => {{
+                         // Los extremos se recortan al dato, como la leyenda del mapa (R2 · V-17): «[−1.11, 6.67)» muertes
+                         // negativas y «37.79, 45.58]» por encima del máximo de 44.
+                         const e = E[it.dataIndex], k = it.datasetIndex, R = D3.m3.sid_resumen, c = e.cortes.slice();
+                         c[0] = Math.max(c[0], R.min); c[c.length - 1] = Math.min(c[c.length - 1], R.max);
+                         const f = v => n5(v, Number.isInteger(v) ? 0 : 2);
+                         return 'clase ' + (k + 1) + ': [' + f(c[k]) + ', ' + f(c[k + 1]) +
+                                (k === e.tam.length - 1 ? ']' : ')') + ' · ' + it.raw + (it.raw === 1 ? ' condado' : ' condados');
+                       }} }} }} }},
           scales: {{ x: {{ stacked: true }},
                     y: {{ stacked: true, beginAtZero: true,
                          title: {{ display: true, text: 'condados' }} }} }} }}
@@ -2905,48 +3568,148 @@ SIMULADORES_JS = f"""
     }};
 
     // Módulo 7 · hasta dónde llega cada cartograma
+    // Dos vistas: las tres correlaciones, y la convergencia del contiguo con sus iteraciones (`m7.barrido_contiguo`).
     SIMULADORES['cap3-carto-sim'] = function (raiz) {{
       const C = D3.m7.cartogramas, B = D3.m7.barrido_contiguo;
       const ctx = raiz.querySelector('canvas').getContext('2d');
-      const g = new Chart(ctx, {{
-        type: 'bar',
-        data: {{ labels: C.map(c => c.id),
-                datasets: [{{ label: 'corr(área, valor)', data: C.map(c => c.corr),
-                             backgroundColor: C.map(c => c.corr > 0.999 ? C3.verde : C3.naranja) }}] }},
-        options: {{ responsive: true, maintainAspectRatio: false,
-          scales: {{ y: {{ beginAtZero: true, max: 1.05,
-                          title: {{ display: true, text: 'correlación entre área y valor' }} }} }} }}
-      }});
-      lectura3(raiz, [
+      let modo = 'barras', g = null;
+      const pct = v => n5(v * 100, 0) + ' %';
+      const monta = () => {{
+        if (g) g.destroy();
+        g = new Chart(ctx, modo === 'barras' ? {{
+          type: 'bar',
+          data: {{ labels: C.map(c => c.nombre),
+                  datasets: [{{ label: 'corr(área, valor)', data: C.map(c => c.corr),
+                               backgroundColor: C.map(c => c.corr > 0.999 ? C3.verde : C3.naranja) }}] }},
+          options: {{ responsive: true, maintainAspectRatio: false,
+            plugins: {{ legend: {{ display: false }} }},
+            scales: {{ x: {{ ticks: {{ autoSkip: false }} }},
+                      y: {{ beginAtZero: true, max: 1, title: {{ display: true, text: 'correlación entre área y valor' }} }} }} }}
+        }} : {{
+          type: 'line',
+          data: {{ labels: B.map(b => b.itermax),
+                  datasets: [
+                    {{ label: 'correlación entre área y valor', data: B.map(b => b.corr), yAxisID: 'y',
+                      borderColor: C3.verde, backgroundColor: C3.verde, pointRadius: 5, tension: 0 }},
+                    {{ label: 'error relativo máximo', data: B.map(b => b.max_error_rel), yAxisID: 'y2',
+                      borderColor: C3.naranja, backgroundColor: C3.naranja, pointRadius: 5, tension: 0,
+                      borderDash: [6, 4] }}] }},
+          options: {{ responsive: true, maintainAspectRatio: false,
+            plugins: {{ tooltip: {{ callbacks: {{ label: it => it.dataset.label + ': ' +
+              (it.datasetIndex === 1 ? pct(it.raw) : n5(it.raw, 3)) }} }} }},
+            scales: {{ x: {{ title: {{ display: true, text: 'iteraciones de cartogram_cont()' }} }},
+                      y: {{ min: -0.25, max: 1, title: {{ display: true, text: 'correlación' }} }},
+                      y2: {{ position: 'right', beginAtZero: true, grid: {{ drawOnChartArea: false }},
+                            title: {{ display: true, text: 'error relativo máximo' }},
+                            ticks: {{ callback: v => pct(v) }} }} }} }}
+        }});
+      }};
+      const lee = () => lectura3(raiz, modo === 'barras' ? [
         ['Olson (propio)', n5(C[0].corr, 6)],
         ['Dorling (propio)', n5(C[1].corr, 6)],
         ['Dougenik (paquete)', n5(C[2].corr, 6)],
         ['y su error tras ' + B[B.length - 1].itermax + ' iteraciones',
-         n5(B[B.length - 1].max_error_rel, 5)]
+         pct(B[B.length - 1].max_error_rel)]
+      ] : [
+        ['con ' + B[0].itermax + ' iteración', n5(B[0].corr, 3) + ' · error ' + pct(B[0].max_error_rel)],
+        ['con ' + B[B.length - 2].itermax, n5(B[B.length - 2].corr, 3) + ' · error ' + pct(B[B.length - 2].max_error_rel)],
+        ['con ' + B[B.length - 1].itermax, n5(B[B.length - 1].corr, 3) + ' · error ' + pct(B[B.length - 1].max_error_rel)]
       ]);
-      return [g];
+      botones3(raiz, [{{ etiqueta: 'Las tres correlaciones', valor: 'barras' }},
+                      {{ etiqueta: 'Convergencia del contiguo', valor: 'conv' }}],
+               m => {{ modo = m; monta(); lee(); }});
+      monta(); lee();
+      return [{{ destroy: () => g && g.destroy() }}];
     }};
 
     // Módulo 4 · la matriz de discordancia
+    // Dos vistas del mismo dato (`m4.pares`): la matriz de verdad, con el esquema en cada fila y cada
+    // columna y el porcentaje en la celda, y las seis parejas en barras horizontales con el nombre completo.
     SIMULADORES['cap3-discordancia'] = function (raiz) {{
-      const p = D3.m4.pares.slice().sort((a, b) => b.pct_cambian - a.pct_cambian);
+      const P = D3.m4.pares, ESQ = D3.m4.esquemas;
+      const CORTO = {json.dumps(_ESQ_CORTO_M4, ensure_ascii=False)};
+      const pct = (a, b) => {{
+        const q = P.find(x => (x.etiqueta_a === a && x.etiqueta_b === b) || (x.etiqueta_a === b && x.etiqueta_b === a));
+        return q ? q.pct_cambian : null;
+      }};
+      const pMin = Math.min(...P.map(x => x.pct_cambian));
       const ctx = raiz.querySelector('canvas').getContext('2d');
-      const g = new Chart(ctx, {{
-        type: 'bar',
-        data: {{ labels: p.map(x => x.a + ' / ' + x.b),
-                datasets: [{{ label: '% que cambia de clase', data: p.map(x => x.pct_cambian),
-                             backgroundColor: p.map(x => x.pct_cambian > 50 ? C3.rojo : C3.verde) }}] }},
-        options: {{ responsive: true, maintainAspectRatio: false,
-          scales: {{ y: {{ beginAtZero: true, max: 100,
-                          title: {{ display: true, text: '% de municipios' }} }} }} }}
-      }});
-      lectura3(raiz, [
-        ['máximo', n5(D3.m4.pct_max, 2) + ' %'],
-        ['mínimo', n5(D3.m4.pct_min, 2) + ' %'],
-        ['misma clase en los ' + D3.m4.n_esquemas, D3.m4.n_estables + ' de ' + D3.m4.n],
+      let modo = 'matriz', g = null;
+      // El texto de cada celda, del color que más contrasta con su fondo (R2 · V-32): el «46.4 %» iba en blanco sobre un verde
+      // medio con un contraste de 3, y el oscuro da más.
+      const tinta = col => {{
+        const m = col.match(/\d+/g).slice(0, 3).map(Number).map(u => {{ u /= 255; return u <= .03928 ? u / 12.92 : Math.pow((u + .055) / 1.055, 2.4); }});
+        const L = .2126 * m[0] + .7152 * m[1] + .0722 * m[2];
+        return 1.05 / (L + .05) > (L + .05) / .0672 ? '#ffffff' : '#012820';
+      }};
+      const matriz = {{
+        id: 'matrizDiscordancia',
+        afterDraw(ch) {{
+          if (modo !== 'matriz') return;
+          const c = ch.ctx, N = ESQ.length, W = ch.width, H = ch.height;
+          // En un lienzo estrecho (el teléfono) las cabeceras de columna se pisaban y las cifras desbordaban su celda:
+          // columna de rótulos más angosta, cabeceras abreviadas y la cifra sin «%» (el pie de la figura ya dice que es un porcentaje).
+          const est = W < 430, izq = est ? 66 : 84, arr = 34, lado = Math.min((W - izq - 6) / N, (H - arr - 6) / N);
+          const ABREV = {{ 'Iguales': 'Igual.', 'Cuantiles': 'Cuant.', 'Fisher': 'Fisher', 'Desv. est.': 'D. est.' }};
+          c.save();
+          c.font = (est ? 11 : 12) + 'px Montserrat, sans-serif';
+          ESQ.forEach((e, j) => {{
+            c.fillStyle = '#012820'; c.textAlign = 'center'; c.textBaseline = 'bottom';
+            c.fillText(est ? (ABREV[CORTO[e]] || CORTO[e]) : CORTO[e], izq + (j + .5) * lado, arr - 6);
+            c.textAlign = 'right'; c.textBaseline = 'middle';
+            c.fillText(CORTO[e], izq - 8, arr + (j + .5) * lado);
+          }});
+          ESQ.forEach((fa, i) => ESQ.forEach((fb, j) => {{
+            const x = izq + j * lado, y = arr + i * lado, v = i === j ? null : pct(fa, fb);
+            c.fillStyle = v == null ? '#e9eeeb' : geomapaColor('verde', v / 100);
+            c.fillRect(x + 1, y + 1, lado - 2, lado - 2);
+            if (v != null && v === pMin) {{
+              c.lineWidth = 3; c.strokeStyle = '#FF6600'; c.strokeRect(x + 2.5, y + 2.5, lado - 5, lado - 5);
+            }}
+            c.fillStyle = v == null ? '#012820' : tinta(geomapaColor('verde', v / 100));
+            c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.font = (v == null ? '' : '600 ') + (est ? 12 : 13) + 'px Montserrat, sans-serif';
+            c.fillText(v == null ? '—' : n5(v, 1) + (est ? '' : ' %'), x + lado / 2, y + lado / 2);
+          }}));
+          c.restore();
+        }}
+      }};
+      const monta = () => {{
+        if (g) g.destroy();
+        const orden = P.slice().sort((a, b) => b.pct_cambian - a.pct_cambian);
+        g = new Chart(ctx, modo === 'matriz' ? {{
+          type: 'bar', data: {{ labels: [], datasets: [] }},
+          options: {{ responsive: true, maintainAspectRatio: false, animation: false,
+            plugins: {{ legend: {{ display: false }}, tooltip: {{ enabled: false }} }},
+            scales: {{ x: {{ display: false }}, y: {{ display: false }} }} }},
+          plugins: [matriz]
+        }} : {{
+          type: 'bar',
+          // En un lienzo estrecho (el teléfono) el nombre de la pareja salía cortado por la izquierda y no se sabía qué barra
+          // era cuál (R2 · V-08): en dos renglones y con los nombres cortos de la matriz.
+          data: {{ labels: orden.map(x => ctx.canvas.parentElement.clientWidth < 430
+                                      ? [CORTO[x.etiqueta_a], 'y ' + CORTO[x.etiqueta_b]]
+                                      : x.etiqueta_a + ' y ' + x.etiqueta_b),
+                  datasets: [{{ label: '% que cambia de clase', data: orden.map(x => x.pct_cambian),
+                               backgroundColor: orden.map(x => x.pct_cambian > 50 ? C3.rojo : C3.verde) }}] }},
+          options: {{ indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            plugins: {{ legend: {{ display: false }} }},
+            scales: {{ x: {{ beginAtZero: true, max: 100, title: {{ display: true, text: '% de municipios que cambian de clase' }} }},
+                      y: {{ ticks: {{ autoSkip: false }} }} }} }}
+        }});
+      }};
+      const lee = () => lectura3(raiz, [
+        ['la pareja más discordante', D3.m4.par_mas_discordante.etiqueta_a + ' y ' + D3.m4.par_mas_discordante.etiqueta_b +
+          ' (' + n5(D3.m4.pct_max, 1) + ' %)'],
+        ['la más concordante', D3.m4.par_mas_concordante.etiqueta_a + ' y ' + D3.m4.par_mas_concordante.etiqueta_b +
+          ' (' + n5(D3.m4.pct_min, 1) + ' %)'],
+        ['misma clase en los ' + D3.m4.n_esquemas + ' esquemas', mil3(D3.m4.n_estables) + ' de ' + mil3(D3.m4.n)],
         ['en la clase más alta', D3.m4.n_en_clase_alta.join(' / ')]
       ]);
-      return [g];
+      botones3(raiz, [{{ etiqueta: 'Matriz', valor: 'matriz' }}, {{ etiqueta: 'Barras ordenadas', valor: 'barras' }}],
+               m => {{ modo = m; monta(); }});
+      monta(); lee();
+      return [{{ destroy: () => g && g.destroy() }}];
     }};
 
     // Módulo 5 · las paletas bajo daltonismo, y en gris
@@ -2954,18 +3717,70 @@ SIMULADORES_JS = f"""
     // cae más y cuál es la secuencial más baja no se decide aquí.
     SIMULADORES['cap3-paletas'] = function (raiz) {{
       const P = D3.m5.paletas, V = D3.m5.vistas;
+      // Las paletas, DIBUJADAS (C3-12): una tira con los colores de cada una, con visión normal y en la vista
+      // elegida, y la pareja de clases más parecidas marcada con un anillo. Los hex salen de R.
+      const FAM = {{ secuencial: 'secuencial', divergente: 'divergente', cualitativo: 'cualitativa' }};
+      const tiras = document.createElement('div');
+      tiras.className = 'tiras-paletas';
+      tiras.setAttribute('role', 'group');
+      tiras.setAttribute('aria-label', 'Los colores de cada paleta, con visión normal y en la vista elegida');
+      tiras.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.55rem 1.25rem; margin:.25rem 0 1rem;';
+      raiz.querySelector('.grafico-wrapper').insertAdjacentElement('beforebegin', tiras);
+      const tira = (cols, par) => '<span style="display:flex; flex:1; min-width:0;">' + cols.map((c, i) =>
+        '<span style="flex:1; height:1.5rem; background:' + c + '; ' +
+        (par && (par.includes(i + 1)) ? 'box-shadow:inset 0 0 0 2px #012820, inset 0 0 0 3.5px #fff;' : '') +
+        '"></span>').join('') + '</span>';
+      const pintaTiras = (v) => {{
+        tiras.innerHTML = P.map(p => {{
+          const m = v.vista === 'gris' ? p.gris : p.simulaciones.find(x => x.tipo === v.vista);
+          return '<div><div style="font-size:.8rem; margin-bottom:.15rem;"><strong>' + p.id + '</strong> · ' +
+            FAM[p.tipo] + '</div><div style="display:flex; gap:.4rem;">' + tira(p.colores, p.par_normal) +
+            tira(m.colores, m.par) + '</div></div>';
+        }}).join('') +
+          '<p style="grid-column:1/-1; font-size:.8rem; margin:0;">En cada paleta, a la izquierda con visión normal y a la derecha ' +
+          (v.vista === 'gris' ? 'en gris' : 'con ' + NOMBRE[v.vista]) + '; el anillo marca las dos clases más parecidas.</p>';
+      }};
       const NOMBRE = {{ deuteranopia: 'deuteranopía', protanopia: 'protanopía',
                        tritanopia: 'tritanopía', gris: 'en gris' }};
       const medida = (p, v) => v.vista === 'gris' ? p.gris
         : p.simulaciones.find(s => s.tipo === v.vista);
       let iv = 0;
       const ctx = raiz.querySelector('canvas').getContext('2d');
+      // C3-26: la tesis del módulo es por familia («solo las secuenciales sobreviven»), y las siete barras iban mezcladas.
+      // Las paletas ya llegan ordenadas por familia; un separador y su rótulo, sobre el grupo, lo dejan a la vista.
+      const familias = {{
+        id: 'familiasPaletas',
+        afterDraw(ch) {{
+          const c = ch.ctx, xs = ch.scales.x, area = ch.chartArea;
+          if (!xs || !ch.data.datasets.length) return;   // el primer dibujo es con los datos vacíos
+          const med = (xs.getPixelForValue(1) - xs.getPixelForValue(0)) / 2;
+          const grupos = [];
+          P.forEach((p, i) => {{
+            const u = grupos[grupos.length - 1];
+            if (u && u.tipo === p.tipo) u.hasta = i; else grupos.push({{ tipo: p.tipo, desde: i, hasta: i }});
+          }});
+          const est = ch.width < 480;   // en el teléfono, cada grupo mide ~50 px: abreviado (las tiras de arriba lo dicen entero)
+          const CORTA = {{ cualitativo: 'cualit.', divergente: 'diverg.', secuencial: 'secuen.' }};
+          c.save();
+          c.font = (est ? 10 : 11) + 'px Montserrat, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
+          grupos.forEach((gr, k) => {{
+            const a = xs.getPixelForValue(gr.desde) - med, b = xs.getPixelForValue(gr.hasta) + med;
+            if (k > 0) {{
+              c.strokeStyle = '#9ca3af'; c.setLineDash([3, 3]);
+              c.beginPath(); c.moveTo(a, area.top); c.lineTo(a, area.bottom); c.stroke();
+            }}
+            c.fillStyle = '#4b5563'; c.fillText(est ? CORTA[gr.tipo] : FAM[gr.tipo], (a + b) / 2, area.top + 2);
+          }});
+          c.restore();
+        }}
+      }};
       const g = new Chart(ctx, {{
         type: 'bar',
         data: {{ labels: P.map(p => p.id), datasets: [] }},
         options: {{ responsive: true, maintainAspectRatio: false,
-          scales: {{ y: {{ beginAtZero: true,
-                          title: {{ display: true, text: 'ΔE entre las dos clases más parecidas' }} }} }} }}
+          scales: {{ y: {{ beginAtZero: true, grace: '14%',
+                          title: {{ display: true, text: 'ΔE entre las dos clases más parecidas' }} }} }} }},
+        plugins: [familias]
       }});
       const pinta = () => {{
         const v = V[iv];
@@ -2975,10 +3790,11 @@ SIMULADORES_JS = f"""
             backgroundColor: C3.naranja }}
         ];
         g.update();
+        pintaTiras(v);
         lectura3(raiz, [
           ['vista', NOMBRE[v.vista]],
           ['la que más cae', v.peor + ' (' + n5(v.peor_caida_pct, 2) + ' %)'],
-          ['su familia', v.peor_tipo],
+          ['su familia', FAM[v.peor_tipo]],
           ['la secuencial más baja', v.secuencial_min + ' (' + n5(v.secuencial_min_dpar, 2) + ')'],
           ['rojo/verde a igual L*, deuteranopía', n5(D3.m5.rojo_verde.caida_pct, 2) + ' % menos']
         ]);
@@ -2990,47 +3806,69 @@ SIMULADORES_JS = f"""
     }};
 
     // Módulo 8 · la curva de escala
+    // Las dos curvas y sus bandas vienen de R: el navegador no suma ni resta, solo elige cuál pinta. El eje
+    // horizontal es logarítmico y las marcas son las nueve escalas que existen: es la escala en que se
+    // hicieron las cuentas, y la de 33 (los departamentos) se ve donde está. Dos bandas, que miden cosas
+    // distintas: la estrecha, el error del sorteo, y la ancha, la dispersión REAL entre particiones.
     SIMULADORES['cap3-escala'] = function (raiz) {{
-      // Las dos curvas y su banda (media ± 2 errores) vienen de R: el
-      // navegador no suma ni resta, solo elige cuál pinta.
       const M = D3.m8;
       const mil = mil3;
+      const ESC = M.escalas;
       let larga = true;
       const ctx = raiz.querySelector('canvas').getContext('2d');
+      const xy = (c, k) => c.map(x => ({{ x: x.zonas, y: x[k] }}));
       const g = new Chart(ctx, {{
         type: 'line',
-        data: {{ labels: M.curva.map(x => x.zonas), datasets: [] }},
-        options: {{ responsive: true, maintainAspectRatio: false,
+        data: {{ datasets: [] }},
+        options: {{ responsive: true, maintainAspectRatio: false, animation: false,
           plugins: {{ legend: {{ labels: {{ filter: it => it.text !== '' }} }},
-                     tooltip: {{ filter: it => it.dataset.label !== '' }} }},
-          scales: {{ y: {{ title: {{ display: true, text: 'correlación' }} }},
-                    x: {{ title: {{ display: true, text: 'número de zonas' }} }} }} }}
+                     tooltip: {{ filter: it => it.dataset.label !== '',
+                                callbacks: {{ title: its => its.length ? its[0].raw.x + ' zonas' : '' }} }} }},
+          scales: {{ y: {{ max: 1, title: {{ display: true, text: 'correlación' }} }},   // una correlación no pasa de 1: la banda de ±2 desviaciones se corta ahí
+                    x: {{ type: 'logarithmic', min: ESC[0] * 0.8, max: ESC[ESC.length - 1] * 1.25,
+                         // Una marca por escala; en un lienzo estrecho (el teléfono) 20 y 33, y 33 y 50, se pisaban y se
+                         // pierde justo el 33, que es el número de departamentos: solo las que caben, con el 33 siempre.
+                         afterBuildTicks: ax => {{
+                           const pocas = ax.chart.width < 480;
+                           ax.ticks = ESC.filter(v => !pocas || [5, 10, 33, 100, 700].includes(v) || v === M.n_departamentos).map(v => ({{ value: v }}));
+                         }},
+                         ticks: {{ autoSkip: false, maxRotation: 0, callback: v => v }},
+                         title: {{ display: true, text: 'número de zonas (escala logarítmica; 33 = los departamentos)' }} }} }} }}
       }});
       const pinta = () => {{
         const c = larga ? M.curva : M.curva_30;
         const nr = larga ? M.n_rep : M.n_rep_30;
         const f = larga ? M.forma : M.forma_30;
+        const dep = M.n_departamentos;
         g.data.datasets = [
-          {{ label: '', data: c.map(x => x.lo), borderColor: 'transparent',
-            pointRadius: 0, fill: false, tension: .3 }},
-          {{ label: 'media ± 2 errores', data: c.map(x => x.hi), borderColor: 'transparent',
-            backgroundColor: 'rgba(26,115,88,.18)', pointRadius: 0, fill: '-1', tension: .3 }},
-          {{ label: 'r medio, ' + mil(nr) + ' particiones', data: c.map(x => x.media),
-            borderColor: C3.verde, backgroundColor: C3.verde, tension: .3 }},
-          {{ label: 'r con los ' + M.n_departamentos + ' departamentos reales',
-            data: c.map(() => M.cartografica.r_departamento),
+          {{ label: '', data: xy(c, 'lo_sd'), borderColor: 'transparent', pointRadius: 0, fill: false, tension: 0 }},
+          {{ label: 'media ± 2 desviaciones: lo que varía de una partición a otra', data: xy(c, 'hi_sd'),
+            borderColor: 'transparent', backgroundColor: 'rgba(255,102,0,.13)', pointRadius: 0, fill: '-1', tension: 0 }},
+          {{ label: '', data: xy(c, 'lo'), borderColor: 'transparent', pointRadius: 0, fill: false, tension: 0 }},
+          {{ label: 'media ± 2 errores: lo que falla por sortear ' + mil(nr), data: xy(c, 'hi'),
+            borderColor: 'transparent', backgroundColor: 'rgba(26,115,88,.35)', pointRadius: 0, fill: '-1', tension: 0 }},
+          {{ label: 'r medio, ' + mil(nr) + ' particiones', data: xy(c, 'media'),
+            borderColor: C3.verde, backgroundColor: C3.verde, tension: 0,
+            pointRadius: ctx2 => ctx2.raw && ctx2.raw.x === dep ? 7 : 4 }},
+          {{ label: 'r con los ' + dep + ' departamentos reales',
+            data: c.map(x => ({{ x: x.zonas, y: M.cartografica.r_departamento }})),
             borderColor: C3.naranja, borderDash: [6, 4], pointRadius: 0 }},
-          {{ label: 'r a nivel de estudiante', data: c.map(() => M.r_individuo),
+          {{ label: 'r a nivel de estudiante', data: c.map(x => ({{ x: x.zonas, y: M.r_individuo }})),
             borderColor: C3.gris, borderDash: [2, 3], pointRadius: 0 }}
         ];
         g.update();
+        const c33 = c.find(x => x.zonas === dep), c5 = c[0];
         lectura3(raiz, [
           ['particiones por escala', mil(nr)],
           ['la cima', f.cima_zonas + ' zonas (' + n5(f.cima_media) + ')'],
           larga ? ['el paso más justo de la subida', n5(f.z_subida_min, 2) + ' errores']
                 : ['el bache en ' + f.bache_zonas + ' zonas', n5(f.z_bache_max, 2) + ' errores, como mucho'],
+          ['desviación entre particiones, con ' + c5.zonas + ' zonas', n5(c5.sd, 3)],
+          ['con ' + dep + ' zonas', n5(c33.sd, 3)],
+          // La banda ancha no encierra la nube: resume casi toda (R2 · V-10). R cuenta qué parte de las particiones cae dentro.
+          ['particiones dentro de la banda ancha, con ' + c5.zonas + ' zonas', n5(c5.pct_en_banda, 1) + ' %'],
           ['individuo', n5(M.r_individuo)],
-          [M.n_departamentos + ' departamentos reales', n5(M.cartografica.r_departamento)]
+          [dep + ' departamentos reales', n5(M.cartografica.r_departamento)]
         ]);
       }};
       botones3(raiz, [{{ etiqueta: mil(M.n_rep) + ' particiones', valor: true }},
@@ -3040,20 +3878,88 @@ SIMULADORES_JS = f"""
       return [g];
     }};
 
+    // La descomposición de la correlación entre unidades (módulos 8 y 9): qué parte de la varianza de la
+    // educación (a), de la del puntaje (b) y de su covarianza (c) queda ENTRE unidades, y el factor
+    // c/√(ab) que mueve la correlación. Cada cifra viene de R tal cual; el navegador solo las dibuja.
+    function descomp3(raiz) {{
+      const ctx = raiz.querySelector('canvas').getContext('2d');
+      const g = new Chart(ctx, {{
+        type: 'bar',
+        data: {{ labels: ['Educación (a)', 'Puntaje (b)', 'Covarianza (c)'],
+                datasets: [{{ label: '% que queda entre unidades', data: [], backgroundColor: [C3.verde, C3.verde, C3.naranja] }}] }},
+        options: {{ indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: {{ legend: {{ display: false }} }},
+          scales: {{ x: {{ title: {{ display: true, text: '% de la cantidad que queda entre unidades' }} }} }} }}
+      }});
+      const pinta = c => {{
+        g.data.datasets[0].data = [c.edu, c.puntaje, c.cov];
+        g.update();
+        lectura3(raiz, [
+          ['unidades', c.etiqueta],
+          ['a, b y c', n5(c.edu, 1) + ' %, ' + n5(c.puntaje, 1) + ' %, ' + n5(c.cov, 1) + ' %'],
+          ['c/√(ab)', n5(c.factor, 3)],
+          [c.baseEtq, n5(c.rBase, 3)],
+          ['r entre las medias de las unidades', n5(c.r, 3)]
+        ].concat(c.cov < 0 ? [['la covarianza es negativa',
+                              'entre estas unidades las dos variables se mueven, de media, en sentido contrario al de los estudiantes']] : []));
+      }};
+      return {{ g, pinta }};
+    }}
+
+    // Módulo 8 · la descomposición, para municipios, departamentos y grupos al azar
+    SIMULADORES['cap3-descomposicion'] = function (raiz) {{
+      const Me = D3.m8.mecanismo, N = D3.m8.n_municipios, ND = D3.m8.n_departamentos;
+      const casos = [
+        {{ etiqueta: 'los ' + mil3(N) + ' municipios', ...Me.municipios, r: Me.municipios.r_entre }},
+        {{ etiqueta: 'los ' + ND + ' departamentos', ...Me.departamentos, r: Me.departamentos.r_entre }},
+        {{ etiqueta: mil3(Me.azar.n_grupos) + ' grupos al azar', ...Me.azar, r: Me.azar.r_entre }}
+      ].map(c => ({{ ...c, rBase: D3.m8.r_individuo, baseEtq: 'r entre estudiantes' }}));
+      const {{ g, pinta }} = descomp3(raiz);
+      botones3(raiz, [{{ etiqueta: 'Municipios', valor: 0 }}, {{ etiqueta: 'Departamentos', valor: 1 }},
+                      {{ etiqueta: 'Estudiantes al azar', valor: 2 }}], i => pinta(casos[i]), 0);
+      pinta(casos[0]);
+      return [g];
+    }};
+
+    // Módulo 9 · la misma descomposición para las zonas: reales, contiguas y arbitrarias, contando cada
+    // zona por sus estudiantes o por sus municipios (dos cuentas que no se comparan entre sí).
+    SIMULADORES['cap3-descomposicion-zonas'] = function (raiz) {{
+      const P = D3.m9.partes_entre_zonas;
+      const FAM = [['real', 'los ' + D3.m9.n_zonas + ' departamentos reales'], ['contiguas', 'media de las contiguas'],
+                   ['arbitrarias', 'media de las arbitrarias']];
+      let fam = 0, pes = 'por_estudiantes';
+      // La base de comparación es la correlación entre municipios CON LA MISMA CUENTA: ponderados por sus
+      // estudiantes (`m8.ponderada`) o uno por municipio (`m8.r_municipio`). El factor la multiplica.
+      const dato = () => {{
+        const d = P[FAM[fam][0]][pes];
+        return {{ ...d, r: d.r_identidad, etiqueta: FAM[fam][1],
+                 rBase: pes === 'por_estudiantes' ? D3.m9.piezas.r_ponderada : D3.m9.piezas.r_sin_ponderar,
+                 baseEtq: 'r entre los ' + mil3(D3.m9.piezas.n_municipios) + ' municipios con estudiantes y mapa, ' +
+                          (pes === 'por_estudiantes' ? 'cada uno por sus estudiantes' : 'cada municipio cuenta igual') }};
+      }};
+      const {{ g, pinta }} = descomp3(raiz);
+      const todo = () => pinta(dato());
+      botones3(raiz, FAM.map((f, i) => ({{ etiqueta: (i === 0 ? 'Departamentos reales' : f[1].replace('media de las ', 'Las ')), valor: i }})),
+               i => {{ fam = i; todo(); }}, 0);
+      botones3(raiz, [{{ etiqueta: 'Cada zona por sus estudiantes', valor: 'por_estudiantes' }},
+                      {{ etiqueta: 'Cada zona por sus municipios', valor: 'por_municipios' }}],
+               v => {{ pes = v; todo(); }}, 0, true);
+      todo();
+      return [g];
+    }};
+
     // Módulo 9 · las mil zonificaciones
+    // Las dos familias sobre LA MISMA rejilla de clases (`m9.hist_comun`), una encima de la otra, y el
+    // trazado real marcado en el mismo eje. Los botones eligen la cuenta: con medias de zona ponderadas por
+    // estudiantes, o sin ponderar (cada zona una vez).
     SIMULADORES['cap3-zonificacion'] = function (raiz) {{
-      const h = D3.m9.hist_contiguas, ha = D3.m9.hist_arbitrarias;
-      let cual = 'contiguas';
-      // El trazado departamental real, MARCADO (el pie lo promete, y hasta el 2026-10-27 solo lo daba la
-      // lectura). Las barras son clases de igual ancho en un eje de categorías: el centro de la barra j está
-      // en j y sus bordes en j ± 0,5, así que r se coloca interpolando dentro de su clase.
+      const H = D3.m9.hist_comun, SP = D3.m9.sin_ponderar;
+      let pond = true;
       const marcaReal = {{
         id: 'marcaReal',
         afterDatasetsDraw(ch) {{
-          const c = (cual === 'contiguas' ? h : ha).cortes, r = D3.m9.r_real;
-          const j = c.findIndex((x, k) => k < c.length - 1 && r >= x && r < c[k + 1]);
-          if (j < 0) return;
-          const x = ch.scales.x.getPixelForValue(j - 0.5 + (r - c[j]) / (c[j + 1] - c[j]));
+          const r = pond ? D3.m9.r_real : SP.real;
+          const x = ch.scales.x.getPixelForValue(r);
           const a = ch.chartArea, cx = ch.ctx, izq = x > (a.left + a.right) / 2;
           cx.save();
           cx.strokeStyle = C3.naranja; cx.lineWidth = 2; cx.setLineDash([6, 4]);
@@ -3064,33 +3970,47 @@ SIMULADORES_JS = f"""
           cx.restore();
         }}
       }};
+      const cen = H.cortes.slice(0, -1).map((c, i) => (c + H.cortes[i + 1]) / 2);
+      const serie = v => v.map((y, i) => ({{ x: cen[i], y }}));
       const ctx = raiz.querySelector('canvas').getContext('2d');
       const g = new Chart(ctx, {{
         type: 'bar',
-        data: {{ labels: [], datasets: [{{ label: 'particiones', data: [], backgroundColor: C3.verde }}] }},
-        options: {{ responsive: true, maintainAspectRatio: false,
+        data: {{ datasets: [
+          {{ label: 'zonas contiguas', data: [], backgroundColor: 'rgba(26,115,88,.7)', grouped: false, order: 2 }},
+          {{ label: 'zonas arbitrarias', data: [], backgroundColor: 'rgba(0,114,178,.5)', grouped: false, order: 1 }}
+        ] }},
+        options: {{ responsive: true, maintainAspectRatio: false, animation: false,
+          // La rejilla vertical sobre las marcas, no entre ellas, y el eje hasta el borde de la última clase (R2 · V-24): con
+          // `offset: true` las líneas caían a medio paso de los rótulos y el último, 0.9, quedaba fuera de las barras.
           scales: {{ y: {{ beginAtZero: true, title: {{ display: true, text: 'particiones' }} }},
-                    x: {{ title: {{ display: true, text: 'correlación de la partición' }} }} }} }},
+                    x: {{ type: 'linear', offset: false, grid: {{ offset: false }},
+                         min: H.cortes[0], max: H.cortes[H.cortes.length - 1],
+                         title: {{ display: true, text: 'correlación de la partición' }} }} }} }},
         plugins: [marcaReal]
       }});
       const pinta = () => {{
-        const H = cual === 'contiguas' ? h : ha;
-        const f = cual === 'contiguas' ? D3.m9.contiguas : D3.m9.arbitrarias;
-        g.data.labels = H.conteo.map((_, i) => n5((H.cortes[i] + H.cortes[i + 1]) / 2, 2));
-        g.data.datasets[0].data = H.conteo;
-        g.data.datasets[0].backgroundColor = cual === 'contiguas' ? C3.verde : C3.azul;
+        g.data.datasets[0].data = serie(pond ? H.contiguas : H.contiguas_sin_ponderar);
+        g.data.datasets[1].data = serie(pond ? H.arbitrarias : H.arbitrarias_sin_ponderar);
         g.update();
-        lectura3(raiz, [
+        const c = D3.m9.contiguas, a = D3.m9.arbitrarias;
+        lectura3(raiz, pond ? [
+          ['cuenta', 'medias de zona ponderadas por estudiantes'],
           ['trazado real', n5(D3.m9.r_real)],
-          ['media de las ' + mil3(D3.m9.n_particiones), n5(f.media)],
-          ['recorrido', n5(f.min) + ' a ' + n5(f.max)],
-          ['nueve de cada diez', n5(f.q05, 3) + ' a ' + n5(f.q95, 3)],
-          ['percentil del real', n5(f.percentil_real, 2)]
+          ['media de las contiguas', n5(c.media)],
+          ['media de las arbitrarias', n5(a.media)],
+          ['percentil del real entre las contiguas', n5(c.percentil_real, 2)],
+          ['y entre las arbitrarias', n5(a.percentil_real, 2)]
+        ] : [
+          ['cuenta', 'sin ponderar: cada zona una vez'],
+          ['trazado real', n5(SP.real)],
+          ['media de las contiguas', n5(SP.contiguas_media)],
+          ['media de las arbitrarias', n5(SP.arbitrarias_media)],
+          ['el real, sobre la media de las contiguas', n5(SP.real_desviaciones, 1) + ' desviaciones']
         ]);
       }};
-      botones3(raiz, [{{ etiqueta: 'Zonas contiguas', valor: 'contiguas' }},
-                      {{ etiqueta: 'Zonas arbitrarias', valor: 'arbitrarias' }}],
-               c => {{ cual = c; pinta(); }});
+      botones3(raiz, [{{ etiqueta: 'Ponderada por estudiantes', valor: true }},
+                      {{ etiqueta: 'Sin ponderar', valor: false }}],
+               v => {{ pond = v; pinta(); }});
       pinta();
       return [g];
     }};
@@ -3162,10 +4082,15 @@ SIMULADORES_JS = f"""
       // que lo que se ve cambiar es la nube. En las vistas agregadas la curva individual queda de fondo,
       // en gris: es la referencia contra la que se lee la otra.
       const M10 = D3.m10, nu = M10.nube_individual, NIV = M10.niveles_edu;
-      const pts = c => c.x.map((x, i) => ({{ x, y: c.p[i], n: c.n[i] }}));
+      // Los puntos se dibujan de MENOR a MAYOR número de estudiantes, para que los pequeños no queden bajo los
+      // grandes; y el radio es proporcional al ancho del lienzo (a 375 px la nube municipal se empastaba).
+      const pts = c => c.x.map((x, i) => ({{ x, y: c.p[i], n: c.n[i] }})).sort((a, b) => a.n - b.n);
       const radio = (c, rmin, rmax) => {{
         const mx = Math.max(...c.n);
-        return ctx => (ctx.raw && ctx.raw.n) ? rmin + (rmax - rmin) * Math.sqrt(ctx.raw.n / mx) : rmin;
+        return ctx => {{
+          const k = Math.max(.45, Math.min(1, ctx.chart.width / 640));
+          return k * ((ctx.raw && ctx.raw.n) ? rmin + (rmax - rmin) * Math.sqrt(ctx.raw.n / mx) : rmin);
+        }};
       }};
       const techo = nu.map(f => ({{ x: f.nivel, y: f.media + f.sd }}));
       const suelo = nu.map(f => ({{ x: f.nivel, y: f.media - f.sd }}));
@@ -3193,12 +4118,13 @@ SIMULADORES_JS = f"""
             x: {{ type: 'linear', min: nu[0].nivel, max: nu[nu.length - 1].nivel, ticks: {{ stepSize: 1 }},
                  title: {{ display: true, text: 'nivel educativo de la madre (' + nu[0].nivel + ' = ' +
                    NIV[nu[0].nivel] + ', ' + nu[nu.length - 1].nivel + ' = ' + NIV[nu[nu.length - 1].nivel] + ')' }} }},
-            y: {{ min: Math.floor(Math.min(...todos) / 10) * 10, max: Math.ceil(Math.max(...todos) / 10) * 10,
+            // Los extremos del eje en múltiplos de 50, con una marca cada 50: con 160 y 370 las dos últimas marcas se pisaban.
+            y: {{ min: Math.floor(Math.min(...todos) / 50) * 50, max: Math.ceil(Math.max(...todos) / 50) * 50, ticks: {{ stepSize: 50 }},
                  title: {{ display: true, text: 'puntaje global medio' }} }} }} }}
       }});
       const VISTAS = [
         {{ etiqueta: 'Estudiantes', ver: [0, 1, 2], puntos: miles3(D3.m8.n_estudiantes) + ' estudiantes, en ' + nu.length + ' medias' }},
-        {{ etiqueta: 'Municipios', ver: [2, 3], puntos: M10.nube_municipal.x.length + ' municipios' }},
+        {{ etiqueta: 'Municipios', ver: [2, 3], puntos: mil3(M10.nube_municipal.x.length) + ' municipios' }},
         {{ etiqueta: 'Departamentos', ver: [2, 4], puntos: M10.nube_departamental.x.length + ' departamentos' }}
       ];
       const pinta = i => {{
@@ -3303,7 +4229,7 @@ QUIZ_JS = f"""
         ] }},
       {{
         tipo: 'opcion',
-        pregunta: 'Manteniendo 33 zonas y cambiando solo dónde van las fronteras, ¿qué le pasa a la correlación?',
+        pregunta: 'Manteniendo ' + D3.m9.n_zonas + ' zonas y cambiando solo dónde van las fronteras, ¿qué le pasa a la correlación?',
         opciones: [
           {{ texto: 'Varía mucho: nueve de cada diez trazados contiguos quedan entre ' + n5(D3.m9.contiguas.q05, 3) + ' y ' + n5(D3.m9.contiguas.q95, 3), correcta: true,
             retro: 'Sí, y los demás llegan más lejos. El trazado departamental real cae en el percentil ' + n5(D3.m9.contiguas.percentil_real, 1) + ' de las ' + mil3(D3.m9.n_particiones) + ' particiones: es uno más.' }},
@@ -3324,7 +4250,7 @@ QUIZ_JS = f"""
             retro: 'No se deduce. Una correlación entre agregados es una afirmación sobre las unidades, no sobre quienes las componen.' }},
           {{ texto: 'Que la correlación no implica causalidad',
             retro: 'También es cierto, pero el error específico aquí es otro: el salto de nivel.' }},
-          {{ texto: 'Que 33 departamentos son pocos para correlacionar',
+          {{ texto: 'Que ' + D3.m9.n_zonas + ' departamentos son pocos para correlacionar',
             retro: 'El tamaño afecta a la precisión, no al problema de nivel. Con 1 000 departamentos la falacia seguiría siendo falacia.' }}
         ] }}
     ];
@@ -3333,47 +4259,90 @@ QUIZ_JS = f"""
 
 CABLEADO_JS = f"""
     // --- cableado del conmutador de daltonismo ------------------------
-    // No es de este capítulo: es del motor, así que alcanza también a los
-    // mapas de los capítulos 1 y 2.
+    // No es de este módulo: es del motor, así que alcanza a todos los mapas de la página
+    // (no pasa a otro documento: `geomapaCVD` vive en la página; R2 · V-27).
     function cablearCap3() {{
       const c = mainContent.querySelector('#cap3-ctrl-cvd');
-      if (c) c.addEventListener('click', ev => {{
-        const b = ev.target.closest('.geomapa-boton');
-        if (!b) return;
+      // El botón activo ES la visión que tiene el motor (`geomapaCVD`), no la que el marcado declaró al
+      // nacer: si el capítulo se abre ya con otra visión, o si otro control la cambia, el botón no miente.
+      const sincroniza = () => {{
+        if (!c) return;
         c.querySelectorAll('.geomapa-boton').forEach(x => {{
-          x.classList.remove('activo');
-          x.setAttribute('aria-pressed', 'false');
+          const on = (x.dataset.cvd || null) === (geomapaCVD || null);
+          x.classList.toggle('activo', on);
+          x.setAttribute('aria-pressed', String(on));
         }});
-        b.classList.add('activo');
-        b.setAttribute('aria-pressed', 'true');
-        geomapaConmutaCVD(b.dataset.cvd || null);
-      }});
+      }};
+      if (c) {{
+        sincroniza();
+        c.addEventListener('click', ev => {{
+          const b = ev.target.closest('.geomapa-boton');
+          if (!b) return;
+          geomapaConmutaCVD(b.dataset.cvd || null);
+          sincroniza();
+        }});
+      }}
+      // El botón puesto de CADA mando sale del estado que dibuja el mapa (`ncCapa`, `zonas8`…), no de un literal propio:
+      // al salir de un módulo y volver, el mapa conserva su vista y los botones tienen que decir la misma (R2 · V-03, V-07).
       const nc = mainContent.querySelector('[data-geomapa="cap3-nc"]');
-      if (nc) controlesMapa3(nc, ['equal', 'quantile', 'fisher', 'sd', 'headtails'],
-        ['Intervalos iguales', 'Cuantiles', 'Fisher-Jenks', 'Desv. estándar', 'Head/tails'],
-        i => {{ ncVista = i; }}, 1);
+      if (nc) {{
+        // Dos filas de botones: qué variable (conteo, tasa, quiénes cambian) y qué esquema. Los esquemas
+        // no se aplican a «quiénes cambian», que ya es la comparación entre R y Python.
+        const CAPAS_NC = ['conteo', 'tasa', 'cambian'];
+        controlesMapa3(nc, CAPAS_NC,
+          ['Muertes súbitas (SID74)', 'Tasa por 1 000 nacimientos', 'Quiénes cambian entre R y Python'],
+          i => {{ ncCapa = CAPAS_NC[i];
+          const e2 = document.getElementById('ctrl-cap3-nc-esq'); if (e2) e2.hidden = ncCapa === 'cambian'; }},
+          () => CAPAS_NC.indexOf(ncCapa));
+        const cont2 = document.createElement('div');
+        cont2.className = 'geomapa-controles';
+        cont2.id = 'ctrl-cap3-nc-esq';
+        cont2.hidden = ncCapa === 'cambian';
+        document.getElementById('ctrl-cap3-nc').insertAdjacentElement('afterend', cont2);
+        controlesMapa3(nc, ['equal', 'quantile', 'fisher', 'sd', 'headtails', 'python'],
+          ['Intervalos iguales', 'Cuantiles (R)', 'Fisher-Jenks', 'Desv. estándar', 'Head/tails', 'Cuantiles (Python)'],
+          i => {{ ncVista = i; }}, () => ncVista, cont2);
+      }}
+      const pa = mainContent.querySelector('[data-geomapa="cap3-paleta-mapa"]');
+      if (pa) controlesMapa3(pa, ['pal_ylorrd', 'pal_rdylgn'],
+        ['YlOrRd (secuencial)', 'RdYlGn (divergente)'], i => {{ palCapa = ['pal_ylorrd', 'pal_rdylgn'][i]; }},
+        () => ['pal_ylorrd', 'pal_rdylgn'].indexOf(palCapa));
+      const tm = mainContent.querySelector('[data-geomapa="cap3-tmap-mapa"]');
+      if (tm) controlesMapa3(tm, [1, 5, 'cambian'],
+        ['tmap · cierra por la izquierda', 'ggplot2 y GeoPandas · cierra por la derecha', 'Quiénes cambian'],
+        i => {{ tmapVista = [1, 5, 'cambian'][i]; }}, () => [1, 5, 'cambian'].indexOf(tmapVista));
+      const z8 = mainContent.querySelector('[data-geomapa="cap3-zonas8"]');
+      if (z8) controlesMapa3(z8, [0, 1, 2], D3.m8.mapa_zonas.map(z => z.zonas + ' zonas'),
+        i => {{ zonas8 = i; }}, () => zonas8);
+      const z9 = mainContent.querySelector('[data-geomapa="cap3-zonas9"]');
+      if (z9) controlesMapa3(z9, [0, 1, 2, 3], D3.m9.mapa_zonas.map(z => z.etiqueta.charAt(0).toUpperCase() + z.etiqueta.slice(1)),
+        i => {{ zonas9 = i; }}, () => zonas9);
       const de = mainContent.querySelector('[data-geomapa="cap3-desercion"]');
       if (de) controlesMapa3(de, ['equal', 'quantile', 'fisher', 'sd', 'headtails'],
         ['Intervalos iguales', 'Cuantiles', 'Fisher-Jenks', 'Desv. estándar', 'Head/tails'],
-        i => {{ desVista = i; }}, 1);
+        i => {{ desVista = i; }}, () => desVista);
       const ca = mainContent.querySelector('[data-geomapa="cap3-carto"]');
       if (ca) controlesMapa3(ca, ['nada', 'simbolos', 'densidad'],
         ['Solo coropleto', 'Símbolos proporcionales', 'Dot density'],
-        i => {{ cartoSuper = i === 0 ? [] : [i === 1 ? 'simbolos' : 'densidad']; }}, 0);
+        i => {{ cartoSuper = i === 0 ? [] : [i === 1 ? 'simbolos' : 'densidad']; }},
+        () => cartoSuper.length === 0 ? 0 : (cartoSuper[0] === 'simbolos' ? 1 : 2));
     }}
 
-    function controlesMapa3(raiz, valores, etiquetas, alPulsar, activo) {{
+    function controlesMapa3(raiz, valores, etiquetas, alPulsar, activo, contenedor) {{
       // El contenedor es HERMANO del mapa, no hijo: `iniciarGeomapas()`
       // reescribe el innerHTML del div del mapa y se lo llevaría por
       // delante. Se busca por el id que le puso `mapa_html`.
-      const cont = document.getElementById('ctrl-' + raiz.dataset.geomapa);
+      const cont = contenedor || document.getElementById('ctrl-' + raiz.dataset.geomapa);
       if (!cont) return;
       cont.innerHTML = '';
+      // `activo` es una FUNCIÓN que lee el estado del mapa: el botón puesto es el que el lienzo dibuja (R2 · V-03, V-07).
+      // Un número suelto, como antes, deja al botón diciendo una cosa y al mapa otra apenas el estado deje de ser el inicial.
+      const puesto = activo();
       etiquetas.forEach((etq, i) => {{
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'geomapa-boton' + (i === activo ? ' activo' : '');
-        b.setAttribute('aria-pressed', String(i === activo));
+        b.className = 'geomapa-boton' + (i === puesto ? ' activo' : '');
+        b.setAttribute('aria-pressed', String(i === puesto));
         b.textContent = etq;
         b.onclick = () => {{
           cont.querySelectorAll('.geomapa-boton').forEach(x => {{
