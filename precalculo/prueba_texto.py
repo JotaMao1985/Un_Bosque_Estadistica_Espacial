@@ -396,6 +396,10 @@ def defectos_cap1() -> list[tuple[str, str, str]]:
         ("un corte de clase del mapa de nc cambia",
          f'"cortes": [0, {M["nc"]["cortes"][1]}',
          f'"cortes": [0, {M["nc"]["cortes"][1] + 0.011}'),
+        # El valor es de R, pero de OTRO mapa: lo que se compara es la lista.
+        ("el mapa de nc lleva un corte del mapa de la deserción",
+         f'"cortes": [0, {M["nc"]["cortes"][1]}',
+         f'"cortes": [0, {M["desercion"]["cortes"][0]}'),
         ("un corte de clase del mapa de la deserción cambia",
          f'"cortes": [{M["desercion"]["cortes"][0]}, {M["desercion"]["cortes"][1]}',
          f'"cortes": [{M["desercion"]["cortes"][0]}, {M["desercion"]["cortes"][1] + 0.017}'),
@@ -2198,8 +2202,10 @@ def defectos_cap6() -> list[tuple[str, str, str]]:
         # --- 9. LA COMA DECIMAL (2026-09-25): `pct()`, el rótulo del mapa
         # municipal y un formateador de las lecturas.
         ("vuelve el pct() con coma decimal",
-         f"el rezago es un <strong>{f(m10['contraccion_pct'], 2)} %</strong>",
-         f"el rezago es un <strong>{f(m10['contraccion_pct'], 2).replace('.', ',')} %</strong>"),
+         # Sin «el rezago es un» delante: en el HTML la línea se parte justo
+         # ahí y el mutante no encontraba su texto (2026-12-15).
+         f"<strong>{f(m10['contraccion_pct'], 2)} %</strong> más estrecho",
+         f"<strong>{f(m10['contraccion_pct'], 2).replace('.', ',')} %</strong> más estrecho"),
         ("el rótulo del mapa municipal vuelve a escribir coma",
          "grado medio 5.86 y dos municipios", "grado medio 5,86 y dos municipios"),
         ("un formateador de las lecturas vuelve a escribir coma",

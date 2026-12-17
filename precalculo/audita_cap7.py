@@ -62,8 +62,9 @@ HASTA DÓNDE LLEGA LA INDEPENDENCIA, DECLARADO Y NO INSINUADO
     que sí se recalcula: una pareja solo en la GAL y tres solo en la reina.
   · NULA para la esfera de influencia, para las medidas de influencia de
     `moran.plot`, para la comparación entre 999 y 49 999 réplicas (dos
-    generadores), y para el p LOCAL analítico (esda no lo trae): de esos
-    se auditan propiedades, no valores. Todos en la lista de saltadas.
+    generadores): de esos se auditan propiedades, no valores. Todos en la
+    lista de saltadas. El p LOCAL analítico, que esda no trae, sí se
+    recalcula: con los momentos del muestreo sin reemplazo (`z_local`).
 
 Ejecutar con el Python de geo_env:
     "$(python3 -c 'import json;print(json.load(open("precalculo/versiones_py.json"))["ejecutable"])')" \\
@@ -250,6 +251,97 @@ def conteo(cod: np.ndarray, k: int) -> list[int]:
 def bonferroni(p: np.ndarray, alfa: float = ALFA) -> int:
     p = p[~np.isnan(p)]
     return int(np.sum(np.minimum(p * len(p), 1.0) < alfa))
+
+
+COLUMNAS_M10 = ("sin_corregir", "bonferroni", "holm", "fdr")
+
+
+def cuentas(P: np.ndarray, alfa: float = ALFA) -> dict:
+    """Las cuatro columnas de la tabla del módulo 10, a mano.
+
+    `P` es una matriz: cada fila, los p de un mapa. Holm compara el i-ésimo
+    menor con alfa/(n - i + 1) y se para en el primero que no pasa; FDR es el
+    de Benjamini-Hochberg, que busca desde arriba. Todo con `<` estricto, que
+    es como el capítulo declara significativa una unidad (p ajustado < alfa)."""
+    P = np.sort(np.atleast_2d(np.asarray(P, dtype=float)), axis=1)
+    n = P.shape[1]
+    i = np.arange(1, n + 1)
+    bajo_bh = P * n / i < alfa
+    return {"sin_corregir": (P < alfa).sum(axis=1),
+            "bonferroni": (P * n < alfa).sum(axis=1),
+            "holm": np.cumprod(P * (n - i + 1) < alfa, axis=1).sum(axis=1),
+            "fdr": np.where(bajo_bh.any(axis=1), n - np.argmax(bajo_bh[:, ::-1], axis=1), 0)}
+
+
+def z_local(x: np.ndarray, vecinos: dict) -> tuple[np.ndarray, np.ndarray]:
+    """La z analítica de cada I local, sin la fórmula de spdep.
+
+    Con x_i fijo, el rezago de i es la media de k valores sacados SIN
+    REEMPLAZO de los otros n - 1, así que su media es la de esos n - 1 y su
+    varianza, s²/k · (1 - k/(n - 1)): el muestreo de toda la vida. I_i es ese
+    rezago por z_i/m2, y al tipificar el factor solo deja su signo. Devuelve
+    también la curtosis aproximada del rezago, que dice cuánto baila la
+    desviación cuando se estima con réplicas. Las islas no llevan p."""
+    n = len(x)
+    z = x - x.mean()
+    out, kur = np.full(n, np.nan), np.full(n, np.nan)
+    for i in range(n):
+        k = len(vecinos[i])
+        if k == 0:
+            continue
+        otros = np.delete(z, i)
+        ee = np.sqrt(otros.var(ddof=1) / k * (1 - k / (n - 1)))
+        out[i] = np.sign(z[i]) * (z[vecinos[i]].mean() - otros.mean()) / ee
+        c = otros - otros.mean()
+        kur[i] = 3 + ((c ** 4).mean() / (c ** 2).mean() ** 2 - 3) / k
+    return out, kur
+
+
+def audita_tabla_p(a, cual: str, t: dict, pv: np.ndarray, zl: np.ndarray, kur: np.ndarray,
+                   nsim: int, sorteos: int = 2000) -> None:
+    """Las SIETE filas de la tabla del módulo 10, no solo la de los mapas.
+
+    Hasta el 2026-12-15 solo se cotejaba `bilateral_nsim`: cuando el capítulo
+    pasó del plegado al bilateral, las filas plegadas siguieron publicadas y
+    se quedaron sin vigilancia, y siete defectos del arnés pasaban en verde.
+
+      · `bilateral_nsim` y `plegado_nsim` son EXACTAS desde el CSV: el
+        bilateral es el doble del plegado.
+      · `analitico` es EXACTA: `z_local` y la normal.
+      · Las otras cuatro dependen de un sorteo que no se puede repetir aquí,
+        pero sí se sabe cómo se reparte su recuento: con 999 réplicas, las que
+        igualan o pasan al observado son una binomial con el p de las del
+        capítulo; y la normal permutada es la analítica con la media y la
+        desviación estimadas con ruido. Se sortea ese recuento 2 000 veces y
+        el publicado tiene que caer en el recorrido. Donde el suelo manda
+        (Bonferroni y Holm municipales con 999), el recorrido es un solo valor.
+    """
+    from scipy.stats import norm
+    rng = np.random.default_rng(SEMILLA)
+    q = pv / 2.0
+    # La cola observada lleva dentro el +1 del dato: se le quita para sortear.
+    cola = np.clip(q * (nsim + 1) - 1, 0, None) / nsim
+    k999 = (rng.binomial(999, cola, size=(sorteos, len(cola))) + 1) / 1000.0
+
+    def normal(ns):
+        e1 = rng.standard_normal((sorteos, len(zl))) / np.sqrt(ns)
+        e2 = rng.standard_normal((sorteos, len(zl))) * np.sqrt((kur - 1) / ns)
+        return 2 * norm.sf(np.abs((zl - e1) / np.sqrt(np.clip(1 + e2, 0.05, None))))
+
+    esperado = {"analitico": (0, cuentas(2 * norm.sf(np.abs(zl)))),
+                "bilateral_nsim": (nsim, cuentas(pv)), "plegado_nsim": (nsim, cuentas(q)),
+                "bilateral_999": (999, cuentas(np.minimum(1.0, 2 * k999))), "plegado_999": (999, cuentas(k999)),
+                "normal_permutado_999": (999, cuentas(normal(999))),
+                "normal_permutado_nsim": (nsim, cuentas(normal(nsim)))}
+    for nombre, (ns, c) in esperado.items():
+        fila = t.get(nombre, {})
+        a.igual(fila.get("nsim", -1), ns, f"tabla {cual} {nombre}: réplicas")
+        v = [fila.get(k, -1) for k in COLUMNAS_M10]
+        a.cierto(0 <= v[1] <= v[2] <= v[3] <= v[0], f"tabla {cual} {nombre}: orden", str(v))
+        for k in COLUMNAS_M10:
+            lo, hi = int(c[k].min()), int(c[k].max())
+            a.cierto(lo <= fila.get(k, -1) <= hi, f"tabla {cual} {nombre}: {k}",
+                     f"{fila.get(k)} en [{lo}, {hi}]")
 
 
 def join_count(x: np.ndarray, W: np.ndarray) -> dict:
@@ -833,7 +925,8 @@ def main() -> int:  # noqa: C901
         a.cierto(pasa(k) and not pasa(k - 1), f"suelo {cual}: con {k} pasa y con {k - 1} no")
     a.cierto(m10["suelo"]["municipios"]["nsim_minimo"] > 999, "con 999 réplicas Bonferroni no es alcanzable")
     a.cierto(NSIM > m10["suelo"]["municipios"]["nsim_minimo"], "y con las del capítulo sí")
-    for cual, p_col, csv_ in (("columbus", p_pub, ccsv), ("municipios", p_m, mcsv)):
+    for cual, p_col, csv_, x_, nb_ in (("columbus", p_pub, ccsv, crime, nb_gal),
+                                       ("municipios", p_m, mcsv, y, nb_sub)):
         t = m10[cual]["tabla"]
         # Un auditor que muere no informa (§0.6, trampa 7): la fila que falte
         # se declara y las comprobaciones que la necesitan fallan, no revientan.
@@ -850,6 +943,9 @@ def main() -> int:  # noqa: C901
         a.cierto(fila.get("fdr", -1) >= fila.get("holm", 0), f"{cual}: FDR no rechaza menos que Holm")
         a.cierto(t.get("plegado_nsim", {}).get("sin_corregir", -1) >= fila.get("sin_corregir", 10 ** 9),
                  f"{cual}: el plegado rechaza más que el bilateral")
+        zl, kur = z_local(x_, nb_)
+        hay = ~np.isnan(p_col)
+        audita_tabla_p(a, cual, t, pv, zl[hay], kur[hay], NSIM)
         a.cierto(t.get("plegado_999", {}).get("nsim") == 999 and t.get("analitico", {}).get("nsim") == 0,
                  f"{cual}: la tabla lleva 999 y el analítico")
         cod_b = lisa_codigo(csv_["cuadrante"].to_numpy(), np.where(np.isnan(p_col), np.nan,
@@ -891,7 +987,8 @@ def main() -> int:  # noqa: C901
     a.cierto(np.allclose(np.arange(1, n + 1) * ALFA / n, bhp["umbrales"], atol=1e-5), "BH: los umbrales i·alfa/n")
     a.igual(bhp["k"], bh(p_pub), "BH: el k, a mano")
     a.cerca(bhp["umbral_bonferroni"], ALFA / n, "y el umbral de Bonferroni", rel=1e-3)
-    a.salta("999 frente a 49 999 réplicas: recalculado", "dos generadores; se auditan propiedades")
+    a.salta("999 frente a 49 999 réplicas: unidad por unidad",
+            "dos generadores; los recuentos de la tabla, contra su distribución")
     a.igual(m10["municipios"]["cuadrantes_cambian"], 0, "los cuadrantes no dependen de las réplicas")
     a.cierto(0 < m10["municipios"]["significativos_cambian"] < 50, "el conjunto significativo sí cambia, poco")
 
