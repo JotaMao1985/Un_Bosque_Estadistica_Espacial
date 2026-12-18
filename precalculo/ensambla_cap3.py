@@ -45,10 +45,12 @@ import os
 import pathlib
 import re
 import sys
+import subprocess
 from baraja_opciones import baraja_documento
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 from pon_boton_indice import aplica as aplica_boton
+import mide_duraciones_cap1  # noqa: E402
 PLANTILLA = RAIZ / "plantilla" / "plantilla-capitulo.html"
 SALIDAS = RAIZ / "precalculo" / "salidas"
 PUBLICADO = RAIZ / "Htmls_Espacial" / "capitulo-3-cartografia-maup.html"
@@ -146,6 +148,103 @@ def tabs(etiqueta, r_code, py_code):
           <pre><code class="language-python">{py_code}</code></pre>
         </div>
       </div>
+"""
+
+
+# =====================================================================
+# R3 · T3.3 (D5; lec:C3-05; par:C3-22): el extracto de datos
+# =====================================================================
+# Los bloques leían `datos/procesado/…` y `precalculo/salidas/…`, llamaban a
+# `carga_municipios()`, hacían `source("precalculo/…")`, leían una caché `.rds` y el
+# de Python del módulo 5 importaba el auditor. Nada de eso viaja a GitHub Pages: quien
+# copiaba un bloque desde el sitio no lo podía ejecutar. Ahora cada bloque se ejecuta
+# solo y lee `entrega/datos/`, que escribe `genera_datos_cap3.R` (lo llama genera_cap3.R)
+# o que ya publicaron los capítulos 1 y 2. Los tamaños y los conteos que se publican
+# junto a cada enlace vienen de `D["extracto"]`. Cada módulo que lee datos lleva UNA
+# nota, delante de su primer bloque, con los enlaces y la frase de la ruta, como los
+# capítulos 1 y 2. `guardas_de_t33()` lo comprueba.
+EX = D["extracto"]
+CARPETA_DATOS = EX["carpeta"]
+# La licencia del paquete del que sale Carolina del Norte la declara el capítulo 1 (`ecosistema.licencias_datos`,
+# que le pregunta al paquete su campo License); aquí se lee de ese JSON y no se vuelve a escribir.
+_C1 = json.loads((SALIDAS / "cap1_datos.json").read_text(encoding="utf-8"))
+_LIC_NC = next((l for l in _C1["ecosistema"]["licencias_datos"] if l["archivo"] == "cap1_nc.gpkg"), None)
+if _LIC_NC is None:
+    sys.exit("PARADO: el JSON del capítulo 1 ya no declara la licencia del paquete de cap1_nc.gpkg")
+_PROC = D["fuente"]["procedencia"]   # lo que `datos/procesado/procedencia.json` dice de cada fuente (R lo copia)
+# La atribución, con la frase que los capítulos 1 y 2 ya usan para estos datos y las
+# licencias de `datos/procesado/procedencia.json` y `precalculo/FUENTES.md`.
+# R3 · V-05 (iv): NINGUNA LICENCIA SE ESCRIBE AQUÍ. Salen de `fuente.procedencia` (procedencia.json, FUENTES.md, el
+# JSON del capítulo 1), y `guarda_licencias()` comprueba que el documento no nombra otra.
+if _PROC["men"]["licencia"] != _PROC["saber11"]["licencia"]:
+    sys.exit("PARADO: la nota dice que los archivos cap3_* derivan de datos del MEN y del ICFES bajo UNA licencia, y "
+             "`fuente.procedencia` ya trae dos distintas")
+ATRIB_DANE = ("del <strong>DANE</strong> (Marco Geoestadístico Nacional) por vía de "
+              f"geoBoundaries ({_PROC['adm2']['licencia']})")
+ATRIB_MEN = (f"la deserción es del <strong>Ministerio de Educación Nacional</strong> ({_PROC['men']['licencia']})")
+ATRIB_ICFES = f"los resultados de Saber 11 son del <strong>ICFES</strong> ({_PROC['saber11']['licencia']})"
+FRASE_TERCEROS = "Son datos de terceros que se redistribuyen <strong>con atribución</strong>:"
+# Los cinco archivos `cap3_*` derivan de datos del MEN y del ICFES, que llevan la misma licencia, y se publican con ella.
+LICENCIA_EXTRACTO = f"se publican bajo la licencia <strong>{_PROC['saber11']['licencia']}</strong>"
+
+# R3 · V-02 (verificación): el código del municipio empieza por 0 en Antioquia (05) y Atlántico (08). Leído como número,
+# 05001 es 5001 y el cruce con los polígonos deja fuera esos municipios sin error ni aviso. Todo número de la frase sale
+# de `extracto.codigo_texto`, que mide R con el `read.csv` a secas y el `merge` de un lector sin cuidado.
+_CT = EX["codigo_texto"]
+if not (_CT["n_con_puntaje"] - _CT["n_cruzan_leido_como_numero"] == _CT["n_pierde"] > 0
+        and _CT["n_pierde_edu_madre"] == _CT["n_pierde"]
+        and _CT["ejemplo"]["texto"].startswith("0") and _CT["ejemplo"]["numero"] == int(_CT["ejemplo"]["texto"])
+        and len(_CT["departamentos_con_cero"]) == _CT["n_departamentos_con_cero"] == 2):
+    sys.exit("PARADO: la advertencia del cero inicial del DIVIPOLA dice que leerlo como número deja fuera, sin aviso, "
+             "a los municipios de dos departamentos, y `extracto.codigo_texto` ya no lo sostiene")
+_DEPS_CERO = enumera(_CT["departamentos_con_cero"])
+AVISO_CODIGO = (
+    f"El código del municipio es un <strong>texto de cinco dígitos</strong>: el de {_CT['ejemplo']['municipio']} es "
+    f"<code>{_CT['ejemplo']['texto']}</code> y no <code>{_CT['ejemplo']['numero']}</code>. Por eso los bloques lo leen "
+    "como texto (<code>colClasses</code> en R, <code>dtype</code> en Python): leído como número pierde el cero de la "
+    "izquierda, no casa con el código de los polígonos y el cruce deja fuera, <strong>sin error ni aviso</strong>, "
+    f"{ent(_CT['n_pierde'])} de los {ent(_CT['n_con_puntaje'])} municipios, los de {_DEPS_CERO}.")
+AVISO_CODIGO_CORTO = (
+    "El código del municipio se lee como texto (<code>colClasses</code> en R, <code>dtype</code> en Python): "
+    f"leído como número pierde el cero inicial, y el cruce con los polígonos deja fuera sin aviso {ent(_CT['n_pierde'])} "
+    f"municipios, los de {_DEPS_CERO}.")
+AVISO_CODIGO_DEP = (
+    f"El código del departamento (<code>cod_dep</code>) también se lee como texto: leído como número, {_DEPS_CERO} "
+    "pierden el cero inicial y no casan con el código de sus municipios.")
+
+
+_EN_LETRA = {1: "una", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho", 9: "nueve",
+             10: "diez", 11: "once", 12: "doce"}
+N_EJERCICIOS = len(S["ejercicios"])
+# Las preguntas del quiz se cuentan en su propio registro (`QUIZ_JS`, más abajo): el módulo 12 y la barra
+# las dicen, y lo que dicen es lo que hay.
+_FUENTE_PROPIA = pathlib.Path(__file__).read_text(encoding="utf-8")
+N_PREG = len(re.findall(r"^        tipo: '", _FUENTE_PROPIA.rsplit("AUTOEVALUACIONES['cap3-quiz'] = [", 1)[1]
+                        .split("\n    ];", 1)[0], re.M))
+
+
+def tam_archivo(f):
+    """El tamaño de un archivo del extracto, en bytes, KB o MB, tal como lo midió R."""
+    if f["bytes"] < 1024:
+        return f"{f['bytes']}&nbsp;bytes"
+    return f"{f['mb']}&nbsp;MB" if f["bytes"] >= 1e6 else f"{f['kb']}&nbsp;KB"
+
+
+def enlace_datos(clave):
+    f = EX[clave]
+    return (f'<a href="../{f["ruta"]}" download target="_blank" rel="noopener">'
+            f'<code>{f["archivo"]}</code></a> ({tam_archivo(f)})')
+
+
+def nota_datos(texto, varios=True, cola=""):
+    """La nota de descarga de un módulo: los enlaces y la frase de la ruta."""
+    ruta = ("los busca en <code>{c}/</code>: esa ruta se cambia por la del lugar donde se hayan "
+            "guardado." if varios else
+            "lo busca en <code>{c}/</code>: esa ruta se cambia por la del lugar donde se haya "
+            "guardado.").format(c=CARPETA_DATOS)
+    return f"""      <p class="text-sm nota-datos" style="margin:0 0 0.5rem;">{texto} El código
+        {ruta}{(' ' + cola) if cola else ''}</p>
+
 """
 
 
@@ -429,6 +528,14 @@ def fila_rotulo(rotulo, *resto):
         '<th scope="row">', '<th scope="row" style="position:sticky; left:0; z-index:1;">', 1)
 
 
+def celda_ancha(texto, ancho="62cqw"):
+    """R3 · V-18: una celda de frase larga que PARTE el renglón en el teléfono. La tabla ancha es `max-content` (la
+    plantilla no deja que una celda salte de línea), así que una oración de 90 caracteres hacía de la tabla de la tesis
+    una de 1 379 px a 375 px. El tope es el de `fila_rotulo()` (un bloque con `max-width` en unidades de la caja de
+    la tabla, `cqw`), con el ancho de una celda de datos; no se toca la plantilla."""
+    return f'<span style="display:block; max-width:{ancho};">{texto}</span>'
+
+
 def quiz_html(ident, titulo, bajada):
     """El marcado ENTERO que `renderAutoevaluacion` espera (defecto nº 6 de A.13)."""
     return f"""      <div class="quiz" data-quiz="{ident}">
@@ -516,20 +623,31 @@ _ARIA_CONFIG = (
 MOD1 = cabecera(
     1, "Del dato al mapa", "From data to map",
     "Ver cuántas decisiones hay dentro de un coropleto, y cuántos mapas distintos admite un mismo dato."
-) + f"""      <p>Un coropleto parece una fotografía del dato: se toma una variable, se pinta cada
+) + f"""      <p>El <a href="capitulo-2-crs-georreferenciacion.html">capítulo 2</a> cerró con el dato en su sitio y
+        bien medido: cada capa lleva su sistema de referencia declarado, y el curso trabaja desde ahí en
+        <strong>EPSG:9377</strong>, el sistema en que se miden las áreas y las distancias de este capítulo. Toca
+        <em>dibujarlo</em>, y dibujar un dato tiene su propia trampa. El
+        <a href="capitulo-1-datos-espaciales.html">capítulo 1</a> la dejó anunciada: los cortes de clase de sus
+        mapas de Carolina del Norte y de la deserción los calcula <code>classInt</code> y son una decisión, y
+        este capítulo empieza por cuántos mapas distintos admite un mismo dato según cómo se corte.</p>
+
+      <p>Un coropleto parece una fotografía del dato: se toma una variable, se pinta cada
         unidad del color que le toca y ya está. No es eso. Entre el dato y el mapa hay una
         cadena de decisiones —qué variable, normalizada o no, en cuántas clases, con qué
         regla de corte, con qué colores, sobre qué unidades territoriales— y ninguna de
         ellas es neutra. Este capítulo entero trata de esa cadena.</p>
 
-      <p>Empecemos midiendo el tamaño del problema. Tenemos la deserción escolar de los
-        {firma(ent(m1['n_con_dato']))} municipios colombianos que la reportan
+      <p>Primero, el tamaño del problema. La variable es la <strong>deserción escolar</strong> de
+        {_PROC['men']['anio']} que el Ministerio de Educación Nacional reporta por municipio, como un porcentaje, y
+        la reportan {firma(ent(m1['n_con_dato']))} de los {N_MUN} municipios y áreas del mapa
         —media {firma(n(m1['desercion']['media'], 5), ' %')}, mediana
         {firma(n(m1['desercion']['mediana'], 5), ' %')}, y un recorrido que va de
-        {n(m1['desercion']['min'], 5)} a {firma(n(m1['desercion']['max'], 5), ' %')}—.
-        Con cinco esquemas de clasificación y valores de <em>k</em> entre
-        {m1['ks'][0]} y {m1['ks'][1]} clases hay {firma(ent(m1['n_configuraciones']))}
-        formas de dibujar ese mismo dato.</p>
+        {n(m1['desercion']['min'], 5)} a {firma(n(m1['desercion']['max'], 5), ' %')}—. El archivo no trae la
+        matrícula, así que esa media es la de los porcentajes, con cada municipio contando lo mismo.
+        Con cinco esquemas de clasificación y valores de <em>k</em> —el número de clases que se pide— entre
+        {m1['ks'][0]} y {m1['ks'][1]} hay {firma(ent(m1['n_configuraciones']))}
+        formas de dibujar ese mismo dato. Los cinco esquemas se definen uno a uno en el módulo 3; aquí basta con
+        saber que cada uno corta el mismo vector con otra regla.</p>
 
       <div class="key-insight">
         <p style="margin:0;">De esas {ent(m1['n_configuraciones'])} configuraciones,
@@ -559,25 +677,47 @@ MOD1 = cabecera(
         {ent(m1['n_configuraciones'])}.)</p>
 
       <p>El simulador de abajo recorre las {ent(m1['n_configuraciones'])} configuraciones y
-        cuenta cuántos municipios caen en cada clase. Mira sobre todo la clase más alta —la
-        que un titular llamaría «los peores del país»— y cómo su tamaño salta al cambiar
-        de esquema. Y pide <em>k</em> = {_ej[1]} con {_ej[0]['etiqueta']}: salen
+        cuenta cuántos municipios caen en cada clase. Conviene mirar sobre todo la clase más alta
+        —la que un titular llamaría «los peores del país»— y cómo su tamaño salta al cambiar
+        de esquema; y pedir <em>k</em> = {_ej[1]} con {_ej[0]['etiqueta']}: salen
         {ent(_ej[2])}.</p>
 
 {sim('cap3-config', f'Las {N_CONF} formas de dibujar el mismo dato',
      'Elige el esquema y el número de clases: la barra muestra cuántos municipios caen en cada una.', 300,
      aria=_ARIA_CONFIG)}
 
-      <p>Lo que acabas de mover no es una preferencia estética. Al cambiar de esquema cambia
+      <p>Lo que se acaba de mover no es una preferencia estética. Al cambiar de esquema cambia
         quién está en el grupo de alarma, y con él cambia a quién señala el mapa. Por eso
-        el resto del capítulo trata cada una de esas decisiones por separado, empezando por
-        la primera y la más consecuente: qué variable se pinta.</p>
+        el resto del capítulo trata cada una de esas decisiones por separado, y el orden es el de la
+        cadena: la variable y su normalización (módulo 2), la regla de corte (módulos 3 y 4), el color (5),
+        cómo se escribe el mapa (6) y qué hay más allá del coropleto (7), sobre qué unidades se agrega
+        (8 y 9), y qué se concluye del mapa (10 y 11). El primer eslabón, y el más consecuente, es qué
+        variable se pinta.</p>
 
+      <div class="definition" id="entorno-cap3">
+        <h3>Lo que este capítulo añade al entorno</h3>
+        <p>El entorno es el del capítulo 1: el recuadro «Prepara tu entorno» del módulo 8 del
+          <a href="capitulo-1-datos-espaciales.html">capítulo 1</a> instala R, Python y los paquetes que usan sus
+          bloques. Los bloques de este capítulo cargan, además de los que ese recuadro instala, @@LISTA_R@@ en R y
+          @@LISTA_PY@@ en Python. Estas órdenes los instalan:</p>
+        <pre><code class="language-r arranque"># Windows y macOS:
+@@VECTOR_R@@
+install.packages(paq3,
+  type = "binary")
+
+# Linux:
+install.packages(paq3)</code></pre>
+        <pre><code class="language-bash">@@ORDEN_PIP3@@</code></pre>
+      </div>
+
+{nota_datos(
+    f"Los dos bloques de abajo leen {enlace_datos('municipios_puntos')}, el archivo de los municipios del "
+    "capítulo 1: un punto por municipio, con su código y la deserción. "
+    f"{FRASE_TERCEROS} {ATRIB_MEN}; los municipios son {ATRIB_DANE}.", varios=False)}
 {tabs('El mismo dato bajo dos esquemas',
-      '''library(sf); library(classInt); library(dplyr)
-source("precalculo/fuentes.R")
+      '''library(sf); library(classInt)
 
-mun &lt;- carga_municipios()
+mun &lt;- st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE)
 des &lt;- mun$desercion[is.finite(mun$desercion)]
 
 # Dos esquemas, mismo k, mismo dato
@@ -592,10 +732,10 @@ table(findCols(e))
 #&gt;
 #&gt;   1   2   3   4   5
 #&gt; 482 545  89   3   2''',
-      '''import pandas as pd, mapclassify as mc, numpy as np
+      '''import geopandas as gpd, mapclassify as mc, numpy as np
 
-llave = pd.read_csv("datos/procesado/municipios_llave.csv", dtype={"divipola": str})
-des = llave["desercion"].dropna().to_numpy()
+mun = gpd.read_file("entrega/datos/cap1_municipios.gpkg")
+des = mun["desercion"].dropna().to_numpy()
 
 q = mc.Quantiles(des, k=5)
 e = mc.EqualInterval(des, k=5)
@@ -614,6 +754,62 @@ print(np.bincount(e.yb, minlength=5))
 # MÓDULO 2 · Normalizar o mentir
 # =====================================================================
 _c10, _p10 = m2["top10_conteo"][0], m2["top10_tasa"][0]
+# R3 · T3.2 (lec:C3-14): las poblaciones del capítulo, conciliadas. Todo sale de `fuente.poblaciones`, que
+# publica R, y `genera_cap3.R` comprueba (`exige`) que cada una es la anterior menos lo que le falta.
+_PB = D["fuente"]["poblaciones"]
+# R3 · V-12 (verificación): las filas se rotulan con NÚMEROS, no con letras (la G era también el número de zonas de los
+# módulos 8 a 10), y TODA remisión de la prosa a una fila sale de este diccionario: el rótulo de la tabla y el de la
+# frase no pueden separarse. `guarda_filas()` (abajo) comprueba que cada «fila N» del documento es una fila de la tabla.
+_ORDEN_PB = ("cohorte", "con_municipio", "con_puntaje_en_mapa", "sin_poligono", "con_educacion_madre",
+             "con_educacion_madre_sin_poligono", "con_educacion_madre_en_mapa", "con_estrato")
+if tuple(_PB) != _ORDEN_PB:
+    sys.exit("PARADO: la tabla «Quién entra» del módulo 2 se rotula fila por fila desde `fuente.poblaciones`, y sus "
+             f"claves ya no son las ocho de siempre: {list(_PB)}")
+_FILA = {k: str(i) for i, k in enumerate(_ORDEN_PB, 1)}
+
+
+def _F(k):
+    """El número de la fila `k` de la tabla «Quién entra», ATADO a su clave: `<span data-fila="clave">N</span>`.
+    `audita_texto_cap3.remisiones()` comprueba que el número que lleva cada marca es el rótulo de la fila de esa clave,
+    y que ninguna «fila N» queda sin marca (un número tecleado a mano en la prosa)."""
+    return f'<span data-fila="{k}">{_FILA[k]}</span>'
+_PE, _PH = _PB["con_educacion_madre"]["pierde"], _PB["con_estrato"]["pierde"]
+if not (_PE["n"] == _PE["sin_dato"] + _PE["no_sabe"] + _PE["no_aplica"] == _PB["cohorte"]["n"] - _PB["con_educacion_madre"]["n"]
+        and _PH["n"] == _PH["sin_dato"] + _PH["sin_estrato"] == _PB["cohorte"]["n"] - _PB["con_estrato"]["n"]
+        and 0 < _PE["pct"] < 100 and 0 < _PH["pct"] < 100):
+    sys.exit("PARADO: el párrafo bajo la tabla «Quién entra» dice qué categorías dejan fuera a los de las filas 5 y 8, y "
+             "que sumadas son lo que falta frente a la fila 1; `fuente.poblaciones.*.pierde` ya no lo sostiene")
+if not (_PB["cohorte"]["n"] - _PB["con_municipio"]["n"] == _PB["con_municipio"]["sin_municipio"]
+        and _PB["sin_poligono"]["n_codigos"] == 1
+        and 0 < _PB["con_educacion_madre_sin_poligono"]["n"] <= _PB["sin_poligono"]["n"]
+        and _PB["con_educacion_madre"]["n"] - _PB["con_educacion_madre_sin_poligono"]["n"]
+        == _PB["con_educacion_madre_en_mapa"]["n"]
+        and _PB["con_puntaje_en_mapa"]["n"] + _PB["sin_poligono"]["n"] <= _PB["con_municipio"]["n"]
+        and _PB["con_educacion_madre"]["n"] <= _PB["con_municipio"]["n"]
+        and _PB["con_estrato"]["n"] <= _PB["con_municipio"]["n"]):
+    sys.exit("PARADO: la tabla «Quién entra» del módulo 2 y su párrafo dicen de dónde salen las filas (los sin código, "
+             "el código sin polígono, los que no contestaron); `fuente.poblaciones` ya no lo sostiene")
+_poblaciones = (
+    (f"{_FILA['cohorte']} · Cohorte, con estado «PUBLICAR»", _PB["cohorte"]["n"], "—", "punto de partida"),
+    (f"{_FILA['con_municipio']} · Con código de municipio", _PB["con_municipio"]["n"], "—", "módulo 7, por departamento"),
+    (f"{_FILA['con_puntaje_en_mapa']} · Con puntaje, en un municipio con polígono", _PB["con_puntaje_en_mapa"]["n"],
+     _PB["con_puntaje_en_mapa"]["n_municipios"], "módulo 2 y ejercicio 2"),
+    (f"{_FILA['sin_poligono']} · Con puntaje, en un código sin polígono", _PB["sin_poligono"]["n"],
+     _PB["sin_poligono"]["n_codigos"], "módulo 11"),
+    (f"{_FILA['con_educacion_madre']} · Con una de las diez categorías de educación de la madre",
+     _PB["con_educacion_madre"]["n"], _PB["con_educacion_madre"]["n_municipios"], "módulos 8 a 10 y ejercicio 3"),
+    (f"{_FILA['con_educacion_madre_sin_poligono']} · De las de la fila {_F('con_educacion_madre')}, en el código sin polígono",
+     _PB["con_educacion_madre_sin_poligono"]["n"], _PB["sin_poligono"]["n_codigos"], "módulo 11"),
+    (f"{_FILA['con_educacion_madre_en_mapa']} · De las de la fila {_F('con_educacion_madre')}, en un municipio con polígono",
+     _PB["con_educacion_madre_en_mapa"]["n"], _PB["con_educacion_madre_en_mapa"]["n_municipios"],
+     "mapas y zonas de los módulos 8 y 9, y tabla por tipo del módulo 11"),
+    (f"{_FILA['con_estrato']} · Con estrato, de 1 a 6", _PB["con_estrato"]["n"], _PB["con_estrato"]["n_municipios"],
+     "módulos 10 y 11"),
+)
+_FILAS_EDU = "".join(fila_rotulo(c["categoria"], ent(c["codigo"]), ent(c["n"])) for c in D["m8"]["codificacion_edu"])
+_FILAS_POBLACION = "".join(fila_rotulo(r, ent(e) if not isinstance(e, str) else e,
+                                       ent(c) if not isinstance(c, str) else c, celda_ancha(d, "48cqw"))
+                           for r, e, c, d in _poblaciones)
 _ARIA_CONTEO = (
     f"Gráfico de barras horizontales: los {len(m2['top10_conteo'])} primeros municipios del país según la "
     "variable que elijan los botones, con el eje desde cero. Con «Conteo de estudiantes», en verde, el "
@@ -658,21 +854,71 @@ _ARIA_EMBUDO = (
     f"debajo; {ent(_emb_fuera['dentro'])} caen dentro. Diez municipios de puntaje alto y diez de puntaje "
     "bajo van marcados en azul. El botón «Solo los puntos» oculta las bandas.")
 MOD2 = cabecera(
-    2, "Normalizar o mentir", "Counts versus rates",
+    2, "Normalizar o mentir", "Counts versus means and rates",
     "Entender por qué el mapa de conteos es casi siempre el mapa de la población, y qué hacer en su lugar."
 ) + f"""      <p>La primera decisión de la cadena es qué número se pinta. Y hay una respuesta que
         parece obvia y casi siempre está mal: pintar el conteo. Un mapa de «número de casos»,
         «número de delitos» o «número de estudiantes» es, con muy poca variación,
-        <strong>un mapa de dónde vive la gente</strong>.</p>
+        <strong>un mapa de dónde vive la gente</strong>. Es el vocabulario del
+        <a href="capitulo-1-datos-espaciales.html">capítulo 1</a>: un conteo es una variable
+        <em>extensiva</em> —crece con la unidad: más gente, más casos— y llevarla tal cual a un coropleto
+        deja ver el tamaño de las unidades; una variable <em>intensiva</em> —una tasa, una media— no crece con ellas.</p>
 
-      <p>Lo medimos sobre Saber 11 de {D['fuente']['anio']}, la aplicación de calendario A (el ICFES la archiva
-        como periodo {D['fuente']['periodo']}). Tenemos {firma(ent(m2['n_estudiantes']))} estudiantes
-        repartidos en {firma(ent(m2['n_municipios']))} municipios, y dos formas de mirarlos:
+      <p>Se mide sobre Saber 11 de {D['fuente']['anio']}, la aplicación de calendario A (el ICFES la archiva
+        como periodo {D['fuente']['periodo']}). Son {firma(ent(m2['n_estudiantes']))} estudiantes
+        repartidos en {firma(ent(m2['n_municipios']))} municipios, y hay dos formas de mirarlos:
         el <em>conteo</em> de estudiantes por municipio y su <em>puntaje global medio</em>.
         Son dos mapas del mismo archivo. Aquí el conteo <em>es</em> la población, sin disfraz:
         cada estudiante cuenta uno. Y el puntaje medio no es una tasa —casos por cada tantos
-        habitantes— sino un promedio, pero hace lo mismo que ella en lo que importa a este
-        módulo: divide por el tamaño del municipio, y por eso deja de medirlo.</p>
+        habitantes— sino un promedio: una variable intensiva, que divide por el tamaño del municipio y por eso
+        deja de medirlo. En el resto del capítulo «tasa» se reserva para un cociente de verdad, como las muertes súbitas
+        por mil nacimientos o la deserción.</p>
+
+      <p>El <strong>puntaje global</strong> de Saber 11 va, en este archivo, de {ent(D['fuente']['puntaje_global']['min'])} a
+        {ent(D['fuente']['puntaje_global']['max'])}, con una media de {n(D['fuente']['puntaje_global']['media'], 4)} y una
+        desviación típica de {n(D['fuente']['puntaje_global']['sd'], 4)} entre estudiantes; el puntaje medio de un
+        municipio es el promedio de los puntajes de sus estudiantes.</p>
+
+      <p>Las cifras de estudiantes del capítulo no son todas la misma, y la tabla de abajo las concilia: cada
+        módulo exige una variable distinta, y cada exigencia deja fuera a alguien. Conviene tenerla a mano, porque
+        los módulos posteriores remiten a ella con el número de su fila.</p>
+
+      <div class="table-wrapper">
+        {TABLA_ROTULOS}
+          <caption>Quién entra en cada cifra de estudiantes del capítulo.</caption>
+          <thead><tr>{cab_rotulo('Población')}<th scope="col">Estudiantes</th>
+            <th scope="col">Códigos de municipio</th><th scope="col">Dónde se usa</th></tr></thead>
+          <tbody>
+{_FILAS_POBLACION}          </tbody>
+        </table>
+      </div>
+
+      <p>La tabla se lee en dos tramos. En el primero, de la fila {_F('cohorte')} a la {_F('sin_poligono')}, las
+        diferencias son pocas: {ent(_PB['con_municipio']['sin_municipio'])} registros no traen el código del municipio
+        (de la fila {_F('cohorte')} a la {_F('con_municipio')}), y {ent(_PB['sin_poligono']['n'])} estudiantes con
+        puntaje corresponden a {_PB['sin_poligono']['n_codigos']} código que el mapa no tiene, el
+        {_PB['sin_poligono']['codigo']} (la fila {_F('sin_poligono')}, aparte de la {_F('con_puntaje_en_mapa')}).
+        El código es el del municipio <strong>del colegio</strong>, no el de residencia: se dice «estudian en», porque
+        el archivo no trae dónde vive cada estudiante. De los {ent(_PB['sin_poligono']['n'])} se vuelve en el módulo 11,
+        porque el municipio que no tiene polígono, el de Belén de Bajirá, no sale en ningún mapa.</p>
+
+      <p>En el segundo tramo, las filas {_F('con_educacion_madre')} y {_F('con_estrato')}, las diferencias
+        <strong>no son pocas</strong>, y la causa es otra: la educación de la madre y el estrato los declara cada
+        estudiante, y quien no lo hizo queda fuera. La fila {_F('con_educacion_madre')} deja fuera a
+        {firma(ent(_PE['n']))} de los {ent(_PB['cohorte']['n'])} de la fila {_F('cohorte')}, el
+        {firma(n(_PE['pct'], 1), ' %')}: {ent(_PE['sin_dato'])} sin dato (la casilla viene vacía en el archivo),
+        {ent(_PE['no_sabe'])} que contestaron «No sabe» y {ent(_PE['no_aplica'])} «No Aplica». La fila
+        {_F('con_estrato')} deja fuera a {firma(ent(_PH['n']))}, el {firma(n(_PH['pct'], 1), ' %')}:
+        {ent(_PH['sin_dato'])} sin dato y {ent(_PH['sin_estrato'])} con «Sin Estrato». En los dos casos las categorías
+        suman exactamente lo que falta frente a la fila {_F('cohorte')}. De la fila {_F('con_educacion_madre')}
+        salen después las dos que siguen: la {_F('con_educacion_madre_sin_poligono')}, los
+        {ent(_PB['con_educacion_madre_sin_poligono']['n'])} que estudian en el código sin polígono, y la
+        {_F('con_educacion_madre_en_mapa')}, el resto, la que dibujan los mapas de los módulos 8 y 9.</p>
+
+      <p>Lo que el módulo 8 dice de la educación de la madre vale entonces para los de la fila
+        {_F('con_educacion_madre')}, y lo que el módulo 10 dice del estrato, para los de la fila
+        {_F('con_estrato')}: este capítulo no mide si los que quedaron fuera puntúan como los que se quedaron, y no
+        lo afirma.</p>
 
       <div class="key-insight">
         <p style="margin:0;">Los diez municipios con más estudiantes son el
@@ -699,9 +945,9 @@ MOD2 = cabecera(
         {firma(ent(m2['solape_top20']))} municipio.</p>
 
 {sim('cap3-conteo-tasa', 'Conteo contra puntaje medio: dos mapas del mismo archivo',
-     'Conmuta entre las dos variables y mira cómo se reordena el país.', 300, aria=_ARIA_CONTEO)}
+     'Cada botón elige una variable: el país se reordena.', 300, aria=_ARIA_CONTEO)}
 
-{mapa_html('cap3-conteo-tasa-mapa', f'Los {N_MUN} municipios: conteo de estudiantes contra puntaje medio')}
+{mapa_html('cap3-conteo-tasa-mapa', f'Los {N_MUN} municipios y áreas del mapa, {ent(m2["n_municipios"])} con estudiantes con puntaje: conteo de estudiantes contra puntaje medio')}
 
       <p>La lección no es «usar siempre la tasa». Dividir por el tamaño trae otro problema, el de
         los <strong>números pequeños</strong>: una tasa o una media calculada con pocos casos
@@ -747,16 +993,19 @@ MOD2 = cabecera(
      'estudiantes más y menos dos errores de muestreo, con la desviación de dentro del quinto de tamaño al '
      'que pertenece cada municipio, no la de cada municipio por separado.', 360, aria=_ARIA_EMBUDO)}
 
-      <p>Por eso la respuesta es <strong>la tasa con algo que controle el tamaño</strong> —un
+      <p>Por eso la respuesta es <strong>la tasa o la media con algo que controle el tamaño</strong> —un
         umbral de <em>n</em> declarado, un intervalo por unidad o un suavizado— y decirlo en el pie
         del mapa, también cuando el efecto resulta pequeño: solo se sabe después de medirlo. Y para
         medirlo hace falta el denominador. La deserción escolar de los módulos 1 y 4 es una tasa, y
         el archivo que la trae no incluye cuántos estudiantes hay detrás de cada una; el capítulo 7
         vuelve a ella y dice qué deja de poder afirmarse por esa falta.</p>
 
-{tabs('Conteo contra puntaje medio',
-      '''library(dplyr)
-s11 &lt;- read.csv("precalculo/salidas/cap3_municipios_conteo_tasa.csv",
+{nota_datos(
+    f"Los dos bloques de abajo leen {enlace_datos('conteo_puntaje')}: el número de estudiantes de Saber 11 y su "
+    f"puntaje global medio en cada uno de los {ent(EX['conteo_puntaje']['filas'])} municipios con estudiantes "
+    f"con puntaje (la fila {_F('con_puntaje_en_mapa')} de la tabla de arriba). {FRASE_TERCEROS} {ATRIB_ICFES}.",
+    varios=False, cola=AVISO_CODIGO)}{tabs('Conteo contra puntaje medio',
+      '''s11 &lt;- read.csv("entrega/datos/cap3_municipios_conteo_puntaje.csv",
                 colClasses = c(divipola = "character"))
 
 cor(s11$n, s11$punt)
@@ -770,7 +1019,7 @@ top_p &lt;- head(s11[order(-s11$punt), "divipola"], 20)
 length(intersect(top_n, top_p))
 #&gt; [1] 1''',
       '''import pandas as pd
-s11 = pd.read_csv("precalculo/salidas/cap3_municipios_conteo_tasa.csv",
+s11 = pd.read_csv("entrega/datos/cap3_municipios_conteo_puntaje.csv",
                   dtype={"divipola": str})
 
 print(round(s11["n"].corr(s11["punt"]), 7))
@@ -782,6 +1031,9 @@ top_n = set(s11.nlargest(20, "n")["divipola"])
 top_p = set(s11.nlargest(20, "punt")["divipola"])
 print(len(top_n & top_p))
 #&gt; 1''')}
+      <p>Con la variable elegida y con algo que controle el tamaño, queda <strong>cortarla en clases</strong>, y ahí
+        la cadena vuelve a bifurcarse: cada regla de corte reparte distinto los mismos municipios. El módulo
+        siguiente enseña qué optimiza cada una.</p>
 """ + CIERRE
 
 
@@ -839,9 +1091,10 @@ if not (_NT["n_empatados"] == 0 and _NT["n_cambian"] == 0 and _NT["tam"] == [20]
 MOD3 = cabecera(
     3, "Esquemas de clasificación", "Class interval schemes",
     "Conocer los cinco esquemas, qué optimiza cada uno, y por qué dos programas pueden discrepar sobre el mismo."
-) + f"""      <p>Clasificar es partir un recorrido continuo en <em>k</em> cajones. Hay muchas reglas
-        para hacerlo y cada una optimiza algo distinto, así que la pregunta no es cuál es «la
-        buena» sino <strong>qué pregunta quieres que el mapa conteste</strong>.</p>
+) + f"""      <p>Clasificar es partir un recorrido continuo en <em>k</em> cajones: <em>k</em> es, en todo el capítulo, el
+        <strong>número de clases</strong> que se pide. Hay muchas reglas para hacerlo y cada una optimiza algo
+        distinto, así que la pregunta no es cuál es «la buena» sino <strong>qué pregunta debe contestar el
+        mapa</strong>. El módulo 1 puso a trabajar a los cinco esquemas sin decir qué hace cada uno; aquí se definen.</p>
 
       <ul>
         <li><strong>Intervalos iguales</strong> parte el recorrido en trozos del mismo ancho.
@@ -863,8 +1116,9 @@ MOD3 = cabecera(
           pesada, y <strong>no tiene <em>k</em></strong>: el número de clases lo pone el dato.</li>
       </ul>
 
-      <p>Los aplicamos al dato canónico de la literatura: las muertes súbitas de lactantes
-        (<code>SID74</code>) en los {firma(ent(m3['n']))} condados de Carolina del Norte, con
+      <p>Los cinco se aplican a las muertes súbitas de lactantes (<code>SID74</code>) en los
+        {firma(ent(m3['n']))} condados de Carolina del Norte, el conjunto <code>nc</code> del paquete
+        <code>sf</code>, con
         <em>k</em> = {m3['k']}. Media {firma(n(m3['sid_resumen']['media'], 2))},
         máximo {firma(ent(m3['sid_resumen']['max']))}, y
         {firma(ent(m3['sid_resumen']['n_ceros']))} condados con cero casos. Y una advertencia
@@ -881,11 +1135,11 @@ MOD3 = cabecera(
         </table>
       </div>
 
-{sim('cap3-esquemas', 'Los cinco esquemas sobre el mismo dato canónico', _PIE_ESQUEMAS, 280,
+{sim('cap3-esquemas', 'Los cinco esquemas sobre el mismo conteo de nc', _PIE_ESQUEMAS, 280,
      mandos=False, aria=_ARIA_ESQUEMAS)}
 
-      <p>El mapa de abajo se queda con el dato canónico de estos programas, el conteo
-        <code>SID74</code>, <strong>a propósito</strong>: es el que tiene empates justo en los cortes,
+      <p>El mapa de abajo se queda con el conteo <code>SID74</code> de <code>nc</code>,
+        <strong>a propósito</strong>: es el que tiene empates justo en los cortes,
         y por eso es el que enseña la discrepancia entre R y Python. Pero ese conteo es otra vez un
         mapa de dónde nacen niños: el condado con más muertes súbitas, {firma(_NCM['nombre'])}, con
         {ent(_NCM['sid'])}, es también el de más nacimientos ({firma(ent(_NCM['nacimientos']))}), y la
@@ -896,8 +1150,8 @@ MOD3 = cabecera(
 
 {mapa_html('cap3-nc', f'Los {N_COND} condados de Carolina del Norte · muertes súbitas y tasa por mil nacimientos, bajo los cinco esquemas', controles=True)}
 
-      <p>Fíjate en la primera columna. Intervalos iguales deja
-        {firma("/".join(str(t) for t in m3['esquemas'][0]['tam']))} y cuantiles
+      <p>Los tamaños de clase de la tabla de arriba lo muestran: con intervalos iguales las clases quedan en
+        {firma("/".join(str(t) for t in m3['esquemas'][0]['tam']))} condados y con cuantiles en
         {firma("/".join(str(t) for t in m3['esquemas'][1]['tam']))}: es el mismo dato.</p>
 
       <div class="warning-box">
@@ -916,8 +1170,8 @@ MOD3 = cabecera(
         corte</em>, y aquí los hay: {firma(ent(m3['n_empatados']))} condados
         ({_emp}). De los {ent(m3['n'])} condados, {firma(ent(_PYM['n_cambian']))} cambian de clase
         entre R y Python, y los dos mapas se rotulan igual, «clasificación por cuantiles».
-        Conmuta «Cuantiles (R)» y «Cuantiles (Python)» en el mapa de arriba, o elige «Quiénes
-        cambian entre R y Python» y los {ent(_PYM['n_cambian'])} salen en naranja.
+        Al conmutar «Cuantiles (R)» y «Cuantiles (Python)» en el mapa de arriba, o al elegir «Quiénes
+        cambian entre R y Python», los {ent(_PYM['n_cambian'])} salen en naranja.
         <strong>Fisher-Jenks, en cambio, coincide exactamente</strong>
         en los dos programas: lo que cambia allí es solo cómo se imprime la frontera.</p>
       </div>
@@ -944,6 +1198,12 @@ MOD3 = cabecera(
         hay que decir también el paquete.</p>
       </div>
 
+{nota_datos(
+    f"El bloque de Python lee {enlace_datos('nc')}, los {EX['nc']['filas']} condados de Carolina del Norte con la "
+    "variable <code>SID74</code>; el de R los toma del paquete, con <code>system.file()</code>. Es un conjunto que "
+    f"trae el paquete <code>{_LIC_NC['paquete']}</code> {_LIC_NC['version']}, y el archivo se publica con la "
+    f"licencia que el paquete declara, {_html.escape(_LIC_NC['licencia'], quote=False)}; qué permite esa licencia "
+    "sobre los datos no se afirma aquí.", varios=False)}
 {tabs('La discrepancia de cuantiles, medida',
       '''library(sf); library(classInt)
 nc  &lt;- st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
@@ -962,8 +1222,8 @@ sum(sapply(cortes, function(c0) sum(sid == c0)))
 qd &lt;- classIntervals(sid, n = 5, style = "quantile", intervalClosure = "right")
 as.vector(table(findCols(qd)))
 #&gt; [1] 24 27 11 19 19''',
-      '''import pandas as pd, mapclassify as mc, numpy as np
-sid = pd.read_csv("precalculo/salidas/cap3_nc.csv")["sid74"].to_numpy()
+      '''import geopandas as gpd, mapclassify as mc, numpy as np
+sid = gpd.read_file("entrega/datos/cap1_nc.gpkg")["SID74"].to_numpy()
 
 q = mc.Quantiles(sid, k=5)
 print(np.bincount(q.yb, minlength=5))
@@ -1016,8 +1276,8 @@ MOD4 = cabecera(
     4, "El mismo dato, cinco mapas", "One dataset, five maps",
     "Medir cuántas unidades cambian de clase al cambiar de esquema, y ver que elegir el mapa es una decisión de modelado."
 ) + f"""      <p>El módulo anterior mostró que los esquemas dan particiones distintas. Ahora hay que
-        ponerle un número a «distintas», porque «el mapa cambia» es una impresión y el
-        material de este curso no publica impresiones.</p>
+        ponerle un número a «distintas»: «el mapa cambia» es una impresión, y un porcentaje de municipios
+        que cambian de clase se puede comparar entre parejas de esquemas.</p>
 
       <p>Se toma la deserción de los {firma(ent(m4['n']))} municipios con dato, se fija
         <em>k</em> = {m4['k']} y se clasifica con los {ent(m4['n_esquemas'])} esquemas que con ese
@@ -1067,7 +1327,7 @@ MOD4 = cabecera(
 
 {mapa_html('cap3-desercion', 'Colombia · deserción escolar municipal bajo los cinco esquemas', controles=True)}
 
-      <p>Conmuta el esquema en el mapa y mira el norte del país. La quinta vista es Head/tails, con
+      <p>Al conmutar el esquema en el mapa, el norte del país cambia de aspecto. La quinta vista es Head/tails, con
         sus {ent(_ht4['n_clases'])} clases partidas en la media, {n(_ht4['corte'], 2)} %: la oscura
         tiene {firma(ent(_ht4['tam'][-1]))} municipios, el {n(_ht4['pct_alta'], 1)} % del país, y
         significa «por encima de la media», no «entre los peores».</p>
@@ -1080,9 +1340,13 @@ MOD4 = cabecera(
         que la honestidad no consiste en elegir bien sino en <em>declarar</em> lo que se eligió
         —y, cuando importa, publicar el mapa junto a su sensibilidad—.</p>
 
-{tabs('La matriz de discordancia',
-      '''library(classInt)
-d &lt;- read.csv("precalculo/salidas/cap3_desercion.csv",
+{nota_datos(
+    f"Los dos bloques de abajo leen {enlace_datos('clases')}: el código de cada uno de los "
+    f"{ent(EX['clases']['filas'])} municipios con deserción y la clase que recibe con cada esquema, con "
+    f"<em>k</em> = {m4['k']}. Las clases las calculó <code>classInt</code>, en R, sobre la deserción del "
+    f"archivo del módulo 1 y con el código del módulo 3; el bloque solo las compara. {FRASE_TERCEROS} "
+    f"{ATRIB_MEN}; los municipios son {ATRIB_DANE}.", varios=False)}{tabs('La matriz de discordancia',
+      '''d &lt;- read.csv("entrega/datos/cap3_desercion_clases.csv",
               colClasses = c(divipola = "character"))
 cl &lt;- d[, c("clase_equal", "clase_quantile", "clase_fisher", "clase_sd")]
 
@@ -1102,7 +1366,7 @@ sapply(cl, function(v) sum(v == 5))
 #&gt;    clase_equal clase_quantile   clase_fisher       clase_sd
 #&gt;              2            225             48              1''',
       '''import pandas as pd, numpy as np
-d = pd.read_csv("precalculo/salidas/cap3_desercion.csv", dtype={"divipola": str})
+d = pd.read_csv("entrega/datos/cap3_desercion_clases.csv", dtype={"divipola": str})
 cols = ["clase_equal", "clase_quantile", "clase_fisher", "clase_sd"]
 cl = d[cols].to_numpy()
 
@@ -1187,8 +1451,9 @@ if (_V5["gris"]["otras_por_encima"] or _prot["peor"] != "Set1"
 MOD5 = cabecera(
     5, "Color", "Colour in thematic mapping",
     "Elegir la familia de paleta que corresponde al dato, y medir —no suponer— si sobrevive al daltonismo."
-) + f"""      <p>El color de un mapa no es decoración: es el eje que el lector usa para leer el dato.
-        Hay tres familias y elegir la que no toca desinforma con eficacia.</p>
+) + f"""      <p>Con la variable elegida y el esquema declarado, falta el color. El color de un mapa no es
+        decoración: es el eje que el lector usa para leer el dato. Hay tres familias y elegir la que no toca
+        desinforma con eficacia.</p>
 
       <ul>
         <li><strong>Secuencial</strong> para variables ordenadas sin punto medio natural
@@ -1211,7 +1476,7 @@ MOD5 = cabecera(
       <p>Se mide con la <strong>distancia perceptual entre las dos clases más parecidas</strong>
         de la paleta, en CIELAB: una paleta no se rompe cuando «se ve rara», se rompe cuando dos
         de sus clases dejan de distinguirse. Y son dos clases <em>cualesquiera</em>, no solo las
-        vecinas en la leyenda. Leer un coroplético es buscar el color de cada polígono en la
+        vecinas en la leyenda. Leer un coropleto es buscar el color de cada polígono en la
         leyenda, así que cada clase tiene que distinguirse de todas las demás; y en una
         cualitativa el orden de la leyenda ni siquiera significa nada. Medida solo entre
         vecinas, Set1 daría entre {firma(n(_os['contiguas_min']))} y
@@ -1222,8 +1487,11 @@ MOD5 = cabecera(
 
       <p>CIELAB describe cada color con tres números: <strong>L*</strong>, la luminosidad, que va
         de 0 (negro) a 100 (blanco), y dos ejes de color, uno de verde a rojo y otro de azul a
-        amarillo. La tabla da esa distancia con visión normal, bajo deuteranopía —la ceguera
-        al verde, que confunde el rojo con el verde— y <strong>en gris</strong>, que es la
+        amarillo. La distancia entre dos colores es la euclídea entre sus tres números —la que la tabla
+        llama <strong>ΔE</strong>—: cuanto mayor, más se distinguen. Hay tres tipos de daltonismo que el
+        capítulo simula: la <strong>deuteranopía</strong>, la ceguera al verde, que confunde el rojo con el
+        verde; la <strong>protanopía</strong>, la ceguera al rojo; y la <strong>tritanopía</strong>, la ceguera al
+        azul. La tabla da esa distancia con visión normal, bajo deuteranopía y <strong>en gris</strong>, que es la
         paleta fotocopiada en blanco y negro: un gris conserva la L* del color y pierde los
         otros dos ejes, así que en gris dos clases solo se distinguen por su claro-oscuro. La
         última columna es cuánta L* recorre cada paleta, de su clase más clara a la más
@@ -1284,7 +1552,7 @@ MOD5 = cabecera(
      'Elige la vista. Cada par de barras es una paleta: en verde, la distancia entre sus dos clases más parecidas con visión normal; en naranja, la misma distancia en la vista elegida.', 300,
      aria=_ARIA_PALETAS)}
 
-      <p>Recorre las cuatro vistas. La que más cae es siempre una cualitativa, y ninguna
+      <p>En las cuatro vistas, la que más cae es siempre una cualitativa, y ninguna
         secuencial baja de {firma(n(_suelo['dpar']), ' ΔE')}, que es lo que le queda a Blues bajo
         protanopía. Pero caer más no es quedar más abajo. En esa misma vista Set1 pierde el
         {n(_prot['peor_caida_pct'], 1)} % y aun así conserva {firma(n(_prot['peor_dpar']))}, algo
@@ -1294,8 +1562,8 @@ MOD5 = cabecera(
       <div class="tip-box">
         <h4>El conmutador vale para todos los mapas de la página</h4>
         <p style="margin-bottom:0;">Los botones de abajo no simulan el daltonismo en este
-        simulador: lo simulan <strong>en el motor de mapas</strong>. Conmútalo y vuelve a
-        cualquier mapa de este capítulo y lo verás como lo vería
+        simulador: lo simulan <strong>en el motor de mapas</strong>. Con él conmutado,
+        cualquier mapa de este capítulo se ve como lo vería
         un lector con esa visión. La simulación es la de Machado, Oliveira y Fernandes (2009),
         la misma que calcula R, y el capítulo trae {firma(ent(m5['n_comparaciones_cvd']))}
         anclas para comprobar que las dos implementaciones coinciden color a color.</p>
@@ -1321,8 +1589,8 @@ MOD5 = cabecera(
       <p>Tres reglas prácticas para cerrar. Si el dato es ordenado, una secuencial: es la única
         familia que se lee también en gris, y en ninguna vista su par más parecido baja de
         {n(min(v['secuencial_min_dpar'] for v in m5['vistas']), 1)} ΔE. Si hace falta una divergente, que sus dos brazos no sean
-        rojo y verde —RdBu, no RdYlGn—, y si el mapa va a imprimirse en gris, recuerda que sus
-        dos lados se confunden. Y no confíes en el matiz como único portador de información: si
+        rojo y verde —RdBu, no RdYlGn—, y si el mapa va a imprimirse en gris, sus
+        dos lados se confunden. Y el matiz no debe ser el único portador de información: si
         el mapa deja de leerse al conmutar el botón de arriba, el mapa está mal, no el
         lector.</p>
 
@@ -1341,21 +1609,55 @@ round(dpar(deutan(p, severity = 1)), 3)
 #&gt; [1] 9.546
 round(dgris(p), 3)
 #&gt; [1] 2.248''',
-      '''import sys; sys.path.insert(0, "precalculo")
-from audita_cap3 import dpar_lab, cvd    # el CIELAB y las matrices, a mano
+      '''import numpy as np
+
+def a_rgb(hexes):
+    return np.array([[int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in hexes]) / 255.0
+
+def lineal(u):           # sRGB con gamma -&gt; sRGB lineal
+    return np.where(u &lt;= 0.04045, u / 12.92, ((u + 0.055) / 1.055) ** 2.4)
+
+def con_gamma(u):        # y de vuelta
+    return np.where(u &lt;= 0.0031308, u * 12.92, 1.055 * np.power(u, 1 / 2.4) - 0.055)
+
+def a_lab(hexes):        # sRGB lineal -&gt; XYZ (blanco D65) -&gt; CIELAB
+    xyz = lineal(a_rgb(hexes)) @ np.array([[0.4124564, 0.3575761, 0.1804375],
+                                          [0.2126729, 0.7151522, 0.0721750],
+                                          [0.0193339, 0.1191920, 0.9503041]]).T
+    t = xyz / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(t &gt; (6 / 29) ** 3, np.cbrt(t), t / (3 * (6 / 29) ** 2) + 4 / 29)
+    return np.column_stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]),
+                            200 * (f[:, 1] - f[:, 2])])
+
+def dpar(lab):           # la menor distancia entre dos clases cualesquiera
+    d = np.sqrt(((lab[:, None, :] - lab[None, :, :]) ** 2).sum(axis=2))
+    return d[np.triu_indices(len(lab), k=1)].min()
+
+# Deuteranopía con severidad 1, sobre sRGB lineal: la matriz que usa
+# colorspace::deutan(severity = 1) (el auditor del capítulo compara las dos
+# implementaciones color a color)
+DEUTAN = np.array([[0.367322, 0.860646, -0.227968],
+                   [0.280085, 0.672501, 0.047413],
+                   [-0.011820, 0.042940, 0.968881]])
+
+def deutan(hexes):
+    rgb = np.clip(con_gamma(np.clip(lineal(a_rgb(hexes)) @ DEUTAN.T, 0, 1)), 0, 1)
+    return ["#%02X%02X%02X" % tuple(int(round(c * 255)) for c in fila) for fila in rgb]
 
 p = ["#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00"]    # Set1, k = 5
-print(round(dpar_lab(p), 3))
+print(round(dpar(a_lab(p)), 3))
 #&gt; 39.321
-print(round(dpar_lab(cvd(p, "deuteranopia")), 3))
+print(round(dpar(a_lab(deutan(p))), 3))
 #&gt; 9.546
-print(round(dpar_lab(p, gris=True), 3))
+print(round(dpar(a_lab(p)[:, :1]), 3))     # en gris solo queda L*
 #&gt; 2.248''')}
 
       <p>La función es una línea porque <code>dist()</code> ya calcula la distancia de cada
         clase con todas las demás, y basta con quedarse con la menor. Para el gris no hace falta
         convertir ningún color: se le pasa a <code>dist()</code> solo la primera columna, la L*.
-        Las tres cifras son las de la fila de Set1 en la tabla.</p>
+        Las tres cifras son las de la fila de Set1 en la tabla. El bloque de Python no importa ningún paquete de
+        color: escribe a mano lo que en R pone <code>colorspace</code> —el paso de sRGB a CIELAB y la matriz de la
+        deuteranopía—, y las dos implementaciones dan las mismas tres cifras.</p>
 """ + CIERRE
 
 
@@ -1385,10 +1687,16 @@ _RUIDO = next(c for c in _DPY["empates"]["cortes"] if c["n_en_el_corte"] > c["n_
 MOD6 = cabecera(
     6, "La gramática del mapa temático", "tmap and the grammar of maps",
     "Escribir mapas con una gramática por capas en R y en Python, y reconocer qué versión de tmap se está leyendo."
-) + f"""      <p>Hasta aquí hemos hablado de decisiones. Toca escribirlas. <code>tmap</code> es a los
-        mapas lo que <code>ggplot2</code> a los gráficos: una gramática por capas donde el
-        mapa se compone sumando términos, y donde cada decisión del capítulo tiene su propia
-        ranura explícita —la variable, la escala de clases, la paleta, la leyenda—.</p>
+) + f"""      <p>Los módulos anteriores trataron de decisiones: qué variable, qué regla de corte, qué color. Falta
+        escribirlas. <code>tmap</code> es a los mapas lo que <code>ggplot2</code> a los gráficos: una
+        gramática por capas donde el mapa se compone sumando términos, y donde cada decisión del capítulo tiene su
+        propia ranura explícita —la variable, la escala de clases, la paleta, la leyenda—. En el bloque de más abajo
+        cada término hace una sola cosa. <code>tm_shape()</code> dice qué capa se dibuja; <code>tm_polygons()</code>,
+        cómo se pinta cada polígono, y su argumento <code>fill=</code> nombra la variable que da el color;
+        <code>tm_scale_intervals()</code> es el esquema de clases, con su <code>n</code> y su paleta;
+        <code>tm_legend()</code> pone el título de la leyenda; y <code>tm_layout()</code> compone la página, y aquí
+        solo le quita el marco. Lo que no se escribe en ninguno de esos términos lo decide el paquete, y la última
+        fila de la tabla de abajo da lo que decide cada uno.</p>
 
       <div class="warning-box">
         <h4>La versión importa: la 4 cambió la manera de escribir el mapa</h4>
@@ -1397,11 +1705,10 @@ MOD6 = cabecera(
         <code>fill=</code> y la clasificación en un objeto <code>tm_scale_*()</code>, donde
         antes había <code>col=</code> y <code>style=</code>. El código escrito para la 3
         <strong>todavía se ejecuta</strong>: tmap 4 lo reconoce, dibuja el mapa y avisa de lo que
-        hay que cambiar. El coropleto de abajo, escrito a la manera antigua, deja
-        {ent(m6['codigo_tmap3']['n_mensajes'])} mensajes; el primero empieza por
+        hay que cambiar. Un coropleto escrito a la manera antigua (<code>col=</code>,
+        <code>style=</code>) deja {ent(m6['codigo_tmap3']['n_mensajes'])} mensajes; el primero empieza por
         «{m6['codigo_tmap3']['primer_aviso']}». Son la guía de migración, y conviene leerlos en vez
-        de silenciarlos. Los {firma(ent(m6['n_verbos']))} verbos de tmap que usa este capítulo están
-        verificados contra el paquete instalado.</p>
+        de silenciarlos.</p>
       </div>
 
       <p>El código de abajo dibuja <strong>casi</strong> el mismo coropleto de tres formas: en la pestaña
@@ -1418,10 +1725,18 @@ MOD6 = cabecera(
         {_RUIDO['corte_completo']}, un poco por encima de {n(_RUIDO['corte'], 2)}, y los dos quedan en la misma clase con
         los dos cierres.</p>
 
-{tabs('El mismo mapa con tmap 4, con ggplot2 y con GeoPandas',
+{nota_datos(
+    f"Los bloques de abajo leen {enlace_datos('municipios_poligonos')}, los límites de los "
+    f"{ent(EX['municipios_poligonos']['filas'])} municipios del capítulo 2, y {enlace_datos('municipios_puntos')}, "
+    "de donde sale la deserción. "
+    f"{FRASE_TERCEROS} la deserción es del <strong>Ministerio de Educación Nacional</strong> (CC BY-SA 4.0) y los "
+    f"límites municipales son {ATRIB_DANE}.")}{tabs('El mismo mapa con tmap 4, con ggplot2 y con GeoPandas',
       '''library(tmap); library(sf)
-source("precalculo/fuentes.R")
-mun &lt;- carga_municipios()
+
+# Los polígonos son los del capítulo 2; la deserción viaja con los puntos del capítulo 1
+pol    &lt;- st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
+des_df &lt;- st_drop_geometry(st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE))
+mun    &lt;- merge(pol, des_df[, c("divipola", "desercion")], by = "divipola", all.x = TRUE)
 
 tm_shape(mun) +
   tm_polygons(
@@ -1450,12 +1765,12 @@ ggplot(mun) +
 
 round(cortes, 2)
 #&gt; [1]  0.00  1.92  2.83  3.61  4.79 14.81''',
-      '''import geopandas as gpd, pandas as pd, mapclassify as mc
+      '''import geopandas as gpd, mapclassify as mc
 
-mun = gpd.read_file("datos/procesado/colombia_adm2.gpkg")
-llave = pd.read_csv("datos/procesado/municipios_llave.csv",
-                    dtype={"divipola": str})
-mun = mun.merge(llave, on="shapeID")
+# Los polígonos son los del capítulo 2; la deserción viaja con los puntos del capítulo 1
+mun = gpd.read_file("entrega/datos/cap2_municipios.gpkg")
+des = gpd.read_file("entrega/datos/cap1_municipios.gpkg")[["divipola", "desercion"]]
+mun = mun.merge(des, on="divipola", how="left")
 
 mun.plot(column="desercion", scheme="quantiles", k=5,
          cmap="YlOrRd", edgecolor="white", linewidth=0.2,
@@ -1485,7 +1800,16 @@ print(mc.Quantiles(mun["desercion"].dropna(), k=5).bins.round(2))
         <code>breaks=</code> también elige los suyos: {enumera(ent(c) for c in _dfG['cortes_desercion'])}.
         Y a GeoPandas le basta con <code>scheme=</code> para poner él <code>k = {_dfP['k']}</code>.
         Por eso hay que escribirlo siempre, en el código y en la leyenda: el problema del módulo 4
-        empieza muchas veces en un valor por defecto que nadie eligió.</p>
+        empieza en un valor por defecto que nadie eligió.</p>
+
+      <p>La misma tabla sirve para leer el mapa de otra persona, porque sus decisiones son las que el mapa
+        calla. Ante un coropleto ajeno, hay cinco cosas que averiguar, y casi nunca vienen juntas:
+        <strong>qué variable</strong> es y de qué tipo —un conteo, una media o una tasa, el módulo 2—;
+        <strong>qué esquema y cuántas clases</strong>, que se leen en los cortes de la leyenda y no en su título;
+        <strong>qué programa</strong> lo dibujó, porque de él depende el lado que cierra el intervalo (módulo 3);
+        <strong>qué familia de color</strong> usa, y si el dato tiene el centro que una divergente supone (módulo 5);
+        y <strong>qué unidades</strong> agrega, que es lo que tratan los módulos 8 y 9. Si el mapa no lo
+        dice, no se puede repetir, y esa es la medida de cuánto se calló.</p>
 """ + CIERRE
 
 
@@ -1507,6 +1831,17 @@ _ct = "".join(fila_rotulo(c["nombre"], c["origen"], n(c["corr"], 6), n(c["max_er
 _bc = " → ".join(f"{b['itermax']}: {n(b['corr'], 4)}" for b in m7["barrido_contiguo"])
 # Lo que estanca al contiguo es una opción del paquete, no la contigüidad (T1.5): medido con las dos.
 _pp = m7["prepare_contiguo"]
+# R3 · T3.3: las cifras de los bloques de este módulo, medidas por R sobre el extracto (polígonos del capítulo 2)
+# y sobre los polígonos completos con las operaciones del bloque (`extracto.cifras`).
+_CE, _CC = EX["cifras"]["extracto"], EX["cifras"]["completo"]
+if not (abs(_CC["r_contiguo_60"] - m7["cartogramas"][2]["corr"]) < 1e-8 and m7["cartogramas"][2]["itermax"] == 60
+        and abs(_CE["r_olson"] - 1) < 1e-9 and round(_CE["r_sin_recorte"], 4) == round(_CC["r_sin_recorte"], 4)
+        and round(_CE["bogota_est_pct"], 2) == round(_CC["bogota_est_pct"], 2)
+        and round(_CE["bogota_area_pct"], 2) == round(_CC["bogota_area_pct"], 2)
+        and round(_CE["bogota_olson_pct"], 2) == round(_CC["bogota_olson_pct"], 2)
+        and round(_CE["r_contiguo_60"], 6) != round(_CC["r_contiguo_60"], 6)):
+    sys.exit("PARADO: la nota del módulo 7 dice que con el extracto solo cambia el cartograma contiguo de 60 "
+             "iteraciones, y `extracto.cifras` ya no lo sostiene")
 _pn = {b["itermax"]: b for b in _pp["none"]}
 _pa = {b["itermax"]: b for b in _pp["adjust"]}
 _itp = m7["barrido_contiguo"][-1]["itermax"]
@@ -1529,15 +1864,30 @@ _PAR_OL = " y ".join(x.replace(", D.C.", "") for x in _OL["par_solapado"])
 MOD7 = cabecera(
     7, "Más allá del coropleto", "Beyond the choropleth",
     "Conocer cuatro alternativas al coropleto y la propiedad exacta que juzga a cada una."
-) + f"""      <p>El coropleto tiene un sesgo estructural que no se arregla con ninguna paleta:
-        <strong>pinta área, y el área no es la variable</strong>. Un municipio enorme y vacío
-        ocupa más tinta que una ciudad entera, así que el mapa siempre exagera lo rural. Hay
+) + f"""      <p>Con todas las decisiones de la cadena declaradas, el coropleto conserva un sesgo estructural que no se
+        arregla con ninguna paleta: <strong>pinta área, y el área no es la variable</strong>. Un municipio enorme
+        y vacío ocupa más tinta que una ciudad entera, así que el mapa siempre exagera lo rural. Hay
         cuatro familias de respuesta, y cada una compra algo a cambio de algo.</p>
 
-      <p>Las probamos sobre los {firma(ent(m7['n_departamentos']))} departamentos con el número
-        de estudiantes de Saber 11 ({firma(ent(m7['total_estudiantes']))} en total), una
+      <p>Se prueban sobre los {firma(ent(m7['n_departamentos']))} departamentos con el número
+        de estudiantes de Saber 11 ({firma(ent(m7['total_estudiantes']))} en total: la fila {_F('con_municipio')} de la tabla de
+        estudiantes del módulo 2, los que traen el código del municipio del colegio), una
         variable donde el departamento mayor tiene {firma(n(m7['simbolos']['razon_valor'], 2))}
-        veces el valor del menor.</p>
+        veces el valor del menor. Todas las áreas y las distancias de este módulo —las de los cartogramas, la
+        separación entre puntos del dot density, el tamaño del hexágono— se miden en
+        <strong>EPSG:{m7['crs_epsg']}</strong>, el sistema que el
+        <a href="capitulo-2-crs-georreferenciacion.html">capítulo 2</a> fijó para el curso, cuya unidad es el metro.
+        Es un conteo a propósito: los símbolos, los puntos y los cartogramas dibujan cantidades, y una cantidad es una
+        variable extensiva (módulo 2). El coropleto de ese mismo conteo, el primer mapa del módulo, queda como
+        referencia de lo que el módulo 2 desaconsejó.</p>
+
+      <p>Y elegir una de las cuatro es elegir cómo se trata el dato, que es lo que el
+        <a href="capitulo-1-datos-espaciales.html">capítulo 1</a> llamó elegir el modelo. El dato de Saber 11 por
+        departamento es un dato de área: un valor por cada unidad, y ninguna alternativa lo convierte en un dato puntual:
+        los símbolos proporcionales lo dibujan en un punto de la unidad; el dot density lo reparte en puntos
+        puestos al azar dentro de ella, que no son observaciones de nadie; el hexbin lo reasigna a unidades
+        nuevas que nadie delimitó; y el cartograma conserva las unidades y deforma su tamaño. Lo que cada una
+        cambia del dato es lo que miden los apartados que siguen.</p>
 
       <h3>Símbolos proporcionales</h3>
       <p>Un círculo sobre cada unidad, con el <strong>área</strong> proporcional al valor —no el
@@ -1560,7 +1910,11 @@ MOD7 = cabecera(
       <p>Se sustituyen las unidades administrativas por una rejilla regular de
         {firma(ent(_hx['n_hexagonos']))} hexágonos de {ent(_hx['entre_lados_km'])} km entre lados
         opuestos —cada lado mide {n(_hx['lado_km'], 1)} km, y el hexágono,
-        {ent(_hx['area_km2'])} km²— y se reparte el valor proporcionalmente al área. Elimina el sesgo de las unidades
+        {ent(_hx['area_km2'])} km²— y se reparte el valor proporcionalmente al área. Ese reparto supone que, dentro
+        de cada departamento, los estudiantes se distribuyen de manera uniforme sobre el área. Es un supuesto, no un
+        dato, y decide lo que se ve: los de una ciudad quedan esparcidos por todo su departamento, y el hexágono más
+        oscuro del mapa de abajo recibe el {n(D['visto']['m7']['hex_max_aporta_pct'], 1)} % de su valor de
+        {D['visto']['m7']['hex_max_aporta']}. Elimina el sesgo de las unidades
         desiguales… <strong>creando unas nuevas</strong>: es el MAUP otra vez, y los módulos
         siguientes tratan justo de eso.</p>
 
@@ -1622,7 +1976,7 @@ MOD7 = cabecera(
       <p>Cuatro de los mapas comparten la caja de referencia: lo que se ve encoger o crecer es área de
         verdad, no un cambio de encuadre. El de Olson es la excepción: se pinta en un encuadre propio, algo más
         ceñido que el de los otros, de modo que su área absoluta no se compara con la de los
-        otros mapas, solo la de unos departamentos con la de otros. Y fíjate en Bogotá, que en el coropleto es un punto, en los
+        otros mapas, solo la de unos departamentos con la de otros. Bogotá, que en el coropleto es un punto, en los
         dos cartogramas exactos ocupa el {n(_pp['bogota_est_pct'], 1)} % del dibujo y en el contiguo
         se queda en el {n(_bogA, 1)} %. El de Olson se dibuja, además, con todos los lados multiplicados
         por un mismo factor, {firma(n(_OL['factor'], 3))}, el mayor con el que no se solapa ningún par de
@@ -1632,45 +1986,63 @@ MOD7 = cabecera(
         vistas es «la correcta»: cada una contesta una pregunta distinta, y la elección vuelve a ser
         de modelado.</p>
 
-{tabs('Los tres cartogramas y su propiedad exacta',
-      '''library(sf); library(cartogram)
-source("precalculo/geo.R")
-dep &lt;- readRDS("precalculo/cache/dep_disuelto_1122.rds")
-val &lt;- read.csv("precalculo/salidas/cap3_departamentos.csv",
+{nota_datos(
+    f"Los dos bloques de abajo leen {enlace_datos('municipios_poligonos')}, la capa municipal del capítulo 2, y "
+    f"{enlace_datos('departamentos')}, los estudiantes de Saber 11 por departamento. {FRASE_TERCEROS} los límites "
+    f"municipales son {ATRIB_DANE} y {ATRIB_ICFES}. Con esos polígonos simplificados, el cartograma contiguo con "
+    f"{ent(_itp)} iteraciones da {n(_CE['r_contiguo_60'], 6)} y no {n(_CC['r_contiguo_60'], 6)}, el de la tabla de "
+    f"arriba, que sale de los polígonos completos: el extracto tiene {ent(_CE['n_vertices'])} vértices y no "
+    f"{ent(_CC['n_vertices'])}. El cartograma de Olson, el contiguo sin recorte y las partes de Bogotá dan, con las cifras "
+    "que imprimen los bloques, lo mismo con los dos.", cola=AVISO_CODIGO_DEP)}{tabs('Los tres cartogramas y su propiedad exacta',
+      '''library(sf); library(cartogram); library(dplyr)
+
+mun &lt;- st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
+# La capa de departamentos no trae el código del DANE: se disuelven los
+# municipios, cuyo código empieza por el de su departamento
+dep &lt;- mun |> mutate(cod_dep = substr(divipola, 1, 2)) |>
+  group_by(cod_dep) |> summarise()
+val &lt;- read.csv("entrega/datos/cap3_departamentos.csv",
                 colClasses = c(cod_dep = "character"))
 # Se casa por CÓDIGO, nunca por posición: las filas pueden ir en otro orden
 dep$n_est &lt;- val$n_est[match(dep$cod_dep, val$cod_dep)]
 
-# Olson, implementación propia: área proporcional POR CONSTRUCCIÓN
-o &lt;- geo_carto_ncont(dep, dep$n_est)
+# Olson, a mano: cada polígono se escala alrededor de su centroide, de modo
+# que su área queda proporcional al valor POR CONSTRUCCIÓN
+olson &lt;- function(x, v) {
+  d &lt;- v / as.numeric(st_area(x))
+  k &lt;- sqrt(d / max(d))
+  g &lt;- st_geometry(x)
+  ctr &lt;- st_centroid(g, of_largest_polygon = TRUE)
+  st_geometry(x) &lt;- st_sfc(lapply(seq_along(g), function(i)
+    (g[[i]] - ctr[[i]]) * k[i] + ctr[[i]]), crs = st_crs(x))
+  x
+}
+o &lt;- olson(dep, dep$n_est)
 round(cor(as.numeric(st_area(o)), dep$n_est), 10)
 #&gt; [1] 1
 
 # El contiguo, con las opciones por defecto, se estanca
 c60 &lt;- cartogram_cont(dep, "n_est", itermax = 60, verbose = FALSE)
 round(cor(as.numeric(st_area(c60)), dep$n_est), 6)
-#&gt; [1] 0.816941
+#&gt; [1] ''' + n(_CE['r_contiguo_60'], 6) + '''
 
 # Sin el recorte previo, no (sobre la geometría simplificada a 2 km)
 dep2 &lt;- st_simplify(dep, dTolerance = 2000, preserveTopology = TRUE)
 n60 &lt;- cartogram_cont(dep2, "n_est", itermax = 60, prepare = "none",
                       verbose = FALSE)
 round(cor(as.numeric(st_area(n60)), dep$n_est), 4)
-#&gt; [1] 0.9991''',
+#&gt; [1] ''' + n(_CE['r_sin_recorte'], 4),
       '''import geopandas as gpd, numpy as np, pandas as pd
 from shapely import affinity
 
+mun = gpd.read_file("entrega/datos/cap2_municipios.gpkg")
 # La capa de departamentos no trae el código del DANE: se disuelven los
 # municipios, cuyo código empieza por el de su departamento
-mun = gpd.read_file("datos/procesado/colombia_adm2.gpkg")
-llave = pd.read_csv("datos/procesado/municipios_llave.csv",
-                    dtype={"divipola": str})[["shapeID", "divipola"]]
-mun = mun.merge(llave, on="shapeID")
 mun["cod_dep"] = mun["divipola"].str[:2]
 dep = mun.dissolve("cod_dep")
 
 # Se casa por CÓDIGO, nunca por posición: las filas van en otro orden
-n_est = pd.read_csv("precalculo/salidas/cap3_departamentos.csv",
+n_est = pd.read_csv("entrega/datos/cap3_departamentos.csv",
                     dtype={"cod_dep": str}).set_index("cod_dep")["n_est"]
 val = n_est.loc[dep.index].to_numpy()
 
@@ -1692,7 +2064,7 @@ b = dep.index.get_loc("11")
 a0 = dep.geometry.area.to_numpy()
 print(round(100 * a0[b] / a0.sum(), 2), round(100 * a[b] / a.sum(), 2),
       round(100 * n_est["11"] / n_est.sum(), 2))
-#&gt; 0.14 14.32 14.32''')}
+#&gt; ''' + n(_CE['bogota_area_pct'], 2) + " " + n(_CE['bogota_olson_pct'], 2) + " " + n(_CE['bogota_est_pct'], 2))}
 """ + CIERRE
 
 
@@ -1770,18 +2142,36 @@ if not (abs(_mm["factor"] - _mm["cov"] / (_mm["edu"] * _mm["puntaje"]) ** .5) < 
 MOD8 = cabecera(
     8, "MAUP I · el efecto escala", "MAUP: the scale effect",
     "Medir cómo cambia una correlación al cambiar el nivel de agregación, y entender por qué cambia."
-) + f"""      <p>Llegamos al problema que da nombre a la mitad del capítulo. El <strong>problema de la
-        unidad de área modificable</strong> (MAUP) dice que los resultados de un análisis
-        dependen de las unidades territoriales en que se agregan los datos, y que esas unidades
-        son casi siempre arbitrarias. Tiene dos caras: el <em>efecto escala</em> —cuántas
-        unidades— y el <em>efecto zonificación</em> —dónde se trazan sus fronteras—. Esta es
-        la primera.</p>
+) + f"""      <p>Aquí empieza la mitad del capítulo que trata de las unidades. El
+        <strong>problema de la unidad de área modificable</strong> (MAUP) ya apareció en el módulo 7 del
+        <a href="capitulo-1-datos-espaciales.html">capítulo 1</a>: los resultados de un análisis dependen de las
+        unidades territoriales en que se agregan los datos, y esas unidades son casi siempre arbitrarias. Allí se vio
+        con la autocorrelación (la I de Moran, municipal contra departamental) y con un campo simulado, y se le
+        distinguieron dos caras: el <em>efecto escala</em> —cuántas unidades— y el <em>efecto zonificación</em>
+        —dónde se trazan sus fronteras—. Este módulo mide la primera con datos reales, y el siguiente, la segunda.</p>
 
-      <p>El experimento necesita un dato con niveles reales, y lo tenemos: Saber 11 relaciona,
-        para {firma(ent(m8['n_estudiantes']))} estudiantes, la educación de la madre con el
-        puntaje global. Podemos medir la correlación a nivel de <strong>estudiante</strong>, y
-        después agregar a los {ent(m8['n_municipios'])} municipios y a los
-        {ent(m8['n_departamentos'])} departamentos y volver a medirla.</p>
+      <p>El experimento necesita un dato con niveles reales: Saber 11 relaciona, para
+        {firma(ent(m8['n_estudiantes']))} estudiantes —la fila {_F('con_educacion_madre')} de la tabla del módulo 2—, la educación de la madre
+        con el puntaje global. La correlación se mide a nivel de <strong>estudiante</strong>, y después se agrega a los
+        {ent(m8['n_municipios'])} municipios y a los {ent(m8['n_departamentos'])} departamentos y se vuelve a medir.
+        La educación de la madre entra en las cuentas como un código, de 0 a 9, que el análisis asigna a las diez
+        categorías del archivo en este orden:</p>
+
+      <div class="table-wrapper">
+        {TABLA_ROTULOS}
+          <caption>La educación de la madre tal como entra en las cuentas: la categoría, su código y los estudiantes de cada una.</caption>
+          <thead><tr>{cab_rotulo('Categoría')}<th scope="col">Código</th><th scope="col">Estudiantes</th></tr></thead>
+          <tbody>
+{_FILAS_EDU}          </tbody>
+        </table>
+      </div>
+
+      <p>El código es un <strong>orden</strong>, y las cuentas lo tratan como un número: la educación media de un
+        municipio es el promedio de los códigos de sus estudiantes. Eso supone que un escalón vale lo mismo en
+        todos los tramos —que pasar de «Ninguno» a «Primaria incompleta» equivale a pasar de «Educación profesional
+        completa» a «Postgrado»—, y nada en el archivo lo garantiza. Tratar un ordinal como si fuera de intervalo es
+        otra decisión de modelado, del tipo de las del módulo 1, y está detrás de cada correlación de este módulo y
+        de los siguientes.</p>
 
       <div class="key-insight">
         <p style="margin:0;">Individuo {firma(n(m8['r_individuo'], 5))} →
@@ -1793,7 +2183,7 @@ MOD8 = cabecera(
 
       <p>Con tres peldaños no se ve la forma del cambio. Para ver escalas que no existen en ningún
         mapa administrativo se construyen zonas intermedias: se agrupan municipios contiguos al azar
-        hasta tener <em>k</em> zonas, se mide la correlación y se repite
+        hasta tener <em>G</em> zonas, se mide la correlación y se repite
         {firma(ent(m8['n_rep']))} veces por escala. Leída de abajo arriba, de muchas zonas a
         pocas, la correlación media sube de {n(_fo['inicio_media'])} con
         {ent(_fo['inicio_zonas'])} zonas a una <strong>cima</strong> de
@@ -1802,7 +2192,7 @@ MOD8 = cabecera(
 
       <div class="table-wrapper">
         <table style="position:relative; overflow:visible;">
-          <caption>Correlación media según el número de zonas ({ent(m8['n_rep'])} particiones contiguas por escala).</caption>
+          <caption>Correlación media según el número de zonas <em>G</em> ({ent(m8['n_rep'])} particiones contiguas por escala).</caption>
           <thead><tr><th scope="col" style="position:sticky; left:0; z-index:2;">Zonas</th><th scope="col">r medio</th>
             <th scope="col">Desv. típica</th><th scope="col">Error de la media</th></tr></thead>
           <tbody>
@@ -1822,8 +2212,8 @@ MOD8 = cabecera(
 
       <div class="warning-box">
         <h4>Con {ent(m8['n_rep_30'])} particiones, la misma curva tiene otra forma</h4>
-        <p style="margin-bottom:0;">Repite el experimento con solo {ent(m8['n_rep_30'])}
-        particiones por escala y la tabla dice otra cosa: la cima cae en
+        <p style="margin-bottom:0;">Si se repite el experimento con solo {ent(m8['n_rep_30'])}
+        particiones por escala, la tabla dice otra cosa: la cima cae en
         {ent(_f30['cima_zonas'])} zonas ({n(_f30['cima_media'])}), y en
         {ent(_f30['bache_zonas'])} aparece un bache ({n(_f30['bache_media'])}). Es ruido. Con
         tan pocas particiones, el error de la media en ese tramo va de {n(_f30['ee_min'])} a
@@ -1831,8 +2221,8 @@ MOD8 = cabecera(
         {firma(n(_f30['z_bache_max']))} errores hacia cada lado: ni siquiera dos. El módulo 9
         mide las {ent(m9['n_zonas'])} zonas por su lado, con otras {ent(m9['n_particiones'])}
         particiones, y da {firma(n(m9['contiguas']['media']))}, a
-        {n(_coh['z'])} errores de la curva buena. El simulador enseña las dos curvas: conmuta y
-        mira cómo la banda de la de {ent(m8['n_rep_30'])} se traga el bache entero.</p>
+        {n(_coh['z'])} errores de la curva buena. El simulador enseña las dos curvas: al
+        conmutarlas se ve cómo la banda de la de {ent(m8['n_rep_30'])} se traga el bache entero.</p>
       </div>
 
 {sim('cap3-escala', 'La correlación en función del número de zonas',
@@ -1863,7 +2253,9 @@ MOD8 = cabecera(
         {firma(n(_fo['sd_max']))} con {ent(_fo['sd_max_zonas'])}, {firma(n(_fo['razon_sd']))}
         veces más. Con {ent(_c5['zonas'])} zonas hay particiones que dan
         {firma(n(_c5['max']))} y otras que dan {firma(n(_c5['min']))}, con los mismos
-        estudiantes: hasta el signo depende de por dónde pasen las fronteras. Con pocas zonas
+        estudiantes: hasta el signo depende de por dónde pasen las fronteras. Con tan pocos puntos, además, una
+        correlación se mueve mucho de un trazado a otro: con {ent(_c5['zonas'])} zonas la correlación se calcula sobre
+        {ent(_c5['zonas'])} puntos, así que mover una frontera la cambia mucho. Con pocas zonas
         importa más <em>cuáles</em> sean que <em>cuántas</em>, y esa es la segunda cara del
         MAUP, la del módulo 9.</p>
 
@@ -1909,6 +2301,13 @@ MOD8 = cabecera(
         municipios ya no se ve en ninguna de estas cifras, y la relación que queda está
         <strong>referida a otra cosa</strong>: a las unidades, no a las personas.</p>
 
+      <p>Es la misma cuenta que el módulo 7 del capítulo 1 hizo con un campo simulado. Allí cada variable era un
+        componente compartido más un ruido propio de cada celda, y al promediar el ruido perdía casi toda su
+        varianza mientras el compartido perdía poco; como la covarianza es solo la del componente compartido,
+        conservaba una fracción mayor que la de las varianzas, y esa es justo la condición <em>c</em> &gt;
+        √(<em>a</em>·<em>b</em>) de la identidad de arriba. Con datos reales no se supone ningún ruido: las tres
+        fracciones se miden, y lo que las reparte es cómo están distribuidas las dos variables en el territorio.</p>
+
       <div class="warning-box">
         <h4>Dos escaleras con los mismos datos</h4>
         <p style="margin-bottom:0;">Ese {n(_po['r_municipio'], 5)} no es el {n(m8['r_municipio'], 5)}
@@ -1925,9 +2324,12 @@ MOD8 = cabecera(
 
       <div class="warning-box">
         <h4>Un detalle que no es un detalle: quién entra en el mapa</h4>
-        <p style="margin-bottom:0;">La escalera de arriba usa todos los estudiantes con código
-        de municipio. Pero {firma(ent(_ca['n_fuera_del_mapa']))} de ellos estudian en colegios cuyo
-        municipio <strong>el mapa no tiene</strong>, y en cuanto el análisis pasa por la geometría
+        <p style="margin-bottom:0;">La escalera de arriba usa los {ent(_PB['con_educacion_madre']['n'])} estudiantes de la
+        fila {_F('con_educacion_madre')}. Pero {firma(ent(_ca['n_fuera_del_mapa']))} de ellos estudian en colegios cuyo
+        municipio <strong>el mapa no tiene</strong> —son los estudiantes de la fila
+        {_F('con_educacion_madre_sin_poligono')} de la tabla del módulo 2, los
+        que además de tener puntaje contestaron la educación de la madre, y por eso no son los {ent(_PB['sin_poligono']['n'])}
+        de la fila {_F('sin_poligono')}, que el módulo 11 cuenta entera— y en cuanto el análisis pasa por la geometría
         desaparecen. La correlación departamental pasa de {n(m8['r_departamento'], 5)} a
         {firma(n(_ca['r_departamento'], 5))}: un desvío de
         {firma(n(_ca['desvio_departamental'], 5))}. Es pequeño y aquí no cambia ninguna
@@ -1935,9 +2337,14 @@ MOD8 = cabecera(
         estudiantes.</p>
       </div>
 
-{tabs('La escalera, medida',
-      '''library(data.table)
-v &lt;- fread("precalculo/salidas/cap3_municipios_edu_madre.csv",
+{nota_datos(
+    f"Los dos bloques de abajo leen {enlace_datos('edu_madre')}: para cada uno de los "
+    f"{ent(EX['edu_madre']['filas'])} municipios con estudiantes que contestaron la educación de la madre, "
+    "cuántos son, su educación media (el código de 0 a 9) y su puntaje medio. Los códigos de los municipios que "
+    f"tienen mapa salen de {enlace_datos('municipios_puntos')}. {FRASE_TERCEROS} {ATRIB_ICFES}; los municipios son "
+    f"{ATRIB_DANE}.", cola=AVISO_CODIGO_CORTO)}{tabs('La escalera, medida',
+      '''library(data.table); library(sf)
+v &lt;- fread("entrega/datos/cap3_municipios_edu_madre.csv",
            colClasses = c(divipola = "character"))
 
 # A nivel de municipio (los agregados ya vienen del microdato)
@@ -1951,16 +2358,15 @@ round(cor(dep$x, dep$p), 7)
 #&gt; [1] 0.5126097
 
 # La MISMA cuenta, solo con los municipios que existen en el mapa: los
-# huerfanos se caen y la cifra se mueve. Es la medida del modulo 11.
-mapa &lt;- read.csv("datos/procesado/municipios_llave.csv",
-                 colClasses = c(divipola = "character"))$divipola
+# huérfanos se caen y la cifra se mueve. Es la medida del módulo 11.
+mapa &lt;- st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE)$divipola
 dm &lt;- v[divipola %chin% mapa,
         .(x = sum(n * x) / sum(n), p = sum(n * p) / sum(n)),
         by = .(dpto = substr(divipola, 1, 2))]
 round(cor(dm$x, dm$p), 7)
 #&gt; [1] 0.5076394''',
-      '''import pandas as pd, numpy as np
-v = pd.read_csv("precalculo/salidas/cap3_municipios_edu_madre.csv",
+      '''import geopandas as gpd, pandas as pd, numpy as np
+v = pd.read_csv("entrega/datos/cap3_municipios_edu_madre.csv",
                 dtype={"divipola": str})
 
 print(round(v["x"].corr(v["p"]), 7))
@@ -1973,8 +2379,7 @@ g = v.groupby("dpto")[["x", "p", "n"]].apply(pond)
 print(round(g["x"].corr(g["p"]), 7))
 #&gt; 0.5126097
 
-mapa = set(pd.read_csv("datos/procesado/municipios_llave.csv",
-                       dtype={"divipola": str})["divipola"])
+mapa = set(gpd.read_file("entrega/datos/cap1_municipios.gpkg")["divipola"])
 gm = v[v["divipola"].isin(mapa)].groupby("dpto")[["x", "p", "n"]].apply(pond)
 print(round(gm["x"].corr(gm["p"]), 7))
 #&gt; 0.5076394''')}
@@ -2044,13 +2449,13 @@ MOD9 = cabecera(
         El efecto zonificación dice algo peor: <strong>a igual número de zonas, mover las
         fronteras cambia el resultado</strong>.</p>
 
-      <p>Lo medimos así. Colombia tiene {firma(ent(m9['n_zonas']))} departamentos, con tamaños
+      <p>Se mide así. Colombia tiene {firma(ent(m9['n_zonas']))} departamentos, con tamaños
         que van de {ent(m9['tam_zonas_reales']['min'])} a
-        {ent(m9['tam_zonas_reales']['max'])} municipios. Generamos
+        {ent(m9['tam_zonas_reales']['max'])} municipios. Se generan
         {firma(ent(m9['n_particiones']))} particiones alternativas de los mismos municipios en
         {m9['n_zonas']} zonas <strong>contiguas</strong> —de reina: dos municipios son vecinos si comparten aunque
-        sea un punto de frontera—, y para cada una recalculamos la correlación entre educación de la madre y
-        puntaje.</p>
+        sea un punto de frontera—, y para cada una se recalcula la correlación entre educación de la madre y
+        puntaje. Con el número de zonas fijo, solo cambia dónde pasan las fronteras.</p>
 
       <div class="key-insight">
         <p style="margin:0;">Con la partición departamental real, r =
@@ -2219,10 +2624,14 @@ _ARIA_FALACIA = (
     "departamentos.")
 _barr = "".join(fila(ent(b["umbral"]), ent(b["n_municipios"]), n(b["r"], 5))
                 for b in m10["barrido"])
+# Lo que imprimen los bloques del barrido sale de la misma tabla (R3 · T3.3): cuatro umbrales de los seis.
+_BM10 = {b["umbral"]: b for b in m10["barrido"]}
+_sal_m10 = "\n".join(f"#&gt; n &gt;= {u:5d}  {_BM10[u]['n_municipios']:4d} municipios  r = {_BM10[u]['r']:+.4f}"
+                     for u in (0, 30, 300, 1000))
 _TABS_M10 = tabs(
     'El barrido de umbral',
     """library(data.table)
-v &lt;- fread("precalculo/salidas/cap3_municipios_edu_madre.csv",
+v &lt;- fread("entrega/datos/cap3_municipios_edu_madre.csv",
            colClasses = c(divipola = "character"))
 
 for (u in c(0, 30, 300, 1000)) {
@@ -2230,21 +2639,30 @@ for (u in c(0, 30, 300, 1000)) {
   cat(sprintf("n &gt;= %5d  %4d municipios  r = %+.4f\\n",
               u, nrow(s), cor(s$x, s$p)))
 }
-#&gt; n &gt;=     0  1114 municipios  r = +0.3033
-#&gt; n &gt;=    30  1092 municipios  r = +0.3037
-#&gt; n &gt;=   300   487 municipios  r = +0.5727
-#&gt; n &gt;=  1000   141 municipios  r = +0.7173""",
+""" + _sal_m10,
     """import pandas as pd
-v = pd.read_csv("precalculo/salidas/cap3_municipios_edu_madre.csv",
+v = pd.read_csv("entrega/datos/cap3_municipios_edu_madre.csv",
                 dtype={"divipola": str})
 
 for u in (0, 30, 300, 1000):
     s = v[v["n"] >= u]
     print(f"n >= {u:5d}  {len(s):4d} municipios  r = {s.x.corr(s.p):+.4f}")
-#&gt; n &gt;=     0  1114 municipios  r = +0.3033
-#&gt; n &gt;=    30  1092 municipios  r = +0.3037
-#&gt; n &gt;=   300   487 municipios  r = +0.5727
-#&gt; n &gt;=  1000   141 municipios  r = +0.7173""")
+""" + _sal_m10)
+# R3 · T3.1 (lec:C3-22, lec:C3-26): el caso del estrato, con las cifras del propio capítulo. Sale de `m11.estrato`,
+# que publica R: la r entre estudiantes, las tres cuentas municipales y el intervalo de la primera.
+_EST10 = m11["estrato"]
+_B0_10, _B1_10 = _EST10["barrido"][0], _EST10["barrido"][-1]
+if not (_EST10["r_individuo"] > 0 > _EST10["r_sin_umbral"] and _B0_10["lo"] < 0 < _B0_10["hi"]
+        and 0.05 < _B0_10["p"] < 0.10 and _B1_10["p"] < 0.05
+        and _EST10["r_ponderada"] > 0.5 and _EST10["r_umbral_1000"] > 0.5 and _B1_10["umbral"] == 1000
+        and [x["n"] for x in _EST10["niveles"]] and sum(x["n"] for x in _EST10["niveles"]) == _EST10["n_estudiantes"]
+        and all(_EST10["barrido"][i]["r"] <= _EST10["barrido"][i + 1]["r"] + 0.06
+                for i in range(len(_EST10["barrido"]) - 1))):
+    sys.exit("PARADO: el caso del estrato del módulo 10 dice que la r entre estudiantes es positiva y la municipal "
+             "sin filtrar es negativa y no se distingue de cero, y que ponderando o quitando los pequeños es fuerte; "
+             "`m11.estrato` ya no lo sostiene")
+_barr_est = "".join(fila(ent(b["umbral"]), ent(b["n_municipios"]), n(b["r"], 5), f"{n(b['lo'], 3)} a {n(b['hi'], 3)}")
+                    for b in _EST10["barrido"])
 
 
 MOD10 = cabecera(
@@ -2257,6 +2675,11 @@ MOD10 = cabecera(
         en 1950: <strong>una correlación entre agregados no dice nada directamente sobre los
         individuos que los componen</strong>. Suponer que sí es la falacia ecológica.</p>
 
+      <p>Es un límite emparentado con el que el <a href="capitulo-1-datos-espaciales.html">módulo 1 del capítulo 1</a>
+        trata a propósito de un mapa de puntos. Aquí pasa algo análogo con una correlación entre agregados:
+        <em>documenta</em> una relación entre unidades, y de ella no se <em>deduce</em> lo que ocurre dentro de ellas.
+        La diferencia es que aquí se puede medir qué se pierde.</p>
+
       <p>Aquí las tres cifras son positivas, así que la falacia no salta a la vista
         —en el caso de Robinson llegaba a invertir el signo—. Pero la magnitud cambia lo
         bastante como para que una política dimensionada con la cifra departamental esté
@@ -2266,7 +2689,7 @@ MOD10 = cabecera(
      aria=_ARIA_FALACIA)}
 
       <p>Y hay una variante del error que es más sutil y más frecuente: <strong>la cifra
-        agregada depende de a quién dejes entrar</strong>. Si se filtran los municipios por
+        agregada depende de a quién se deja entrar</strong>. Si se filtran los municipios por
         tamaño, la correlación se mueve sola:</p>
 
       <div class="table-wrapper">
@@ -2286,6 +2709,50 @@ MOD10 = cabecera(
         las tres responden preguntas distintas, y <strong>publicar una sola sin decir cuál
         convierte una decisión metodológica en un hecho</strong>.</p>
 
+      <h3>Un caso donde el signo cambia: el estrato</h3>
+      <p>Con la educación de la madre las cifras de arriba son todas positivas, y la falacia cabe en una
+        diferencia de tamaño. Con otra pareja de variables del mismo archivo cabe en el signo. A cada estudiante el
+        archivo le asigna el estrato de su vivienda, de {_EST10['niveles'][0]['estrato']} a
+        {_EST10['niveles'][-1]['estrato']}, y la pregunta es si el estrato y el puntaje van juntos. La respuesta se
+        deduce en cuatro pasos, sobre {firma(ent(_EST10['n_estudiantes']))} estudiantes que tienen estrato y puntaje.</p>
+
+      <ol>
+        <li><strong>Entre estudiantes</strong>, el estrato de la vivienda y el puntaje se mueven juntos, y poco:
+          r = {firma(n(_EST10['r_individuo'], 5))}.</li>
+        <li><strong>Un punto por municipio.</strong> El estrato medio de un municipio es el promedio de los
+          números de estrato, de 1 a 6, de sus estudiantes, y su puntaje medio es el promedio de sus puntajes
+          (tratar el estrato, una categoría ordenada, como un número es la misma convención que el módulo 8 aplica a
+          la educación de la madre). Con esa pareja de promedios en cada uno de los
+          {ent(_EST10['n_municipios'])} municipios con estudiantes, se correlacionan los promedios contando cada
+          municipio una vez: r = {firma(n(_EST10['r_sin_umbral'], 5))}, con un intervalo del 95 % de
+          {n(_B0_10['lo'], 3)} a {n(_B0_10['hi'], 3)}, que contiene el cero por muy poco (p = {n(_B0_10['p'], 3)}). Entre
+          municipios, tomados así, la correlación no se distingue de cero al nivel del 5 %, aunque casi.</li>
+        <li><strong>Los mismos municipios, pesados por sus estudiantes</strong>: r =
+          {firma(n(_EST10['r_ponderada'], 5))}.</li>
+        <li><strong>Solo los {ent(_EST10['n_municipios_umbral_1000'])} municipios de mil estudiantes o más</strong>: r =
+          {firma(n(_EST10['r_umbral_1000'], 5))}, con un intervalo de {n(_B1_10['lo'], 3)} a {n(_B1_10['hi'], 3)}.</li>
+      </ol>
+
+      <p>Las tres cuentas municipales están bien hechas y no coinciden entre sí ni con la de los estudiantes. De las
+        cuatro cifras sale lo que se puede deducir y lo que no. Se puede deducir que la correlación entre promedios
+        municipales depende de cómo se cuenta cada municipio y de cuáles entran, porque tres cuentas correctas dan
+        {n(_EST10['r_sin_umbral'], 3)}, {n(_EST10['r_ponderada'], 3)} y {n(_EST10['r_umbral_1000'], 3)} sobre las
+        mismas variables. No se puede deducir, de ninguna de las tres, lo que pasa entre estudiantes: sigue en
+        {n(_EST10['r_individuo'], 3)}, y con la primera cuenta ni el signo coincide. Y el barrido de umbrales de la tabla de abajo
+        muestra que la cifra municipal sube al quitar municipios pequeños; por qué se comportan así los pequeños no
+        lo mide este capítulo, y no se afirma. Es la falacia ecológica sin necesidad de ninguna historia que la
+        explique: basta con ver que el agregado y el individuo no cuentan lo mismo.</p>
+
+      <div class="table-wrapper">
+        <table>
+          <caption>Correlación municipal entre el estrato medio y el puntaje medio, según el umbral de estudiantes por municipio.</caption>
+          <thead><tr><th scope="col">Umbral (n ≥)</th><th scope="col">Municipios</th>
+            <th scope="col">r</th><th scope="col">Intervalo del 95 %</th></tr></thead>
+          <tbody>
+{_barr_est}          </tbody>
+        </table>
+      </div>
+
       <div class="key-insight">
         <p style="margin:0;">La regla práctica: una correlación ecológica es válida como
         afirmación <em>sobre las unidades</em> —«los departamentos con madres más educadas
@@ -2293,19 +2760,35 @@ MOD10 = cabecera(
         individual, o un modelo que declare explícitamente cómo salta de un nivel al otro.</p>
       </div>
 
-{_TABS_M10}
+{nota_datos(
+    f"Los dos bloques de abajo leen {enlace_datos('edu_madre')}, el archivo del módulo 8. {FRASE_TERCEROS} "
+    f"{ATRIB_ICFES}; los municipios son {ATRIB_DANE}.", varios=False, cola=AVISO_CODIGO_CORTO)}{_TABS_M10}
 """ + CIERRE
 
 
 # =====================================================================
 # MÓDULO 11 · Cartografía y ética
 # =====================================================================
-_tipo = "".join(fila_rotulo(t["tipo"], ent(t["n"]), n(t["media"], 5))
+_tipo = "".join(fila_rotulo(t["tipo"], ent(t["unidades"]), ent(t["n"]), n(t["media"], 5))
                 for t in m11["por_tipo"])
+_PT = {t["tipo"]: t for t in m11["por_tipo"]}
+_TM, _TI, _TA, _TS = (_PT["Municipio"], _PT["Isla"], _PT["Área no municipalizada"],
+                      _PT["Sin clasificar en DIVIPOLA vigente"])
+_SINE = {x["tipo"]: x["n"] for x in m11["sin_estudiantes"]}
+if not (_TI["unidades"] == _TS["unidades"] == 1 and _TA["unidades"] - _TA["con_estudiantes"] == _SINE["Área no municipalizada"]
+        and _TM["unidades"] - _TM["con_estudiantes"] == _SINE["Municipio"]
+        and sum(_SINE.values()) == len(D["visto"]["m11"]["sin_estudiantes"])
+        and _TM["media"] > _TI["media"] > _TA["media"] > _TS["media"]
+        and sum(t["n"] for t in m11["por_tipo"]) == _PB["con_educacion_madre_en_mapa"]["n"]
+        and m11["sin_poligono"]["casos_documentados"][1]["nombre"] == "Mapiripana"
+        and m11["sin_poligono"]["casos_documentados"][1]["codigo_usado_por_icfes"] == "94663"):
+    sys.exit("PARADO: el módulo 11 define los cuatro tipos (una isla, un municipio sin clasificar que es Mapiripana) "
+             "y dice cuántas áreas y municipios no aportan estudiantes; `m11.por_tipo` ya no lo sostiene")
 _est = m11["estrato"]
 _sp11 = m11["sin_poligono"]
 _b0, _b1 = _est["barrido"][0], _est["barrido"][-1]
-if not (_b0["lo"] < 0 < _b0["hi"] and _b1["lo"] > 0.4 and _b1["n_fuera"] > 0.8 * _est["n_municipios"]):
+if not (_b0["lo"] < 0 < _b0["hi"] and 0.05 < _b0["p"] < 0.10 and _b1["lo"] > 0.4
+        and _b1["n_fuera"] > 0.8 * _est["n_municipios"]):
     sys.exit("PARADO: el módulo 11 dice que sin filtrar la r del estrato no se distingue de cero, y que la fuerte "
              "exige quitar casi nueve de cada diez municipios")
 _casos = "".join(
@@ -2338,21 +2821,22 @@ MOD11 = cabecera(
         presupuesto, quién recibe crédito, dónde patrulla la policía—, <strong>esos parámetros
         dejan de ser técnicos</strong>.</p>
 
-      <p>El orden importa: primero la medida, después el juicio. Empecemos por un caso
+      <p>El orden importa: primero la medida, después el juicio. La medida es la del módulo 10, con un caso
         colombiano donde el dato está a mano.</p>
 
-      <h3>Un caso de aviso: el estrato</h3>
+      <h3>El estrato: la misma variable, según a quién se deja entrar</h3>
       <p>La estratificación socioeconómica es, literalmente, una clasificación cartográfica
         oficial: a cada manzana le corresponde un estrato, y de él dependen tarifas y subsidios.
-        Es cartografía estadística con consecuencia material. Miremos qué pasa al correlacionar
-        el estrato medio municipal con el puntaje de Saber 11, sobre
-        {firma(ent(_est['n_estudiantes']))} estudiantes en
-        {firma(ent(_est['n_municipios']))} municipios.</p>
+        Es cartografía estadística con consecuencia material. El módulo 10 la correlacionó con el puntaje de Saber 11
+        entre estudiantes y entre municipios; aquí interesa qué significa esa diferencia para quien escribe un informe. El estrato medio
+        municipal y el puntaje, sobre {firma(ent(_est['n_estudiantes']))} estudiantes en
+        {firma(ent(_est['n_municipios']))} municipios, dan:</p>
 
       <div class="warning-box">
         <h4>La misma variable: de una r que no se distingue de cero a una fuerte</h4>
         <p>Sin filtrar, r = {firma(n(_est['r_sin_umbral'], 5))}, con un intervalo del 95 % de
-        {n(_b0['lo'], 3)} a {n(_b0['hi'], 3)}: no se distingue de cero. Con los
+        {n(_b0['lo'], 3)} a {n(_b0['hi'], 3)} y p = {n(_b0['p'], 3)}: no se distingue de cero al nivel del 5 %,
+        aunque casi. Con los
         {ent(_est['n_municipios_umbral_1000'])} municipios de mil estudiantes o más,
         r = {firma(n(_est['r_umbral_1000'], 5))} (de {n(_b1['lo'], 3)} a {n(_b1['hi'], 3)}):
         positiva y fuerte.</p>
@@ -2369,10 +2853,12 @@ MOD11 = cabecera(
         {firma(ent(_sp11['n_estudiantes']))} estudiantes —el
         {firma(n(_sp11['pct_cohorte'], 5), ' %')}— cuyo código de municipio
         <strong>no corresponde a ningún polígono</strong> del marco geoestadístico:
-        <strong>no salen en el mapa</strong>. Son de
+        <strong>no salen en el mapa</strong>. Estudian en colegios de
         Belén de Bajirá, un territorio en disputa donde tres entidades del Estado dan tres
         respuestas distintas: el DIVIPOLA lo reconoce con un código, el ICFES codifica a sus
-        estudiantes con otro, y la cartografía no tiene polígono para él.</p>
+        estudiantes con otro, y la cartografía no tiene polígono para él. Son los de la fila {_F('sin_poligono')} de la tabla del
+        módulo 2; los {ent(_sp11['n_estudiantes_perdidos_escalera'])} del módulo 8 son una parte de ellos: los que
+        además contestaron la educación de la madre.</p>
 
       <p>El efecto sobre las cifras es pequeño —la correlación departamental se mueve
         {firma(n(_sp11['desvio_departamental'], 5))}— y el efecto sobre las personas no lo es:
@@ -2381,24 +2867,39 @@ MOD11 = cabecera(
 
       <p>El mapa que sigue enseña lo contrario. Belén de Bajirá no sale en él, porque no tiene polígono; lo
         que dibuja son las unidades que <strong>sí están en el mapa y no aportan ni un estudiante</strong>:
-        {firma(ent(_PRES['tam'][0]))} áreas y municipios de {enumera(_dep_sin)}. Es una variable de dos
-        valores —hay estudiantes o no los hay—, así que se pinta con dos colores sin orden, y no con una
-        rampa.</p>
+        {firma(ent(_PRES['tam'][0]))} áreas y municipios de {enumera(_dep_sin)}, de los cuales
+        {ent(_SINE['Área no municipalizada'])} son áreas no municipalizadas y {ent(_SINE['Municipio'])}, municipios.
+        Es una variable de dos valores —hay estudiantes o no los hay—, así que se pinta con dos colores sin orden, y no
+        con una rampa.</p>
 
 {mapa_html('cap3-presencia', f"Municipios y áreas no municipalizadas sin un solo estudiante en Saber 11 de {D['fuente']['anio']} (calendario A)")}
 
-      <p>La misma capa permite ver otra brecha, esta sí grande. Los territorios se clasifican
-        por tipo, y el puntaje medio no es igual en todos:</p>
+      <p>Que falten estudiantes no se reparte por igual entre los tipos de unidad: de las {ent(_TA['unidades'])} áreas
+        no municipalizadas, {ent(_SINE['Área no municipalizada'])} no aportan ninguno, y de los
+        {ent(_TM['unidades'])} municipios, {ent(_SINE['Municipio'])}. La capa se clasifica en cuatro tipos. Un <strong>municipio</strong> es la unidad corriente. Una <strong>isla</strong> es la de San Andrés,
+        una sola unidad. Un <strong>área no municipalizada</strong> es un territorio que no está erigido en municipio.
+        Y <strong>sin clasificar en DIVIPOLA vigente</strong> es Mapiripana, que el ICFES registra con el código
+        {m11['sin_poligono']['casos_documentados'][1]['codigo_usado_por_icfes']}, un código que el DIVIPOLA vigente
+        retiró: el territorio quedó dentro de Barrancominas. Con esa clasificación, la misma capa permite ver otra
+        brecha, esta sí grande: el puntaje medio no es igual en todos los tipos.</p>
 
       <div class="table-wrapper">
         {TABLA_ROTULOS}
-          <caption>Puntaje global medio por tipo de entidad territorial.</caption>
-          <thead><tr>{cab_rotulo('Tipo')}<th scope="col">Estudiantes</th>
+          <caption>Puntaje global medio por tipo de entidad territorial, sobre los estudiantes que contestaron la educación de la madre y estudian en una unidad del mapa (fila {_F('con_educacion_madre_en_mapa')} de la tabla del módulo 2).</caption>
+          <thead><tr>{cab_rotulo('Tipo')}<th scope="col">Unidades</th><th scope="col">Estudiantes</th>
             <th scope="col">Puntaje medio</th></tr></thead>
           <tbody>
 {_tipo}          </tbody>
         </table>
       </div>
+
+      <p>La brecha es la de un municipio, con {n(_TM['media'], 2)} puntos de media sobre {ent(_TM['n'])}
+        estudiantes, frente a un área no municipalizada, con {n(_TA['media'], 2)} sobre {ent(_TA['n'])}, repartidos
+        en {ent(_TA['con_estudiantes'])} áreas de las {ent(_TA['unidades'])} que hay. La media es la de los
+        estudiantes, cada uno contado una vez, y no la media de las medias de las unidades. Y los
+        {ent(_TS['n'])} de «sin clasificar» no son los {ent(_sp11['n_estudiantes'])} de Belén de Bajirá: son
+        estudiantes de una unidad que sí tiene polígono y cuyo código el DIVIPOLA vigente no reconoce, mientras que
+        los de Belén de Bajirá estudian en un código que no tiene polígono.</p>
 
       <h3>Dos lecturas para seguir el patrón</h3>
       <p>Una clasificación por zonas que acaba usándose para decidir sobre personas no es un problema
@@ -2427,7 +2928,29 @@ MOD11 = cabecera(
 # =====================================================================
 # MÓDULO 12 · Autoevaluación y ejercicios guiados
 # =====================================================================
-def ejercicio(k, e):
+def valor_paso(v):
+    """El valor de un paso de solución, formateado SEGÚN SU TIPO (R3 · T3.4, lec:C3-30).
+
+    Las soluciones traían los reales con diez decimales («0.1002125012») porque el valor del JSON se
+    imprimía tal cual. La regla del capítulo son cinco decimales —decisión de Javier, y no se cambia— y
+    los conteos van enteros: ni «43.00000» sobre un conteo ni diez cifras sobre una medida."""
+    if isinstance(v, str):
+        return v
+    if isinstance(v, list):
+        return ", ".join(valor_paso(x) for x in v)
+    if isinstance(v, int):
+        return ent(v)
+    if isinstance(v, float):
+        return n(v)
+    return str(v)
+
+
+def _codigo(texto):
+    """El texto de un ejercicio con sus `trozos de código` marcados como código."""
+    return re.sub(r"`([^`]+)`", lambda m: "<code>" + _html.escape(m.group(1)) + "</code>", texto)
+
+
+def ejercicio(k, e, datos=""):
     """El marcado de la CASA, no uno inventado.
 
     La primera versión usaba `data-ejercicio` y `.ejercicio-solucion`, que
@@ -2438,19 +2961,19 @@ def ejercicio(k, e):
     `.simulador-lienzo` inventada de A.13: marcado plausible que no
     existe, sin ningún error en consola.
     """
-    pasos = "".join(fila_rotulo(p["paso"], p["valor"]) for p in e["pasos"])
+    pasos = "".join(fila_rotulo(p["paso"], valor_paso(p["valor"])) for p in e["pasos"])
     return f"""
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">{k}.</span><strong>{e['titulo']}.</strong>
-            {e['enunciado'].replace('`', '')}</p>
-          <div class="ejercicio-acciones">
+            {_codigo(e['enunciado'])}</p>
+{datos}          <div class="ejercicio-acciones">
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap3-e{k}-sol">
               <i class="fas fa-key" aria-hidden="true"></i> Solución <i class="fas fa-chevron-down" aria-hidden="true"></i>
             </button>
           </div>
           <div class="ejercicio-panel solucion" id="cap3-e{k}-sol" hidden>
             {TABLA_ROTULOS}
-              <caption>Los pasos de la solución, calculados en R por <code>precalculo/genera_soluciones.R</code>.</caption>
+              <caption>Los pasos de la solución, calculados en R.</caption>
               <thead><tr>{cab_rotulo('Paso')}<th scope="col">Valor</th></tr></thead>
               <tbody>
 {pasos}
@@ -2462,30 +2985,207 @@ def ejercicio(k, e):
 """
 
 
-EJ = "".join(ejercicio(i + 1, e) for i, e in enumerate(S["ejercicios"]))
+# Cada ejercicio dice de qué archivos sale (R3 · T3.3): los del extracto, con su enlace de descarga. Los nombres que
+# se enlazan salen de `EX`; el orden es el de los ejercicios de `genera_soluciones.R`.
+_DATOS_EJ = {
+    1: ("cap1_municipios.gpkg", "cap2_municipios.gpkg"),
+    2: ("cap3_municipios_conteo_puntaje.csv", "cap2_municipios.gpkg"),
+    3: ("cap1_municipios_reina.gal", "cap3_municipios_edu_madre.csv"),
+    4: ("cap3_saber11_submuestra.csv",),
+}
+_CLAVE_ARCHIVO = {EX[c]["archivo"]: c for c in EX if isinstance(EX[c], dict) and "archivo" in EX[c]}
+if any(a not in _CLAVE_ARCHIVO for fs in _DATOS_EJ.values() for a in fs):
+    sys.exit("PARADO: un ejercicio lee un archivo que `extracto` no publica")
+# R3 · V-02: los ejercicios que CRUZAN por el código del municipio un CSV que lo trae (el 2, con los nombres de la capa
+# municipal; el 3, con la vecindad de reina) llevan la advertencia del cero inicial. El 1 lee solo capas con el código ya
+# como texto, y el 4 agrupa por código sin cruzarlo: no tienen nada que advertir.
+_EJ_CON_CODIGO = {k for k, fs in _DATOS_EJ.items()
+                  if any(a.endswith(".csv") and "divipola" in EX[_CLAVE_ARCHIVO[a]]["columnas"] for a in fs)
+                  and any(a.endswith((".gpkg", ".gal")) for a in fs)}
+if _EJ_CON_CODIGO != {2, 3}:
+    sys.exit("PARADO: la advertencia del cero inicial va en los ejercicios que cruzan un CSV con código por ese código "
+             f"(el 2 y el 3), y ahora son {sorted(_EJ_CON_CODIGO)}")
+
+
+def _datos_ejercicio(k):
+    fs = _DATOS_EJ[k]
+    extra = ""
+    if k == 4:
+        sm = EX["submuestra"]
+        extra = (f" Son {ent(sm['filas'])} estudiantes de Saber 11 sin ningún identificador: solo el código del "
+                 "municipio del colegio, el estrato de la vivienda y el puntaje global. "
+                 f"{FRASE_TERCEROS} {ATRIB_ICFES}, y la submuestra se publica bajo la misma licencia.")
+    if k in _EJ_CON_CODIGO:
+        extra += " " + AVISO_CODIGO_CORTO
+    return (f'          <p class="text-sm ejercicio-datos" style="margin:0.25rem 0 0.5rem;">Datos: '
+            f'{" y ".join(enlace_datos(_CLAVE_ARCHIVO[a]) for a in fs)}, en <code>{CARPETA_DATOS}/</code>.{extra}</p>\n')
+
+
+EJ = "".join(ejercicio(i + 1, e, _datos_ejercicio(i + 1)) for i, e in enumerate(S["ejercicios"]))
+
+# R3 · T3.4: la procedencia de los datos del capítulo, con lo que dicen `datos/procesado/procedencia.json` (R lo
+# copia a `fuente.procedencia`), `precalculo/FUENTES.md` y los capítulos 1 y 2. Ninguna licencia que no esté ahí.
+_PM, _PS, _PA, _PD = _PROC["men"], _PROC["saber11"], _PROC["adm2"], _PROC["divipola"]
+_PROCEDENCIA = f"""
+      <div class="definition">
+        <h3>De dónde sale cada dato de este capítulo</h3>
+        <p>La procedencia de lo que el capítulo mapea, con la licencia con que se publica. La hoja larga, con URL,
+          huella SHA-256 y fecha de descarga, está en <code>precalculo/FUENTES.md</code>, y la de los conjuntos del
+          capítulo 1, en el módulo 12 de ese capítulo.</p>
+        <table>
+          <caption>Procedencia de los datos del capítulo 3.</caption>
+          <thead>
+            <tr><th scope="col">Dato</th><th scope="col">n</th><th scope="col">Origen</th>
+              <th scope="col">Licencia</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Deserción, {_PM['anio']}</th><td>{celda_ancha(f"{ent(_PM['n'])} municipios, {ent(m1['n_con_dato'])} con dato", "40cqw")}</td>
+              <td>{celda_ancha(f"La deserción escolar municipal. <strong>Ministerio de Educación Nacional</strong>, por {_PM['redistribuidor']} (recurso <code>{_PM['recurso']}</code>)")}</td><td>{_PM['licencia']}</td></tr>
+            <tr><th scope="row">Saber 11</th>
+              <td>{ent(_PS['n'])}</td>
+              <td>{celda_ancha(f"Periodo {_PS['periodo']} (calendario A de {D['fuente']['anio']}). <strong>ICFES</strong>, por {_PS['redistribuidor']} (recurso <code>{_PS['recurso']}</code>)")}</td>
+              <td>{_PS['licencia']}</td></tr>
+            <tr><th scope="row">Límites</th><td>{ent(D['fuente']['n_municipios'])}</td>
+              <td>{celda_ancha(f"Los límites municipales y departamentales. <strong>DANE</strong>, Marco Geoestadístico Nacional, por {_PA['redistribuidor']}")}</td>
+              <td>{_PA['licencia']}</td></tr>
+            <tr><th scope="row">Tipo de unidad</th><td>{ent(D['fuente']['n_municipios'])}</td>
+              <td>{celda_ancha(f"El código y el tipo de cada unidad territorial (municipio, isla, área no municipalizada), del que sale la tabla del módulo 11. DIVIPOLA oficial del <strong>{_PD['fuente']}</strong>, en {_PD['portal']} (recurso <code>{_PD['recurso']}</code>)")}</td>
+              <td>{_PD['licencia']}</td></tr>
+            <tr><th scope="row">Carolina del Norte</th><td>{ent(m3['n'])}</td>
+              <td>{celda_ancha(f"Las muertes súbitas por condado: el conjunto <code>nc</code> del paquete <code>{_LIC_NC['paquete']}</code> {_LIC_NC['version']}, tal como lo presenta el capítulo 1")}</td><td>{celda_ancha(_html.escape(_LIC_NC['licencia'], quote=False) + ", la del paquete", "40cqw")}</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-bottom:0;">Los archivos <code>cap3_*</code> que el capítulo publica derivan de los datos del
+          Ministerio de Educación Nacional y del ICFES, ambos {_PM['licencia']}, y {LICENCIA_EXTRACTO}, con la atribución
+          de sus fuentes. Los límites municipales, los de los capítulos 1 y 2, van con la licencia con que los
+          redistribuye geoBoundaries, la que dice la tabla. De Carolina del Norte, cuya licencia es la del paquete, el capítulo no
+          afirma qué permite sobre los datos.</p>
+      </div>
+"""
+
+# R3 · T3.1 (lec:C3-18): la tesis del capítulo, con UNA cifra por eslabón de la cadena del módulo 1. Todas salen
+# del JSON, y las guardas de abajo comprueban que cada frase sigue siendo cierta de la serie que cita.
+_S5 = next(pl for pl in m5["paletas"] if pl["id"] == "Set1")
+_alta = m4["n_en_clase_alta"]
+_CZ = m9["contiguas"]
+if not (m1["n_mapas_distintos"] < m1["n_configuraciones"] and min(_alta) < max(_alta)
+        and _S5["simulaciones"][0]["tipo"] == "deuteranopia" and _S5["simulaciones"][0]["dpar"] < 0.5 * _S5["dpar_normal"]
+        and 0 < _DPY["n_cambian"] < _DPY["n_con_dato"]
+        and _CC["bogota_olson_pct"] > 50 * _CC["bogota_area_pct"]
+        and m8["r_individuo"] < m8["r_departamento"] and m8["r_municipio"] < m8["r_individuo"]
+        and _CZ["min"] < m9["r_real"] < _CZ["max"]
+        and m10["barrido"][0]["r"] < m10["barrido"][-1]["r"] and _sp11["n_estudiantes"] > 0):
+    sys.exit("PARADO: la síntesis del módulo 12 dice que cada eslabón de la cadena mueve la cifra (mapas distintos, "
+             "clase alta, color, programa, escala, trazado, umbral, quién falta), y el JSON ya no lo sostiene")
+_filas_tesis = "".join(fila_rotulo(f[0], f[1], celda_ancha(f[2])) for f in (
+    ("Qué variable", "módulo 2",
+     f"los diez municipios con más estudiantes reúnen el {n(m2['pct_estudiantes_top10'], 5)} % de ellos, y las listas "
+     f"de los veinte primeros por conteo y por puntaje medio se solapan en {ent(m2['solape_top20'])} de 20"),
+    ("Qué esquema y cuántas clases", "módulos 3 y 4",
+     f"{ent(m1['n_mapas_distintos'])} mapas distintos con {ent(m1['n_configuraciones'])} configuraciones, y una clase más "
+     f"alta que va de {ent(min(_alta))} a {ent(max(_alta))} municipios según el esquema"),
+    ("Qué programa", "módulos 3 y 6",
+     f"{ent(_DPY['n_cambian'])} de {ent(_DPY['n_con_dato'])} municipios cambian de clase entre tmap y GeoPandas con los mismos cuantiles"),
+    ("Qué color", "módulo 5",
+     f"las dos clases más parecidas de Set1 distan {n(_S5['dpar_normal'], 5)} ΔE, y bajo deuteranopía "
+     f"{n(_S5['simulaciones'][0]['dpar'], 5)}"),
+    ("Qué área se dibuja", "módulo 7",
+     f"Bogotá ocupa el {n(_CC['bogota_area_pct'], 2)} % del área del país en el coropleto y el "
+     f"{n(_CC['bogota_olson_pct'], 2)} % del dibujo en el cartograma de Olson"),
+    ("Cuántas unidades", "módulo 8",
+     f"r = {n(m8['r_individuo'], 5)} entre estudiantes, {n(m8['r_municipio'], 5)} entre municipios y "
+     f"{n(m8['r_departamento'], 5)} entre departamentos"),
+    ("Dónde van las fronteras", "módulo 9",
+     f"con {ent(m9['n_zonas'])} zonas, r va de {n(_CZ['min'], 5)} a {n(_CZ['max'], 5)} según el trazado, y el real "
+     f"da {n(m9['r_real'], 5)}"),
+    ("A quién se deja entrar", "módulo 10",
+     f"r municipal de {n(m10['barrido'][0]['r'], 5)} sin filtrar a {n(m10['barrido'][-1]['r'], 5)} con los municipios de "
+     "mil estudiantes o más"),
+    ("Quién falta del mapa", "módulo 11",
+     f"{ent(_sp11['n_estudiantes'])} estudiantes sin polígono, y {ent(_SINE['Área no municipalizada'])} de las "
+     f"{ent(_TA['unidades'])} áreas no municipalizadas sin ninguno"),
+))
+
+# El quiz del corte, como lo cuenta el módulo 13 del capítulo 4 (la misma fuente: el simulacro).
+_SIM4 = json.loads((SALIDAS / "cap4_simulacro.json").read_text(encoding="utf-8"))
+_SIM_C3 = [q for q in _SIM4["preguntas"] if q["capitulo"] == "3"]
+_MODS_C3 = sorted({int(m.split(".")[1]) for q in _SIM_C3 for m in q["modulos"].split("-")})
+if not _SIM_C3:
+    sys.exit("PARADO: el módulo 12 dice dónde se evalúa el capítulo y el simulacro del capítulo 4 ya no trae preguntas de él")
+
+# R3 · V-04 (verificación): «DÓNDE SE EVALÚA» SE LEE DEL PREPARCIAL, no se recuerda. El parcial del Corte I evalúa hasta
+# cierto módulo de este capítulo y deja fuera los últimos (que entran en el Corte II); el preparcial 1, que lo anuncia
+# a los estudiantes, tiene la tabla de los módulos que entran y la lista de los que no. Aquí se lee de ese documento, se
+# comprueba que las dos listas son 1..k y k+1..último, y la prosa dice lo que ellas dicen. Sin fechas.
+NOMBRES_MODULOS = [
+    "Del dato al mapa", "Normalizar o mentir", "Esquemas de clasificación",
+    "El mismo dato, cinco mapas", "Color", "La gramática del mapa temático",
+    "Más allá del coropleto", "MAUP I · escala", "MAUP II · zonificación",
+    "La falacia ecológica", "Cartografía y ética", "Autoevaluación y ejercicios"]
+_N_CONTENIDO = len(NOMBRES_MODULOS) - 1
+
+
+def lee_parcial_corte_1(texto: str) -> tuple[list[int], list[int]]:
+    """(módulos del capítulo 3 que evalúa el parcial del Corte I, módulos que anuncia como fuera) según el preparcial."""
+    i = texto.find("<h3>Capítulo 3 ·")
+    j = texto.find('<div class="warning">', i)
+    if i < 0 or j < 0:
+        sys.exit("PARADO: el preparcial 1 ya no trae la sección «Capítulo 3» seguida de «Lo que NO entra»")
+    entra = [int(x) for x in re.findall(r"<li><a [^>]*>Módulo (\d+) ·", texto[i:j])]
+    k = texto.find("</div>", j)
+    sale = [int(x) for x in re.findall(r"<li><strong>Módulo (\d+) ·", texto[j:k])]
+    return entra, sale
+
+
+_PRE1 = RAIZ / "Htmls_Espacial" / "preparcial-corte-1.html"
+if not _PRE1.is_file():
+    sys.exit("PARADO: no está el preparcial 1, y el módulo 12 dice qué módulos evalúa el parcial del Corte I según él")
+_P1_ENTRA, _P1_SALE = lee_parcial_corte_1(_PRE1.read_text(encoding="utf-8"))
+if not (_P1_ENTRA and _P1_ENTRA == list(range(1, _P1_ENTRA[-1] + 1)) and _P1_SALE
+        and _P1_SALE == list(range(_P1_ENTRA[-1] + 1, _N_CONTENIDO + 1))):
+    sys.exit("PARADO: el preparcial 1 ya no evalúa los módulos 1 a k de este capítulo y deja fuera de k + 1 al último de "
+             f"contenido: entran {_P1_ENTRA}, quedan fuera {_P1_SALE}")
+_P1_K = _P1_ENTRA[-1]
+# Entre los que quedan fuera del parcial, los que el quiz sí cubre (el quiz del capítulo 4 lo dice: módulos 3 a 10).
+_Q_FUERA = [m for m in _MODS_C3 if m in _P1_SALE]
+if not _Q_FUERA:
+    sys.exit("PARADO: el módulo 12 dice qué módulos del Corte II entran en el quiz, y el simulacro del capítulo 4 ya no "
+             "trae preguntas de ninguno")
 
 MOD12 = cabecera(
     12, "Autoevaluación y ejercicios guiados", "Self-assessment and guided exercises",
     "Comprobar lo aprendido y practicar las cuatro decisiones del capítulo sobre datos reales."
 ) + f"""      <p>El capítulo ha defendido una sola idea desde el módulo 1: el mismo dato produce mapas
-        que dicen cosas distintas, y elegir el mapa es una decisión de modelado. Antes de pasar
-        a los patrones puntuales conviene comprobar que la idea quedó, y sobre todo que quedaron
+        que dicen cosas distintas, y elegir el mapa es una decisión de modelado. La defiende con una cifra por
+        eslabón de la cadena de decisiones, y la tabla las reúne:</p>
+
+      <div class="table-wrapper">
+        {TABLA_ROTULOS}
+          <caption>La tesis del capítulo, eslabón por eslabón: lo que cambió al mover cada decisión.</caption>
+          <thead><tr>{cab_rotulo('Decisión')}<th scope="col">Dónde</th><th scope="col">Lo que se midió</th></tr></thead>
+          <tbody>
+{_filas_tesis}          </tbody>
+        </table>
+      </div>
+
+      <p>Antes de pasar a los patrones puntuales conviene comprobar que la idea quedó, y sobre todo que quedaron
         sus consecuencias prácticas.</p>
 
-      <p>Ocho preguntas, sin nota. Cada opción trae su explicación, así que equivocarse aquí
+      <p>{_EN_LETRA[N_PREG].capitalize()} preguntas, sin nota. Cada opción trae su explicación, así que equivocarse aquí
         vale tanto como acertar.</p>
 
 {quiz_html('cap3-quiz', 'Autoevaluación del capítulo 3',
-           'Ocho preguntas sobre clasificación, normalización, MAUP y falacia ecológica.')}
+           f'{_EN_LETRA[N_PREG].capitalize()} preguntas sobre clasificación, normalización, MAUP y falacia ecológica.')}
 
-      <p>Y cuatro ejercicios guiados con su solución calculada. Los cuatro terminan en una
+      <p>Y {_EN_LETRA[N_EJERCICIOS]} ejercicios guiados con su solución calculada. Los {_EN_LETRA[N_EJERCICIOS]} terminan en una
         decisión —qué publicar, qué exigir, qué declarar—, que es lo que este capítulo entrena
         de verdad.</p>
 
 {EJ}
+{_PROCEDENCIA}
       <div class="tip-box">
         <h4>Los otros capítulos del Corte I</h4>
-        <p style="margin-bottom:0;">Este capítulo cierra el Corte I. Los dos anteriores son
+        <p style="margin-bottom:0;">Los dos anteriores son
         <a href="capitulo-1-datos-espaciales.html">Datos espaciales y la primera ley de la
         geografía</a> y <a href="capitulo-2-crs-georreferenciacion.html">SIG, sistemas de
         referencia y georreferenciación con <code>sf</code></a>.</p>
@@ -2493,12 +3193,22 @@ MOD12 = cabecera(
 
       <div class="tip-box">
         <h4>Lo que viene</h4>
-        <p style="margin-bottom:0;">Con esto se cierra el Corte I.
+        <p>Con esto se cierra el Corte I.
         <a href="capitulo-4-patrones-puntuales.html">El capítulo 4</a> cambia de tipo
         de dato: deja los polígonos y pasa a los <strong>patrones puntuales</strong>, donde lo
         aleatorio no es el valor sino <em>la posición</em>. Y allí reaparece el MAUP con otro
-        disfraz: el tamaño del cuadrante con que se cuenta un patrón es exactamente la misma
-        decisión que el <em>k</em> de este capítulo, y su módulo 6 lo dice con esas palabras.</p>
+        disfraz: el tamaño del cuadrante con que se cuenta un patrón cambia lo que el test concluye, como el número de
+        zonas cambiaba la correlación en el módulo 8, y la lectura de este capítulo —la escala es parte del resultado
+        y va en el pie del mapa— vale también ahí.</p>
+        <p style="margin-bottom:0;"><strong>Dónde se evalúa este capítulo.</strong> El parcial del Corte I evalúa
+        los módulos {ent(_P1_ENTRA[0])} a {ent(_P1_K)}, hasta el efecto escala del MAUP. Los módulos
+        {ent(_P1_SALE[0])} a {ent(_P1_SALE[-1])} —{enumera('«' + NOMBRES_MODULOS[m - 1] + '»' for m in _P1_SALE)}— son materia del
+        Corte II, y de ellos {'los módulos' if len(_Q_FUERA) > 1 else 'el módulo'} {enumera(ent(m) for m in _Q_FUERA)}
+        entran en el quiz de Brightspace que reúne
+        preguntas de este capítulo, sobre sus módulos {ent(_MODS_C3[0])} a {ent(_MODS_C3[-1])}, y del capítulo 4. El módulo
+        13 del <a href="capitulo-4-patrones-puntuales.html">capítulo 4</a> trae un simulacro con esa forma, con
+        {ent(len(_SIM_C3))} preguntas de este capítulo; no son las del quiz. La autoevaluación de este módulo no
+        lleva nota.</p>
       </div>
 """ + CIERRE
 
@@ -2510,11 +3220,7 @@ NAV = "".join(
     f"""                <button type="button" class="nav-item{' active' if i == 1 else ''}" onclick="loadModule({i})"{' aria-current="page"' if i == 1 else ''}>
                     {t}
                 </button>\n"""
-    for i, t in enumerate([
-        "Del dato al mapa", "Normalizar o mentir", "Esquemas de clasificación",
-        "El mismo dato, cinco mapas", "Color", "La gramática del mapa temático",
-        "Más allá del coropleto", "MAUP I · escala", "MAUP II · zonificación",
-        "La falacia ecológica", "Cartografía y ética", "Autoevaluación y ejercicios"], 1))
+    for i, t in enumerate(NOMBRES_MODULOS, 1))
 
 
 # =====================================================================
@@ -2531,26 +3237,36 @@ def geomapa(ident, clave, paleta=None, extra=""):
     return f"    GEOMAPAS['{ident}'] = {{ fuente: {fuente}{p}{extra} }};\n"
 
 
+# LAS DURACIONES SE MIDEN (R3 · T3.1, con el método del capítulo 1). Las mide `precalculo/mide_duraciones_cap1.py`
+# sobre el HTML ensamblado, con las tasas de su cabecera (200 palabras/min, ×1.4 en los bloques con fórmula, 2.5 min
+# por simulador, 1 min por mapa, tabla o figura, 7.5 líneas de código por minuto en un solo lenguaje, 1.2 min por
+# pregunta), y `guardas_de_t34()` para el ensamblado si una se sale de ±15 % de su medida. Cada cifra es la medida
+# redondeada al minuto:
+#
+#     python3 precalculo/mide_duraciones_cap1.py Htmls_Espacial/capitulo-3-cartografia-maup.html
+#
+# Son las del CAMINO PRINCIPAL: sin los paneles plegables de deducción, que el medidor da aparte, y, en el módulo 12,
+# leer y hacer el cuestionario y leer los enunciados de los ejercicios, no resolverlos.
 TITULOS = [
-    ("Del dato al mapa", "Qué decisiones hay dentro de un coropleto"),
-    ("Normalizar o mentir", "Conteos contra tasas"),
-    ("Esquemas de clasificación", "Y por qué R y Python discrepan"),
-    ("El mismo dato, cinco mapas", "La matriz de discordancia"),
-    ("Color", "Paletas, luminosidad y daltonismo"),
-    ("La gramática del mapa temático", "tmap 4, ggplot2 y GeoPandas"),
-    ("Más allá del coropleto", "Símbolos, dot density, hexbin, cartogramas"),
-    ("MAUP I · el efecto escala", "La correlación cambia al agregar"),
-    ("MAUP II · el efecto zonificación", "Mil trazados del mismo país"),
-    ("La falacia ecológica", "Agregados no son individuos"),
-    ("Cartografía y ética", "El sesgo entra por la unidad geográfica"),
-    ("Autoevaluación y ejercicios", "8 preguntas y 4 ejercicios"),
+    ("Del dato al mapa", "Qué decisiones hay dentro de un coropleto", "10 min"),
+    ("Normalizar o mentir", "Conteos, tasas y puntajes medios", "18 min"),
+    ("Esquemas de clasificación", "Y por qué R y Python discrepan", "13 min"),
+    ("El mismo dato, cinco mapas", "La matriz de discordancia", "11 min"),
+    ("Color", "Paletas, luminosidad y daltonismo", "14 min"),
+    ("La gramática del mapa temático", "tmap 4, ggplot2 y GeoPandas", "11 min"),
+    ("Más allá del coropleto", "Símbolos, dot density, hexbin, cartogramas", "24 min"),
+    ("MAUP I · el efecto escala", "La correlación cambia al agregar", "23 min"),
+    ("MAUP II · el efecto zonificación", "Mil trazados del mismo país", "19 min"),
+    ("La falacia ecológica", "Agregados no son individuos", "11 min"),
+    ("Cartografía y ética", "El sesgo entra por la unidad geográfica", "8 min"),
+    ("Autoevaluación y ejercicios", f"{N_PREG} preguntas y {N_EJERCICIOS} ejercicios", "18 min"),
 ]
 
 COURSE_DATA = (
     "    const courseData = {\n      modules: [\n"
     + "".join(f"        {{ id: {i + 1}, title: {json.dumps(t, ensure_ascii=False)}, "
-              f"subtitle: {json.dumps(s, ensure_ascii=False)} }},\n"
-              for i, (t, s) in enumerate(TITULOS))
+              f"subtitle: {json.dumps(s, ensure_ascii=False)}, duration: {json.dumps(d, ensure_ascii=False)} }},\n"
+              for i, (t, s, d) in enumerate(TITULOS))
     + "      ]\n    };\n\n"
     + "    // Todas las cifras del capítulo, tal como salieron del precálculo.\n"
     + "    // El JavaScript no lleva ninguna escrita: las saca de aquí.\n"
@@ -4390,6 +5106,332 @@ def sustituye(texto, ancla, nuevo, que):
     return texto.replace(ancla, nuevo)
 
 
+# =====================================================================
+# R3 · T3.3 y T3.4 · El entorno, y las guardas del código que viaja y de la crónica
+#
+# LAS LISTAS DE PAQUETES NO SE ESCRIBEN: salen de los `library()`, los `::` y los `import` de los bloques ya
+# ensamblados (los que ejecuta verifica_bloques.py), menos lo que el recuadro «Prepara tu entorno» del capítulo 1 ya
+# instala, que se lee del capítulo 1 PUBLICADO. Un módulo de Python que no tenga su nombre de pip declarado aquí
+# PARA el ensamblado: la orden publicada no se adivina.
+# =====================================================================
+_BLOQUE_EJEC = re.compile(r'<pre><code class="language-(r|python)">(.*?)</code></pre>', re.S)
+_R_BASE = {"base", "stats", "utils", "graphics", "grDevices", "methods", "datasets", "tools", "grid",
+           "parallel", "splines", "stats4", "tcltk", "compiler"}
+_PIP3 = {"geopandas": "geopandas", "shapely": "shapely", "pandas": "pandas", "numpy": "numpy",
+         "scipy": "scipy", "libpysal": "libpysal", "mapclassify": "mapclassify", "matplotlib": "matplotlib"}
+_CARGA_R = re.compile(r"\b(library|require|requireNamespace)\(([^()]*)\)")
+_DIBUJA_PY = re.compile(r"\.plot\(|\bplt\.|\bmatplotlib\b")
+ANCHO_TELEFONO = 24
+CAP1_HTML = RAIZ / "Htmls_Espacial" / "capitulo-1-datos-espaciales.html"
+
+
+def _sin_comentarios(codigo: str) -> str:
+    return "\n".join(l for l in codigo.splitlines() if not l.lstrip().startswith("#"))
+
+
+def paquetes_de_los_bloques(doc: str) -> tuple[list[str], list[str]]:
+    """Los paquetes de R y los módulos de Python que cargan los bloques, en el orden de su primera aparición."""
+    r, py = [], []
+    for lang, cuerpo in _BLOQUE_EJEC.findall(doc):
+        c = _sin_comentarios(_html.unescape(cuerpo))
+        if lang == "r":
+            hallados = []
+            for m in _CARGA_R.finditer(c):
+                for x in (a.strip() for a in m.group(2).split(",")):
+                    if "=" in x:
+                        continue
+                    nombre = re.fullmatch(r'["\']?([A-Za-z][\w.]*)["\']?', x)
+                    if not nombre:
+                        sys.exit(f"PARADO: un bloque carga un paquete por un nombre calculado ({m.group(0)[:60]})")
+                    hallados.append((m.start(), nombre.group(1)))
+                    break
+            for m in re.finditer(r"\b([A-Za-z][\w.]*)::", c):
+                hallados.append((m.start(), m.group(1)))
+            for _, pq in sorted(hallados):
+                if pq not in _R_BASE and pq not in r:
+                    r.append(pq)
+            continue
+        # R3 · V-01: un bloque que DIBUJA con GeoPandas (`.plot(`) o con pyplot necesita matplotlib, que no se importa
+        # por su nombre: `GeoDataFrame.plot` lo importa por dentro y, si falta, falla con ImportError. Sin esto la
+        # orden de pip del recuadro del entorno se quedaba sin él (el capítulo 1 tampoco lo instala).
+        if _DIBUJA_PY.search(c) and "matplotlib" not in py:
+            py.append("matplotlib")
+        for l in c.splitlines():
+            de = re.match(r"\s*from\s+([\w.]+)\s+import\b", l)
+            im = re.match(r"\s*import\s+(.+)", l)
+            nombres = [de.group(1)] if de else (
+                [x.strip().split(" as ")[0] for x in im.group(1).split(",")] if im else [])
+            for x in nombres:
+                top = x.split(".")[0].strip()
+                if top and top not in sys.stdlib_module_names and top not in py:
+                    py.append(top)
+    return r, py
+
+
+def lo_que_instala_el_cap1() -> tuple[list[str], list[str]]:
+    """Los paquetes de R y los módulos de pip del recuadro «Prepara tu entorno» del capítulo 1 publicado."""
+    if not CAP1_HTML.is_file():
+        sys.exit("PARADO: no está el capítulo 1 publicado, y el recuadro del entorno se mide contra él")
+    t = CAP1_HTML.read_text(encoding="utf-8")
+    i = t.find('id="prepara-tu-entorno"')
+    caja = t[i:t.find("</div>", i)] if i >= 0 else ""
+    v = re.search(r"paq &lt;- c\((.*?)\)", caja, re.S)
+    pq = re.findall(r'"([^"]+)"', v.group(1)) if v else []
+    pip = []
+    for l in re.findall(r"^pip install (.*)$", _html.unescape(caja), re.M):
+        pip += l.split()
+    if not pq or not pip:
+        sys.exit("PARADO: no se pudo leer del capítulo 1 lo que instala su recuadro «Prepara tu entorno»")
+    return pq, pip
+
+
+def _y_lista(xs: list[str]) -> str:
+    cs = [f"<code>{x}</code>" for x in xs]
+    return cs[0] if len(cs) == 1 else ", ".join(cs[:-1]) + " y " + cs[-1]
+
+
+def _corta(cabeza: str, piezas: list[str], cierre: str, sangria: str = "  ") -> list[str]:
+    """Las piezas en líneas de a lo sumo ANCHO_TELEFONO columnas (a 375 px caben 24 en un bloque del recuadro)."""
+    lineas, actual = [], cabeza
+    for k, pz in enumerate(piezas):
+        pieza = pz + ("," if k < len(piezas) - 1 else cierre)
+        cand = actual + ("" if actual.endswith("(") else " ") + pieza
+        if len(cand) > ANCHO_TELEFONO and not actual.endswith("("):
+            lineas.append(actual)
+            actual = sangria + pieza
+        else:
+            actual = cand
+    lineas.append(actual)
+    return lineas
+
+
+def entorno_nuevo(doc: str) -> tuple[list[str], list[str]]:
+    """Lo que los bloques de este capítulo cargan y el capítulo 1 no instala."""
+    r, py = paquetes_de_los_bloques(doc)
+    r1, pip1 = lo_que_instala_el_cap1()
+    raros = [m for m in py if m not in _PIP3]
+    if raros:
+        sys.exit(f"PARADO: los bloques importan {raros}, que no tienen nombre de pip declarado en _PIP3")
+    return [x for x in r if x not in r1], [_PIP3[m] for m in py if _PIP3[m] not in pip1]
+
+
+def completa_entorno(doc: str) -> str:
+    """Rellena las marcas del recuadro del módulo 1 desde los bloques ya ensamblados."""
+    r, py = entorno_nuevo(doc)
+    if not r or not py:
+        sys.exit("PARADO: el recuadro del entorno se queda sin paquetes de R o sin módulos de Python")
+    vector = "\n".join(_corta("paq3 <- c(", [f'"{x}"' for x in r], ")")).replace("<", "&lt;")
+    pip, actual = [], "pip install"
+    for m in py:
+        if actual != "pip install" and len(actual) + 1 + len(m) > ANCHO_TELEFONO:
+            pip.append(actual)
+            actual = "pip install"
+        actual += " " + m
+    pip.append(actual)
+    for marca, valor in (("@@LISTA_R@@", _y_lista(r)), ("@@LISTA_PY@@", _y_lista(py)),
+                         ("@@VECTOR_R@@", vector), ("@@ORDEN_PIP3@@", "\n".join(pip))):
+        if doc.count(marca) != 1:
+            sys.exit(f"PARADO: la marca {marca} aparece {doc.count(marca)} veces en el documento")
+        doc = doc.replace(marca, valor)
+    return doc
+
+
+_NO_VIAJA = re.compile(r"datos/procesado|datos/crudo|precalculo/|carga_municipios|\bsource\(")
+_LEE = re.compile(r'"(entrega/datos/[^"]+)"')
+
+
+def _modulos_de(doc: str) -> list[str]:
+    return re.findall(r'<template id="module-\d+">(.*?)</template>', doc, re.S)
+
+
+def _bloques_de(mod: str) -> list[tuple[int, str, str]]:
+    """(posición, lenguaje, código) de cada bloque ejecutable del módulo, sin los de arranque."""
+    return [(m.start(), m.group(1), _html.unescape(m.group(3)))
+            for m in re.finditer(r'<code class="language-(r|python)( arranque)?">(.*?)</code>', mod, re.S)
+            if not m.group(2)]
+
+
+def guardas_de_t33(doc: str) -> list[str]:
+    """Ningún bloque lee lo que no viaja; cada archivo que lee un bloque o un ejercicio está en `entrega/datos/`,
+    existe, no lo ignora git y lo enlaza la nota del módulo; una nota por módulo, antes de su primer bloque, con la
+    frase de atribución; el recuadro del entorno nombra lo que los bloques cargan y el capítulo 1 no instala."""
+    problemas = []
+    for k, mod in enumerate(_modulos_de(doc), start=1):
+        bloques = _bloques_de(mod)
+        notas = [m.start() for m in re.finditer(r'class="text-sm nota-datos"', mod)]
+        lee = set()
+        for pos, leng, cod in bloques:
+            if _NO_VIAJA.search(_sin_comentarios(cod)):
+                problemas.append(f"T3.3: un bloque de {leng} del módulo {k} lee algo que no viaja: "
+                                 f"«{_NO_VIAJA.search(_sin_comentarios(cod)).group(0)}»")
+            lee |= set(_LEE.findall(cod))
+            if (leng == "r" and re.search(r"\bst_(?:area|distance)\(", cod)
+                    and re.search(r"\b(?:4326|4218)\b", cod) and "sf_use_s2(" not in cod):
+                problemas.append(f"T3.3: un bloque de R del módulo {k} mide sobre lon/lat sin decir el motor (sf_use_s2)")
+        if len(notas) > 1:
+            problemas.append(f"T3.3: el módulo {k} lleva {len(notas)} notas de descarga, y es una por módulo")
+        if lee and not notas:
+            problemas.append(f"T3.3: el módulo {k} lee {sorted(lee)} y no lleva nota de descarga")
+        if lee and notas and bloques and notas[0] > bloques[0][0]:
+            problemas.append(f"T3.3: la nota de descarga del módulo {k} va después de su primer bloque")
+        for m in re.finditer(r'<p class="text-sm nota-datos"[^>]*>(.*?)</p>', mod, re.S):
+            nota = m.group(1)
+            enl = set(re.findall(r'href="\.\./(entrega/datos/[^"]+)"', nota))
+            for f in lee - enl:
+                problemas.append(f"T3.3: el módulo {k} lee {f} y su nota no lo enlaza")
+            if enl == {EX["nc"]["ruta"]}:
+                # Carolina del Norte viene en un paquete: lleva la licencia del paquete, no la atribución a terceros.
+                if _html.escape(_LIC_NC["licencia"], quote=False) not in nota or _LIC_NC["paquete"] not in nota:
+                    problemas.append(f"T3.3: la nota del módulo {k} no dice de qué paquete sale nc ni con qué licencia")
+            elif FRASE_TERCEROS not in nota:
+                problemas.append(f"T3.3: la nota del módulo {k} no lleva la frase de atribución del material")
+            for f in enl:
+                ruta = RAIZ / f
+                if not ruta.is_file():
+                    problemas.append(f"T3.3: el módulo {k} enlaza {f}, que no existe")
+                    continue
+                ign = subprocess.run(["git", "-C", str(RAIZ), "check-ignore", "-q", "--no-index", f],
+                                     capture_output=True)
+                if ign.returncode == 0:
+                    problemas.append(f"T3.3: {f} lo ignora git: no se publicaría")
+    # Los ejercicios dicen de qué archivos salen: cada archivo de su enunciado está en `entrega/datos/` y lo enlaza
+    # la línea de datos que el ejercicio lleva.
+    mods = _modulos_de(doc)
+    m12 = mods[-1] if mods else ""
+    for k in range(1, N_EJERCICIOS + 1):
+        i = m12.find(f'<span class="ejercicio-numero">{k}.</span>')
+        j = m12.find('<div class="ejercicio-acciones">', i)
+        cuerpo = m12[i:j] if 0 <= i < j else ""
+        nombrados = set(re.findall(r"<code>([a-z0-9_]+\.(?:gpkg|csv|gal))</code>", cuerpo))
+        enlazados = set(re.findall(r'href="\.\./entrega/datos/([^"]+)"', cuerpo))
+        if not enlazados:
+            problemas.append(f"T3.3: el ejercicio {k} no dice de qué archivo sale, con su enlace de descarga")
+        for f in nombrados - enlazados:
+            problemas.append(f"T3.3: el enunciado del ejercicio {k} nombra {f} y no lo enlaza")
+        for f in enlazados:
+            if not (RAIZ / "entrega" / "datos" / f).is_file():
+                problemas.append(f"T3.3: el ejercicio {k} enlaza {f}, que no existe")
+    # El recuadro del entorno: una vez, en el módulo 1, con todo lo nuevo y nada de lo que ya instala el capítulo 1.
+    if doc.count('id="entorno-cap3"') != 1:
+        problemas.append("T3.3: el recuadro «Lo que este capítulo añade al entorno» no está una sola vez")
+    elif mods:
+        i = mods[0].find('id="entorno-cap3"')
+        caja = mods[0][i:mods[0].find("</div>", i)] if i >= 0 else ""
+        r, py = entorno_nuevo(doc)
+        # Se mira en las ÓRDENES del recuadro (el vector de R y la línea de pip), no en toda la caja: la frase de arriba
+        # también nombra los paquetes, y una orden que se quedara corta pasaría por buena.
+        orden_r = re.search(r'<code class="language-r arranque">(.*?)</code>', caja, re.S)
+        orden_pip = re.search(r'<code class="language-bash">(.*?)</code>', caja, re.S)
+        orden_r, orden_pip = (orden_r.group(1) if orden_r else ""), (orden_pip.group(1) if orden_pip else "")
+        for x in r:
+            if f'"{x}"' not in orden_r:
+                problemas.append(f"T3.3: el recuadro del entorno no instala {x}, que cargan los bloques")
+        for x in py:
+            if not re.search(r"\b" + re.escape(x) + r"\b", orden_pip):
+                problemas.append(f"T3.3: el recuadro del entorno no instala {x}, que importan los bloques")
+        # R3 · V-01, aparte de la derivación de arriba: si un bloque de Python dibuja, la orden de pip del recuadro (o la
+        # del capítulo 1) nombra matplotlib. Mira los bloques con su propia expresión y no con la lista `py`.
+        dibuja = any(leng == "python" and _DIBUJA_PY.search(_sin_comentarios(cod))
+                     for m_ in mods for _, leng, cod in _bloques_de(m_))
+        if dibuja and not re.search(r"\bmatplotlib\b", orden_pip) and "matplotlib" not in lo_que_instala_el_cap1()[1]:
+            problemas.append("V-01: un bloque de Python dibuja (`.plot(`, pyplot) y ni el recuadro del entorno ni el del "
+                             "capítulo 1 instalan matplotlib: `ImportError` al ejecutarlo en un entorno limpio")
+        if "@@" in caja:
+            problemas.append("T3.3: el recuadro del entorno conserva una marca sin completar")
+    return problemas
+
+
+# La crónica de producción, fuera de lo que el estudiante lee: la prosa sin comentarios ni código, los atributos que
+# se leen y las cadenas del JavaScript. Las palabras son las del capítulo 2 y las que este capítulo retiró en R3.
+_CRONICA = re.compile(r"\bauditor(?:es|ía|ías)?\b|\bensamblad(?:or|ores|o)\b"
+                      r"|\bgenerador(?:es)?\b(?!\s+de\s+números\s+(?:pseudo)?aleatorios)"
+                      r"|(?<![\w./-])json\b"
+                      r"|\b(?:primera|anterior)\s+versión\b|\bversión\s+anterior\b"
+                      r"|\bfase\s+0\b|\bplan\s+del\s+curso\b|\bsyllabus\b|\bmodelos?\s+de\s+lenguaje\b"
+                      r"|\bgenera_\w+|\bprecalculo/(?!FUENTES\.md)|\bel\s+curso\s+descartó\b"
+                      r"|\bno\s+publica\s+impresiones\b|\bverificad[oa]s?\s+contra\s+el\s+paquete\s+instalado\b"
+                      r"|\bcalculad[oa]s?\s+en\s+R\s+por\b|\bes\s+el\s+aviso,\s+no\s+el\s+ejemplo\b"
+                      r"|\bUn\s+caso\s+de\s+aviso\b|\banexo\s+del\s+módulo\b"
+                      r"|\bronda\s+\d\b|\bse\s+añadi[óo]\s+en\s+la\b", re.I)
+_ATRIBUTOS_LEIDOS = re.compile(r'\b(?:aria-label|title|alt|placeholder)="([^"]*)"')
+_AVISOS_JS = ("console.", "mal.push(", "throw new Error(")
+_COMENTARIO_JS = re.compile(r"(^|[\s;,{}()\]])//.*$", re.M)
+
+
+def _sin_avisos(js: str) -> str:
+    """El JavaScript sin las llamadas cuyos textos solo ve quien depura."""
+    trozos, i = [], 0
+    while True:
+        cand = [(js.find(pf, i), pf) for pf in _AVISOS_JS]
+        cand = [(j, pf) for j, pf in cand if j >= 0]
+        if not cand:
+            trozos.append(js[i:])
+            return "".join(trozos)
+        j, _ = min(cand)
+        trozos.append(js[i:j])
+        k = js.find("(", j)
+        prof, comilla, m = 0, None, k
+        while 0 <= m < len(js):
+            c = js[m]
+            if comilla:
+                if c == "\\":
+                    m += 2
+                    continue
+                if c == comilla:
+                    comilla = None
+            elif c in "'\"`":
+                comilla = c
+            elif c == "(":
+                prof += 1
+            elif c == ")":
+                prof -= 1
+                if prof == 0:
+                    break
+            m += 1
+        i = m + 1 if m > 0 else len(js)
+
+
+def _plano(x: str) -> str:
+    return " ".join(_html.unescape(re.sub(r"<[^>]+>", " ", x)).split())
+
+
+def cronica_visible(doc: str) -> list[str]:
+    """Cada aparición de la crónica de producción en lo que el estudiante lee."""
+    fin = doc.rfind("\n  <script>")
+    ini = doc.find('<template id="module-1">')
+    marcado = doc[ini:fin] if 0 <= ini < fin else ""
+    t = re.sub(r"<!--.*?-->", " ", marcado, flags=re.S)
+    t = re.sub(r"<pre\b.*?</pre>", " ", t, flags=re.S)
+    t = re.sub(r"<(script|style)\b.*?</\1>", " ", t, flags=re.S)
+    piezas = [("la prosa", _plano(t))]
+    piezas += [("un atributo leído", _plano(v)) for v in _ATRIBUTOS_LEIDOS.findall(t)]
+    js = re.sub(r"/\*.*?\*/", " ", doc[fin:], flags=re.S)
+    js = _COMENTARIO_JS.sub(r"\1", js)
+    js = _sin_avisos(js)
+    for lit in re.findall(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\.)*`", js):
+        piezas.append(("el JavaScript", _plano(lit[1:-1])))
+    return [f"{donde}: «…{texto[max(0, m.start() - 50):m.end() + 30]}…»"
+            for donde, texto in piezas for m in _CRONICA.finditer(texto)]
+
+
+def guardas_de_t34(doc: str) -> list[str]:
+    problemas = [f"T3.4: crónica de producción en lo que lee el estudiante, {h}" for h in cronica_visible(doc)]
+    try:
+        medidas = mide_duraciones_cap1.mide(doc)
+        decl = mide_duraciones_cap1.declaradas(doc)
+    except (SystemExit, Exception) as ex:   # noqa: BLE001
+        problemas.append(f"T3.1: no se pueden medir las duraciones del documento: {ex}")
+        return problemas
+    if len(decl) != len(medidas):
+        problemas.append(f"T3.1: la barra declara {len(decl)} duraciones para {len(medidas)} módulos")
+    for e, d in zip(medidas, decl):
+        med = e["min_principal"]
+        if abs(d - med) > mide_duraciones_cap1.TOLERANCIA * med:
+            problemas.append(f"T3.1: la duración declarada del módulo {e['modulo']} ({d} min) se sale de "
+                             f"±15 % de la medida ({med:.1f} min, mide_duraciones_cap1.py)")
+    return problemas
+
+
 def main() -> int:
     doc = PLANTILLA.read_text(encoding="utf-8")
     print(f"\n=== ensambla_cap3.py ===\nplantilla: {len(doc)/1024:.0f} KB\n")
@@ -4465,6 +5507,7 @@ def main() -> int:
     # corrección del 2026-09-02: escritas de una en una, las 51 preguntas de
     # los cinco capítulos tenían la correcta la PRIMERA, y el motor no baraja.
     doc = baraja_documento(doc, "cap3")
+    doc = completa_entorno(doc)
 
     doc = aplica_boton(doc, PUBLICADO, RAIZ, "franja")
     DESTINO.write_text(doc, encoding="utf-8")
@@ -4490,6 +5533,8 @@ def main() -> int:
           f"{ejercicios} ejercicios guiados · {quices} autoevaluación")
 
     problemas = []
+    problemas += guardas_de_t33(doc)
+    problemas += guardas_de_t34(doc)
     if mods != 12:
         problemas.append(f"módulos: {mods} (se esperan 12)")
     if ejercicios != 4:

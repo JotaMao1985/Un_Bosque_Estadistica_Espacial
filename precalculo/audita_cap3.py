@@ -79,7 +79,9 @@ import hashlib
 import inspect
 import json
 import math
+import os
 import pathlib
+import re
 import sys
 import warnings
 
@@ -94,6 +96,7 @@ from audita_base import (Auditoria, audita_geomapa, carga as _carga,
 
 import numpy as np
 import pandas as pd
+from scipy.stats import t as _t_dist
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 PRECALCULO = RAIZ / "precalculo"
@@ -1352,7 +1355,7 @@ def main() -> int:
              "hay un ejemplo de cada resultado alcanzable", f"resultados posibles {alcanzables}")
 
     # -----------------------------------------------------------------
-    a.titulo("Módulo 11 · el caso de aviso y quién falta del mapa")
+    a.titulo("Módulo 11 · el estrato y quién falta del mapa")
     ve = s11.dropna(subset=["estrato", "punt_global", "divipola"])
     em = ve.groupby("divipola").agg(n=("punt_global", "size"),
                                     x=("estrato", "mean"), p=("punt_global", "mean"))
@@ -1367,12 +1370,19 @@ def main() -> int:
         a.cierto(abs(math.tanh(z1 - h1) - b["lo"]) < 1e-6 and abs(math.tanh(z1 + h1) - b["hi"]) < 1e-6,
                  f"estrato: el intervalo del 95 % con n >= {b['umbral']}", f"{b['lo']:+.3f} a {b['hi']:+.3f}")
         a.igual(len(em) - len(s), b["n_fuera"], f"estrato: los que deja fuera n >= {b['umbral']}")
+        # R3 · V-15: el p de la r (cor.test: t de Student con n - 2 grados de libertad), rehecho con scipy
+        t_ = b["r"] * math.sqrt((len(s) - 2) / (1 - b["r"] ** 2))
+        a.cierto(abs(2 * _t_dist.sf(abs(t_), len(s) - 2) - b["p"]) < 1e-8,
+                 f"estrato: el p de la r con n >= {b['umbral']}", f"p = {b['p']:.5f}")
     # AQUÍ SE PEDÍA QUE EL SIGNO SE INVIRTIERA, con una bandera escrita a mano. La r sin filtrar es
     # negativa y no se distingue de cero, y la fuerte exige quitar casi nueve de cada diez municipios.
     bar = {b["umbral"]: b for b in D["m11"]["estrato"]["barrido"]}
     a.cierto(bar[0]["lo"] < 0 < bar[0]["hi"], "estrato: sin filtrar, la r no se distingue de cero",
              f"{bar[0]['lo']:+.3f} a {bar[0]['hi']:+.3f}")
     a.cierto(bar[1000]["lo"] > 0.4, "estrato: con los grandes, positiva y fuerte", f"desde {bar[1000]['lo']:+.3f}")
+    a.cierto(0.05 < bar[0]["p"] < 0.10 and bar[1000]["p"] < 0.05,
+             "estrato: sin filtrar el intervalo roza el cero (p entre 0.05 y 0.10); con los grandes, p < 0.05",
+             f"p = {bar[0]['p']:.5f}")
     a.igual(100.0 * bar[1000]["n_fuera"] / len(em), D["m11"]["estrato"]["pct_fuera_umbral_1000"],
             "estrato: qué parte de los municipios hay que quitar", tol=1e-6)
 
@@ -1394,6 +1404,289 @@ def main() -> int:
         # ... y ninguna lección atribuida mientras no haya un pasaje leído que la sostenga (es de R4).
         a.cierto(bool(c.get("que_es")) and "leccion" not in c and "anos" not in c,
                  f"caso citado '{c['id']}': dice qué es, sin lección")
+
+    # -----------------------------------------------------------------
+    # R3 · T3.2–T3.4. Lo que el capítulo cuenta de sus poblaciones, de su extracto y de dónde salen sus datos, rehecho
+    # aquí desde el crudo y desde los archivos que viajan, no desde el JSON.
+    a.titulo("R3 · las poblaciones que concilia el módulo 2, rehechas desde el crudo")
+    P3 = D["fuente"]["poblaciones"]
+    en_mapa = set(mun["divipola"])
+    pA = s11
+    pB = s11[s11["divipola"].notna()]
+    pC = s11[s11["divipola"].isin(en_mapa) & s11["punt_global"].notna()]
+    pD = s11[s11["divipola"].notna() & ~s11["divipola"].isin(en_mapa) & s11["punt_global"].notna()]
+    pE = s11[s11["edu_madre"].notna() & s11["divipola"].notna()]
+    pF = pE[~pE["divipola"].isin(en_mapa)]
+    pG = pE[pE["divipola"].isin(en_mapa)]
+    pH = s11[s11["estrato"].notna() & s11["divipola"].notna()]
+    a.igual(len(pA), P3["cohorte"]["n"], "1 · la cohorte con estado PUBLICAR")
+    a.igual(len(pB), P3["con_municipio"]["n"], "2 · con código de municipio")
+    a.igual(len(pA) - len(pB), P3["con_municipio"]["sin_municipio"], "y los que no lo traen")
+    a.igual(len(pC), P3["con_puntaje_en_mapa"]["n"], "3 · con puntaje, en un municipio con polígono")
+    a.igual(pC["divipola"].nunique(), P3["con_puntaje_en_mapa"]["n_municipios"], "3 · en cuántos municipios")
+    a.igual(len(pD), P3["sin_poligono"]["n"], "4 · con puntaje, en un código sin polígono")
+    a.cierto(pD["divipola"].nunique() == P3["sin_poligono"]["n_codigos"] == 1
+             and pD["divipola"].iloc[0] == P3["sin_poligono"]["codigo"],
+             "4 · y es un solo código", P3["sin_poligono"]["codigo"])
+    a.igual(len(pE), P3["con_educacion_madre"]["n"], "5 · con una de las diez categorías de educación de la madre")
+    a.igual(pE["divipola"].nunique(), P3["con_educacion_madre"]["n_municipios"], "5 · en cuántos municipios")
+    a.igual(len(pF), P3["con_educacion_madre_sin_poligono"]["n"], "6 · de las de la fila 5, en el código sin polígono")
+    a.igual(len(pG), P3["con_educacion_madre_en_mapa"]["n"], "7 · de las de la fila 5, en un municipio con polígono")
+    a.igual(pG["divipola"].nunique(), P3["con_educacion_madre_en_mapa"]["n_municipios"], "7 · en cuántos municipios")
+    a.igual(len(pH), P3["con_estrato"]["n"], "8 · con estrato, de 1 a 6")
+    a.igual(pH["divipola"].nunique(), P3["con_estrato"]["n_municipios"], "8 · en cuántos municipios")
+    a.cierto(len(pG) + len(pF) == len(pE) and len(pC) + len(pD) == int(pB["punt_global"].notna().sum()),
+             "la fila 5 se parte exactamente en la 6 y la 7, y la 3 y la 4 son lo que tiene puntaje de la 2: nada se pierde ni se cuenta dos veces")
+    # R3 · V-03 (verificación): lo que dejan fuera las filas 5 y 8 frente a la cohorte, por categoría, contado en el crudo.
+    ed_, es_ = s11["fami_educacionmadre"], s11["fami_estratovivienda"]
+    pe_, ph_ = P3["con_educacion_madre"]["pierde"], P3["con_estrato"]["pierde"]
+    a.igual(int(ed_.isna().sum()), pe_["sin_dato"], "fila 5: los de la cohorte sin dato de educación de la madre")
+    a.igual(int((ed_ == "No sabe").sum()), pe_["no_sabe"], "fila 5: los que contestaron «No sabe»")
+    a.igual(int((ed_ == "No Aplica").sum()), pe_["no_aplica"], "fila 5: los que contestaron «No Aplica»")
+    a.igual(len(pA) - len(pE), pe_["n"], "fila 5: lo que falta frente a la cohorte")
+    a.igual(pe_["sin_dato"] + pe_["no_sabe"] + pe_["no_aplica"], pe_["n"], "fila 5: las tres categorías suman lo que falta")
+    a.igual(100.0 * pe_["n"] / len(pA), pe_["pct"], "fila 5: lo que falta, en por ciento de la cohorte", tol=1e-6)
+    a.igual(int(es_.isna().sum()), ph_["sin_dato"], "fila 8: los de la cohorte sin dato de estrato")
+    a.igual(int((es_ == "Sin Estrato").sum()), ph_["sin_estrato"], "fila 8: los que traen «Sin Estrato»")
+    a.igual(len(pA) - len(pH), ph_["n"], "fila 8: lo que falta frente a la cohorte")
+    a.igual(ph_["sin_dato"] + ph_["sin_estrato"], ph_["n"], "fila 8: las dos categorías suman lo que falta")
+    a.igual(100.0 * ph_["n"] / len(pA), ph_["pct"], "fila 8: lo que falta, en por ciento de la cohorte", tol=1e-6)
+    a.cierto(not (s11["divipola"].isna() & (s11["edu_madre"].notna() | s11["estrato"].notna())).any(),
+             "los registros sin código de municipio no traen educación de la madre ni estrato (ya están en las categorías sin dato)")
+    pg = s11["punt_global"]
+    for k_, v_ in (("min", float(pg.min())), ("max", float(pg.max())), ("media", float(pg.mean())),
+                   ("sd", float(pg.std(ddof=1)))):
+        a.igual(v_, D["fuente"]["puntaje_global"][k_], f"la escala del puntaje global: {k_}", tol=1e-6)
+    ce = s11[s11["edu_madre"].notna() & s11["divipola"].notna()].groupby("edu_madre").size()
+    cod = D["m8"]["codificacion_edu"]
+    a.cierto([c["codigo"] for c in cod] == list(range(10)) and [c["categoria"] for c in cod] == list(EDU),
+             "la tabla del módulo 8 trae las diez categorías en el orden de los códigos de 0 a 9")
+    a.cierto([int(ce[c["codigo"]]) for c in cod] == [c["n"] for c in cod],
+             "y los estudiantes de cada una", str([c["n"] for c in cod][:3]) + "…")
+    a.igual(sum(c["n"] for c in cod), P3["con_educacion_madre"]["n"], "las diez categorías suman la fila 5")
+    niv = D["m11"]["estrato"]["niveles"]
+    cn = pH.groupby("estrato").size()
+    a.cierto([int(cn[v["estrato"]]) for v in niv] == [v["n"] for v in niv] and [v["estrato"] for v in niv] == [1, 2, 3, 4, 5, 6],
+             "los seis niveles de estrato y sus estudiantes", str([v["n"] for v in niv]))
+    a.igual(float(np.corrcoef(ve["estrato"], ve["punt_global"])[0, 1]), D["m11"]["estrato"]["r_individuo"],
+            "estrato: la r entre estudiantes", tol=1e-6)
+    wm = em["n"].to_numpy(float)
+    xm, pm = em["x"].to_numpy(float), em["p"].to_numpy(float)
+    mx, mp = np.average(xm, weights=wm), np.average(pm, weights=wm)
+    rw = np.average((xm - mx) * (pm - mp), weights=wm) / math.sqrt(
+        np.average((xm - mx) ** 2, weights=wm) * np.average((pm - mp) ** 2, weights=wm))
+    a.igual(rw, D["m11"]["estrato"]["r_ponderada"], "estrato: la r de los mismos municipios, pesados por sus estudiantes", tol=1e-6)
+
+    a.titulo("R3 · el tipo de unidad: cuántas hay, cuántas aportan y qué puntaje tienen")
+    pt = {t["tipo"]: t for t in D["m11"]["por_tipo"]}
+    unid = mun.groupby("tipo").size()
+    con_c = pC.groupby("divipola").size().rename("n").reset_index().merge(mun[["divipola", "tipo"]], on="divipola")
+    con_c = con_c.groupby("tipo").size()
+    gt = pG.merge(mun[["divipola", "tipo"]], on="divipola").groupby("tipo")["punt_global"].agg(["size", "mean", "std"])
+    for t, v in pt.items():
+        a.igual(int(unid[t]), v["unidades"], f"{t}: unidades de la capa")
+        a.igual(int(con_c[t]), v["con_estudiantes"], f"{t}: unidades con al menos un estudiante con puntaje")
+        a.igual(int(gt.loc[t, "size"]), v["n"], f"{t}: estudiantes de la fila 7")
+        a.igual(float(gt.loc[t, "mean"]), v["media"], f"{t}: puntaje medio de sus estudiantes", tol=1e-6)
+    a.igual(sum(v["unidades"] for v in pt.values()), len(mun), "los cuatro tipos suman las 1 122 unidades")
+    a.igual(sum(v["n"] for v in pt.values()), P3["con_educacion_madre_en_mapa"]["n"], "y sus estudiantes suman la fila 7")
+    a.cierto(unid["Isla"] == 1 and mun[mun["tipo"] == "Isla"]["divipola"].iloc[0] == "88001",
+             "la única isla es San Andrés (88001)")
+    sc = mun[mun["tipo"] == "Sin clasificar en DIVIPOLA vigente"]
+    a.cierto(len(sc) == 1 and sc["divipola"].iloc[0] == "94663" and int(pG[pG["divipola"] == "94663"].shape[0]) == pt[
+             "Sin clasificar en DIVIPOLA vigente"]["n"],
+             "el «sin clasificar» es Mapiripana, código 94663, y sus estudiantes son los 32 de la tabla")
+
+    a.titulo("R3 · el extracto que viaja con el capítulo, abierto desde fuera")
+    # `CAP3_ENTREGA` apunta a otra copia de la carpeta: el arnés de `prueba_auditor_cap3.py` le rompe archivos a una
+    # copia y exige que este auditor lo vea, como hace con el JSON.
+    ENT = pathlib.Path(os.environ.get("CAP3_ENTREGA") or RAIZ / "entrega" / "datos")
+    EX3 = D["extracto"]
+    a.cierto(EX3["carpeta"] == "entrega/datos", "la carpeta del extracto es entrega/datos")
+    for clave in ("conteo_puntaje", "clases", "departamentos", "edu_madre", "submuestra", "municipios_puntos", "reina",
+                  "nc", "municipios_poligonos"):
+        f = EX3[clave]
+        ruta = ENT / pathlib.Path(f["ruta"]).name
+        a.cierto(ruta.is_file() and ruta.stat().st_size == f["bytes"], f"{f['archivo']}: existe y pesa lo que el capítulo dice",
+                 f"{f['bytes']} bytes")
+    # El contenido de cada archivo nuevo, rehecho desde el crudo.
+    try:
+        cp = pd.read_csv(ENT / "cap3_municipios_conteo_puntaje.csv", dtype={"divipola": str})
+        ref = pC.groupby("divipola").agg(n=("punt_global", "size"), punt=("punt_global", "mean")).reset_index()
+        ref = ref.sort_values("divipola").reset_index(drop=True)
+        cp = cp.sort_values("divipola").reset_index(drop=True)
+        a.cierto(cp.columns.tolist() == ["divipola", "n", "punt"] and len(cp) == EX3["conteo_puntaje"]["filas"] == len(ref),
+                 "conteo_puntaje.csv: columnas y 1 113 filas", str(cp.columns.tolist()))
+        a.cierto(cp["divipola"].tolist() == ref["divipola"].tolist() and (cp["n"].to_numpy() == ref["n"].to_numpy()).all()
+                 and np.allclose(cp["punt"], ref["punt"], rtol=0, atol=1e-9),
+                 "conteo_puntaje.csv: el conteo y el puntaje medio de cada municipio salen del crudo")
+    except Exception as e_:  # un archivo roto o ausente se informa como fallo, no revienta el auditor
+        a.cierto(False, "conteo_puntaje.csv: se abre y trae lo que el capítulo dice", f"{type(e_).__name__}: {str(e_)[:80]}")
+    try:
+        em3 = pd.read_csv(ENT / "cap3_municipios_edu_madre.csv", dtype={"divipola": str}).sort_values("divipola").reset_index(drop=True)
+        rf3 = pE.groupby("divipola").agg(n=("punt_global", "size"), x=("edu_madre", "mean"), p=("punt_global", "mean")).reset_index()
+        rf3 = rf3.sort_values("divipola").reset_index(drop=True)
+        a.cierto(em3.columns.tolist() == ["divipola", "n", "x", "p"] and len(em3) == EX3["edu_madre"]["filas"] == len(rf3)
+                 and em3["divipola"].tolist() == rf3["divipola"].tolist() and (em3["n"].to_numpy() == rf3["n"].to_numpy()).all()
+                 and np.allclose(em3[["x", "p"]], rf3[["x", "p"]], rtol=0, atol=1e-9),
+                 "edu_madre.csv: n, educación media y puntaje medio de cada uno de los 1 114 municipios, desde el crudo")
+        a.cierto(hashlib.md5((ENT / "cap3_municipios_edu_madre.csv").read_bytes()).hexdigest()
+                 == hashlib.md5((SALIDAS / "cap3_municipios_edu_madre.csv").read_bytes()).hexdigest(),
+                 "edu_madre.csv es, byte a byte, el que el precálculo usa (precalculo/salidas)")
+    except Exception as e_:  # un archivo roto o ausente se informa como fallo, no revienta el auditor
+        a.cierto(False, "edu_madre.csv: se abre y trae lo que el capítulo dice", f"{type(e_).__name__}: {str(e_)[:80]}")
+    try:
+        dp3 = pd.read_csv(ENT / "cap3_departamentos.csv", dtype={"cod_dep": str}).sort_values("cod_dep").reset_index(drop=True)
+        rd3 = pB.assign(cod_dep=pB["divipola"].str[:2]).groupby("cod_dep").size().rename("n_est").reset_index()
+        a.cierto(dp3.columns.tolist() == ["cod_dep", "n_est"] and len(dp3) == 33
+                 and dp3["cod_dep"].tolist() == rd3["cod_dep"].tolist() and (dp3["n_est"].to_numpy() == rd3["n_est"].to_numpy()).all(),
+                 "departamentos.csv: los estudiantes de cada uno de los 33 departamentos, desde el crudo")
+        a.igual(int(dp3["n_est"].sum()), D["m7"]["total_estudiantes"], "departamentos.csv suma los 1 065 434 de la fila 2")
+    except Exception as e_:  # un archivo roto o ausente se informa como fallo, no revienta el auditor
+        a.cierto(False, "departamentos.csv: se abre y trae lo que el capítulo dice", f"{type(e_).__name__}: {str(e_)[:80]}")
+    try:
+        sm3 = pd.read_csv(ENT / "cap3_saber11_submuestra.csv", dtype={"divipola": str})
+        a.cierto(sm3.columns.tolist() == ["divipola", "estrato", "punt_global"] and len(sm3) == 4000,
+                 "submuestra: solo tres columnas, divipola, estrato y punt_global, y 4 000 filas")
+        clave3 = set(zip(pH["divipola"], pH["estrato"].astype(int), pH["punt_global"].astype(int)))
+        a.cierto(all((d_, int(e_), int(p_)) in clave3 for d_, e_, p_ in zip(sm3["divipola"], sm3["estrato"], sm3["punt_global"])),
+                 "submuestra: cada fila es una combinación que existe en el crudo")
+        sdm = EX3["submuestra"]["medida"]
+        a.igual(sm3["divipola"].nunique(), sdm["municipios"], "submuestra: municipios que toca")
+        comb = sm3.groupby(["divipola", "estrato", "punt_global"]).size()
+        a.igual(len(comb), sdm["combinaciones_distintas"], "submuestra: combinaciones distintas de las tres columnas")
+        a.igual(int((comb == 1).sum()), sdm["filas_unicas_en_su_combinacion"], "submuestra: filas únicas en su combinación")
+        nm = sm3.groupby("divipola").size()
+        a.igual(int((nm == 1).sum()), sdm["municipios_con_1_fila"], "submuestra: municipios con una sola fila")
+        a.igual(int((nm == 2).sum()), sdm["municipios_con_2_filas"], "submuestra: municipios con dos filas")
+        a.igual(int(nm.max()), sdm["max_filas_un_municipio"], "submuestra: el máximo de filas de un municipio")
+    except Exception as e_:  # un archivo roto o ausente se informa como fallo, no revienta el auditor
+        a.cierto(False, "cap3_saber11_submuestra.csv: se abre y trae lo que el capítulo dice", f"{type(e_).__name__}: {str(e_)[:80]}")
+    try:
+        cc3 = pd.read_csv(ENT / "cap3_desercion_clases.csv", dtype={"divipola": str})
+        cols3 = ["divipola", "clase_equal", "clase_quantile", "clase_fisher", "clase_sd", "clase_headtails"]
+        mun_d = mun.dropna(subset=["desercion"])
+        a.cierto(cc3.columns.tolist() == cols3 and len(cc3) == EX3["clases"]["filas"] == len(mun_d)
+                 and set(cc3["divipola"]) == set(mun_d["divipola"]),
+                 "desercion_clases.csv: las cinco clasificaciones de los 1 121 municipios con dato")
+        dz = mun_d.set_index("divipola")["desercion"].reindex(cc3["divipola"]).to_numpy()
+        a.cierto((cc3["clase_equal"].to_numpy() - 1 == np.array(mc.EqualInterval(dz, k=5).yb)).all(),
+                 "desercion_clases.csv: intervalos iguales, igual que mapclassify")
+        a.cierto((cc3["clase_fisher"].to_numpy() - 1 == np.array(mc.FisherJenks(dz, k=5).yb)).all(),
+                 "desercion_clases.csv: Fisher-Jenks, igual que mapclassify")
+        brk = np.quantile(dz, np.linspace(0, 1, 6))
+        a.cierto((cc3["clase_quantile"].to_numpy() == np.clip(np.searchsorted(brk[1:-1], dz, side="right"), 0, 4) + 1).all(),
+                 "desercion_clases.csv: cuantiles, cerrados por la izquierda como classInt")
+        a.cierto(sorted(cc3["clase_sd"].unique()) == [1, 2, 3, 4, 5],
+                 "desercion_clases.csv: la desviación estándar entrega las cinco clases",
+                 str(np.bincount(cc3["clase_sd"] - 1).tolist()))
+        a.cierto(np.bincount(cc3["clase_headtails"] - 1).tolist() == D["m4"]["headtails"]["tam"],
+                 "desercion_clases.csv: head/tails, con sus dos clases", str(D["m4"]["headtails"]["tam"]))
+    except Exception as e_:  # un archivo roto o ausente se informa como fallo, no revienta el auditor
+        a.cierto(False, "desercion_clases.csv: se abre y trae lo que el capítulo dice", f"{type(e_).__name__}: {str(e_)[:80]}")
+    # Los de los capítulos 1 y 2, que aquí solo se leen: siguen siendo lo que `datos/procesado` dice.
+    import geopandas as gpd
+    import shapely
+    pol = None
+    try:
+        pol = gpd.read_file(ENT / "cap2_municipios.gpkg")
+        a.cierto(pol.crs is not None and pol.crs.to_epsg() == D["m7"]["crs_epsg"] == 9377 and "metre" in pol.crs.axis_info[0].unit_name.lower(),
+                 "los polígonos que el capítulo mide están en EPSG:9377, cuya unidad es el metro", f"{pol.crs.to_epsg()}")
+        a.cierto(pol["divipola"].tolist() == mun["divipola"].tolist() or set(pol["divipola"]) == set(mun["divipola"]),
+                 "cap2_municipios.gpkg tiene los mismos 1 122 códigos que la capa")
+    except Exception as e_:  # un archivo roto o ausente se informa como fallo, no revienta el auditor
+        pol = None
+        a.cierto(False, "cap2_municipios.gpkg: se abre y trae lo que el capítulo dice", f"{type(e_).__name__}: {str(e_)[:80]}")
+    try:
+        pt9 = gpd.read_file(ENT / "cap1_municipios.gpkg")
+        a.cierto(set(pt9["divipola"]) == set(mun["divipola"]) and int(pt9["desercion"].notna().sum()) == D["m1"]["n_con_dato"],
+                 "cap1_municipios.gpkg: los mismos códigos y 1 121 con deserción")
+    except Exception as e_:  # un archivo roto o ausente se informa como fallo, no revienta el auditor
+        a.cierto(False, "cap1_municipios.gpkg: se abre y trae lo que el capítulo dice", f"{type(e_).__name__}: {str(e_)[:80]}")
+    try:
+        gal = (ENT / "cap1_municipios_reina.gal").read_text().split("\n")
+        a.cierto(int(gal[0].split()[1]) == len(mun), "cap1_municipios_reina.gal: la vecindad de los 1 122 municipios", gal[0])
+        ncp = gpd.read_file(ENT / "cap1_nc.gpkg")
+        a.cierto(len(ncp) == D["m3"]["n"] and "SID74" in ncp.columns, "cap1_nc.gpkg: los 100 condados con SID74")
+    except Exception as e_:  # un archivo roto o ausente se informa como fallo, no revienta el auditor
+        a.cierto(False, "cap1_municipios_reina.gal y cap1_nc.gpkg: se abre y trae lo que el capítulo dice", f"{type(e_).__name__}: {str(e_)[:80]}")
+    if pol is not None:
+        # El módulo 7 sobre el extracto y sobre los polígonos completos: los vértices y la parte de Bogotá, rehechos aquí.
+        cx, cm = EX3["cifras"]["extracto"], EX3["cifras"]["completo"]
+        a.igual(int(shapely.get_num_coordinates(pol.geometry.values).sum()), cx["n_vertices"], "vértices del extracto")
+        comp = gpd.read_file(PROCESADO / "colombia_adm2.gpkg").to_crs(9377)
+        a.igual(int(shapely.get_num_coordinates(comp.geometry.values).sum()), cm["n_vertices"], "vértices de los polígonos completos")
+
+        def parte_bogota(g, col):
+            d_ = g[col].str[:2]
+            ar = g.geometry.area.groupby(d_).sum()
+            return 100.0 * ar["11"] / ar.sum()
+
+        a.igual(parte_bogota(pol, "divipola"), cx["bogota_area_pct"], "Bogotá en el área del país, con el extracto", tol=1e-8)
+        comp["divipola"] = comp["shapeID"].map(dict(zip(mun["shapeID"], mun["divipola"])))
+        a.igual(parte_bogota(comp, "divipola"), cm["bogota_area_pct"], "Bogotá en el área del país, con los polígonos completos", tol=1e-8)
+        a.cierto(cx["r_olson"] == cm["r_olson"] == 1 and abs(cx["r_contiguo_60"] - cm["r_contiguo_60"]) < 1e-3
+                 and abs(cx["r_contiguo_60"] - cm["r_contiguo_60"]) > 1e-6,
+                 "lo único que mueve el extracto es el contiguo de 60 iteraciones, en la cuarta cifra decimal",
+                 f"{cx['r_contiguo_60']:.6f} frente a {cm['r_contiguo_60']:.6f}")
+
+    # R3 · V-02 (verificación): el cero inicial del DIVIPOLA. Se rehace el cruce de un lector sin cuidado: el código leído
+    # como número, comparado como texto con el de los polígonos (lo que hace `merge(by = "divipola")` de R entre un
+    # carácter y un entero).
+    ct = EX3["codigo_texto"]
+    try:
+        poligonos = pd.read_csv(PROCESADO / "municipios_llave.csv", dtype={"divipola": str})
+        for archivo, filas_, k_cruzan, k_pierde in (
+                ("cap3_municipios_conteo_puntaje.csv", "n_con_puntaje", "n_cruzan_leido_como_numero", "n_pierde"),
+                ("cap3_municipios_edu_madre.csv", "n_edu_madre", "n_cruzan_edu_leido_como_numero", "n_pierde_edu_madre")):
+            d_ = pd.read_csv(ENT / archivo, dtype={"divipola": str})
+            como_numero = d_["divipola"].astype(int).astype(str)
+            cruzan = int(como_numero.isin(set(poligonos["divipola"])).sum())
+            cruzan_bien = int(d_["divipola"].isin(set(poligonos["divipola"])).sum())
+            a.cierto(len(d_) == ct[filas_] and cruzan == ct[k_cruzan] and cruzan_bien - cruzan == ct[k_pierde],
+                     f"el cero inicial: {archivo} leído como número cruza {ct[k_cruzan]} códigos y pierde {ct[k_pierde]}",
+                     f"{cruzan} cruzan, {cruzan_bien} con el código como texto")
+        cero = poligonos[poligonos["divipola"].str.startswith("0")]
+        a.cierto(sorted(cero["divipola"].str[:2].unique()) == sorted(ct["prefijos_con_cero"]) == ["05", "08"]
+                 and sorted(cero["departamento"].unique()) == sorted(ct["departamentos_con_cero"]),
+                 "los códigos con cero inicial son los de Antioquia (05) y Atlántico (08)", str(ct["departamentos_con_cero"]))
+        a.cierto(ct["ejemplo"]["texto"] == sorted(cero["divipola"])[0] and ct["ejemplo"]["numero"] == int(ct["ejemplo"]["texto"])
+                 and ct["ejemplo"]["municipio"] == cero.sort_values("divipola")["municipio"].iloc[0],
+                 "el ejemplo del cero inicial (el primer código, su número y su municipio) es el de la capa",
+                 ct["ejemplo"]["texto"])
+        dd_ = pd.read_csv(ENT / "cap3_departamentos.csv", dtype={"cod_dep": str})
+        a.igual(int((~dd_["cod_dep"].astype(int).astype(str).isin(set(dd_["cod_dep"]))).sum()), ct["n_departamentos_con_cero"],
+                "cap3_departamentos.csv: los códigos de departamento que pierden el cero al leerse como número")
+    except Exception as e_:
+        a.cierto(False, "el cero inicial del DIVIPOLA se rehace desde los archivos del extracto", f"{type(e_).__name__}: {str(e_)[:80]}")
+
+    a.titulo("R3 · de dónde sale cada dato: lo que el capítulo copia de procedencia.json")
+    PJ = json.loads((PROCESADO / "procedencia.json").read_text(encoding="utf-8"))
+    pr = D["fuente"]["procedencia"]
+    a.cierto(pr["men"]["licencia"] == PJ["MEN_2024"]["licencia"] == "CC BY-SA 4.0" and pr["men"]["anio"] == PJ["MEN_2024"]["anio"]
+             and pr["men"]["recurso"] == PJ["MEN_2024"]["fuente_url"].rsplit("/", 1)[-1]
+             and pr["men"]["n"] == PJ["MEN_2024"]["n"], "MEN: año, recurso, licencia y n, los de procedencia.json",
+             f"{pr['men']['recurso']} · {pr['men']['licencia']}")
+    a.cierto(pr["saber11"]["licencia"] == PJ["SABER11"]["licencia"] == "CC BY-SA 4.0" and pr["saber11"]["periodo"] == PJ["SABER11"]["periodo"] == PERIODO_S11
+             and pr["saber11"]["recurso"] == PJ["SABER11"]["recurso"] and pr["saber11"]["n"] == PJ["SABER11"]["n_registros"] == len(s11),
+             "ICFES: periodo, recurso, licencia y n, los de procedencia.json y los del crudo", f"{pr['saber11']['recurso']}")
+    a.cierto(pr["adm2"]["licencia"] == PJ["ADM2"]["licencia"] == "CC BY 4.0" and pr["adm2"]["n"] == PJ["ADM2"]["n"] == len(mun),
+             "geoBoundaries: licencia y n, los de procedencia.json", pr["adm2"]["redistribuidor"][:30])
+    # R3 · V-14: el DIVIPOLA oficial, de la fila 1b de FUENTES.md leída aquí por separado, y el guion que lo descarga.
+    f1b = [l for l in (RAIZ / "precalculo" / "FUENTES.md").read_text(encoding="utf-8").splitlines() if l.startswith("| 1b |")]
+    col = [c.strip() for c in f1b[0].split("|")] if len(f1b) == 1 else []
+    m_rec = re.search(r"`([a-z0-9]{4}-[a-z0-9]{4})`", col[3]) if len(col) > 5 else None
+    rec = m_rec.group(1) if m_rec else ""
+    llave_r = (RAIZ / "precalculo" / "llave_divipola.R").read_text(encoding="utf-8")
+    a.cierto(len(f1b) == 1 and "DIVIPOLA oficial" in col[2] and pr["divipola"]["recurso"] == rec != ""
+             and pr["divipola"]["licencia"] == col[4] == "CC BY-SA 4.0" and f"**{pr['divipola']['fuente']}**" in col[3]
+             and col[3].rstrip(")").endswith(pr["divipola"]["portal"]) and rec in llave_r,
+             "DIVIPOLA oficial: entidad, portal, recurso y licencia, los de la fila 1b de FUENTES.md, y el guion que lo descarga usa el mismo recurso",
+             f"{pr['divipola']['recurso']} · {pr['divipola']['licencia']}")
+    c1 = json.loads((SALIDAS / "cap1_datos.json").read_text(encoding="utf-8"))
+    lic_nc = [l for l in c1["ecosistema"]["licencias_datos"] if l["archivo"] == "cap1_nc.gpkg"]
+    a.cierto(len(lic_nc) == 1 and lic_nc[0]["paquete"] == "sf", "la licencia de nc es la que el capítulo 1 declara, la del paquete sf",
+             lic_nc[0]["licencia"] if lic_nc else "")
 
     # -----------------------------------------------------------------
     a.titulo("Los mapas")

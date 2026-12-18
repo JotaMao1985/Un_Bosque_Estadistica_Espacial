@@ -3504,7 +3504,16 @@ solucion_cap3 <- function() {
   set.seed(SEMILLA)
   E <- list()
 
-  mun <- carga_municipios(proc = "datos/procesado")
+  # R3 · T3.3: el ejercicio lee `entrega/datos/`, que es lo que tiene quien lo hace desde el sitio:
+  # la deserción de `cap1_municipios.gpkg` y los nombres de `cap2_municipios.gpkg`. Las cifras no se
+  # mueven: son las mismas columnas de la misma capa, en el mismo orden (lo comprueba el ancla de
+  # `genera_datos_cap3.R`).
+  suppressPackageStartupMessages(library(sf))
+  d1 <- sf::st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE)
+  n2 <- sf::st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
+  mun <- data.frame(divipola = d1$divipola, desercion = d1$desercion)
+  mun$municipio <- n2$municipio[match(mun$divipola, n2$divipola)]
+  mun$departamento <- n2$departamento[match(mun$divipola, n2$divipola)]
   des <- mun$desercion
   ok  <- is.finite(des)
   # Los cuatro esquemas con k. Head/tails NO entra (D2, 2026-12-14): con
@@ -3582,7 +3591,8 @@ solucion_cap3 <- function() {
   E$e1 <- list(
     titulo = "El mapa que quieras",
     enunciado = paste(
-      "Con la deserción escolar municipal, clasifica el mapa con intervalos",
+      "Con la deserción escolar municipal (`cap1_municipios.gpkg`; los nombres de",
+      "los municipios, en `cap2_municipios.gpkg`), clasifica el mapa con intervalos",
       "iguales, cuantiles, Fisher-Jenks y desviación estándar, y con k de 3",
       "a 9 clases. Descarta las configuraciones que no entreguen las k",
       "clases pedidas. Para cada municipio anota la clase RELATIVA que le",
@@ -3651,10 +3661,12 @@ solucion_cap3 <- function() {
   # Los dos existen y dan cifras parecidas pero distintas; leer el
   # equivocado publicaría un número que no cuadra con el módulo que el
   # ejercicio dice practicar.
-  s11 <- data.table::fread("precalculo/salidas/cap3_municipios_conteo_tasa.csv",
+  s11 <- data.table::fread("entrega/datos/cap3_municipios_conteo_puntaje.csv",
                            encoding = "UTF-8", showProgress = FALSE,
                            colClasses = c(divipola = "character"))
   data.table::setnames(s11, "punt", "p")
+  s11[, `:=`(municipio = n2$municipio[match(divipola, n2$divipola)],
+             departamento = n2$departamento[match(divipola, n2$divipola)])]
   r_p <- cor(s11$n, s11$p)
   r_s <- cor(s11$n, s11$p, method = "spearman")
   top_n <- s11[order(-n)][1:20]
@@ -3671,9 +3683,9 @@ solucion_cap3 <- function() {
     stop("E2: la lectura dice que los pequeños asoman abajo y no arriba")
 
   E$e2 <- list(
-    titulo = "Conteo o tasa",
+    titulo = "Conteo o puntaje medio",
     enunciado = paste(
-      "Con `cap3_municipios_conteo_tasa.csv` (número de estudiantes y puntaje",
+      "Con `cap3_municipios_conteo_puntaje.csv` (número de estudiantes y puntaje",
       "medio por municipio), dibuja los dos coropletos: el del conteo y el",
       "de la media. Calcula la correlación de Pearson y la de Spearman",
       "entre las dos variables, y cuenta cuántos municipios comparten el",
@@ -3737,11 +3749,12 @@ solucion_cap3 <- function() {
   # -------------------------------------------------------------------
   message("  E3 · traza tú las zonas")
   suppressPackageStartupMessages(library(spdep))
-  f_nb <- file.path("precalculo", "cache", sprintf("nb_reina_%d.rds", nrow(mun)))
-  if (!file.exists(f_nb)) stop("falta la cache del grafo: ejecuta antes genera_cap3.R")
-  nb <- readRDS(f_nb)
+  # El grafo es el de `cap1_municipios_reina.gal`, la vecindad de reina de los 1 122 municipios que el
+  # capítulo 1 publica (el aviso de los tres subgrafos son las dos islas).
+  nb <- suppressWarnings(spdep::read.gal("entrega/datos/cap1_municipios_reina.gal", override.id = TRUE))
+  if (length(nb) != nrow(mun)) stop("el grafo publicado no es el de los 1 122 municipios")
 
-  s11b <- data.table::fread("precalculo/salidas/cap3_municipios_edu_madre.csv",
+  s11b <- data.table::fread("entrega/datos/cap3_municipios_edu_madre.csv",
                             encoding = "UTF-8", showProgress = FALSE,
                             colClasses = c(divipola = "character"))
   idx <- match(s11b$divipola, mun$divipola)
@@ -3789,15 +3802,18 @@ solucion_cap3 <- function() {
   E$e3 <- list(
     titulo = "Traza tú las zonas",
     enunciado = paste(
-      "Agrupa los 1 122 municipios en 33 zonas de dos maneras: (a) haciendo",
+      "Con `cap1_municipios_reina.gal` (la vecindad de reina) y",
+      "`cap3_municipios_edu_madre.csv` (la educación media de la madre y el puntaje",
+      "medio de cada municipio), agrupa los 1 122 municipios en 33 zonas de dos maneras: (a) haciendo",
       "crecer 33 regiones CONTIGUAS desde semillas al azar sobre el grafo de",
       "vecindad, y (b) repartiendo los municipios al azar sin mirar dónde",
       "están, conservando los tamaños de los departamentos reales. Repite",
-      "200 veces cada una y calcula, para cada partición, la correlación",
-      "entre la educación media de la madre y el puntaje medio de la zona,",
-      "ponderando por el número de estudiantes. ¿Cuál de las dos da",
-      "correlaciones más altas? Repite todo sin ponderar: ¿era el ponderador",
-      "lo que separaba a las dos familias? Compara también las dos medias sin",
+      "200 veces cada una y calcula, para cada partición, la media de cada",
+      "zona de la educación de la madre y del puntaje, ponderando por el número",
+      "de estudiantes de cada municipio, y la correlación (sin ponderar) entre",
+      "las medias de zona. ¿Cuál de las dos da",
+      "correlaciones más altas? Repite todo con las medias de zona sin ponderar:",
+      "¿era el ponderador lo que separaba a las dos familias? Compara también las dos medias sin",
       "ponderar con la correlación, sin ponderar, entre los municipios sin",
       "agrupar."),
     pasos = list(
@@ -3852,10 +3868,10 @@ solucion_cap3 <- function() {
   # que contiene el cero; ahora cada r lleva el suyo.
   # -------------------------------------------------------------------
   message("  E4 · qué publicarías")
-  ve <- data.table::fread("datos/procesado/saber11_20224_submuestra.csv",
-                          encoding = "UTF-8", showProgress = FALSE)
+  ve <- data.table::fread("entrega/datos/cap3_saber11_submuestra.csv",
+                          encoding = "UTF-8", showProgress = FALSE,
+                          colClasses = c(divipola = "character"))
   ve <- ve[!is.na(estrato) & !is.na(punt_global)]
-  ve[, divipola := sprintf("%05d", as.integer(divipola))]
   em <- ve[, .(n = .N, x = mean(estrato), p = mean(punt_global)), by = divipola]
   UM <- c(0L, 5L, 10L, 25L, 50L)
   barr <- lapply(UM, function(u) {
@@ -3877,7 +3893,7 @@ solucion_cap3 <- function() {
   E$e4 <- list(
     titulo = "Qué publicarías",
     enunciado = paste(
-      "Con la submuestra de Saber 11 (`saber11_20224_submuestra.csv`),",
+      "Con la submuestra de Saber 11 (`cap3_saber11_submuestra.csv`),",
       "calcula la correlación entre el estrato de vivienda y el puntaje",
       "global a nivel de ESTUDIANTE. Después agrega por municipio y repite",
       "la correlación filtrando por municipios con al menos 0, 5, 10, 25 y",

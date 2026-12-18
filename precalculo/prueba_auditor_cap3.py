@@ -39,8 +39,12 @@ Devuelve 1 si algún defecto se cuela.
 from __future__ import annotations
 
 import json
+import os
 import pathlib
+import shutil
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from prueba_auditor_base import arnes
@@ -693,13 +697,239 @@ def defectos():
     obj("26 · el año de Saber 11 deja de ser el del periodo del archivo",
         "datos", lambda d: d["fuente"].__setitem__("anio", 2023))
 
+    # --- 27. R3 (2026-12-17) · las poblaciones, el tipo de unidad, el extracto y la procedencia -------------------
+    # Cada cifra que el módulo 2 concilia, que el módulo 11 reparte por tipo y que el módulo 12 cita de dónde sale.
+    # Los valores inyectados no están en el archivo: ninguna cifra falsa coincide con una verdadera.
+    for k_, v_ in (("cohorte", 1065437), ("con_municipio", 1065431), ("con_puntaje_en_mapa", 1065141),
+                   ("sin_poligono", 293), ("con_educacion_madre", 975953), ("con_educacion_madre_sin_poligono", 265),
+                   ("con_educacion_madre_en_mapa", 975691), ("con_estrato", 954085)):
+        obj(f"27 · la población «{k_}» del módulo 2 deja de ser la del crudo",
+            "datos", lambda d, k_=k_, v_=v_: d["fuente"]["poblaciones"][k_].__setitem__("n", v_))
+    obj("27 · el nº de municipios de la fila 3 cambia",
+        "datos", lambda d: d["fuente"]["poblaciones"]["con_puntaje_en_mapa"].__setitem__("n_municipios", 1112))
+    obj("27 · el nº de municipios de la fila 5 cambia",
+        "datos", lambda d: d["fuente"]["poblaciones"]["con_educacion_madre"].__setitem__("n_municipios", 1115))
+    obj("27 · el código sin polígono deja de ser el 27086",
+        "datos", lambda d: d["fuente"]["poblaciones"]["sin_poligono"].__setitem__("codigo", "27087"))
+    obj("27 · los registros sin código de municipio cambian",
+        "datos", lambda d: d["fuente"]["poblaciones"]["con_municipio"].__setitem__("sin_municipio", 3))
+    obj("27 · el puntaje global máximo deja de ser el del archivo",
+        "datos", lambda d: d["fuente"]["puntaje_global"].__setitem__("max", 478))
+    obj("27 · la desviación del puntaje global cambia",
+        "datos", lambda d: d["fuente"]["puntaje_global"].__setitem__("sd", 52.1717171717))
+    obj("27 · los estudiantes de una categoría de educación de la madre cambian",
+        "datos", lambda d: d["m8"]["codificacion_edu"][3].__setitem__("n", 139735))
+    obj("27 · dos categorías de la tabla de códigos cambian de orden",
+        "datos", lambda d: d["m8"].__setitem__("codificacion_edu",
+            d["m8"]["codificacion_edu"][:2][::-1] + d["m8"]["codificacion_edu"][2:]))
+    obj("27 · los estudiantes de un nivel de estrato cambian",
+        "datos", lambda d: d["m11"]["estrato"]["niveles"][2].__setitem__("n", 220519))
+    obj("27 · la r del estrato entre estudiantes cambia",
+        "datos", lambda d: d["m11"]["estrato"].__setitem__("r_individuo", 0.2717171717))
+    obj("27 · la r del estrato con los municipios pesados cambia",
+        "datos", lambda d: d["m11"]["estrato"].__setitem__("r_ponderada", 0.3131313131))
+    obj("27 · las unidades de un tipo del módulo 11 cambian",
+        "datos", lambda d: d["m11"]["por_tipo"][2].__setitem__("unidades", 19))
+    obj("27 · las unidades con estudiantes de un tipo cambian",
+        "datos", lambda d: d["m11"]["por_tipo"][2].__setitem__("con_estudiantes", 12))
+    obj("27 · los estudiantes de un tipo cambian",
+        "datos", lambda d: d["m11"]["por_tipo"][1].__setitem__("n", 915))
+    obj("27 · el puntaje medio de un tipo cambia",
+        "datos", lambda d: d["m11"]["por_tipo"][3].__setitem__("media", 189.25))
+    obj("27 · el MEN pasa a publicarse con otra licencia",
+        "datos", lambda d: d["fuente"]["procedencia"]["men"].__setitem__("licencia", "CC BY 4.0"))
+    obj("27 · el recurso del MEN deja de ser el de procedencia.json",
+        "datos", lambda d: d["fuente"]["procedencia"]["men"].__setitem__("recurso", "xxxx-1234"))
+    obj("27 · el periodo de Saber 11 de la procedencia deja de ser el del archivo",
+        "datos", lambda d: d["fuente"]["procedencia"]["saber11"].__setitem__("periodo", "20214"))
+    obj("27 · el n de Saber 11 de la procedencia deja de ser el del crudo",
+        "datos", lambda d: d["fuente"]["procedencia"]["saber11"].__setitem__("n", 1065435))
+    obj("27 · los límites de geoBoundaries pasan a otra licencia",
+        "datos", lambda d: d["fuente"]["procedencia"]["adm2"].__setitem__("licencia", "CC BY-SA 4.0"))
+    obj("27 · el sistema de referencia con que se miden las áreas deja de ser el 9377",
+        "datos", lambda d: d["m7"].__setitem__("crs_epsg", 4326))
+    obj("27 · un archivo del extracto pesa otra cosa que la que el capítulo dice",
+        "datos", lambda d: d["extracto"]["conteo_puntaje"].__setitem__("bytes", 28966))
+    obj("27 · el extracto dice otro nº de filas para la tabla de educación de la madre",
+        "datos", lambda d: d["extracto"]["edu_madre"].__setitem__("filas", 1113))
+    obj("27 · el tamaño de otro archivo reutilizado cambia",
+        "datos", lambda d: d["extracto"]["municipios_poligonos"].__setitem__("bytes", 4345857))
+    obj("27 · la submuestra dice tocar otro nº de municipios",
+        "datos", lambda d: d["extracto"]["submuestra"]["medida"].__setitem__("municipios", 674))
+    obj("27 · la submuestra dice otras combinaciones distintas",
+        "datos", lambda d: d["extracto"]["submuestra"]["medida"].__setitem__("combinaciones_distintas", 3645))
+    obj("27 · la submuestra dice otros municipios con una sola fila",
+        "datos", lambda d: d["extracto"]["submuestra"]["medida"].__setitem__("municipios_con_1_fila", 256))
+    obj("27 · los vértices del extracto cambian",
+        "datos", lambda d: d["extracto"]["cifras"]["extracto"].__setitem__("n_vertices", 207521))
+    obj("27 · los vértices completos cambian",
+        "datos", lambda d: d["extracto"]["cifras"]["completo"].__setitem__("n_vertices", 5031859))
+    obj("27 · la parte de Bogotá sobre el extracto cambia",
+        "datos", lambda d: d["extracto"]["cifras"]["extracto"].__setitem__("bogota_area_pct", 0.1523636866))
+    obj("27 · la parte de Bogotá sobre los polígonos completos cambia",
+        "datos", lambda d: d["extracto"]["cifras"]["completo"].__setitem__("bogota_area_pct", 0.1533386167))
+    obj("27 · el cartograma contiguo del extracto da lo mismo que el completo: el extracto no movería nada",
+        "datos", lambda d: d["extracto"]["cifras"]["extracto"].__setitem__("r_contiguo_60", 0.816941034))
+    obj("27 · el cartograma contiguo del extracto se aparta una décima del completo",
+        "datos", lambda d: d["extracto"]["cifras"]["extracto"].__setitem__("r_contiguo_60", 0.917029))
+    obj("27 · el cartograma de Olson deja de ser exacto sobre el extracto",
+        "datos", lambda d: d["extracto"]["cifras"]["extracto"].__setitem__("r_olson", 0.9999))
+
+    # --- 29. R3 · la verificación (V-02, V-03, V-14, V-15, 2026-12-17) -------------------------------------------------
+    # Las pérdidas por categoría de las filas 5 y 8, el cero inicial del DIVIPOLA, el p del estrato y la fila 1b de
+    # FUENTES.md. Ningún valor inyectado está en el archivo.
+    for k_, c_, v_ in (("con_educacion_madre", "sin_dato", 62013), ("con_educacion_madre", "no_sabe", 25271),
+                       ("con_educacion_madre", "no_aplica", 2197), ("con_educacion_madre", "n", 89481),
+                       ("con_educacion_madre", "pct", 8.5123456789), ("con_estrato", "sin_dato", 71809),
+                       ("con_estrato", "sin_estrato", 39541), ("con_estrato", "n", 111347),
+                       ("con_estrato", "pct", 10.5123456789)):
+        obj(f"29 · lo que deja fuera la fila «{k_}»: {c_} deja de ser el del crudo",
+            "datos", lambda d, k_=k_, c_=c_, v_=v_: d["fuente"]["poblaciones"][k_]["pierde"].__setitem__(c_, v_))
+    obj("29 · el p de la r del estrato sin filtrar cambia",
+        "datos", lambda d: d["m11"]["estrato"]["barrido"][0].__setitem__("p", 0.0437171717))
+    obj("29 · el p de la r del estrato con n >= 100 cambia",
+        "datos", lambda d: d["m11"]["estrato"]["barrido"][3].__setitem__("p", 0.0213131313))
+    for c_, v_ in (("n_pierde", 149), ("n_cruzan_leido_como_numero", 964), ("n_con_puntaje", 1112),
+                   ("n_edu_madre", 1115), ("n_pierde_edu_madre", 147), ("n_cruzan_edu_leido_como_numero", 964),
+                   ("n_departamentos_con_cero", 3)):
+        obj(f"29 · el cero inicial del DIVIPOLA: {c_} deja de ser el medido",
+            "datos", lambda d, c_=c_, v_=v_: d["extracto"]["codigo_texto"].__setitem__(c_, v_))
+    obj("29 · el cero inicial: los departamentos que lo pierden dejan de ser Antioquia y Atlántico",
+        "datos", lambda d: d["extracto"]["codigo_texto"].__setitem__("departamentos_con_cero", ["Antioquia", "Bolívar"]))
+    obj("29 · el cero inicial: el municipio del ejemplo cambia",
+        "datos", lambda d: d["extracto"]["codigo_texto"]["ejemplo"].__setitem__("municipio", "Bello"))
+    obj("29 · el cero inicial: el código del ejemplo cambia",
+        "datos", lambda d: d["extracto"]["codigo_texto"]["ejemplo"].__setitem__("texto", "05002"))
+    for c_, v_ in (("recurso", "abcd-1234"), ("licencia", "CC BY 4.0"), ("fuente", "IGAC"), ("portal", "dane.gov.co")):
+        obj(f"29 · el DIVIPOLA oficial: {c_} deja de ser el de la fila 1b de FUENTES.md",
+            "datos", lambda d, c_=c_, v_=v_: d["fuente"]["procedencia"]["divipola"].__setitem__(c_, v_))
+
     return D
 
 
+# --- 28. R3 · los archivos de `entrega/datos/` -------------------------------------------------------------------
+# El arnés de arriba envenena el JSON; los archivos que viajan con el capítulo no están en él. Aquí se copia la
+# carpeta, se le rompe un archivo y se exige que el auditor, apuntado a esa copia con `CAP3_ENTREGA`, falle.
+def _cambia_csv(ruta, fn):
+    t = ruta.read_text(encoding="utf-8")
+    n = fn(t)
+    if n == t:
+        raise RuntimeError(f"la mutación no cambió {ruta.name}")
+    ruta.write_text(n, encoding="utf-8")
+
+
+def defectos_de_archivo():
+    """(nombre, acción sobre la copia de entrega/datos). Los valores inyectados no están en el archivo."""
+    def csv(nombre_arch, fn):
+        return lambda d: _cambia_csv(d / nombre_arch, fn)
+
+    def primera_fila(t, f):
+        enc, *filas = t.split("\n")
+        cols = filas[0].split(",")
+        return "\n".join([enc, ",".join(f(cols))] + filas[1:])
+
+    def cambia(i, v):
+        def g(cols):
+            cols[i] = v
+            return cols
+        return g
+
+    L = []
+    L.append(("28 · conteo_puntaje.csv: el conteo de un municipio cambia",
+              csv("cap3_municipios_conteo_puntaje.csv", lambda t: primera_fila(t, cambia(1, "55329")))))
+    L.append(("28 · conteo_puntaje.csv: el puntaje medio de un municipio cambia",
+              csv("cap3_municipios_conteo_puntaje.csv", lambda t: primera_fila(t, cambia(2, "250.69")))))
+    L.append(("28 · conteo_puntaje.csv: pierde una fila",
+              csv("cap3_municipios_conteo_puntaje.csv", lambda t: t.rstrip("\n").rsplit("\n", 1)[0] + "\n")))
+    L.append(("28 · conteo_puntaje.csv: la columna del puntaje cambia de nombre",
+              csv("cap3_municipios_conteo_puntaje.csv", lambda t: t.replace("divipola,n,punt\n", "divipola,n,tasa\n", 1))))
+    L.append(("28 · edu_madre.csv: la educación media de un municipio cambia",
+              csv("cap3_municipios_edu_madre.csv", lambda t: primera_fila(t, cambia(2, "3.5")))))
+    L.append(("28 · edu_madre.csv: un municipio pierde su fila",
+              csv("cap3_municipios_edu_madre.csv", lambda t: t.rstrip("\n").rsplit("\n", 1)[0] + "\n")))
+    L.append(("28 · departamentos.csv: los estudiantes de un departamento cambian",
+              csv("cap3_departamentos.csv", lambda t: primera_fila(t, cambia(1, "144715")))))
+    L.append(("28 · departamentos.csv: pierde un departamento",
+              csv("cap3_departamentos.csv", lambda t: t.rstrip("\n").rsplit("\n", 1)[0] + "\n")))
+    L.append(("28 · submuestra: un estrato deja de existir (7)",
+              csv("cap3_saber11_submuestra.csv", lambda t: primera_fila(t, cambia(1, "7")))))
+    L.append(("28 · submuestra: un puntaje no es el de nadie en ese municipio y estrato",
+              csv("cap3_saber11_submuestra.csv", lambda t: primera_fila(t, cambia(2, "501")))))
+    L.append(("28 · submuestra: gana una columna que identifica",
+              csv("cap3_saber11_submuestra.csv", lambda t: "\n".join(
+                  (l + ",colegio" if i == 0 else l + ",x") for i, l in enumerate(t.rstrip("\n").split("\n"))) + "\n")))
+    L.append(("28 · submuestra: pierde filas",
+              csv("cap3_saber11_submuestra.csv", lambda t: "\n".join(t.split("\n")[:3990]) + "\n")))
+    L.append(("28 · desercion_clases.csv: un municipio cambia de clase con los intervalos iguales",
+              csv("cap3_desercion_clases.csv", lambda t: primera_fila(t, cambia(1, "5")))))
+    L.append(("28 · desercion_clases.csv: un municipio cambia de clase con Fisher-Jenks",
+              csv("cap3_desercion_clases.csv", lambda t: primera_fila(t, cambia(3, "5")))))
+    L.append(("28 · desercion_clases.csv: un municipio cambia de clase con los cuantiles",
+              csv("cap3_desercion_clases.csv", lambda t: primera_fila(t, cambia(2, "5")))))
+    L.append(("28 · desercion_clases.csv: Head/tails deja de partir en dos",
+              csv("cap3_desercion_clases.csv", lambda t: primera_fila(t, cambia(5, "3")))))
+    L.append(("28 · el archivo de polígonos del capítulo 2 es otro (el de Carolina del Norte)",
+              lambda d: shutil.copy(d / "cap1_nc.gpkg", d / "cap2_municipios.gpkg")))
+    L.append(("28 · el archivo de puntos del capítulo 1 es otro",
+              lambda d: shutil.copy(d / "cap1_nc.gpkg", d / "cap1_municipios.gpkg")))
+    L.append(("28 · el archivo de la vecindad desaparece",
+              lambda d: (d / "cap1_municipios_reina.gal").unlink()))
+    L.append(("28 · el CSV de departamentos desaparece",
+              lambda d: (d / "cap3_departamentos.csv").unlink()))
+    return L
+
+
+def prueba_de_archivos() -> int:
+    print("\n" + "=" * 66 + "\n  Los archivos de entrega/datos/: cada defecto, un fallo del auditor\n" + "=" * 66)
+    nombres = ("cap3_municipios_conteo_puntaje.csv", "cap3_desercion_clases.csv", "cap3_departamentos.csv",
+               "cap3_municipios_edu_madre.csv", "cap3_saber11_submuestra.csv", "cap1_municipios.gpkg",
+               "cap1_municipios_reina.gal", "cap1_nc.gpkg", "cap2_municipios.gpkg")
+    ent = RAIZ / "entrega" / "datos"
+    base = pathlib.Path(tempfile.mkdtemp(prefix="entrega_arnes_"))
+    try:
+        def corre(carpeta):
+            r = subprocess.run([PY, str(AUDITOR)], capture_output=True, text=True,
+                               env={**os.environ, "CAP3_ENTREGA": str(carpeta)})
+            return r.returncode, r.stdout + r.stderr
+
+        limpia = base / "limpia"
+        limpia.mkdir()
+        for n_ in nombres:
+            shutil.copy(ent / n_, limpia / n_)
+        cod, sal = corre(limpia)
+        print(f"  {'OK ' if cod == 0 else 'MAL'}  control de entrada · la copia sin tocar")
+        if cod != 0:
+            print("\n".join("        " + l for l in sal.splitlines()[-8:]))
+            return 1
+        cazados, lista = 0, defectos_de_archivo()
+        for i, (nombre, fn) in enumerate(lista):
+            rota = base / f"rota{i}"
+            shutil.copytree(limpia, rota)
+            try:
+                fn(rota)
+            except Exception as e:                      # noqa: BLE001
+                print(f"  MAL  {nombre}\n        la mutación reventó: {e}")
+                continue
+            cod, sal = corre(rota)
+            murio = "Traceback" in sal
+            ok = cod != 0 and not murio
+            cazados += ok
+            print(f"  {'OK ' if ok else 'MAL'}  {nombre}")
+            if murio:
+                print("        REVENTÓ · el auditor murió en vez de informar: " + sal.strip().splitlines()[-1][:80])
+            elif not ok:
+                print("        NO DETECTADO — el auditor dio la carpeta por buena")
+        print(f"\n  {cazados} de {len(lista)} defectos de archivo cazados")
+        return 0 if cazados == len(lista) else 1
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+
+
 def main() -> int:
-    return arnes("prueba_auditor_cap3.py — el arnés de inyección del capítulo 3",
-                 PY, AUDITOR, SALIDAS, ARCHIVOS, defectos(),
-                 "genera_cap3.R y genera_soluciones.R 3")
+    rc = arnes("prueba_auditor_cap3.py — el arnés de inyección del capítulo 3",
+               PY, AUDITOR, SALIDAS, ARCHIVOS, defectos(),
+               "genera_cap3.R y genera_soluciones.R 3")
+    return 1 if (rc or prueba_de_archivos()) else 0
 
 
 if __name__ == "__main__":
