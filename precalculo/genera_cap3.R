@@ -268,6 +268,41 @@ D$fuente <- list(
   n_acentuados   = n_tilde,
   periodo        = PERIODO_S11, anio = as.integer(substr(PERIODO_S11, 1, 4)))
 
+# R3 · T3.4: la procedencia que el módulo 12 enseña viene de la hoja que escribió quien descargó los datos
+# (`datos/procesado/procedencia.json`), y no se vuelve a teclear en el ensamblador. Solo se copian los
+# campos que el capítulo usa: quién publica, por qué vía, con qué licencia, el año o el periodo, y el recurso.
+.PROC_JSON <- jsonlite::fromJSON(file.path("datos/procesado", "procedencia.json"), simplifyVector = FALSE)
+exige(identical(.PROC_JSON$SABER11$periodo, PERIODO_S11) && .PROC_JSON$SABER11$n_registros == nrow(s11),
+      "la hoja de procedencia describe el mismo Saber 11 (periodo y registros) que el capitulo usa")
+exige(.PROC_JSON$MEN_2024$licencia == "CC BY-SA 4.0" && .PROC_JSON$SABER11$licencia == "CC BY-SA 4.0" &&
+        .PROC_JSON$ADM2$licencia == "CC BY 4.0",
+      "las licencias de la hoja de procedencia son las que el capitulo declara")
+# R3 · V-14 (verificación): el «tipo de unidad» del módulo 11 sale del DIVIPOLA oficial del DANE, y la hoja de procedencia
+# JSON no lo trae; la fila 1b de `precalculo/FUENTES.md` sí. Se lee de ahí (regex sobre esa fila) y se comprueba que el guion
+# que lo descarga (`llave_divipola.R`) apunta al mismo recurso.
+.FUENTES_MD <- readLines("precalculo/FUENTES.md", encoding = "UTF-8", warn = FALSE)
+.f1b <- grep("^\\| 1b \\|", .FUENTES_MD, value = TRUE)
+exige(length(.f1b) == 1L && grepl("DIVIPOLA oficial", .f1b, fixed = TRUE) && grepl("**DANE**", .f1b, fixed = TRUE) &&
+        grepl("`[a-z0-9]{4}-[a-z0-9]{4}`", .f1b) && grepl("CC BY-SA 4.0", .f1b, fixed = TRUE),
+      "la fila 1b de FUENTES.md describe el DIVIPOLA oficial del DANE con su recurso y su licencia")
+.col_1b <- trimws(strsplit(.f1b, "|", fixed = TRUE)[[1]])
+.rec_divipola <- sub("^.*`([a-z0-9]{4}-[a-z0-9]{4})`.*$", "\\1", .col_1b[4])
+.lic_divipola <- .col_1b[5]
+.ent_divipola <- sub("^\\*\\*([^*]+)\\*\\*.*$", "\\1", .col_1b[4])
+exige(any(grepl(.rec_divipola, readLines("precalculo/llave_divipola.R", warn = FALSE), fixed = TRUE)),
+      "llave_divipola.R descarga el mismo recurso que FUENTES.md declara para el DIVIPOLA")
+D$fuente$procedencia <- list(
+  men     = list(anio = .PROC_JSON$MEN_2024$anio, licencia = .PROC_JSON$MEN_2024$licencia,
+                 recurso = sub("^.*/d/", "", .PROC_JSON$MEN_2024$fuente_url),
+                 redistribuidor = .PROC_JSON$MEN_2024$redistribuidor, n = .PROC_JSON$MEN_2024$n),
+  saber11 = list(periodo = .PROC_JSON$SABER11$periodo, licencia = .PROC_JSON$SABER11$licencia,
+                 recurso = .PROC_JSON$SABER11$recurso, redistribuidor = .PROC_JSON$SABER11$redistribuidor,
+                 n = .PROC_JSON$SABER11$n_registros),
+  adm2    = list(licencia = .PROC_JSON$ADM2$licencia, redistribuidor = .PROC_JSON$ADM2$redistribuidor,
+                 n = .PROC_JSON$ADM2$n, descargado = .PROC_JSON$ADM2$descargado),
+  divipola = list(recurso = .rec_divipola, licencia = .lic_divipola, fuente = .ent_divipola,
+                  portal = sub("^.*, ([a-z.]+)\\)$", "\\1", .col_1b[4])))
+
 # =====================================================================
 # A. MÓDULO 1 — Del dato al mapa
 #
@@ -772,7 +807,7 @@ message(sprintf("  en la clase mas alta: %s municipios segun el esquema; Head/ta
 # en una cualitativa el orden de la leyenda es arbitrario, así que «las
 # vecinas» no significa nada —reordenar Set1 movía la cifra entre 39 y 117—, y
 # en una divergente las clases que se confunden son una de cada brazo, que
-# nunca son vecinas. Leer un coroplético es buscar cada polígono en la
+# nunca son vecinas. Leer un coropleto es buscar cada polígono en la
 # leyenda: tienen que distinguirse todas de todas.
 # =====================================================================
 message("E. modulo 5 - color")
@@ -1269,7 +1304,14 @@ err_hex <- abs(sum(hexes$v) - sum(dep$n_est)) / sum(dep$n_est)
 if (err_hex > 1e-9)
   stop(sprintf("el reparto al hexbin pierde el %.3e del total: hay area sin hexagono", err_hex))
 
+# R3 · T3.1 (lec:C3-23): el módulo 7 dice que las áreas y las distancias se miden en EPSG:9377, el sistema que
+# fijó el capítulo 2. Aquí se comprueba, sobre las capas con que se miden (los municipios, los departamentos
+# disueltos y la rejilla hexagonal), y el número que la prosa nombra sale de la propia capa.
+exige(identical(st_crs(mun)$epsg, 9377L) && identical(st_crs(dep)$epsg, 9377L) && identical(st_crs(hexes)$epsg, 9377L) &&
+        identical(st_crs(dep)$units_gdal, "metre"),
+      "las capas del modulo 7 estan en EPSG:9377, en metros")
 D$m7 <- list(
+  crs_epsg = st_crs(dep)$epsg,
   n_departamentos = nrow(dep),
   valor = "estudiantes de Saber 11 por departamento",
   total_estudiantes = sum(dep$n_est),
@@ -2140,14 +2182,19 @@ ve <- s11[!is.na(estrato) & !is.na(punt_global) & !is.na(divipola),
 est_mun <- ve[, .(n = .N, x = mean(estrato), p = mean(punt_global)), by = divipola]
 barrido_est <- lapply(UMBRALES, function(u) {
   s <- est_mun[n >= u]
-  ic <- cor.test(s$x, s$p)$conf.int
+  ct <- cor.test(s$x, s$p)
+  ic <- ct$conf.int
   list(umbral = u, n_municipios = nrow(s), n_fuera = nrow(est_mun) - nrow(s),
-       r = r10(cor(s$x, s$p)), lo = r10(ic[1]), hi = r10(ic[2]))
+       r = r10(cor(s$x, s$p)), lo = r10(ic[1]), hi = r10(ic[2]), p = r10(ct$p.value))
 })
 ic_de <- function(u) barrido_est[[match(u, UMBRALES)]]
 exige(all(vapply(c(0L, 10L, 30L), function(u) ic_de(u)$lo < 0 && ic_de(u)$hi > 0, NA)) &&
         ic_de(300L)$lo > 0 && ic_de(1000L)$lo > 0,
       "sin filtrar, la r del estrato no se distingue de cero; con los grandes, si")
+# R3 · V-15: el intervalo sin filtrar roza el cero. El p del mismo `cor.test` lo dice con un número, y el que lee no tiene
+# que adivinar «no se distingue de cero» a partir de dos extremos: -0.116 y 0.001.
+exige(ic_de(0L)$p > 0.05 && ic_de(0L)$p < 0.10 && ic_de(300L)$p < 0.05 && ic_de(1000L)$p < 0.05,
+      "el p de la r municipal sin filtrar queda justo por encima de 0.05 (el intervalo roza el cero), y los de 300 y 1000 por debajo")
 r_est_sin <- cor(est_mun$x, est_mun$p)
 r_est_1000 <- cor(est_mun[n >= 1000]$x, est_mun[n >= 1000]$p)
 
@@ -2166,6 +2213,21 @@ tipo_dt <- data.table(divipola = mun$divipola, tipo = mun$tipo)
 por_tipo <- merge(v[, .(divipola, punt_global)], tipo_dt, by = "divipola")[
   , .(n = .N, media = r10(mean(punt_global)), sd = r10(sd(punt_global))), by = tipo]
 sin_estudiantes <- tipo_dt[!divipola %chin% unique(v$divipola), .N, by = tipo]
+# R3 · T3.2 (lec:C3-16): cuántas unidades hay de cada tipo, y cuántas aportan estudiantes, para que la prosa
+# defina los tipos con las cifras de la hoja de fuentes y no de memoria. Y que el tipo «sin clasificar» es
+# UNA unidad, Mapiripana (el código 94663 que el DIVIPOLA vigente retiró), que es lo que dice precalculo/FUENTES.md.
+unid_tipo <- tipo_dt[, .(unidades = .N, con_estudiantes = sum(divipola %chin% unique(v$divipola))), by = tipo]
+por_tipo <- merge(por_tipo, unid_tipo, by = "tipo", sort = FALSE)
+por_tipo <- por_tipo[match(c("Municipio", "Isla", "Área no municipalizada", "Sin clasificar en DIVIPOLA vigente"), tipo)]
+exige(identical(por_tipo$tipo, c("Municipio", "Isla", "Área no municipalizada", "Sin clasificar en DIVIPOLA vigente")) &&
+        sum(por_tipo$n) == sum(v$divipola %chin% tipo_dt$divipola) &&
+        por_tipo[tipo == "Isla"]$unidades == 1L && por_tipo[tipo == "Área no municipalizada"]$unidades == 18L &&
+        por_tipo[tipo == "Sin clasificar en DIVIPOLA vigente"]$unidades == 1L &&
+        tipo_dt[tipo == "Isla"]$divipola == "88001" &&
+        identical(tipo_dt[tipo == "Sin clasificar en DIVIPOLA vigente"]$divipola, "94663") &&
+        por_tipo[tipo == "Sin clasificar en DIVIPOLA vigente"]$n == sum(v$divipola == "94663") &&
+        sum(por_tipo$unidades) == nrow(tipo_dt),
+      "los cuatro tipos de entidad: una isla (San Andres), 18 areas no municipalizadas, y una unidad sin clasificar que es Mapiripana (94663)")
 
 D$m11 <- list(
   estrato = list(
@@ -2190,7 +2252,8 @@ D$m11 <- list(
     casos_documentados = casos),
   por_tipo = lapply(seq_len(nrow(por_tipo)), function(i)
     list(tipo = por_tipo$tipo[i], n = por_tipo$n[i],
-         media = por_tipo$media[i], sd = por_tipo$sd[i])),
+         media = por_tipo$media[i], sd = por_tipo$sd[i],
+         unidades = por_tipo$unidades[i], con_estudiantes = por_tipo$con_estudiantes[i])),
   sin_estudiantes = lapply(seq_len(nrow(sin_estudiantes)), function(i)
     list(tipo = sin_estudiantes$tipo[i], n = sin_estudiantes$N[i])),
   # Los dos casos históricos, SIN lección atribuida. Traían una cada uno
@@ -2211,6 +2274,85 @@ D$m11 <- list(
                         "delitos se entrenan con datos sesgados"),
          fuente = "Lum e Isaac (2016), «To Predict and Serve?», Significance 13(5)",
          url = "https://doi.org/10.1111/j.1740-9713.2016.00960.x")))
+# =====================================================================
+# R3 · T3.2: lo que el estudiante tiene que poder conciliar, publicado por R.
+#
+# SIETE POBLACIONES, UNA TABLA (lec:C3-14). Los módulos cuentan estudiantes con
+# cifras distintas porque cada uno exige una variable distinta, y el estudiante no
+# tenía cómo saberlo. Aquí sale cada una con la condición que la define; el
+# recuadro «Quién entra» del módulo 2 las pone en fila y cada módulo remite a ella.
+# El código de municipio de Saber 11 es el del COLEGIO (`cole_cod_mcpio_ubicacion`):
+# se dice «estudian en», nunca «viven en» (par:C3-24).
+# =====================================================================
+n_con_cod <- sum(!is.na(s11$divipola))
+n_con_punt <- sum(!is.na(s11$punt_global))
+n_cod_edu <- uniqueN(v$divipola)
+n_cod_edu_mapa <- uniqueN(v_mapa$divipola)
+exige(n_con_cod == sum(dep$n_est) && n_con_punt == nrow(s11) &&
+        sum(mm$n) + n_huerfanos == n_con_cod &&
+        nrow(v) == nrow(v_mapa) + n_fuera && sum(por_tipo$n) == nrow(v_mapa) &&
+        nrow(por_mun) == n_cod_edu && n_cod_edu == nrow(mm) + nrow(huerfanos),
+      "las poblaciones del capitulo se concilian: cada una es la anterior menos lo que le falta")
+D$fuente$poblaciones <- list(
+  cohorte = list(n = nrow(s11)),
+  con_municipio = list(n = n_con_cod, sin_municipio = nrow(s11) - n_con_cod),
+  con_puntaje_en_mapa = list(n = sum(mm$n), n_municipios = nrow(mm)),
+  sin_poligono = list(n = n_huerfanos, n_codigos = nrow(huerfanos), codigo = huerfanos$divipola[1]),
+  con_educacion_madre = list(n = nrow(v), n_municipios = n_cod_edu),
+  con_educacion_madre_sin_poligono = list(n = n_fuera),
+  con_educacion_madre_en_mapa = list(n = nrow(v_mapa), n_municipios = n_cod_edu_mapa),
+  con_estrato = list(n = nrow(ve), n_municipios = nrow(est_mun)))
+
+# R3 · V-03 (verificación): E y H son menores que A, y no por «pocos»: la educación de la madre y el estrato los declara
+# cada estudiante, y quien no lo hizo, respondió «No sabe», «No Aplica» o «Sin Estrato», o dejó la casilla vacía. Se
+# publica cuántos, por categoría, y se comprueba que son exactamente lo que A tiene de más.
+.vacio <- function(x) is.na(x) | !nzchar(x)
+perdidas_edu <- list(sin_dato = sum(.vacio(s11$fami_educacionmadre)),
+                     no_sabe = sum(s11$fami_educacionmadre %chin% "No sabe"),
+                     no_aplica = sum(s11$fami_educacionmadre %chin% "No Aplica"))
+perdidas_est <- list(sin_dato = sum(.vacio(s11$fami_estratovivienda)),
+                     sin_estrato = sum(s11$fami_estratovivienda %chin% "Sin Estrato"))
+.fuera_edu <- unique(s11$fami_educacionmadre[!s11$fami_educacionmadre %chin% names(EDU_MADRE)])
+.fuera_est <- unique(s11$fami_estratovivienda[!s11$fami_estratovivienda %chin% paste("Estrato", 1:6)])
+exige(all(.fuera_edu %chin% c("", "No sabe", "No Aplica")) && all(.fuera_est %chin% c("", "Sin Estrato")) &&
+        sum(unlist(perdidas_edu)) == nrow(s11) - nrow(v) && sum(unlist(perdidas_est)) == nrow(s11) - nrow(ve) &&
+        !any(is.na(s11$divipola) & (s11$fami_educacionmadre %chin% names(EDU_MADRE) |
+                                      s11$fami_estratovivienda %chin% paste("Estrato", 1:6))),
+      "E y H dejan fuera, por categoria, exactamente lo que A tiene de mas: sin dato, No sabe, No Aplica, Sin Estrato")
+D$fuente$poblaciones$con_educacion_madre$pierde <- c(list(n = as.integer(nrow(s11) - nrow(v)),
+                                                          pct = r10(100 * (nrow(s11) - nrow(v)) / nrow(s11))),
+                                                     lapply(perdidas_edu, as.integer))
+D$fuente$poblaciones$con_estrato$pierde <- c(list(n = as.integer(nrow(s11) - nrow(ve)),
+                                                  pct = r10(100 * (nrow(s11) - nrow(ve)) / nrow(s11))),
+                                             lapply(perdidas_est, as.integer))
+
+# La escala del puntaje global, tal como la cohorte la trae (no se asume una escala: se mide).
+D$fuente$puntaje_global <- list(
+  min = r10(min(s11$punt_global, na.rm = TRUE)), max = r10(max(s11$punt_global, na.rm = TRUE)),
+  media = r10(mean(s11$punt_global, na.rm = TRUE)), sd = r10(sd(s11$punt_global, na.rm = TRUE)))
+
+# La educación de la madre es un CÓDIGO de 0 a 9 (EDU_MADRE) y el estrato, uno de 1 a 6: los dos son
+# ordinales y las correlaciones del capítulo los tratan como números de intervalo (par:C3-26). La tabla
+# del módulo 8 sale de aquí, con cuántos estudiantes tiene cada categoría.
+cod_edu <- v[, .N, by = edu_madre][order(edu_madre)]
+exige(identical(as.integer(cod_edu$edu_madre), 0:9), "las diez categorias de educacion de la madre aparecen")
+D$m8$codificacion_edu <- lapply(seq_len(nrow(cod_edu)), function(i)
+  list(codigo = as.integer(cod_edu$edu_madre[i]),
+       categoria = names(EDU_MADRE)[match(cod_edu$edu_madre[i], EDU_MADRE)], n = cod_edu$N[i]))
+niv_est <- ve[, .N, by = estrato][order(estrato)]
+exige(identical(as.integer(niv_est$estrato), 1:6), "los seis estratos aparecen")
+D$m11$estrato$niveles <- lapply(seq_len(nrow(niv_est)), function(i)
+  list(estrato = as.integer(niv_est$estrato[i]), n = niv_est$N[i]))
+# El caso del módulo 10: la misma pareja (estrato, puntaje) a tres escalas. El estudiante la tiene a la
+# vista en el módulo 11; aquí va lo que le falta, la r entre estudiantes.
+D$m11$estrato$r_individuo <- r10(cor(ve$estrato, ve$punt_global))
+D$m11$estrato$r_ponderada <- r10(r_pesada(est_mun$x, est_mun$p, est_mun$n))
+# Entre estudiantes es positiva y modesta; entre municipios, sin filtrar, es negativa pero con un intervalo
+# que contiene el cero, y con los de 1 000 estudiantes o más es positiva y mayor que la de los estudiantes.
+exige(D$m11$estrato$r_individuo > 0.1 && D$m11$estrato$r_sin_umbral < 0 &&
+        ic_de(0L)$lo < 0 && ic_de(0L)$hi > 0 && D$m11$estrato$r_umbral_1000 > 2 * D$m11$estrato$r_individuo,
+      "el estrato: positivo entre estudiantes, sin distinguirse de cero entre municipios sin filtrar, y mas alto entre los grandes")
+
 message(sprintf("  estrato: r sin umbral %+.5f [%+.3f, %+.3f], con n>=1000 %+.5f (quedan fuera %d municipios)",
                 r_est_sin, ic_de(0L)$lo, ic_de(0L)$hi, r_est_1000, ic_de(1000L)$n_fuera))
 message(sprintf("  sin poligono: %s estudiantes (%.5f %% de la cohorte) en %d codigos",
@@ -2780,6 +2922,43 @@ message(sprintf(paste("  tasa: de %s (%d est.) a %s (%d est.), mediana %g · des
 # =====================================================================
 message("M. escribiendo")
 
+# Los CSV que las pestañas de Python del capítulo leen
+data.table::fwrite(data.table(
+  divipola = mun_ok$divipola, municipio = mun_ok$municipio,
+  departamento = mun_ok$departamento, tipo = mun_ok$tipo,
+  desercion = des[ok_des],
+  clase_equal = clases5[, "equal"], clase_quantile = clases5[, "quantile"],
+  clase_fisher = clases5[, "fisher"], clase_sd = clases5[, "sd"],
+  clase_headtails = ht_cl$clase),
+  file.path(SALIDAS, "cap3_desercion.csv"))
+data.table::fwrite(data.table(
+  fips = nc$FIPS, condado = nc$NAME, sid74 = sid, bir74 = nc$BIR74),
+  file.path(SALIDAS, "cap3_nc.csv"))
+# DOS AGREGADOS MUNICIPALES, Y LOS NOMBRES DICEN CUÁL ES CUÁL.
+# `por_mun` cubre a los estudiantes con educación de la madre Y puntaje
+# —es la población de los módulos 8, 9 y 10— y `mm` cubre a todos los
+# que tienen puntaje, que es la del módulo 2. Sobre la misma pareja de
+# columnas dan cifras parecidas y DISTINTAS (r = 0,103 contra 0,100), y
+# un ejercicio que leyera el archivo equivocado publicaría un número que
+# no cuadra con el módulo que dice estar practicando. Se escriben los
+# dos, con el sufijo que declara su cobertura.
+data.table::fwrite(por_mun, file.path(SALIDAS, "cap3_municipios_edu_madre.csv"))
+data.table::fwrite(mm[, .(divipola, municipio, departamento = depto, n, punt)],
+                   file.path(SALIDAS, "cap3_municipios_conteo_tasa.csv"))
+data.table::fwrite(data.table(
+  departamento = dep$nombre, cod_dep = dep$cod_dep, n_est = dep$n_est,
+  punt = dep$punt, area_km2 = area_dep / 1e6),
+  file.path(SALIDAS, "cap3_departamentos.csv"))
+
+# R3 · T3.3 (D5, lec:C3-08, C3-09): EL EXTRACTO QUE LEEN LOS BLOQUES DE CÓDIGO. Los bloques leían
+# datos/procesado/ y precalculo/salidas/, llamaban a carga_municipios() y a source("precalculo/…"),
+# y nada de eso viaja al sitio. `genera_datos_cap3.R` escribe en entrega/datos/ lo mínimo que falta
+# (los cinco archivos `cap3_*`), comprueba que lo que ya publican los capítulos 1 y 2 sigue siendo lo
+# de datos/procesado/ y mide las cifras del módulo 7 sobre el extracto y sobre el completo. Va DESPUÉS
+# de los CSV de arriba, de los que copia las columnas que los bloques usan.
+source(file.path(AQUI, "genera_datos_cap3.R"))
+D$extracto <- extracto_cap3(D, mun, nb, nc, salidas = SALIDAS)
+
 D$meta <- list(
   capitulo = 3,
   titulo = "Cartografia estadistica y el MAUP",
@@ -2833,33 +3012,5 @@ message(sprintf("  cap3_datos.json: %.1f KB",
 # Norte lleva la tasa y la partición de Python. Es lo que `audita_cap3.py` ya
 # declaraba como tope del capítulo.
 geo_escribe(MAPAS, file.path(SALIDAS, "cap3_mapas.json"), presupuesto_kb = 260)
-
-# Los CSV que las pestañas de Python del capítulo leen
-data.table::fwrite(data.table(
-  divipola = mun_ok$divipola, municipio = mun_ok$municipio,
-  departamento = mun_ok$departamento, tipo = mun_ok$tipo,
-  desercion = des[ok_des],
-  clase_equal = clases5[, "equal"], clase_quantile = clases5[, "quantile"],
-  clase_fisher = clases5[, "fisher"], clase_sd = clases5[, "sd"],
-  clase_headtails = ht_cl$clase),
-  file.path(SALIDAS, "cap3_desercion.csv"))
-data.table::fwrite(data.table(
-  fips = nc$FIPS, condado = nc$NAME, sid74 = sid, bir74 = nc$BIR74),
-  file.path(SALIDAS, "cap3_nc.csv"))
-# DOS AGREGADOS MUNICIPALES, Y LOS NOMBRES DICEN CUÁL ES CUÁL.
-# `por_mun` cubre a los estudiantes con educación de la madre Y puntaje
-# —es la población de los módulos 8, 9 y 10— y `mm` cubre a todos los
-# que tienen puntaje, que es la del módulo 2. Sobre la misma pareja de
-# columnas dan cifras parecidas y DISTINTAS (r = 0,103 contra 0,100), y
-# un ejercicio que leyera el archivo equivocado publicaría un número que
-# no cuadra con el módulo que dice estar practicando. Se escriben los
-# dos, con el sufijo que declara su cobertura.
-data.table::fwrite(por_mun, file.path(SALIDAS, "cap3_municipios_edu_madre.csv"))
-data.table::fwrite(mm[, .(divipola, municipio, departamento = depto, n, punt)],
-                   file.path(SALIDAS, "cap3_municipios_conteo_tasa.csv"))
-data.table::fwrite(data.table(
-  departamento = dep$nombre, cod_dep = dep$cod_dep, n_est = dep$n_est,
-  punt = dep$punt, area_km2 = area_dep / 1e6),
-  file.path(SALIDAS, "cap3_departamentos.csv"))
 
 message(sprintf("\nLISTO. %d anclas comprobadas, ninguna rota; %d controles de comportamiento.", N_ANCLAS, N_CONTROLES))

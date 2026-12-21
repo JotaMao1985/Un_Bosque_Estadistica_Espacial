@@ -102,10 +102,13 @@ Devuelve 1 si algo falla.
 """
 from __future__ import annotations
 
+import html as html_mod
+import json
+import pathlib
 import re
 import sys
 
-from audita_texto_base import Auditor
+from audita_texto_base import RAIZ, SALIDAS, Auditor
 
 # El tope de peso de ESTE capítulo. La aritmética, en el encabezado.
 TOPE_CAP3_KB = 1300.0
@@ -198,8 +201,8 @@ AFIRMACIONES = [
      "el de los números pequeños"),
     ("dice que a los municipios de puntaje más bajo tampoco los pone ahí el ruido",
      "pero tampoco ahí los pone el ruido"),
-    ("pide la tasa con algo que controle el tamaño",
-     "la tasa con algo que controle el tamaño"),
+    ("pide la tasa o la media con algo que controle el tamaño",
+     "la tasa o la media con algo que controle el tamaño"),
     ("dice que la rho entre tamaño y puntaje no se distingue de cero",
      "no se distingue de cero"),
     ("dice que la deserción viene sin el denominador, y que el capítulo 7 vuelve a ello",
@@ -352,6 +355,72 @@ AFIRMACIONES = [
      "valen casi un corte y no cambian"),
     ("V-33 · dice cómo se ve la partición arbitraria: una mezcla sin manchas",
      "una mezcla sin manchas"),
+    # ---------------------------------------------------------------------------------------------------
+    # R3 (2026-12-17) · T3.1–T3.4. Una por frase nueva que sostiene el hilo, el vocabulario o la procedencia.
+    ("llama extensiva a la variable que crece con la unidad (el vocabulario del capítulo 1)",
+     "un conteo es una variable extensiva"),
+    ("llama intensiva a la que no crece con la unidad: una tasa o una media",
+     "una variable intensiva —una tasa, una media— no crece con ellas"),
+    ("dice que el puntaje medio no es una tasa",
+     "el puntaje medio no es una tasa"),
+    ("reserva «tasa» para un cociente de verdad",
+     "«tasa» se reserva para un cociente de verdad"),
+    ("dice en el módulo 1 en qué sistema de referencia se miden áreas y distancias (EPSG:9377)",
+     "el curso trabaja desde ahí en epsg:9377"),
+    ("dice en el módulo 7 que las áreas y las distancias se miden en EPSG:9377",
+     "se miden en epsg:9377"),
+    ("el módulo 1 trae el recuadro de lo que el capítulo añade al entorno",
+     "lo que este capítulo añade al entorno"),
+    ("dice que el entorno es el del capítulo 1",
+     "el entorno es el del capítulo 1"),
+    # R3 · V-03 (verificación): ya no se dice que «cada fila es la anterior menos lo que le falta». Se dice, en dos
+    # tramos, de dónde sale cada fila, y por qué categorías pierden las filas 5 y 8.
+    ("dice que en el segundo tramo de la tabla las diferencias no son pocas",
+     "las diferencias no son pocas"),
+    ("dice que las categorías de quien no contestó suman exactamente lo que falta frente a la cohorte",
+     "suman exactamente lo que falta"),
+    ("dice que el capítulo no mide si los que quedaron fuera puntúan como los que se quedaron",
+     "no mide si los que quedaron fuera puntúan como los que se quedaron"),
+    ("advierte del cero inicial del código del municipio, sin error ni aviso",
+     "sin error ni aviso"),
+    ("dice que el código del municipio es un texto de cinco dígitos",
+     "texto de cinco dígitos"),
+    ("dice qué módulos evalúa el parcial del Corte I",
+     "el parcial del corte i evalúa los módulos"),
+    ("el módulo 8 dice que tratar un ordinal como si fuera de intervalo es una decisión de modelado",
+     "tratar un ordinal como si fuera de intervalo es otra decisión de modelado"),
+    ("el módulo 10 cuenta un caso donde la escala cambia el signo de la correlación (el estrato)",
+     "un caso donde el signo cambia"),
+    ("el módulo 11 nombra a Mapiripana como el «sin clasificar», con su código",
+     "mapiripana, que el icfes registra con el código 94663"),
+    ("el módulo 6 enseña a leer el mapa de otra persona con la misma tabla de decisiones",
+     "la misma tabla sirve para leer el mapa de otra persona"),
+    ("el módulo 12 dice que con él se cierra el Corte I",
+     "con esto se cierra el corte i"),
+    ("el módulo 12 dice dónde se evalúa el capítulo",
+     "dónde se evalúa este capítulo"),
+    ("el módulo 12 dice que el simulacro no son las preguntas del quiz",
+     "no son las del quiz"),
+    ("el módulo 12 dice de dónde sale cada dato del capítulo",
+     "de dónde sale cada dato de este capítulo"),
+    ("el módulo 12 remite a la hoja larga de la procedencia, con su huella y su fecha de descarga",
+     "huella sha-256 y fecha de descarga"),
+    ("el módulo 12 dice con qué licencia se redistribuyen los límites: la de geoBoundaries, no una que se le atribuya al DANE",
+     "con la licencia con que los redistribuye geoboundaries"),
+    ("el módulo 12 se abstiene de decir qué permite la licencia del paquete sf sobre los datos de Carolina del Norte",
+     "el capítulo no afirma qué permite sobre los datos"),
+    ("el título del mapa del módulo 2 dice cuántos municipios tienen estudiantes con puntaje, no solo cuántos hay (lec:C3-29)",
+     "los 1 122 municipios y áreas del mapa, 1 113 con estudiantes con puntaje"),
+    ("el módulo 7 dice por qué se pinta un conteo: las alternativas dibujan cantidades, que son extensivas",
+     "una cantidad es una variable extensiva"),
+    ("el módulo 7 dice que el coropleto de conteos queda como referencia de lo que el módulo 2 desaconsejó",
+     "referencia de lo que el módulo 2 desaconsejó"),
+    ("el módulo 7 dice que el reparto del hexbin supone densidad uniforme dentro de cada departamento",
+     "los estudiantes se distribuyen de manera uniforme sobre el área"),
+    ("el módulo 8 dice que con pocas zonas mover una frontera cambia mucho la correlación (sin repartirla entre aritmética y zonificación)",
+     "mover una frontera la cambia mucho"),
+    ("el módulo 12 cierra la cadena de decisiones con quién falta del mapa",
+     "decir quién falta del mapa"),
 ]
 
 # Si la codificación se rompe, las tildes no desaparecen: se convierten en
@@ -479,6 +548,69 @@ PROHIBIDAS = [
     # La pasada visual del cierre (2026-12-17): la barra de Desviación estándar va en durazno y verdes, como su mapa.
     ("cierre R2 · no todas las barras del módulo 3 van «de verde claro a verde oscuro»: la de Desviación estándar es divergente",
      r"de\s+verde\s+claro\s+a\s+verde\s+oscuro,\s+de\s+la\s+clase\s+más\s+baja\s+a\s+la\s+más\s+alta|de\s+la\s+más\s+baja,\s+en\s+verde\s+muy\s+claro"),
+    # ---------------------------------------------------------------------------------------------------
+    # R3 (2026-12-17) · T3.2 y T3.4. Una por frase que la ronda quitó, acotada a lo que decía.
+    ("R3 · la crónica de producción en la prosa: «el capítulo no publica impresiones»",
+     r"no\s+publica\s+impresiones"),
+    ("R3 · la crónica de producción: «verificados contra el paquete instalado»",
+     r"verificad[oa]s?\s+contra\s+el\s+paquete\s+instalado"),
+    ("R3 · la crónica de producción: «calculados en R por …»",
+     r"calculad[oa]s?\s+en\s+r\s+por"),
+    ("R3 · «un caso de aviso» era una etiqueta del taller, no una idea del estudiante",
+     r"un\s+caso\s+de\s+aviso|es\s+el\s+aviso,\s+no\s+el\s+ejemplo"),
+    ("R3 · «con esas palabras» no se entiende sin la conversación de la que venía",
+     r"con\s+esas\s+palabras"),
+    ("R3 · «conteos contra tasas»: el puntaje medio no es una tasa (C3-04)",
+     r"conteos\s+contra\s+tasas"),
+    ("R3 · el coropleto se escribe de una sola manera: «coropleto», no «coroplético» (C3-26)",
+     r"coropl[ée]tic[oa]"),
+    ("R3 · primera persona del plural en la prosa expositiva («lo medimos», «los aplicamos», «hemos», «podemos»…): la voz es impersonal",
+     r"\b(?:medimos|aplicamos|calculamos|obtenemos|vemos|veremos|hemos|tenemos|podemos|usamos|llamamos|dibujamos|comparamos|restamos|sumamos|contamos|pintamos|partimos|decimos|queremos|buscamos|miramos|elegimos|ponemos|sabemos|necesitamos|seguimos|hacemos|damos|dejamos|empezamos|pasamos|volvemos|resumimos|simulamos|repetimos|recalculamos|cargamos|leemos|escribimos|dividimos|ajustamos|preguntamos)\b"),
+    ("R3 · un bloque de código que lee `datos/procesado/…`, que no viaja a Pages (C3-08)",
+     r"datos/procesado"),
+    ("R3 · un bloque que hace `source(\"precalculo/…\")`, que tampoco viaja (C3-09)",
+     r"source\(\s*[\"']precalculo"),
+    ("R3 · un bloque que llama a `carga_municipios()`, que solo existe en el repositorio (C3-09)",
+     r"carga_municipios\("),
+    ("R3 · el archivo del conteo y el puntaje se llamaba «conteo_tasa»: el puntaje medio no es una tasa",
+     r"municipios_conteo_tasa"),
+    ("R3 · «los aplicamos al dato canónico de la literatura»: ninguna fuente leída lo respalda",
+     r"dato\s+can[óo]nico\s+de\s+la\s+literatura|dato\s+can[óo]nico\s+de\s+estos\s+programas|mismo\s+dato\s+can[óo]nico"),
+    ("R3 · los límites no van «con la licencia del DANE»: la que dice la tabla es la de geoBoundaries, según procedencia.json, y no se le atribuye al DANE",
+     r"licencia\s+del\s+dane"),
+    ("R3 · «que el estudiante no ve en el cuestionario»: no se leyó en ninguna fuente",
+     r"que\s+el\s+estudiante\s+no\s+ve\s+en\s+el\s+cuestionario"),
+    ("R3 · las cuatro cadenas sin tilde de la lista de los otros módulos («implementacion propia», «clasificacion por zonas», «aprende donde se ha patrullado»)",
+     r"implementacion\s+propia|clasificacion\s+por\s+zonas|aprende\s+donde\s+se\s+ha\s+patrullado"),
+    # ---- R3 · la verificación de la ronda 3 (V-01 a V-18, 2026-12-17) ----
+    ("V-03 · ya no se dice que cada fila sea «la anterior menos lo que le falta» ni que las diferencias sean pocas sin más",
+     r"cada\s+fila\s+es\s+la\s+anterior\s+menos|y\s+las\s+diferencias\s+son\s+pocas:"),
+    ("V-04 · «el quiz del corte» (el quiz no es del Corte I: lo dice el módulo 13 del capítulo 4)",
+     r"el\s+quiz\s+del\s+corte"),
+    ("V-06 · la oscilación no se reparte entre «aritmética» y «efecto de la zonificación»: nadie lo midió",
+     r"parte\s+de\s+esa\s+oscilaci[óo]n\s+es\s+aritm[ée]tica|aritm[ée]tica\s+de\s+un\s+n\s+peque[ñn]o"),
+    ("V-07 · el módulo 10 correlaciona el estrato entre estudiantes y municipios, no «a tres escalas»",
+     r"puntaje\s+de\s+saber\s+11\s+a\s+tres\s+escalas"),
+    ("V-08 · el 14.32 % de Bogotá es del DIBUJO del cartograma de Olson, no «del área del país»",
+     r"\d+[.,]\d+\s*%\s+en\s+el\s+cartograma\s+de\s+olson"),
+    ("V-09 · «valor por unidad de área» se lee como densidad; el dato es un conteo por unidad",
+     r"valor\s+por\s+unidad\s+de\s+[áa]rea"),
+    ("V-10 · los estudiantes del módulo 8 que no están en el mapa son una PARTE de los sin polígono, no «los mismos»",
+     r"del\s+módulo\s+8\s+son\s+los\s+mismos\s+estudiantes"),
+    ("V-11 · la escalera del módulo 8 usa los de la fila 5, no «todos los estudiantes con código de municipio»",
+     r"la\s+escalera\s+de\s+arriba\s+usa\s+todos\s+los\s+estudiantes\s+con\s+código"),
+    ("V-12 · las filas de «Quién entra» se rotulan con números: ninguna «fila E» ni «de E a G»",
+     r"\bfilas?\s+[a-h]\b|\(de\s+[a-h]\s+a\s+[a-h]\)"),
+    ("V-13 · no hay un coropleto «de abajo» escrito a la manera antigua, ni el problema empieza «muchas veces»",
+     r"el\s+coropleto\s+de\s+abajo,\s+escrito\s+a\s+la\s+manera\s+antigua|empieza\s+muchas\s+veces"),
+    ("V-16 · la historia de Snow no se repite sin cita: se remite al capítulo 1",
+     r"documentaba\s+una\s+hip[óo]tesis\s+que\s+snow|el\s+mismo\s+l[íi]mite\s+que\s+el\s+cap[íi]tulo\s+1\s+señal[óo]"),
+    ("V-17 · el ejercicio 3 no deja a medias qué se pondera: medias de zona ponderadas, correlación simple entre ellas",
+     r"puntaje\s+medio\s+de\s+la\s+zona,\s+ponderando"),
+    ("V-05 (iii) · en este capítulo `k` son las clases y G las zonas: ninguna «k zonas»",
+     r"\bk\s+zonas?\b|\bzonas?\s+k\b"),
+    ("V-05 (iii) · el puntaje medio no es una tasa: ninguna «tasa de puntaje»",
+     r"\btasa\s+de(?:l)?\s+puntaje|\btasa\s+(?:media\s+)?de\s+puntajes"),
 ]
 
 
@@ -502,6 +634,15 @@ def prohibidas(a: Auditor) -> None:
                 + d[max(0, m.start() - 30):m.end() + 20].replace("\n", " ") + "»")
 
 
+def cierra_el_corte_una_vez(a: Auditor) -> None:
+    """T3.1: «cierra el Corte I» se dice una sola vez, en el módulo 12; antes lo decían dos recuadros, y el capítulo 4
+    abre el Corte II sin que nadie lo hubiera cerrado dos veces."""
+    print("\n=== El cierre del Corte I, una sola vez ===================")
+    doc = _normaliza_prohibidas(a.doc.lower())
+    n = len(re.findall(r"cierra\s+el\s+corte\s+i\b", doc))
+    a.exige(n == 1, "«cierra el Corte I» aparece exactamente una vez en el capítulo", f"{n} veces")
+
+
 def tablero_con_color(a: Auditor) -> None:
     """Las casillas del tablero electoral (M9) conservan el color del partido también en la primera columna. En el teléfono
     la plantilla da fondo blanco a la primera columna de toda tabla ancha (la de rótulos), y aquí es de casillas."""
@@ -510,6 +651,233 @@ def tablero_con_color(a: Auditor) -> None:
         m = re.search(r"\.gerry-tablero td\." + clase + r",[^{}]*\{\s*background:\s*#[0-9a-f]{6}\s*!important;", a.doc)
         a.exige(m is not None, f"el fondo de las casillas de {partido} gana al blanco de la columna de rótulos",
                 "" if m else f"la regla de `.{clase}` perdió su `!important`")
+
+
+# =====================================================================
+# R3 · LA VERIFICACIÓN DE LA RONDA 3 (V-05): CINCO GUARDAS BARATAS Y GENERALES
+#
+# El verificador inventó 20 errores plausibles de un redactor sobre una copia del árbol y 16 pasaron todos los
+# controles. Los cinco ejes de lo que se le escapó, cada uno con su guarda y sus mutantes en `prueba_texto.py`:
+#   (i)   las remisiones («módulo N», «capítulo N», «fila N») llevan a algo que existe y que es lo que la frase dice;
+#   (ii)  la voz expositiva (ni primera persona del plural ni tuteo), por patrón con lista blanca y no por lista cerrada;
+#   (iii) dos confusiones de vocabulario del capítulo (`k` con zonas, «tasa» con puntaje), en PROHIBIDAS;
+#   (iv)  las licencias y «contiene el cero», atadas a los datos que las sostienen;
+#   (v)   «Apellido (año)» en la prosa sin entrada en `bibliografia/`.
+# =====================================================================
+HTMLS = RAIZ / "Htmls_Espacial"
+
+
+def _prosa_visible(a: Auditor) -> str:
+    """La prosa sin código, sin citas formales, sin listas de fuentes ni pie de referencias: con las etiquetas quitadas."""
+    t = re.sub(r"<pre>.*?</pre>", " ", a.cuerpo, flags=re.S)
+    t = re.sub(r"<code[^>]*>.*?</code>", " ", t, flags=re.S)
+    t = re.sub(r'<cite class="cita".*?</cite>', " ", t, flags=re.S)
+    t = re.sub(r'<ul class="lista-fuentes">.*?</ul>', " ", t, flags=re.S)
+    t = re.sub(r'<ul class="pie-referencias[^"]*">.*?</ul>', " ", t, flags=re.S)
+    t = html_mod.unescape(re.sub(r"<[^>]+>", " ", t))
+    return re.sub(r"\s+", " ", t.replace(" ", " ").replace("\xa0", " "))
+
+
+def _modulos_del_capitulo(n: int) -> dict[int, str] | None:
+    """Los módulos (número → título) de `courseData` del capítulo `n` PUBLICADO, o None si no hay tal capítulo."""
+    f = sorted(HTMLS.glob(f"capitulo-{n}-*.html"))
+    if not f:
+        return None
+    t = f[0].read_text(encoding="utf-8")
+    i = t.find("const courseData")
+    return {int(m.group(1)): m.group(2) for m in re.finditer(r'\{ id: (\d+), title: "([^"]+)"', t[i:i + 12000])}
+
+
+# Las remisiones a OTRO capítulo que el capítulo 3 hace, con el título que el módulo al que apuntan tiene que llevar.
+# Declararlas es deliberado: una remisión nueva, o una cambiada de número, tiene que pasar por aquí y decir a qué apunta.
+REMISIONES_CRUZADAS = {
+    (1, 1): "El mapa que cambió la epidemiología",
+    (7, 1): "Escala, soporte y agregación",
+    (8, 1): "El ecosistema de R espacial",
+    (13, 4): "Simulacro del quiz",
+}
+N_MODULOS_PROPIOS = 12
+
+
+def remisiones(a: Auditor) -> None:
+    """(i) Cada «módulo N», «capítulo N» y «fila N» de la prosa lleva a algo que existe, y a lo que la frase dice."""
+    print("\n=== Las remisiones llevan a algo que existe =============")
+    t = _prosa_visible(a)
+    # --- módulos: los propios (1..12) y los de otro capítulo (declarados, con el título que el capítulo publicado trae)
+    malas = []
+    vistas = set()
+    lista = r"(\d+)((?:\s*(?:,|y|a|al|o)\s*\d+)*)"
+    for m in re.finditer(r"\bm[óo]dulos?\s+" + lista + r"(?:\s+del\s+cap[íi]tulo\s+(\d+))?", t, re.I):
+        nums = [int(m.group(1))] + [int(x) for x in re.findall(r"\d+", m.group(2))]
+        cap = int(m.group(3)) if m.group(3) else None
+        for k in nums:
+            if cap is None:
+                if not 1 <= k <= N_MODULOS_PROPIOS:
+                    malas.append(f"«módulo {k}» no existe en este capítulo ({t[max(0, m.start() - 30):m.end() + 20]})")
+            else:
+                vistas.add((k, cap))
+                if (k, cap) not in REMISIONES_CRUZADAS:
+                    malas.append(f"«módulo {k} del capítulo {cap}» no está declarada en REMISIONES_CRUZADAS")
+    for (k, cap), titulo in REMISIONES_CRUZADAS.items():
+        mods = _modulos_del_capitulo(cap)
+        a.exige(mods is not None and mods.get(k) == titulo,
+                f"el módulo {k} del capítulo {cap} publicado se titula «{titulo}»",
+                f"trae «{(mods or {}).get(k)}»")
+    a.exige(not malas, "cada «módulo N» de la prosa existe, y los de otro capítulo están declarados", "; ".join(malas[:4]))
+    a.exige(vistas == set(REMISIONES_CRUZADAS),
+            "las remisiones a otros capítulos que declara el auditor son exactamente las que la prosa hace",
+            f"sobran o faltan: {sorted(vistas ^ set(REMISIONES_CRUZADAS))}")
+    # --- capítulos: el archivo existe
+    caps = set()
+    for m in re.finditer(r"\bcap[íi]tulos?\s+(\d+)((?:\s*(?:,|y|al?)\s*\d+)*)", t, re.I):
+        caps |= {int(m.group(1))} | {int(x) for x in re.findall(r"\d+", m.group(2))}
+    sin = sorted(c for c in caps if not list(HTMLS.glob(f"capitulo-{c}-*.html")))
+    a.exige(not sin, "cada «capítulo N» de la prosa es un capítulo publicado", f"no existen: {sin}")
+    # --- filas de «Quién entra»: rótulo de la tabla = número de la marca de cada remisión
+    poblaciones = list(a.datos["cap3_datos.json"]["fuente"]["poblaciones"])
+    rotulos = re.findall(r'<th scope="row"[^>]*>\s*<span[^>]*>\s*(\d)\s·\s', a.cuerpo)
+    a.exige(rotulos == [str(i) for i in range(1, len(poblaciones) + 1)],
+            "la tabla «Quién entra» rotula sus filas 1, 2, … en el orden de `fuente.poblaciones`", f"rótulos: {rotulos}")
+    marcas = re.findall(r'<span data-fila="([a-z_]+)">(\d+)</span>', a.cuerpo)
+    mal_marca = [f"{k} dice {num}" for k, num in marcas
+                 if k not in poblaciones or str(poblaciones.index(k) + 1) != num]
+    a.exige(marcas and not mal_marca, "cada remisión «fila N» lleva el número que la tabla le da a la fila que nombra",
+            "; ".join(mal_marca[:4]))
+    cuerpo = re.sub(r"<pre>.*?</pre>", " ", a.cuerpo, flags=re.S)
+    sueltas = re.findall(r"\bfilas?\s+(?!<span data-fila=)(?:\d|[A-H]\b)", cuerpo)
+    a.exige(not sueltas, "ninguna «fila N» de la prosa va sin su marca (un número tecleado a mano)", f"{len(sueltas)} sueltas")
+
+
+# Primera persona del plural: lo que NO es verbo. Se amplía solo con sustantivos y adjetivos, y la lista dice cuáles hay.
+PLURAL_NO_VERBAL = {"extremos", "tramos", "últimos", "mínimos", "máximos", "óptimos", "décimos", "ramos", "gramos",
+                    "kilogramos", "primos", "ánimos", "átomos", "legítimos", "íntimos", "próximos", "ínfimos",
+                    "máximos", "centésimos", "milésimos", "cuadrados", "puntos"}
+_PLURAL_1A = re.compile(r"\b\w{2,}(?:emos|amos|[ií]mos|omos)\b|\bnuestr[oa]s?\b", re.I)
+_TUTEO = re.compile(r"\b(?:puedes|ves|verás|tienes|quieres|prefieres|sabes|necesitas|notarás|encontrarás|recuerdas|"
+                    r"imaginas|supones|fíjate|ya\s+sabes|como\s+ves|ten\s+en\s+cuenta|recuerda\s+que|imagina\s+que|"
+                    r"piensa\s+en|si\s+quieres|si\s+prefieres)\b", re.I)
+
+
+def voz_expositiva(a: Auditor) -> None:
+    """(ii) La prosa es impersonal: ni «veamos», «recordemos», «nuestro dato» ni «puedes ver». Por patrón, con lista
+    blanca de los sustantivos y adjetivos que acaban igual que un verbo en plural: una lista cerrada de verbos dejaba
+    pasar «Veamos», «Recordemos que», «nuestro dato» y «puedes ver»."""
+    print("\n=== La voz es impersonal ================================")
+    t = _prosa_visible(a)
+    plurales = sorted({m.group(0).lower() for m in _PLURAL_1A.finditer(t)} - PLURAL_NO_VERBAL)
+    a.exige(not plurales, "ninguna primera persona del plural ni «nuestro/a» en la prosa (lista blanca: PLURAL_NO_VERBAL)",
+            f"aparecen: {plurales}")
+    tuteo = sorted({m.group(0).lower() for m in _TUTEO.finditer(t)})
+    a.exige(not tuteo, "ningún tuteo expositivo («puedes», «ves», «ten en cuenta»…) en la prosa", f"aparecen: {tuteo}")
+
+
+def _apellidos_con_anio() -> set[tuple[str, str]]:
+    r = json.loads((RAIZ / "bibliografia" / "referencias.json").read_text(encoding="utf-8"))
+    pares = set()
+    for x in r:
+        fecha = (x.get("issued") or {}).get("date-parts") or [[None]]
+        anio = str(fecha[0][0]) if fecha[0] and fecha[0][0] else ""
+        for au in x.get("author") or []:
+            if au.get("family"):
+                pares.add((au["family"], anio))
+    return pares
+
+
+_AP = r"[A-ZÁÉÍÓÚÑ][\wáéíóúñü'’-]+"
+_CITA_EN_PROSA = re.compile(
+    rf"\b(?P<a>{_AP}(?:(?:,\s+{_AP})*\s+(?:y|e)\s+{_AP}|\s+et\s+al\.?)?),?\s*\(\s*(?P<y>(?:1[5-9]|20)\d\d)[a-z]?\b"
+    rf"|\(\s*(?P<b>{_AP}(?:\s+(?:y|e)\s+{_AP}|\s+et\s+al\.?)?),?\s+(?P<z>(?:1[5-9]|20)\d\d)[a-z]?\s*\)")
+
+
+def citas_con_entrada(a: Auditor) -> None:
+    """(v) Una «Apellido (año)» o «(Apellido, año)» en la prosa tiene entrada en `bibliografia/referencias.json`. No
+    comprueba que lo atribuido lo diga la obra (eso es `audita_citas.py`, y solo para lo que va en `<cite>`): comprueba
+    que la obra existe en la biblioteca, para que un «como mostró Tufte (1983)» escrito de memoria no pase en silencio."""
+    print("\n=== Toda «Apellido (año)» de la prosa está en la biblioteca =")
+    pares = _apellidos_con_anio()
+    t = _prosa_visible(a)
+    sin = []
+    for m in _CITA_EN_PROSA.finditer(t):
+        autores = m.group("a") or m.group("b")
+        anio = m.group("y") or m.group("z")
+        nombres = [x for x in re.findall(_AP, autores) if x not in ("Et", "Al")]
+        if not any((n, anio) in pares for n in nombres):
+            sin.append(f"{m.group(0).strip()}")
+    a.exige(not sin, "cada «Apellido (año)» de la prosa tiene su entrada en bibliografia/referencias.json",
+            f"sin entrada: {sin[:4]}")
+
+
+_LICENCIA = re.compile(r"\bCC[ -]BY(?:-(?:SA|NC|ND))*(?:\s\d\.\d)?|\bCC0\b|\bMIT\b|\bGPL-?\d?|\bODbL\b|\bApache\b")
+
+
+def coherencia_con_datos(a: Auditor) -> None:
+    """(iv) Lo que el texto dice de las licencias, de «contiene el cero», del p del estrato y de los módulos que evalúa
+    el parcial del Corte I es lo que dicen los datos de los que sale. Ningún literal: se calcula la frase esperada."""
+    print("\n=== El texto dice lo que los datos sostienen =============")
+    D = a.datos["cap3_datos.json"]
+    t = _prosa_visible(a)
+    # -- licencias: las que el documento nombra son las de `fuente.procedencia` y la del paquete de `nc`
+    prc = D["fuente"]["procedencia"]
+    c1 = json.loads((SALIDAS / "cap1_datos.json").read_text(encoding="utf-8"))
+    nc = next(l for l in c1["ecosistema"]["licencias_datos"] if l["archivo"] == "cap1_nc.gpkg")
+    permitidas = {prc[k]["licencia"] for k in ("men", "saber11", "adm2", "divipola")} | {nc["licencia"]}
+    nombradas = {m.group(0).strip() for m in _LICENCIA.finditer(t)}
+    ajenas = sorted(x for x in nombradas if not any(x in p for p in permitidas))
+    a.exige(not ajenas, "el documento nombra solo licencias que `fuente.procedencia` o el capítulo 1 declaran", f"ajenas: {ajenas}")
+    ambos = re.findall(r"del ICFES, ambos ((?:CC BY|CC0|MIT|GPL)[-\w ]*? \d\.\d)\b", t)
+    bajo = re.findall(r"se publican bajo la licencia ((?:CC BY|CC0|MIT|GPL)[-\w ]*? \d\.\d)\b", t)
+    a.exige(ambos == [prc["men"]["licencia"]] and bajo == [prc["saber11"]["licencia"]],
+            "el párrafo de la procedencia dice que el MEN y el ICFES llevan la licencia que `fuente.procedencia` declara, y los cap3_* la misma",
+            f"dice {ambos} y {bajo}; los datos {prc['men']['licencia']} y {prc['saber11']['licencia']}")
+    fila_nc = next((f for f in re.findall(r"<tr>.*?</tr>", a.cuerpo, flags=re.S)
+                    if "Carolina del Norte" in f and "<code>nc</code>" in f), "")
+    celdas = re.findall(r"<td[^>]*>(.*?)</td>", fila_nc, flags=re.S)
+    ultima = html_mod.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", celdas[-1] if celdas else ""))).strip()
+    a.exige(ultima == f"{nc['licencia']}, la del paquete",
+            "la licencia de Carolina del Norte es la que el paquete declara, «la del paquete»", f"dice «{ultima}»")
+    for clave, fila in (("men", "Deserción"), ("saber11", "Saber 11"), ("adm2", "Límites"), ("divipola", "Tipo de unidad")):
+        f = next((f for f in re.findall(r"<tr>.*?</tr>", a.cuerpo, flags=re.S) if re.search(rf">{fila}[ ,<]", f)), "")
+        cs = re.findall(r"<td[^>]*>(.*?)</td>", f, flags=re.S)
+        u = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", cs[-1] if cs else "")).strip()
+        a.exige(u == prc[clave]["licencia"], f"la licencia de «{fila}» en la tabla de procedencia es la de `fuente.procedencia.{clave}`",
+                f"dice «{u}», los datos «{prc[clave]['licencia']}»")
+    # -- V-14: la fila del DIVIPOLA oficial nombra su recurso, su entidad y su portal tal como los datos los declaran
+    f_div = next((f for f in re.findall(r"<tr>.*?</tr>", a.cuerpo, flags=re.S) if re.search(r">Tipo de unidad[ ,<]", f)), "")
+    t_div = html_mod.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", f_div)))
+    pd_ = prc["divipola"]
+    a.exige(pd_["recurso"] in t_div and pd_["fuente"] in t_div and pd_["portal"] in t_div,
+            "la fila «Tipo de unidad» de la tabla de procedencia nombra el recurso, la entidad y el portal del DIVIPOLA que declaran los datos",
+            f"se esperaba {pd_['recurso']}, {pd_['fuente']} y {pd_['portal']} en «{t_div[:160]}»")
+    # -- «contiene el cero» y el p, del barrido del estrato
+    b0 = D["m11"]["estrato"]["barrido"][0]
+    contiene = b0["lo"] < 0 < b0["hi"]
+    dice_contiene = len(re.findall(r"(?<!no )contiene el cero", t)) > 0
+    dice_no_contiene = "no contiene el cero" in t
+    a.exige(dice_contiene == contiene and dice_no_contiene == (not contiene),
+            "el texto dice que el intervalo del estrato sin filtrar «contiene el cero» si y solo si el JSON lo sostiene",
+            f"lo={b0['lo']}, hi={b0['hi']}; el texto dice contiene={dice_contiene}, no contiene={dice_no_contiene}")
+    esperado = f"p = {b0['p']:.3f}"
+    a.exige(t.count(esperado) >= 2, "el p de la r municipal del estrato sin filtrar aparece en los módulos 10 y 11",
+            f"se esperaba «{esperado}» dos veces: {t.count(esperado)}")
+    # -- los módulos que evalúa el parcial del Corte I: los del preparcial 1
+    pre = (HTMLS / "preparcial-corte-1.html").read_text(encoding="utf-8")
+    i = pre.find("<h3>Capítulo 3 ·")
+    j = pre.find('<div class="warning">', i)
+    k = pre.find("</div>", j)
+    entra = [int(x) for x in re.findall(r"<li><a [^>]*>Módulo (\d+) ·", pre[i:j])]
+    sale = [int(x) for x in re.findall(r"<li><strong>Módulo (\d+) ·", pre[j:k])]
+    frase = f"el parcial del corte i evalúa los módulos {entra[0]} a {entra[-1]}"
+    a.exige(bool(entra and sale) and frase in t.lower() and f"los módulos {sale[0]} a {sale[-1]} —" in t.lower(),
+            "el módulo 12 dice que el parcial del Corte I evalúa los módulos que el preparcial 1 anuncia, y que el resto es del Corte II",
+            f"el preparcial dice {entra} y {sale}")
+    # -- las pérdidas de las filas 5 y 8 cierran con la fila 1
+    P = D["fuente"]["poblaciones"]
+    for clave in ("con_educacion_madre", "con_estrato"):
+        pr = P[clave]["pierde"]
+        partes = sum(v for k, v in pr.items() if k not in ("n", "pct"))
+        a.exige(partes == pr["n"] == P["cohorte"]["n"] - P[clave]["n"],
+                f"las categorías que dejan fuera a la fila de «{clave}» suman lo que falta frente a la cohorte",
+                f"{partes} / {pr['n']} / {P['cohorte']['n'] - P[clave]['n']}")
 
 
 def main() -> int:
@@ -537,6 +905,11 @@ def main() -> int:
     a.fuentes(FUENTES)
     a.afirmaciones(AFIRMACIONES)
     prohibidas(a)
+    cierra_el_corte_una_vez(a)
+    remisiones(a)
+    voz_expositiva(a)
+    citas_con_entrada(a)
+    coherencia_con_datos(a)
     tablero_con_color(a)
     a.accesibilidad()
     a.geomapas()

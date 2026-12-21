@@ -240,13 +240,18 @@ paso "verifica_bloques.py — los bloques de código y sus #>" \
 # además DESDE FUERA, cada uno solo, en un temporal que solo tiene `entrega/datos/`: sin `datos/`,
 # sin `precalculo/` y sin la precarga de paquetes. Un bloque que vuelva a leer lo que no viaja al
 # sitio, o que dependa de otro bloque, se cae aquí aunque sus cifras sean buenas. Solo el capítulo
-# 1: los demás todavía leen `datos/procesado/`. Cuesta ~45 s: corre también con `--rapido`.
+# 1 al principio; el 2 y el 3 se añadieron después, y los demás todavía leen `datos/procesado/`. Cuesta
+# ~45 s cada uno: corre también con `--rapido`.
 paso "verifica_bloques.py --fuera — los bloques del capítulo 1 corren solo con entrega/datos/" \
      python3 precalculo/verifica_bloques.py --html Htmls_Espacial/capitulo-1-datos-espaciales.html --fuera
 # Y el capítulo 2 desde el 2026-12-08 (R3 · T3.3 de su mejora): sus bloques leen el extracto
 # `cap2_*` y los archivos de los talleres de `entrega/datos/`, y la misma prueba los ejecuta solos.
 paso "verifica_bloques.py --fuera — los bloques del capítulo 2 corren solo con entrega/datos/" \
      python3 precalculo/verifica_bloques.py --html Htmls_Espacial/capitulo-2-crs-georreferenciacion.html --fuera
+# Y el capítulo 3 desde el 2026-12-17 (R3 · T3.3 de su mejora): sus bloques leen el extracto `cap3_*` y los archivos de
+# los capítulos 1 y 2 que ya viajan en `entrega/datos/`, y la misma prueba los ejecuta solos.
+paso "verifica_bloques.py --fuera — los bloques del capítulo 3 corren solo con entrega/datos/" \
+     python3 precalculo/verifica_bloques.py --html Htmls_Espacial/capitulo-3-cartografia-maup.html --fuera
 
 # Del 2026-10-02: la animación 2D del rezago (capítulo 6, módulo 10). `prueba_rezago2d.py` compara
 # la aritmética de `anim2d/rezago2d.js` con `spdep` y prueba sin DOM la máquina de `anim2d.js` (el
