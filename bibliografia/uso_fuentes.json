@@ -1,7 +1,7 @@
 {
   "norma": 1,
   "curso": 20929,
-  "generado": "2026-12-09",
+  "generado": "2026-12-21",
   "obras": {
     "anselin1988spatial": {
       "rol": "primaria",
@@ -100,6 +100,19 @@
       "citas": 0,
       "afirmaciones": {}
     },
+    "bivand2006classint": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 9,
+      "afirmaciones": {
+        "respaldada": 8,
+        "con-matiz": 1
+      }
+    },
     "bivand2013applied": {
       "rol": "basica",
       "ejemplar": false,
@@ -117,6 +130,18 @@
       "capitulos": [],
       "citas": 0,
       "afirmaciones": {}
+    },
+    "brewer-colorbrewer2": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
+      }
     },
     "burrough1998principles": {
       "rol": "primaria",
@@ -140,6 +165,18 @@
         "respaldada": 2
       }
     },
+    "consejoestado2007bajira": {
+      "rol": "primaria",
+      "ejemplar": true,
+      "edicion_comprobada": "Primera página: Consejo de Estado, Sala de lo Contencioso Administrativo, Sección Primera; consejero ponente Marco Antonio Velilla Moreno; Bogotá, 22 de noviembre de 2007; radicación 27001-23-31-000-2001-00458-02; actor Departamento de Antioquia.",
+      "capitulos": [
+        3
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
+      }
+    },
     "cox1981reflexive": {
       "rol": "primaria",
       "ejemplar": false,
@@ -153,11 +190,12 @@
       "ejemplar": true,
       "edicion_comprobada": "Portada interior (p. 2 del PDF): «Statistics for Spatial Data, Revised Edition», Noel A. C. Cressie, Wiley-Interscience. Página de derechos (p. 3 del PDF): «Copyright © 1993 by John Wiley & Sons, Inc.». Es la edición revisada de 1993 que pide el programa (ISBN impreso 9780471002550, obras.tsv).",
       "capitulos": [
-        1
+        1,
+        3
       ],
-      "citas": 26,
+      "citas": 28,
       "afirmaciones": {
-        "respaldada": 26
+        "respaldada": 28
       }
     },
     "cronie2018non": {
@@ -167,6 +205,55 @@
       "capitulos": [],
       "citas": 0,
       "afirmaciones": {}
+    },
+    "dane-divipola-metodologia": {
+      "rol": "primaria",
+      "ejemplar": true,
+      "edicion_comprobada": "Portada: National Administrative Department of Statistics, «Methodology for the Codification of the Political-Administrative Division of Colombia -DIVIPOLA-»; traducción al inglés; sin año en la portada (el PDF se creó el 2013-05-07; las cifras llegan a 2011).",
+      "capitulos": [
+        3
+      ],
+      "citas": 2,
+      "afirmaciones": {
+        "respaldada": 2
+      }
+    },
+    "dane-estratificacion": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 2,
+      "afirmaciones": {
+        "con-matiz": 1,
+        "respaldada": 1
+      }
+    },
+    "datosgov-kgxf-xxbe": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
+      }
+    },
+    "datosgov-nudc7mev": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 2,
+      "afirmaciones": {
+        "respaldada": 2
+      }
     },
     "dejong1984extreme": {
       "rol": "primaria",
@@ -210,11 +297,15 @@
     },
     "dorling1996area": {
       "rol": "primaria",
-      "ejemplar": false,
-      "edicion_comprobada": null,
-      "capitulos": [],
-      "citas": 0,
-      "afirmaciones": {}
+      "ejemplar": true,
+      "edicion_comprobada": "Portada (p. 1 del PDF): «Area Cartograms: Their Use and Creation», Daniel Dorling, Concepts and Techniques in Modern Geography; «ISSN 0 306-6142», «ISBN I 872464 09 2», «© Daniel Dorling», 1996.",
+      "capitulos": [
+        3
+      ],
+      "citas": 2,
+      "afirmaciones": {
+        "respaldada": 1
+      }
     },
     "dougenik1985algorithm": {
       "rol": "primaria",
@@ -283,11 +374,12 @@
       "ejemplar": true,
       "edicion_comprobada": "Facsímil. P. 1 del PDF, encabezado «Proceedings 169»: «Certain effects of grouping upon the size of the correlation coefficient in census tract material», C. E. Gehlke y Katherine Biehl; p. 2, encabezado «170 American Statistical Association». Es la nota de JASA, vol. 29 suplemento, de 1934 (pp. 169–170).",
       "capitulos": [
-        1
+        1,
+        3
       ],
-      "citas": 2,
+      "citas": 4,
       "afirmaciones": {
-        "respaldada": 1
+        "respaldada": 3
       }
     },
     "geopandas-install": {
@@ -322,6 +414,18 @@
         "respaldada": 2
       }
     },
+    "ihaka2005colorspace": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 4,
+      "afirmaciones": {
+        "respaldada": 4
+      }
+    },
     "iogp-epsg-dataset": {
       "rol": "datos",
       "ejemplar": true,
@@ -335,6 +439,18 @@
         "con-matiz": 1
       }
     },
+    "jeworutzki2016cartogram": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
+      }
+    },
     "jones1993simple": {
       "rol": "primaria",
       "ejemplar": false,
@@ -345,19 +461,25 @@
     },
     "lum2016predict": {
       "rol": "primaria",
-      "ejemplar": false,
+      "ejemplar": true,
       "edicion_comprobada": null,
-      "capitulos": [],
-      "citas": 0,
+      "capitulos": [
+        3
+      ],
+      "citas": 1,
       "afirmaciones": {}
     },
     "machado2009physiologically": {
       "rol": "primaria",
-      "ejemplar": false,
-      "edicion_comprobada": null,
-      "capitulos": [],
-      "citas": 0,
-      "afirmaciones": {}
+      "ejemplar": true,
+      "edicion_comprobada": "Primera página: «A Physiologically-based Model for Simulation of Color Vision Deficiency», Gustavo M. Machado, Manuel M. Oliveira y Leandro A. F. Fernandes (UFRGS); nota al pie: «Manuscript received 31 March 2009; accepted 27 July 2009; posted online 11 October 2009». Es la versión final de los autores del artículo de IEEE TVCG 15(6), sin la paginación de la revista.",
+      "capitulos": [
+        3
+      ],
+      "citas": 2,
+      "afirmaciones": {
+        "respaldada": 2
+      }
     },
     "mas2018analisis": {
       "rol": "complementaria",
@@ -378,11 +500,12 @@
       "edicion_comprobada": null,
       "capitulos": [
         1,
-        2
+        2,
+        3
       ],
-      "citas": 7,
+      "citas": 15,
       "afirmaciones": {
-        "respaldada": 6,
+        "respaldada": 15,
         "con-matiz": 1
       }
     },
@@ -393,6 +516,40 @@
       "capitulos": [],
       "citas": 0,
       "afirmaciones": {}
+    },
+    "nei-color-blindness": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
+      }
+    },
+    "nelson2023mapping": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 1,
+      "afirmaciones": {}
+    },
+    "neuwirth2002rcolorbrewer": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 4,
+      "afirmaciones": {
+        "respaldada": 4
+      }
     },
     "olson1976noncontiguous": {
       "rol": "primaria",
@@ -436,11 +593,12 @@
       "edicion_comprobada": null,
       "capitulos": [
         1,
-        2
+        2,
+        3
       ],
-      "citas": 4,
+      "citas": 5,
       "afirmaciones": {
-        "respaldada": 3,
+        "respaldada": 4,
         "con-matiz": 1
       }
     },
@@ -458,12 +616,13 @@
       "edicion_comprobada": null,
       "capitulos": [
         1,
-        2
+        2,
+        3
       ],
-      "citas": 66,
+      "citas": 76,
       "afirmaciones": {
-        "con-matiz": 6,
-        "respaldada": 59
+        "con-matiz": 7,
+        "respaldada": 68
       }
     },
     "peng2008statistical": {
@@ -516,8 +675,10 @@
       "rol": "primaria",
       "ejemplar": false,
       "edicion_comprobada": null,
-      "capitulos": [],
-      "citas": 0,
+      "capitulos": [
+        3
+      ],
+      "citas": 2,
       "afirmaciones": {}
     },
     "rosenblatt1956remarks": {
@@ -612,6 +773,19 @@
       "citas": 1,
       "afirmaciones": {}
     },
+    "tennekes2014tmap": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 4,
+      "afirmaciones": {
+        "respaldada": 3,
+        "con-matiz": 1
+      }
+    },
     "tobler1970computer": {
       "rol": "primaria",
       "ejemplar": true,
@@ -647,6 +821,18 @@
       "capitulos": [],
       "citas": 0,
       "afirmaciones": {}
+    },
+    "wickham2007ggplot2": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        3
+      ],
+      "citas": 2,
+      "afirmaciones": {
+        "respaldada": 2
+      }
     }
   }
 }

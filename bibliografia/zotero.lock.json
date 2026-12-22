@@ -79,6 +79,13 @@
       "tipo": "journalArticle",
       "zotero": "XLWCDFZU"
     },
+    "bivand2006classint": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "computerProgram",
+      "zotero": "IVV4JJGC"
+    },
     "bivand2013applied": {
       "adjuntos": [],
       "etiquetas": [],
@@ -92,6 +99,13 @@
       "rol": "datos",
       "tipo": "journalArticle",
       "zotero": "ZIN8WUNB"
+    },
+    "brewer-colorbrewer2": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "webpage",
+      "zotero": "NB7JPDTK"
     },
     "burrough1998principles": {
       "adjuntos": [],
@@ -108,6 +122,13 @@
       "rol": "primaria",
       "tipo": "journalArticle",
       "zotero": "4Y7LQ2UD"
+    },
+    "consejoestado2007bajira": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "primaria",
+      "tipo": "document",
+      "zotero": "5EHICWLB"
     },
     "cox1981reflexive": {
       "adjuntos": [],
@@ -129,6 +150,34 @@
       "rol": "primaria",
       "tipo": "journalArticle",
       "zotero": "KLC43VPJ"
+    },
+    "dane-divipola-metodologia": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "primaria",
+      "tipo": "document",
+      "zotero": "HEK9V58Z"
+    },
+    "dane-estratificacion": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "webpage",
+      "zotero": "A89LKGSG"
+    },
+    "datosgov-kgxf-xxbe": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "dataset",
+      "zotero": "48Q3NCGZ"
+    },
+    "datosgov-nudc7mev": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "dataset",
+      "zotero": "H6746JQI"
     },
     "dejong1984extreme": {
       "adjuntos": [],
@@ -251,12 +300,26 @@
       "tipo": "document",
       "zotero": "QQGMS5VD"
     },
+    "ihaka2005colorspace": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "computerProgram",
+      "zotero": "V7JUN9FG"
+    },
     "iogp-epsg-dataset": {
       "adjuntos": [],
       "etiquetas": [],
       "rol": "datos",
       "tipo": "dataset",
       "zotero": "DA4GV2F7"
+    },
+    "jeworutzki2016cartogram": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "computerProgram",
+      "zotero": "VYSS4PLC"
     },
     "jones1993simple": {
       "adjuntos": [],
@@ -301,6 +364,27 @@
       "rol": "primaria",
       "tipo": "journalArticle",
       "zotero": "VM4D8R2V"
+    },
+    "nei-color-blindness": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "webpage",
+      "zotero": "PIHMCNU2"
+    },
+    "nelson2023mapping": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "webpage",
+      "zotero": "A3TTZQFI"
+    },
+    "neuwirth2002rcolorbrewer": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "computerProgram",
+      "zotero": "58TWIVYH"
     },
     "olson1976noncontiguous": {
       "adjuntos": [],
@@ -472,6 +556,13 @@
       "tipo": "journalArticle",
       "zotero": "CHGW82N8"
     },
+    "tennekes2014tmap": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "computerProgram",
+      "zotero": "AQNA6JXN"
+    },
     "tobler1970computer": {
       "adjuntos": [],
       "etiquetas": [],
@@ -499,7 +590,14 @@
       "rol": "primaria",
       "tipo": "book",
       "zotero": "RG2J5HDA"
+    },
+    "wickham2007ggplot2": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "computerProgram",
+      "zotero": "DBUFIZ2G"
     }
   },
-  "zotero": "10.0.10"
+  "zotero": "10.0.11"
 }

@@ -266,13 +266,13 @@ MUTANTES = [
     ("un módulo de Python se importa sin nombre de pip declarado",
      '_PIP3 = {"geopandas": "geopandas", ', '_PIP3 = {', "no tienen nombre de pip declarado"),
     ("la crónica de producción vuelve a la prosa («no publica impresiones»)",
-     "deja ver el tamaño de las unidades; una variable <em>intensiva</em>",
-     "deja ver el tamaño de las unidades, y el capítulo no publica impresiones; una variable <em>intensiva</em>",
+     'deja ver el tamaño de las unidades; <span data-afirma="c3-m2-02">',
+     'deja ver el tamaño de las unidades, y el capítulo no publica impresiones; <span data-afirma="c3-m2-02">',
      "crónica de producción"),
     # ---- la verificación de la ronda 3 (V-01 a V-18, 2026-12-17) ----
     ("V-05 (E1) · la crónica de producción vuelve a la prosa («se añadió en la ronda 3»)",
-     "deja ver el tamaño de las unidades; una variable <em>intensiva</em>",
-     "deja ver el tamaño de las unidades, y esta nota se añadió en la ronda 3; una variable <em>intensiva</em>",
+     'deja ver el tamaño de las unidades; <span data-afirma="c3-m2-02">',
+     'deja ver el tamaño de las unidades, y esta nota se añadió en la ronda 3; <span data-afirma="c3-m2-02">',
      "crónica de producción"),
     ("V-01 · un bloque de Python que dibuja deja de pedir matplotlib al recuadro del entorno",
      '        if _DIBUJA_PY.search(c) and "matplotlib" not in py:\n            py.append("matplotlib")\n', "        pass\n",
@@ -309,7 +309,7 @@ MUTANTES = [
      '_PROC = D["fuente"]["procedencia"]   # lo que',
      '_PROC = D["fuente"]["procedencia"]; _PROC["men"]["licencia"] = "CC BY 4.0"   # lo que', "UNA licencia"),
     ("la duración declarada de un módulo se sale de ±15 % de la medida",
-     '("Color", "Paletas, luminosidad y daltonismo", "14 min"),', '("Color", "Paletas, luminosidad y daltonismo", "30 min"),',
+     '("Color", "Paletas, luminosidad y daltonismo", "15 min"),', '("Color", "Paletas, luminosidad y daltonismo", "30 min"),',
      "la duración declarada del módulo 5"),
 ]
 

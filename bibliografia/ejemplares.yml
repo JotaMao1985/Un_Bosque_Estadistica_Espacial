@@ -35,6 +35,16 @@ clark1954distance:
     vol. 35, n.º 4, en Internet Archive (ecology_1954-10_35_4).
   sha256: c609aa0ab267e1ca126ab39f24680ace2b0d2fe95d7595d2ed553bff4e6b70c4
   tramos: null
+consejoestado2007bajira:
+  archivo: consejoestado2007bajira.pdf
+  desfase: 0
+  edicion_comprobada: 'Primera página: Consejo de Estado, Sala de lo Contencioso Administrativo, Sección Primera; consejero ponente Marco Antonio Velilla Moreno; Bogotá, 22 de noviembre de 2007; radicación 27001-23-31-000-2001-00458-02; actor Departamento de Antioquia.'
+  nota: 'El texto no trae números de página impresos: los localizadores son las páginas del PDF (12).'
+  paginas: 12
+  paginas_sin_texto: 0
+  procedencia: 'Sitio del Consejo de Estado, https://www.consejodeestado.gov.co/documentos/boletines/PDF/F-27001-23-31-000-2001-00458-02.pdf, descargado el 2026-12-21 con autorización de Javier.'
+  sha256: 3fefb528b9e73ea5e6a9c9b44a2c1a5ca735b132077d244e17a1e69b46a7a5d8
+  tramos: null
 cressie1993statistics:
   archivo: cressie1993statistics.pdf
   desfase: null
@@ -75,6 +85,184 @@ cressie1993statistics:
   - - 896
     - 908
     - 8
+dane-divipola-metodologia:
+  archivo: dane-divipola-metodologia.pdf
+  desfase: 0
+  edicion_comprobada: 'Portada: National Administrative Department of Statistics, «Methodology for the Codification of the Political-Administrative Division of Colombia -DIVIPOLA-»; traducción al inglés; sin año en la portada (el PDF se creó el 2013-05-07; las cifras llegan a 2011).'
+  nota: 'La capa de texto no trae los números de página; las páginas del índice (CONTENTS) coinciden con las del PDF de «1. Background» (8) a «Glossary» (37). El índice omite «Acronyms» (p. 38) y da la bibliografía en la 38, pero está en la 39 del PDF.'
+  paginas: 39
+  paginas_sin_texto: 0
+  procedencia: 'Sitio del DANE, https://www.dane.gov.co/files/nomenclaturas/ingles/Methodology%20for%20the%20Codification%20of%20the%20Political-Administrative%20Division%20of%20Colombia.pdf, descargado el 2026-12-21 con autorización de Javier.'
+  sha256: 115e8755a09d92a3f54105edd34483f781381201c13ff241f6fd057d4e2cd687
+  tramos: null
+dorling1996area:
+  archivo: dorling1996area.pdf
+  desfase: null
+  edicion_comprobada: 'Portada (p. 1 del PDF): «Area Cartograms: Their Use and Creation», Daniel Dorling,
+    Concepts and Techniques in Modern Geography; «ISSN 0 306-6142», «ISBN I 872464 09 2», «© Daniel Dorling»,
+    1996.'
+  nota: 'Escaneo con OCR. Desde la p. 5 del PDF hay hojas con dos páginas impresas y saltos (figuras sin
+    número): no hay desfase constante. Los tramos dan, hoja por hoja, las páginas impresas legibles al
+    pie; una página sin número legible no se cita por página.'
+  paginas: 39
+  paginas_sin_texto: 0
+  procedencia: PDF en la página del propio autor (https://www.dannydorling.org/?p=1448), descargado el
+    2026-12-21 con autorización de Javier. La página no declara licencia.
+  sha256: 7e79b8f797c82bca291904a2e8a7de7c3da2169fee4b32e6147e8125e5f50829
+  tramos:
+  - - 3
+    - 3
+    - 0
+  - - 4
+    - 4
+    - 0
+  - - 5
+    - 5
+    - -1
+  - - 6
+    - 6
+    - -2
+  - - 7
+    - 7
+    - -4
+  - - 8
+    - 8
+    - -4
+  - - 8
+    - 8
+    - -5
+  - - 9
+    - 9
+    - -5
+  - - 9
+    - 9
+    - -6
+  - - 10
+    - 10
+    - -6
+  - - 10
+    - 10
+    - -7
+  - - 11
+    - 11
+    - -7
+  - - 11
+    - 11
+    - -8
+  - - 12
+    - 12
+    - -8
+  - - 12
+    - 12
+    - -9
+  - - 13
+    - 13
+    - -10
+  - - 14
+    - 14
+    - -10
+  - - 15
+    - 15
+    - -12
+  - - 16
+    - 16
+    - -12
+  - - 16
+    - 16
+    - -13
+  - - 17
+    - 17
+    - -13
+  - - 17
+    - 17
+    - -14
+  - - 18
+    - 18
+    - -14
+  - - 18
+    - 18
+    - -15
+  - - 19
+    - 19
+    - -16
+  - - 20
+    - 20
+    - -16
+  - - 22
+    - 22
+    - -15
+  - - 23
+    - 23
+    - -15
+  - - 24
+    - 24
+    - -17
+  - - 25
+    - 25
+    - -17
+  - - 26
+    - 26
+    - -18
+  - - 26
+    - 26
+    - -19
+  - - 27
+    - 27
+    - -19
+  - - 28
+    - 28
+    - -20
+  - - 28
+    - 28
+    - -21
+  - - 29
+    - 29
+    - -21
+  - - 30
+    - 30
+    - -22
+  - - 30
+    - 30
+    - -23
+  - - 31
+    - 31
+    - -23
+  - - 31
+    - 31
+    - -24
+  - - 32
+    - 32
+    - -24
+  - - 32
+    - 32
+    - -25
+  - - 33
+    - 33
+    - -25
+  - - 33
+    - 33
+    - -26
+  - - 34
+    - 34
+    - -27
+  - - 35
+    - 35
+    - -27
+  - - 36
+    - 36
+    - -29
+  - - 37
+    - 37
+    - -29
+  - - 37
+    - 37
+    - -30
+  - - 38
+    - 38
+    - -30
+  - - 38
+    - 38
+    - -31
 gehlke1934certain:
   archivo: gehlke1934certain.pdf
   desfase: -168
@@ -90,6 +278,23 @@ gehlke1934certain:
     original sigue allí). Según su README, extraído de las pp. 177–178 del volumen escaneado de JASA 1934-03,
     vol. 29 Supplement, en Internet Archive (sim_journal-of-the-american-statistical-association_1934-03_29_supplement).
   sha256: bf7614216b3700df8775c60b83c29ff160f40feab72498794c711f2ba2a17f5e
+  tramos: null
+machado2009physiologically:
+  archivo: machado2009physiologically.pdf
+  desfase: null
+  edicion_comprobada: 'Primera página: «A Physiologically-based Model for Simulation of Color Vision Deficiency»,
+    Gustavo M. Machado, Manuel M. Oliveira y Leandro A. F. Fernandes (UFRGS); nota al pie: «Manuscript
+    received 31 March 2009; accepted 27 July 2009; posted online 11 October 2009». Es la versión final
+    de los autores del artículo de IEEE TVCG 15(6), sin la paginación de la revista.'
+  nota: 'Sin números de página impresos (versión de autor): el localizador va por sección (§4 «Simulating
+    Color Vision Deficiency», §5 «Results»). La página de los autores avisa de una errata en las Ecs.
+    17–18; las matrices se calcularon con las ecuaciones correctas.'
+  paginas: 8
+  paginas_sin_texto: 0
+  procedencia: PDF en la página de los autores en el Instituto de Informática de la UFRGS (https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html),
+    descargado el 2026-12-21 con autorización de Javier. La página no declara licencia; la versión de
+    registro es la de IEEE (DOI 10.1109/TVCG.2009.113).
+  sha256: 04108325ca860723efbcd17b4cc8df2bb9722cb3e482719179909edf33a3cd2a
   tramos: null
 mas2018analisis:
   archivo: mas2018analisis.pdf

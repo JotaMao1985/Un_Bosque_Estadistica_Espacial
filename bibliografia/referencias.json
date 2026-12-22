@@ -446,6 +446,42 @@
     "volume": "51"
   },
   {
+    "DOI": "10.32614/CRAN.package.classInt",
+    "URL": "https://CRAN.R-project.org/package=classInt",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Bivand",
+        "given": "Roger"
+      }
+    ],
+    "id": "bivand2006classint",
+    "issued": {
+      "date-parts": [
+        [
+          "2006",
+          3,
+          10
+        ]
+      ]
+    },
+    "note": "Versión instalada y leída: 0.4.11 (ayuda local de R, 2026-12-21). El registro de Crossref del DOI trae la versión 0.4-11.",
+    "publisher": "Comprehensive R Archive Network",
+    "source": "DOI.org (Crossref)",
+    "title": "classInt: Choose Univariate Class Intervals",
+    "title-short": "classInt",
+    "type": "software",
+    "version": "0.4.11"
+  },
+  {
     "DOI": "10.1007/978-1-4614-7618-4",
     "ISBN": "978-1-4614-7617-7",
     "URL": "https://link.springer.com/10.1007/978-1-4614-7618-4",
@@ -532,6 +568,35 @@
     "volume": "27"
   },
   {
+    "URL": "https://colorbrewer2.org/",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Brewer",
+        "given": "Cynthia"
+      },
+      {
+        "family": "Harrower",
+        "given": "Mark"
+      }
+    ],
+    "citation-key": "brewer-colorbrewer2",
+    "container-title": "colorbrewer2.org",
+    "id": "brewer-colorbrewer2",
+    "language": "en",
+    "note": "Pie de la pagina: © Cynthia Brewer, Mark Harrower and The Pennsylvania State University. Sin fecha.",
+    "title": "ColorBrewer: Color Advice for Maps",
+    "type": "webpage"
+  },
+  {
     "ISBN": "978-0-19-823365-7",
     "author": [
       {
@@ -601,6 +666,39 @@
     "title": "Distance to Nearest Neighbor as a Measure of Spatial Relationships in Populations",
     "type": "article-journal",
     "volume": "35"
+  },
+  {
+    "URL": "https://www.consejodeestado.gov.co/documentos/boletines/PDF/F-27001-23-31-000-2001-00458-02.pdf",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "Consejo de Estado"
+      }
+    ],
+    "citation-key": "consejoestado2007bajira",
+    "id": "consejoestado2007bajira",
+    "issued": {
+      "date-parts": [
+        [
+          "2007",
+          11,
+          22
+        ]
+      ]
+    },
+    "language": "es",
+    "note": "Consejero ponente: Marco Antonio Velilla Moreno. Apelacion contra la sentencia del Tribunal Administrativo del Choco de 10 de septiembre de 2004.",
+    "publisher": "Consejo de Estado, Sala de lo Contencioso Administrativo, Sección Primera",
+    "title": "Sentencia de 22 de noviembre de 2007, radicación 27001-23-31-000-2001-00458-02 (Departamento de Antioquia contra Asamblea Departamental del Chocó)",
+    "type": "document"
   },
   {
     "DOI": "10.2307/2530424",
@@ -719,6 +817,122 @@
     "title": "A non-model-based approach to bandwidth selection for kernel estimators of spatial intensity functions",
     "type": "article-journal",
     "volume": "105"
+  },
+  {
+    "URL": "https://www.dane.gov.co/files/nomenclaturas/ingles/Methodology%20for%20the%20Codification%20of%20the%20Political-Administrative%20Division%20of%20Colombia.pdf",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "DANE"
+      }
+    ],
+    "citation-key": "dane-divipola-metodologia",
+    "id": "dane-divipola-metodologia",
+    "language": "en",
+    "note": "Sin fecha en la portada; el PDF se creo el 2013-05-07 y sus cifras llegan a 2011.",
+    "publisher": "National Administrative Department of Statistics (DANE)",
+    "title": "Methodology for the Codification of the Political-Administrative Division of Colombia -DIVIPOLA-",
+    "type": "document"
+  },
+  {
+    "URL": "https://www.dane.gov.co/index.php/servicios-al-ciudadano/servicios-informacion/estratificacion-socioeconomica",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "DANE"
+      }
+    ],
+    "citation-key": "dane-estratificacion",
+    "container-title": "DANE",
+    "id": "dane-estratificacion",
+    "language": "es",
+    "note": "La pagina no trae fecha.",
+    "title": "Estratificación socioeconómica para servicios públicos domiciliarios",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.datos.gov.co/d/kgxf-xxbe",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "Instituto Colombiano para la Evaluación de la Educación (ICFES)"
+      }
+    ],
+    "citation-key": "datosgov-kgxf-xxbe",
+    "id": "datosgov-kgxf-xxbe",
+    "issued": {
+      "date-parts": [
+        [
+          "2023",
+          8,
+          23
+        ]
+      ]
+    },
+    "language": "es",
+    "license": "CC BY-SA 4.0",
+    "note": "Recurso kgxf-xxbe. Ficha de la API de vistas: atribucion ICFES; filas actualizadas el 2023-08-23.",
+    "publisher": "datos.gov.co",
+    "title": "Resultados únicos Saber 11",
+    "type": "dataset"
+  },
+  {
+    "URL": "https://www.datos.gov.co/d/nudc-7mev",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "Ministerio de Educación Nacional"
+      }
+    ],
+    "citation-key": "datosgov-nudc7mev",
+    "id": "datosgov-nudc7mev",
+    "issued": {
+      "date-parts": [
+        [
+          "2025",
+          11,
+          13
+        ]
+      ]
+    },
+    "language": "es",
+    "license": "CC BY-SA 4.0",
+    "note": "Recurso nudc-7mev. Ficha de la API de vistas: atribucion Ministerio de Educacion Nacional; filas actualizadas el 2025-11-13.",
+    "publisher": "datos.gov.co",
+    "title": "MEN_ESTADISTICAS_EN_EDUCACION_EN_PREESCOLAR, BÁSICA Y MEDIA_POR_MUNICIPIO",
+    "type": "dataset"
   },
   {
     "DOI": "10.1111/j.1538-4632.1984.tb00797.x",
@@ -1324,6 +1538,70 @@
     "type": "document"
   },
   {
+    "DOI": "10.32614/CRAN.package.colorspace",
+    "URL": "https://CRAN.R-project.org/package=colorspace",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Ihaka",
+        "given": "Ross"
+      },
+      {
+        "family": "Murrell",
+        "given": "Paul"
+      },
+      {
+        "family": "Hornik",
+        "given": "Kurt"
+      },
+      {
+        "family": "Fisher",
+        "given": "Jason C."
+      },
+      {
+        "family": "Stauffer",
+        "given": "Reto"
+      },
+      {
+        "family": "Wilke",
+        "given": "Claus O."
+      },
+      {
+        "family": "McWhite",
+        "given": "Claire D."
+      },
+      {
+        "family": "Zeileis",
+        "given": "Achim"
+      }
+    ],
+    "id": "ihaka2005colorspace",
+    "issued": {
+      "date-parts": [
+        [
+          "2005",
+          1,
+          20
+        ]
+      ]
+    },
+    "note": "Versión instalada y leída: 2.1.2 (ayuda local de R, 2026-12-21). El registro de Crossref del DOI trae la versión 2.1-4.",
+    "publisher": "Comprehensive R Archive Network",
+    "source": "DOI.org (Crossref)",
+    "title": "colorspace: A Toolbox for Manipulating and Assessing Colors and Palettes",
+    "title-short": "colorspace",
+    "type": "software",
+    "version": "2.1.2"
+  },
+  {
     "URL": "https://epsg.org/",
     "accessed": {
       "date-parts": [
@@ -1346,6 +1624,42 @@
     "title": "EPSG Geodetic Parameter Dataset",
     "type": "dataset",
     "version": "13.108"
+  },
+  {
+    "DOI": "10.32614/CRAN.package.cartogram",
+    "URL": "https://CRAN.R-project.org/package=cartogram",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Jeworutzki",
+        "given": "Sebastian"
+      }
+    ],
+    "id": "jeworutzki2016cartogram",
+    "issued": {
+      "date-parts": [
+        [
+          "2016",
+          8,
+          30
+        ]
+      ]
+    },
+    "note": "Versión instalada y leída: 0.3.0 (ayuda local de R, 2026-12-21). El registro de Crossref del DOI trae la versión 0.3.0.",
+    "publisher": "Comprehensive R Archive Network",
+    "source": "DOI.org (Crossref)",
+    "title": "cartogram: Create Cartograms with R",
+    "title-short": "cartogram",
+    "type": "software",
+    "version": "0.3.0"
   },
   {
     "DOI": "10.1007/BF00147776",
@@ -1569,6 +1883,111 @@
     "title": "NOTES ON CONTINUOUS STOCHASTIC PHENOMENA",
     "type": "article-journal",
     "volume": "37"
+  },
+  {
+    "URL": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/color-blindness",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "National Eye Institute"
+      }
+    ],
+    "citation-key": "nei-color-blindness",
+    "container-title": "National Eye Institute",
+    "id": "nei-color-blindness",
+    "issued": {
+      "date-parts": [
+        [
+          "2025",
+          11,
+          5
+        ]
+      ]
+    },
+    "language": "en",
+    "note": "Fecha leida en la pagina: Last updated: November 5, 2025.",
+    "title": "Color Blindness",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://dsl.richmond.edu/panorama/redlining/",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Nelson",
+        "given": "Robert K."
+      },
+      {
+        "family": "Winling",
+        "given": "LaDale"
+      }
+    ],
+    "citation-key": "nelson2023mapping",
+    "container-title": "American Panorama: An Atlas of United States History",
+    "id": "nelson2023mapping",
+    "issued": {
+      "date-parts": [
+        [
+          "2023"
+        ]
+      ]
+    },
+    "language": "en",
+    "note": "Cita pedida por el sitio (Contact Us and FAQs): Nelson, Winling, et al., ed. Robert K. Nelson, 2023. Digital Scholarship Lab.",
+    "title": "Mapping Inequality: Redlining in New Deal America",
+    "type": "webpage"
+  },
+  {
+    "DOI": "10.32614/CRAN.package.RColorBrewer",
+    "URL": "https://CRAN.R-project.org/package=RColorBrewer",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Neuwirth",
+        "given": "Erich"
+      }
+    ],
+    "id": "neuwirth2002rcolorbrewer",
+    "issued": {
+      "date-parts": [
+        [
+          "2002",
+          10,
+          31
+        ]
+      ]
+    },
+    "note": "Versión instalada y leída: 1.1.3 (ayuda local de R, 2026-12-21). El registro de Crossref del DOI trae la versión 1.1-3.",
+    "publisher": "Comprehensive R Archive Network",
+    "source": "DOI.org (Crossref)",
+    "title": "RColorBrewer: ColorBrewer Palettes",
+    "title-short": "RColorBrewer",
+    "type": "software",
+    "version": "1.1.3"
   },
   {
     "DOI": "10.1111/j.0033-0124.1976.00371.x",
@@ -2468,6 +2887,42 @@
     "volume": "62"
   },
   {
+    "DOI": "10.32614/CRAN.package.tmap",
+    "URL": "https://CRAN.R-project.org/package=tmap",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Tennekes",
+        "given": "Martijn"
+      }
+    ],
+    "id": "tennekes2014tmap",
+    "issued": {
+      "date-parts": [
+        [
+          "2014",
+          7,
+          30
+        ]
+      ]
+    },
+    "note": "Versión instalada y leída: 4.2 (ayuda local de R, 2026-12-21). El registro de Crossref del DOI trae la versión 4.4-1.",
+    "publisher": "Comprehensive R Archive Network",
+    "source": "DOI.org (Crossref)",
+    "title": "tmap: Thematic Maps",
+    "title-short": "tmap",
+    "type": "software",
+    "version": "4.2"
+  },
+  {
     "DOI": "10.2307/143141",
     "ISSN": "00130095",
     "URL": "https://www.jstor.org/stable/143141?origin=crossref",
@@ -2624,5 +3079,78 @@
     "source": "DOI.org (Crossref)",
     "title": "Kernel Smoothing",
     "type": "book"
+  },
+  {
+    "DOI": "10.32614/CRAN.package.ggplot2",
+    "URL": "https://CRAN.R-project.org/package=ggplot2",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          21
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Wickham",
+        "given": "Hadley"
+      },
+      {
+        "family": "Chang",
+        "given": "Winston"
+      },
+      {
+        "family": "Henry",
+        "given": "Lionel"
+      },
+      {
+        "family": "Pedersen",
+        "given": "Thomas Lin"
+      },
+      {
+        "family": "Takahashi",
+        "given": "Kohske"
+      },
+      {
+        "family": "Wilke",
+        "given": "Claus"
+      },
+      {
+        "family": "Woo",
+        "given": "Kara"
+      },
+      {
+        "family": "Yutani",
+        "given": "Hiroaki"
+      },
+      {
+        "family": "Dunnington",
+        "given": "Dewey"
+      },
+      {
+        "family": "Brand",
+        "given": "Teun",
+        "non-dropping-particle": "van den"
+      }
+    ],
+    "id": "wickham2007ggplot2",
+    "issued": {
+      "date-parts": [
+        [
+          "2007",
+          6,
+          1
+        ]
+      ]
+    },
+    "note": "Versión instalada y leída: 4.0.2 (ayuda local de R, 2026-12-21). El registro de Crossref del DOI trae la versión 4.0.5.",
+    "publisher": "Comprehensive R Archive Network",
+    "source": "DOI.org (Crossref)",
+    "title": "ggplot2: Create Elegant Data Visualisations Using the Grammar of Graphics",
+    "title-short": "ggplot2",
+    "type": "software",
+    "version": "4.0.2"
   }
 ]

@@ -231,12 +231,13 @@ EDU_MADRE <- c(
   "Educación profesional completa"       = 8,
   "Postgrado"                            = 9)
 
-# El periodo del archivo (20224: año 2022, calendario A) sale del NOMBRE del archivo y viaja al JSON: los títulos de los
-# mapas dicen «de 2022» desde `fuente.anio` y no a mano (R2 · V-30).
+# El periodo del archivo (20224: año 2022) sale del NOMBRE del archivo y viaja al JSON: los títulos de los
+# mapas dicen «de 2022» desde `fuente.anio` y no a mano (R2 · V-30). Que sea «calendario A» NO se supone (R4 · A-006): la
+# ficha del ICFES no define `periodo`, y la columna `cole_calendario` del archivo dice cuál es el de cada colegio.
 PERIODO_S11 <- "20224"
 s11 <- data.table::fread(
   sprintf("datos/crudo/saber11_%s.csv", PERIODO_S11), encoding = "UTF-8", showProgress = FALSE,
-  select = c("estu_estadoinvestigacion", "cole_cod_mcpio_ubicacion",
+  select = c("estu_estadoinvestigacion", "cole_cod_mcpio_ubicacion", "cole_calendario",
              "fami_educacionmadre", "fami_estratovivienda", "punt_global"))
 s11 <- s11[estu_estadoinvestigacion == "PUBLICAR"]
 ancla(nrow(s11), 1065436, "registros publicables de Saber 11 20224 (T0.4)", tol = 0)
@@ -260,8 +261,18 @@ cod <- suppressWarnings(as.integer(s11$cole_cod_mcpio_ubicacion))
 s11[, divipola := ifelse(is.na(cod), NA_character_, sprintf("%05d", cod))]
 s11[, punt_global := as.numeric(punt_global)]
 
+# R4 · A-006: cuántos de los publicables estudian en un colegio de calendario A. La prosa del módulo 2 dice «casi
+# todos», con este porcentaje, y no «la aplicación de calendario A».
+.cal <- table(factor(trimws(ifelse(is.na(s11$cole_calendario), "", s11$cole_calendario)),
+                     levels = c("A", "B", "OTRO", "")))
+names(.cal) <- c("A", "B", "OTRO", "VACIO")
+exige(sum(.cal) == nrow(s11) && .cal[["A"]] > 0.99 * nrow(s11) && .cal[["A"]] < nrow(s11),
+      "casi todos los publicables (mas del 99 %) son de colegios de calendario A, y no todos")
 D$fuente <- list(
   n_publicable   = nrow(s11),
+  calendario     = list(n_A = as.integer(.cal[["A"]]), n_B = as.integer(.cal[["B"]]),
+                        n_otro = as.integer(.cal[["OTRO"]]), n_vacio = as.integer(.cal[["VACIO"]]),
+                        pct_A = r10(100 * .cal[["A"]] / nrow(s11))),
   n_municipios   = nrow(mun),
   n_departamentos = nrow(dep),
   n_islas_grafo  = N_ISLAS,
@@ -577,6 +588,36 @@ cl_nc <- lapply(ESQUEMAS, function(e) {
 })
 names(cl_nc) <- ESQUEMAS
 
+# R4 · A-011 (y B1 de la verificación general): «Fisher-Jenks minimiza la varianza dentro de las clases» no está en la
+# ayuda de classInt (que solo atribuye el estilo a Fisher, 1958); es la propiedad del algoritmo, y aquí se COMPRUEBA
+# contra el óptimo exacto, no contra otros esquemas: programación dinámica sobre los valores ordenados (Fisher, 1958, es
+# esa misma idea), sin cortar entre valores iguales, que la clasificación por cortes no puede separar. Si `fisher` se
+# sustituyera por el `jenks` voraz de classInt, que no es óptimo, la igualdad con este óptimo fallaría.
+ss_dentro <- function(x, cl) sum(tapply(x, cl, function(v) sum((v - mean(v))^2)))
+ss_optimo <- function(x, k) {
+  x <- sort(x - mean(x)); n <- length(x)
+  s1 <- c(0, cumsum(x)); s2 <- c(0, cumsum(x^2))
+  coste <- function(i, j) (s2[j + 1L] - s2[i]) - (s1[j + 1L] - s1[i])^2 / (j - i + 1L)   # suma de cuadrados de x[i..j]
+  puede <- c(x[-n] < x[-1L], TRUE)                                    # solo se corta entre dos valores distintos
+  D <- matrix(Inf, k, n)
+  D[1L, puede] <- coste(1L, seq_len(n)[puede])
+  for (q in 2:k) for (j in which(puede)) if (j >= q) {
+    i <- q:j
+    D[q, j] <- min(D[q - 1L, i - 1L] + coste(i, j))
+  }
+  D[k, n]
+}
+# Comprobación del propio óptimo: con k = 2 sobre valores sueltos se puede hallar por fuerza bruta.
+.bruto <- function(x) { x <- sort(x); n <- length(x)
+  min(vapply(which(x[-n] < x[-1L]), function(i) ss_dentro(x, rep(1:2, c(i, n - i))), 0)) }
+exige(abs(ss_optimo(sid[1:25], 2L) - .bruto(sid[1:25])) < 1e-9 && abs(ss_optimo(sid[26:100], 2L) - .bruto(sid[26:100])) < 1e-9 &&
+        abs(ss_optimo(rep(c(1, 5, 9), each = 4), 2L) - 32) < 1e-9,
+      "la programacion dinamica del optimo coincide con la fuerza bruta (k = 2) y respeta los empates")
+.cl_fj_sid <- geo_cortes(sid, n = 5, estilo = "fisher")$clase
+.ss_opt_sid <- ss_optimo(sid, 5L)
+exige(length(unique(.cl_fj_sid)) == 5L && abs(ss_dentro(sid, .cl_fj_sid) - .ss_opt_sid) <= 1e-9 * .ss_opt_sid,
+      "sobre SID74, Fisher-Jenks deja la menor suma de cuadrados dentro de las clases que admite ninguna particion en cinco")
+
 # El corazón de A.2: los EMPATES justo en los cortes de cuantiles. Es la
 # causa de que R y Python clasifiquen distinto, y se cuenta, no se deduce.
 cortes_q <- geo_cortes(sid, n = 5, estilo = "quantile")$cortes
@@ -620,6 +661,37 @@ ht_ci <- function(x, ...) length(classInt::classIntervals(x, style = "headtails"
 exige(ht_ci(des_v) == 2L && ht_ci(des_v, thr = 1) == length(ht_entero(des_v)) &&
         ht_ci(sid, thr = 1) == length(ht_entero(sid)),
       "lo que detiene a Head/tails en classInt es su umbral: sin el, da las clases de la regla entera")
+# R4 · B2: el umbral de Head/tails NO se teclea. classInt lo fija como valor por omisión DENTRO de `classIntervals`
+# (`thr <- ifelse(is.null(dots$thr), 0.4, dots$thr)`; no es un argumento formal), y de ahí se lee. Además se comprueba
+# por comportamiento que ese valor cae donde la prosa lo necesita: entre la primera cabeza de SID74 y la de la deserción.
+.cuerpo_ci <- paste(deparse(body(classInt::classIntervals)), collapse = "\n")
+.m_thr <- regmatches(.cuerpo_ci, regexec("thr <- ifelse\\(is\\.null\\(dots\\$thr\\), ([0-9.]+), dots\\$thr\\)", .cuerpo_ci))[[1]]
+exige(length(.m_thr) == 2L, "el umbral por omision de Head/tails se puede leer del cuerpo de classIntervals")
+UMBRAL_HT <- as.numeric(.m_thr[2])
+.cab_sid <- mean(sid > mean(sid)); .cab_des <- mean(des_v > mean(des_v))
+exige(UMBRAL_HT > .cab_sid && UMBRAL_HT < .cab_des &&
+        ht_ci(sid, thr = UMBRAL_HT) == ht_ci(sid) && ht_ci(des_v, thr = UMBRAL_HT) == ht_ci(des_v) &&
+        ht_ci(sid, thr = .cab_sid - 0.01) != ht_ci(sid) && ht_ci(des_v, thr = .cab_des + 0.01) != ht_ci(des_v),
+      "el umbral por omision de Head/tails es el que lee R, y queda entre la primera cabeza de SID74 y la de la desercion")
+# Los PASOS de Head/tails, para la prosa del módulo 3: en cada uno se parte por la media y la cabeza se mide contra
+# lo que se acaba de partir (`ntot <- length(head)` en classInt), no contra los datos enteros. Se reproduce el bucle de
+# classInt y se exige que dé sus mismos cortes.
+ht_pasos <- function(x, thr) {
+  h <- x; cortes <- min(x); pasos <- list()
+  for (i in 1:100) {
+    mu <- mean(h); nt <- length(h); h <- h[h > mu]; cortes <- c(cortes, mu)
+    pasos[[i]] <- list(corte = r10(mu), parte = nt, cabeza = length(h), pct = r10(100 * length(h) / nt))
+    if (!(length(h) / nt <= thr && length(h) > 1L)) break
+  }
+  list(pasos = pasos, brks = sort(unique(c(cortes, max(x)))))
+}
+.pa_sid <- ht_pasos(sid, UMBRAL_HT); .pa_des <- ht_pasos(des_v, UMBRAL_HT)
+exige(isTRUE(all.equal(.pa_sid$brks, classInt::classIntervals(sid, style = "headtails")$brks, tolerance = 1e-9)) &&
+        isTRUE(all.equal(.pa_des$brks, classInt::classIntervals(des_v, style = "headtails")$brks, tolerance = 1e-9)) &&
+        length(.pa_des$pasos) == 1L && .pa_sid$pasos[[1]]$parte == length(sid) &&
+        all(vapply(.pa_sid$pasos[-length(.pa_sid$pasos)], function(p) p$pct <= 100 * UMBRAL_HT, TRUE)) &&
+        .pa_sid$pasos[[length(.pa_sid$pasos)]]$pct > 100 * UMBRAL_HT,
+      "los pasos de Head/tails que cuenta la prosa reproducen los cortes de classInt: SID74 se detiene en el ultimo, la desercion en el primero")
 # El ancho de las clases de «sd», en desviaciones: lo elige pretty().
 ancho_sd <- function(x, k) {
   b <- classInt::classIntervals(x, n = k, style = "sd")$brks
@@ -646,13 +718,14 @@ programas <- list(
   desv = list(classint_desercion = I(sd_cl$tam), mapclassify_desercion = I(std_mean(des_v)),
               mapclassify_sid = I(std_mean(sid)),
               ancho_k5 = ancho_sd(des_v, 5), ancho_k6 = ancho_sd(des_v, 6), ancho_sid = ancho_sd(sid, 5)),
-  headtails = list(umbral_pct = 40,
+  headtails = list(umbral_pct = r10(100 * UMBRAL_HT), pasos_sid = .pa_sid$pasos,
                    cabeza_pct_desercion = r10(100 * mean(des_v > mean(des_v))),
                    cabeza_pct_sid = r10(100 * mean(sid > mean(sid))),
                    classint_desercion = I(ht_cl$tam), mapclassify_desercion = I(ht_entero(des_v)),
                    classint_sid = I(geo_cortes(sid, 5, "headtails")$tam), mapclassify_sid = I(ht_entero(sid))))
-exige(programas$headtails$cabeza_pct_desercion > 40 && programas$headtails$cabeza_pct_sid < 40,
-      "la cabeza de la desercion pasa del 40 % y la de SID74 no")
+exige(programas$headtails$cabeza_pct_desercion > programas$headtails$umbral_pct &&
+        programas$headtails$cabeza_pct_sid < programas$headtails$umbral_pct,
+      "la cabeza de la desercion pasa del umbral de Head/tails y la de SID74 no")
 
 # LA PARTICIÓN DE PYTHON, DIBUJADA (R2 · C3-06, 2026-12-17). El recuadro del
 # módulo dice «dos mapas visiblemente distintos del mismo dato» y hasta ahora
@@ -725,6 +798,11 @@ message("D. modulo 4 - el mismo dato, cinco mapas")
 
 clases5 <- sapply(ESQ_K, function(e) clases_k(des[ok_des], 5, e)$clase)
 colnames(clases5) <- ESQ_K
+# R4 · A-011 y B1, con la deserción: lo mismo que arriba, contra el óptimo exacto de cinco clases.
+.ss_opt_des <- ss_optimo(des[ok_des], 5L)
+exige(length(unique(clases5[, "fisher"])) == 5L &&
+        abs(ss_dentro(des[ok_des], clases5[, "fisher"]) - .ss_opt_des) <= 1e-9 * .ss_opt_des,
+      "sobre la desercion, Fisher-Jenks deja la menor suma de cuadrados dentro de las clases que admite ninguna particion en cinco")
 
 pares <- list()
 for (i in 1:(length(ESQ_K) - 1)) for (j in (i + 1):length(ESQ_K)) {
@@ -2201,6 +2279,17 @@ r_est_1000 <- cor(est_mun[n >= 1000]$x, est_mun[n >= 1000]$p)
 # --- Quien no tiene polígono no sale en el mapa ----------------------
 casos <- jsonlite::fromJSON(file.path(PROC, "casos_territoriales.json"),
                             simplifyVector = FALSE)
+# R4 · T4.2 (A-068, A-102): el archivo trae dos campos de prosa (`que_pasa`, `consecuencia`) que ninguna página lee y que
+# afirman lo que ninguna fuente leída dice («tres entidades del Estado, tres respuestas»; «el territorio quedó dentro de
+# Barrancominas»; «el DIVIPOLA vigente retiró el código»). Un campo muerto con una afirmación sin fuente se publica igual
+# en el JSON incrustado de la página, así que aquí se quitan; el resto (códigos, polígono y los dos conteos de estudiantes)
+# pasa tal cual.
+casos <- lapply(casos, function(x) x[setdiff(names(x), c("que_pasa", "consecuencia"))])
+exige(length(casos) == 2L && identical(vapply(casos, function(x) x$nombre, ""), c("Belen de Bajira", "Mapiripana")) &&
+        identical(casos[[2]]$codigo_usado_por_icfes, "94663") &&
+        all(c("estudiantes_saber11_20224", "estudiantes_con_estrato") %in% names(casos[[1]])) &&
+        all(vapply(casos, function(x) !any(c("que_pasa", "consecuencia") %in% names(x)), TRUE)),
+      "los dos casos territoriales pasan sin sus dos campos de prosa y con todo lo demás (Belén de Bajirá y Mapiripana, 94663)")
 # Estudiantes cuyo código de municipio no empareja con ningún polígono
 cod_mapa <- mun$divipola
 huerfanos <- s11[!is.na(divipola) & !divipola %chin% cod_mapa,
@@ -2215,7 +2304,7 @@ por_tipo <- merge(v[, .(divipola, punt_global)], tipo_dt, by = "divipola")[
 sin_estudiantes <- tipo_dt[!divipola %chin% unique(v$divipola), .N, by = tipo]
 # R3 · T3.2 (lec:C3-16): cuántas unidades hay de cada tipo, y cuántas aportan estudiantes, para que la prosa
 # defina los tipos con las cifras de la hoja de fuentes y no de memoria. Y que el tipo «sin clasificar» es
-# UNA unidad, Mapiripana (el código 94663 que el DIVIPOLA vigente retiró), que es lo que dice precalculo/FUENTES.md.
+# UNA unidad, Mapiripana (el código 94663, que el DIVIPOLA vigente no lista), que es lo que dice precalculo/FUENTES.md.
 unid_tipo <- tipo_dt[, .(unidades = .N, con_estudiantes = sum(divipola %chin% unique(v$divipola))), by = tipo]
 por_tipo <- merge(por_tipo, unid_tipo, by = "tipo", sort = FALSE)
 por_tipo <- por_tipo[match(c("Municipio", "Isla", "Área no municipalizada", "Sin clasificar en DIVIPOLA vigente"), tipo)]
@@ -2269,9 +2358,12 @@ D$m11 <- list(
          fuente = "Mapping Inequality, Digital Scholarship Lab, University of Richmond",
          url = "https://dsl.richmond.edu/panorama/redlining/"),
     list(id = "predictiva",
-         titulo = "La vigilancia predictiva por zonas",
-         que_es = paste("Un artículo sobre qué pasa cuando los sistemas que anticipan dónde habrá",
-                        "delitos se entrenan con datos sesgados"),
+         # R4 · fase 3 (B10): «por zonas» y «dónde habrá delitos» eran del capítulo; el resumen de Crossref dice que son
+         # sistemas de vigilancia policial predictiva, que se usan para intentar prevenir el delito antes de que ocurra.
+         titulo = "La vigilancia policial predictiva",
+         que_es = paste("Un artículo sobre qué pasa cuando los sistemas de vigilancia policial predictiva, que las",
+                        "fuerzas del orden usan para intentar prevenir el delito antes de que ocurra, se entrenan",
+                        "con datos sesgados"),
          fuente = "Lum e Isaac (2016), «To Predict and Serve?», Significance 13(5)",
          url = "https://doi.org/10.1111/j.1740-9713.2016.00960.x")))
 # =====================================================================
@@ -2563,7 +2655,7 @@ MAPAS$municipios <- geo_poligonos(
          n_clases = 5, estilo = "quantile"),
     # La presencia es una variable de dos valores, no una escala: capa categórica
     # (C3-34), con la cuenta de cada nivel en la leyenda y sin paleta divergente.
-    list(id = "presencia", tipo = "categoria", etiqueta = "Presencia en Saber 11 de 2022 (calendario A)",
+    list(id = "presencia", tipo = "categoria", etiqueta = "Presencia en Saber 11 de 2022 (periodo 20224)",
          leyenda = "municipios y áreas no municipalizadas según aporten o no estudiantes",
          valor = ifelse(presencia == 1, 2L, 1L),
          niveles = c("sin estudiantes", "con estudiantes"),

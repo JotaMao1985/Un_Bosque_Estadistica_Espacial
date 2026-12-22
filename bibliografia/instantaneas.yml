@@ -16,6 +16,36 @@ baddeley2017spatstatdata:
     palabras: 311
     sha256: 2187235468ffb186ace713756d4a23cb1b6bb1fcc6b12fd2eb94b10f8feda326
     url: https://CRAN.R-project.org/package=spatstat.data
+bivand2006classint:
+  ayuda-classIntervals-0.4.11:
+    consulta: '2026-12-21'
+    palabras: 2528
+    sha256: 719048fdd25d36db12a4565d607cdcf4e0ff5deb0b8134e2ceec9318d3bd9591
+    url: https://CRAN.R-project.org/package=classInt
+brewer-colorbrewer2:
+  pagina:
+    consulta: '2026-12-21'
+    palabras: 138
+    sha256: 8acf75d909cc2de97512f2063ac7226bdf4e3d80892ddc8aae59f0cdd67a51d0
+    url: https://colorbrewer2.org/
+dane-estratificacion:
+  pagina:
+    consulta: '2026-12-21'
+    palabras: 6488
+    sha256: 0d5cb4ff10d864a7d960e46c6563ced01b6f239bb5bb1d51693bc156b0182de8
+    url: https://www.dane.gov.co/index.php/servicios-al-ciudadano/servicios-informacion/estratificacion-socioeconomica
+datosgov-kgxf-xxbe:
+  ficha:
+    consulta: '2026-12-21'
+    palabras: 6820
+    sha256: 774c7ac1276548679a43c93fd1d7805613d86d552e7e5a28a95c3be2093e8196
+    url: https://www.datos.gov.co/api/views/kgxf-xxbe.json
+datosgov-nudc7mev:
+  ficha:
+    consulta: '2026-12-21'
+    palabras: 8494
+    sha256: a38446294cc718f264547036db794638b82ed7ff2785e12ac95d6134e9335b71
+    url: https://www.datos.gov.co/api/views/nudc-7mev.json
 dunnington2016s2:
   cran:
     consulta: '2026-11-23'
@@ -51,6 +81,17 @@ igac2020resolucion471:
     palabras: 13345
     sha256: 9f80bfbe158da1837fffb0cede53ddb3897d0b74df25472a58a46af74459c84f
     url: https://www.igac.gov.co/transparencia-y-acceso-a-la-informacion-publica/normograma/resolucion-no-471-de-2020
+ihaka2005colorspace:
+  ayuda-LAB-2.1.2:
+    consulta: '2026-12-21'
+    palabras: 212
+    sha256: 4a6342717ce434c8113f302043b1c12538c75205840019ede38e06730957250c
+    url: https://CRAN.R-project.org/package=colorspace
+  ayuda-simulate_cvd-2.1.2:
+    consulta: '2026-12-21'
+    palabras: 711
+    sha256: 6c32378e2c7e306f0b0d239b4a10b0ed0e4e155a3001e9f7aa43a2edb91a6632
+    url: https://CRAN.R-project.org/package=colorspace
 iogp-epsg-dataset:
   condiciones:
     consulta: '2026-12-08'
@@ -97,6 +138,28 @@ iogp-epsg-dataset:
     palabras: 57
     sha256: 54bde0e596a0585cc617b23bac95fb5cca8b131f9056a3a9ba769552edcd904a
     url: https://apps.epsg.org/api/v1/Datum/6218/
+jeworutzki2016cartogram:
+  ayuda-cartogram_cont-0.3.0:
+    consulta: '2026-12-21'
+    palabras: 288
+    sha256: 2b761c2650f6bdd2873a57c6cf9d1ef7e32094e5007a6d69a1053d0912046802
+    url: https://CRAN.R-project.org/package=cartogram
+  ayuda-cartogram_dorling-0.3.0:
+    consulta: '2026-12-21'
+    palabras: 280
+    sha256: 92b95c5bf4ca6dd5d54851db621ea5085ad9c77997e76121d25c7adb67a893d6
+    url: https://CRAN.R-project.org/package=cartogram
+  ayuda-cartogram_ncont-0.3.0:
+    consulta: '2026-12-21'
+    palabras: 190
+    sha256: 030ea0831525f1caa5a3664e5a31fe685d196407bd1823a5bd4f16100727bbc7
+    url: https://CRAN.R-project.org/package=cartogram
+lum2016predict:
+  crossref:
+    consulta: '2026-12-21'
+    palabras: 826
+    sha256: 068d416423be20f2434d9e5d47192ea29ff6cfea035e3eebdb9b26254d9d4671
+    url: https://api.crossref.org/works/10.1111/j.1740-9713.2016.00960.x
 moraga2019geospatial:
   index:
     consulta: '2026-11-12'
@@ -123,6 +186,34 @@ moraga2019geospatial:
     palabras: 3626
     sha256: 29f3fa607a0d581b66e2f2f513a7228eef7cc08895038642b342e32e5da4c0b6
     url: https://www.paulamoraga.com/book-geospatial/sec-spatialdataandCRS.html
+nei-color-blindness:
+  pagina:
+    consulta: '2026-12-21'
+    palabras: 1171
+    sha256: d2f8679546dbafc16e3c7c0991097f467fa1326fb103e44f781359a8482b2453
+    url: https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/color-blindness
+nelson2023mapping:
+  contactus:
+    consulta: '2026-12-21'
+    palabras: 444
+    sha256: bcd2b559711450a02f39f867bbab9bb8006faaf50f531768c52fd5f3f3021b92
+    url: https://dsl.richmond.edu/panorama/redlining/contactus
+  data:
+    consulta: '2026-12-21'
+    palabras: 229
+    sha256: fcb756229bcb9f4357207470ede9f8bac65b71507e82251630a6e1dfbd622b7b
+    url: https://dsl.richmond.edu/panorama/redlining/data
+  inicio:
+    consulta: '2026-12-21'
+    palabras: 238
+    sha256: f833b8ae026530cbdd0e8a61961d0e19c488bdd702ae9d35236b684bbe29c1bc
+    url: https://dsl.richmond.edu/panorama/redlining/
+neuwirth2002rcolorbrewer:
+  ayuda-ColorBrewer-1.1.3:
+    consulta: '2026-12-21'
+    palabras: 615
+    sha256: 64c4933233b26f65e5497fa76f7a649153961cdd7c847b9a88e9edb3c52020c5
+    url: https://CRAN.R-project.org/package=RColorBrewer
 pebesma2005sp:
   ayuda-meuse-2.2.0:
     consulta: '2026-11-23'
@@ -130,6 +221,11 @@ pebesma2005sp:
     sha256: 3485ed6c0cfb28d88f035fc4d43f33f2345929985d710a0fcbf3a0237f5476c2
     url: https://CRAN.R-project.org/package=sp
 pebesma2016sf:
+  ayuda-nc-1.0.22:
+    consulta: '2026-12-21'
+    palabras: 91
+    sha256: 7d66f59381d80d6d75bd824ccb61141e2c95b4b7a4dcb48819e159907049c92e
+    url: https://CRAN.R-project.org/package=sf
   cran:
     consulta: '2026-11-23'
     palabras: 1703
@@ -242,3 +338,20 @@ python-doc-venv:
     palabras: 3359
     sha256: 6d4ff2f061738c80b37c1f1d67252a5dbb86fd0aec62186ba35a7a8364369d2f
     url: https://docs.python.org/3/library/venv.html
+tennekes2014tmap:
+  ayuda-tm_scale_intervals-4.2:
+    consulta: '2026-12-21'
+    palabras: 889
+    sha256: 5ebaf71c9fe31e9d286594cda65dfc00d23694c2e4c877a9a5cc634fd53e2782
+    url: https://CRAN.R-project.org/package=tmap
+  news-4.2:
+    consulta: '2026-12-21'
+    palabras: 2321
+    sha256: 5f43bec4c7f49d835c9837a302f72bb0b28f82db5790494fbc47e24217bbe7d0
+    url: https://CRAN.R-project.org/package=tmap
+wickham2007ggplot2:
+  ayuda-binned_scale-4.0.2:
+    consulta: '2026-12-21'
+    palabras: 1099
+    sha256: af8634c68701647f2f66806f3bca9cdb573459c8623eb96ed80f313d5ab81e1a
+    url: https://CRAN.R-project.org/package=ggplot2
