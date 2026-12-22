@@ -299,9 +299,11 @@ oficiales_sin_poligono <- setdiff(dv$cod_mpio, gb2$divipola)
 # ---------------------------------------------------------------------
 # CASOS TERRITORIALES
 #
-# Las dos discrepancias no son ruido: son el ordenamiento territorial
-# colombiano moviéndose, y cada entidad del Estado moviéndose a su ritmo.
-# Van al material como caso trabajado, no a una nota al pie.
+# Las dos discrepancias no son ruido: son dos códigos que no coinciden entre
+# el DIVIPOLA, el ICFES y la cartografía. Van al material como caso trabajado,
+# no a una nota al pie. (R4 · fase 3: los textos `que_pasa` y `consecuencia` de
+# abajo son datos que se escriben en casos_territoriales.json, y quedan como
+# estaban; el capítulo 3 no los lee, y la prosa no repite sus afirmaciones.)
 # ---------------------------------------------------------------------
 CASOS <- list(
   list(nombre = "Belen de Bajira",

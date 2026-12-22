@@ -170,8 +170,17 @@ DEBE_CUBRIR = [
 
 # Tokens largos: «men» daría OK dentro de «momento».
 FUENTES = [
-    "robinson", "olson", "dorling", "dougenik", "machado",
+    "olson", "dorling", "dougenik",
     "icfes", "saber 11", "holc", "lum", "brewer",
+]
+
+# R4 · T4.2 (2026-12-21). Robinson y Machado se nombraban a mano en la prosa y `fuentes()` los buscaba ahí. Desde la
+# ronda 4 sus nombres los escribe genera_referencias.py dentro de <cite class="cita">, que la prosa del auditor retira
+# a propósito. La guarda no se afloja: ahora exige más, una <cite> de la obra con su texto generado y, donde la cita
+# lleva localizador, el localizador en su marca. (clave, apellido, localizador o None)
+CITAS_GENERADAS = [
+    ("robinson1950ecological", "Robinson", None),
+    ("machado2009physiologically", "Machado", "§4.2; §4.3"),
 ]
 
 # Las afirmaciones que este capítulo TIENE que hacer. Si una desaparece en
@@ -359,8 +368,10 @@ AFIRMACIONES = [
     # R3 (2026-12-17) · T3.1–T3.4. Una por frase nueva que sostiene el hilo, el vocabulario o la procedencia.
     ("llama extensiva a la variable que crece con la unidad (el vocabulario del capítulo 1)",
      "un conteo es una variable extensiva"),
-    ("llama intensiva a la que no crece con la unidad: una tasa o una media",
-     "una variable intensiva —una tasa, una media— no crece con ellas"),
+    ("llama intensiva a la variable cuyos valores no son proporcionales al soporte (Pebesma §5.3)",
+     "una variable intensiva no tiene valores proporcionales al soporte"),
+    ("pone el promedio entre las variables intensivas: no crece con el número de estudiantes",
+     "un promedio es de esa familia: no crece con el número de estudiantes"),
     ("dice que el puntaje medio no es una tasa",
      "el puntaje medio no es una tasa"),
     ("reserva «tasa» para un cociente de verdad",
@@ -421,6 +432,46 @@ AFIRMACIONES = [
      "mover una frontera la cambia mucho"),
     ("el módulo 12 cierra la cadena de decisiones con quién falta del mapa",
      "decir quién falta del mapa"),
+    # R4 · T4.2 (2026-12-21): lo que la lectura de las fuentes obliga a decir.
+    ("el módulo 1 dice que la ficha del archivo trae los datos «sin atípicos» sin decir con qué criterio",
+     "no dice con qué criterio se descartaron"),
+    ("el módulo 3 dice que la propiedad de Fisher-Jenks la comprueba el capítulo, no la cita",
+     "el capítulo la comprueba, no la cita"),
+    ("el módulo 5 dice que el artículo de Machado no está pensado para la tritanopía",
+     "no está pensado para la tritanopía"),
+    ("el módulo 5 da la proporción de hombres con deficiencia como la da el NEI: 1 de cada 12",
+     "1 de cada 12 hombres tiene alguna deficiencia de la visión del color"),
+    ("el módulo 2 cuenta, medido, cuántos de la cohorte son de calendario A y cuántos no",
+     "en calendario B,"),
+    ("el módulo 6 dice que el código de tmap 3 «debería seguir funcionando» según las notas de la versión",
+     "debería seguir funcionando"),
+    ("el módulo 7 dice que su cartograma de Dorling solo repele",
+     "conserva la repulsión y no usa la atracción"),
+    ("el módulo 8 recoge el antecedente de Gehlke y Biehl: la correlación puede volver a bajar al agrupar más",
+     "puede volver a bajar"),
+    ("el módulo 11 dice que la estratificación no determina el valor de las tarifas",
+     "no determina el valor de las tarifas"),
+    ("el módulo 11 no afirma en qué unidad del DIVIPOLA vigente está el territorio de Mapiripana",
+     "no averigua en qué unidad del divipola vigente está ese territorio"),
+    # R4 · fase 3 (2026-12-21): lo que pidieron los verificadores.
+    ("el módulo 1 da las dos razones por las que Desviación estándar y Head/tails no respetan k, cada una con su ayuda",
+     "en desviación estándar, el número de clases puede ser distinto del pedido"),
+    ("el módulo 2 matiza la tasa: su soporte sigue ligado al total de población (Pebesma §10.2)",
+     "su soporte sigue ligado al total de población"),
+    ("el módulo 3 dice que Head/tails mide la cabeza contra lo que se acaba de partir, con el umbral de classInt",
+     "pasa del 40 % de lo que se acaba de partir"),
+    ("el módulo 3 dice que Fisher-Jenks es la partición óptima, comprobada contra el óptimo exacto",
+     "es la de la partición óptima"),
+    ("el módulo 10 separa la definición de Moraga del error de inferencia, que es del capítulo",
+     "la explicación es del capítulo, no de esa fuente"),
+    ("el módulo 10 dice que la r municipal sin ponderar cambia de signo, aunque su intervalo contiene el cero",
+     "cambia de signo, aunque su intervalo contiene el cero"),
+    ("el módulo 11 dice que la sentencia es de 2007 y que el capítulo no reconstruye lo ocurrido después",
+     "este capítulo no reconstruye lo que ocurrió entre una cosa y otra"),
+    ("el módulo 11 limita la georreferenciación por manzana a las áreas urbanas, y da el predio con vivienda para las rurales",
+     "en las rurales, por predio con vivienda"),
+    ("el módulo 12 glosa a Robinson por lo que Moraga le atribuye: los estudios ecológicos",
+     "sobre los estudios ecológicos, que se basan en datos agregados"),
 ]
 
 # Si la codificación se rompe, las tildes no desaparecen: se convierten en
@@ -611,6 +662,54 @@ PROHIBIDAS = [
      r"\bk\s+zonas?\b|\bzonas?\s+k\b"),
     ("V-05 (iii) · el puntaje medio no es una tasa: ninguna «tasa de puntaje»",
      r"\btasa\s+de(?:l)?\s+puntaje|\btasa\s+(?:media\s+)?de\s+puntajes"),
+    # --- R4, T4.2 (2026-12-21): lo que ninguna fuente leída respalda, o que la fuente leída desmiente. ---
+    # R4 · fase 3 (B13, B14): cada guarda se ancla al defecto (el ejemplo del módulo 2, no cualquier «número de delitos»,
+    # que el módulo 11 puede decir de la vigilancia policial) y cubre las paráfrasis razonables de lo retirado.
+    ("R4 · A-004 · el conteo de estudiantes no es un «número de delitos», ni de la variación se midió «muy poca»",
+     r"n[uú]mero\s+de\s+delitos[»\"]?\s+o\s+[«\"]?n[uú]mero\s+de\s+estudiantes"
+     r"|(?:conteo|mapa)\s+(?:de|del)\s+(?:n[uú]mero\s+de\s+)?delitos|con\s+muy\s+poca\s+variaci[oó]n"),
+    ("R4 · A-006 · «la aplicación de calendario A» no se le atribuye al ICFES: el conteo por calendario lo mide R",
+     r"la\s+aplicaci[oó]n\s+de\s+calendario\s+a|\(calendario\s+a\)|calendario\s+a\s+de\s+\d{4}"
+     r"|archivo\s+(?:del\s+cap[ií]tulo\s+)?es\s+(?:el\s+)?(?:de\s+)?calendario\s+a\b"),
+    ("R4 · A-085 · Head/tails sigue mientras la cabeza no pase del umbral (40 %), no «mientras sea una minoría»",
+     r"(?:sea|siga\s+siendo)\s+(?:una\s+minor[ií]a|minoritari[ao])"),
+    ("R4 · A-023 · «catálogo estándar»: ninguna fuente leída lo dice",
+     r"cat[aá]logo\s+(?:est[aá]ndar|de\s+referencia)"),
+    ("R4 · A-027/A-028 · «8 % de los hombres»: el NEI dice 1 de cada 12",
+     r"\b8\s*(?:%|por\s+ciento)\s+de\s+los\s+(?:hombres|varones)"
+     r"|alrededor\s+del\s+8\s*(?:%|por\s+ciento)[^.]{0,60}(?:hombres|varones)"
+     r"|(?:hombres|varones)[^.]{0,60}alrededor\s+del\s+8\s*(?:%|por\s+ciento)"),
+    ("R4 · A-089 · «ningún daltonismo quita el claro-oscuro»: sobre la tritanopía el artículo no afirma nada",
+     r"ning[uú]n\s+(?:tipo\s+de\s+)?daltonismo\s+(?:quita|elimina|borra|anula|suprime)"),
+    ("R4 · A-035 · «tmap es a los mapas lo que ggplot2 a los gráficos»: Pebesma y Bivand dicen otra cosa (§8.5)",
+     r"es\s+a\s+los\s+mapas\s+lo\s+que"),
+    ("R4 · A-043 · «confundirlos es el error clásico»: no hay fuente de que lo sea",
+     r"confundirlos\s+es\s+(?:el|un)\s+error\s+cl[aá]sico"),
+    ("R4 · A-096 · el mapa no «siempre exagera lo rural»: da más peso a las unidades grandes, tengan el valor que tengan",
+     r"siempre\s+(?:exagera|sobre-?representa|sobrerrepresenta)"),
+    ("R4 · A-099 · «la explicación habitual»: sin fuente leída que diga que lo sea",
+     r"explicaci[oó]n\s+(?:habitual|com[uú]n|usual|m[aá]s\s+(?:com[uú]n|habitual|frecuente))"),
+    ("R4 · A-061 · «la lección que Robinson publicó»: Robinson no tiene ejemplar; la definición va por Moraga",
+     r"lecci[oó]n\s+(?:que\s+robinson|de\s+robinson)"),
+    ("R4 · A-062 · «en el caso de Robinson llegaba a invertir el signo»: no se leyó en ninguna fuente",
+     r"caso\s+de\s+robinson|robinson\s+(?:llegaba|invert)|como\s+robinson\s+(?:mostr[oó]|demostr[oó]|vio)"),
+    ("R4 · A-063 · una correlación entre agregados «no dice nada directamente»: no se deduce, sin más",
+     r"(?:correlaci[oó]n|asociaci[oó]n|relaci[oó]n)\s+(?:ecol[oó]gica\s+|entre\s+agregados\s+)no\s+dice\s+nada\s+directamente"),
+    ("R4 · A-067 · «a cada manzana le corresponde un estrato»: la unidad es el inmueble residencial (DANE)",
+     r"a\s+cada\s+manzana\s+le\s+corresponde"),
+    ("R4 · A-068 · «tres entidades del Estado»: lo que hay son tres registros",
+     r"tres\s+(?:entidades|instituciones|organismos|autoridades)\s+(?:del\s+estado|p[uú]blicas|estatales)"),
+    ("R4 · A-101 · «un territorio que no está erigido en municipio»: el DIVIPOLA define el área no municipalizada de otra manera",
+     r"erigid[oa]s?\s+(?:en|como)\s+municipio"),
+    ("R4 · A-102 · Mapiripana: ninguna fuente leída dice que el código se «retiró» ni que el territorio «quedó dentro de Barrancominas»",
+     r"vigente\s+(?:ya\s+)?retir[oó]|retir[oó]\s+el\s+c[oó]digo"
+     r"|(?:qued[oó]|est[aá]|pas[oó]|incorpor[oó])\s+(?:dentro\s+de\s+|a\s+|en\s+)?barranco\s?minas|dentro\s+de\s+barranco\s?minas"),
+    ("R4 · fase 3 · B8 · el capítulo no sabe que el territorio «pasó» a otra unidad: no averigua en cuál está",
+     r"a\s+qu[eé]\s+(?:unidad|municipio)\s+pas[oó]|pas[oó]\s+a\s+(?:otro|otra)\s+(?:municipio|unidad)"),
+    ("R4 · fase 3 · A3 · Robinson no es «el origen» de la falacia ecológica: ninguna fuente leída lo dice",
+     r"(?:origen|or[ií]genes)\s+de\s+la\s+falacia\s+ecol[oó]gica|falacia\s+ecol[oó]gica[^.]{0,40}(?:origen|se\s+origin)"),
+    ("R4 · fase 3 · A1 · Head/tails mide la cabeza contra lo que se parte en ese paso, no «contra los datos enteros»",
+     r"la\s+cabeza\s+no\s+pas[ae]\s+del\s+\d+\s*%\s+de\s+los\s+datos"),
 ]
 
 
@@ -618,6 +717,19 @@ def _normaliza_prohibidas(doc: str) -> str:
     """El mismo arreglo del capítulo 2: un espacio duro y un literal partido esconden una frase."""
     doc = re.sub(r"&nbsp;|&#160;|&#xa0;|\u00a0|\u202f", " ", doc)
     return re.sub(r"(['\"])\s*\+\s*\1", "", doc)
+
+
+def citas_generadas(a: Auditor) -> None:
+    print("\n=== Las obras que el capítulo cita, con su <cite> generada ===")
+    for clave, apellido, loc in CITAS_GENERADAS:
+        dentro = re.findall(r'<cite class="cita" data-ref="' + re.escape(clave) + r'"([^>]*)>(.*?)</cite>',
+                            a.doc, re.S)
+        a.exige(any(apellido in txt for _, txt in dentro),
+                f"cita a {apellido.lower()} (una <cite> de {clave} con su texto generado)",
+                f"{len(dentro)} <cite> de {clave}")
+        if loc:
+            a.exige(any(f'data-loc="{loc}"' in at for at, _ in dentro),
+                    f"{apellido}, {loc}, en el localizador de su cita")
 
 
 def prohibidas(a: Auditor) -> None:
@@ -903,6 +1015,7 @@ def main() -> int:
     a.soluciones("cap3_soluciones.json")
     a.temario(DEBE_CUBRIR)
     a.fuentes(FUENTES)
+    citas_generadas(a)
     a.afirmaciones(AFIRMACIONES)
     prohibidas(a)
     cierra_el_corte_una_vez(a)

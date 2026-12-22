@@ -1390,6 +1390,51 @@ FALSAS_CAP3_R3 = [
     "Se mapea la tasa de puntaje por municipio.",
 ]
 
+# R4 · T4.2 (2026-12-21): las frases que la lectura de las fuentes retiró del capítulo 3. Cada una entra por un sitio que
+# sigue en pie, y su PROHIBIDA tiene que saltar.
+FALSAS_CAP3_R4 = [
+    "Es un conteo del número de delitos por municipio.",
+    "Es un mapa de dónde vive la gente, con muy poca variación.",
+    "Se mide en la aplicación de calendario A del ICFES.",
+    "Mapa de Saber 11 de 2022 (calendario A).",
+    "Es el periodo 20224 (calendario A de 2022).",
+    "El esquema sigue mientras la cabeza sea una minoría.",
+    "ColorBrewer es el catálogo estándar de la cartografía temática.",
+    "Cerca del 8 % de los hombres tiene alguna forma de daltonismo.",
+    "Lo que ningún daltonismo quita es el claro-oscuro.",
+    "tmap es a los mapas lo que ggplot2 a los gráficos.",
+    "Confundirlos es el error clásico del mapa de burbujas.",
+    "Así que el mapa siempre exagera lo rural.",
+    "La explicación habitual es que al agregar se destruye la variación.",
+    "Es la lección que Robinson publicó en 1950.",
+    "En el caso de Robinson llegaba a invertir el signo.",
+    "Una correlación entre agregados no dice nada directamente sobre los individuos.",
+    "A cada manzana le corresponde un estrato, y de él dependen tarifas y subsidios.",
+    "Tres entidades del Estado dan tres respuestas distintas.",
+    "Un área no municipalizada es un territorio que no está erigido en municipio.",
+    "El territorio quedó dentro de Barrancominas.",
+    "Es un código que el DIVIPOLA vigente retiró.",
+]
+
+# R4 · fase 3 (B13): las paráfrasis razonables de lo retirado, que una guarda de frase literal dejaba pasar.
+FALSAS_CAP3_R4_F3 = [
+    "El esquema sigue mientras la cabeza sea minoritaria.",
+    "Lo que ningún tipo de daltonismo quita es el claro-oscuro.",
+    "Tres instituciones del Estado dan tres respuestas distintas.",
+    "Confundirlos es un error clásico del mapa de burbujas.",
+    "El archivo es de calendario A, y por eso es homogéneo.",
+    "Es la lección de Robinson de 1950.",
+    "Como Robinson mostró, el signo puede invertirse.",
+    "La explicación más común es que al agregar se destruye la variación.",
+    "Así que el mapa siempre sobrerrepresenta lo rural.",
+    "ColorBrewer es el catálogo de referencia de la cartografía temática.",
+    "Un 8 por ciento de los varones tiene alguna forma de daltonismo.",
+    "El capítulo sabe a qué unidad pasó el territorio.",
+    "El territorio pasó a otro municipio y su código se perdió.",
+    "Robinson, para el origen de la falacia ecológica.",
+    "El código es el de Mapiripana, y el territorio está dentro de Barranco Minas.",
+]
+
 # Donde se insertan las frases de voz, remisión y cita: dentro de la prosa que lee el estudiante (módulo 10), no
 # después del último `<script>`, que es de donde miran las guardas de voz y de remisiones.
 _ANCLA_VISIBLE_CAP3 = "<h3>Un caso donde el signo cambia: el estrato</h3>"
@@ -1397,6 +1442,32 @@ _ANCLA_VISIBLE_CAP3 = "<h3>Un caso donde el signo cambia: el estrato</h3>"
 
 def _visible_cap3(frase):
     return (_ANCLA_VISIBLE_CAP3, f"{_ANCLA_VISIBLE_CAP3}\n      <p>{frase}</p>")
+
+
+def legitimos_cap3() -> list[tuple[str, str, str]]:
+    """R4, fase 3 (B14): cuatro PROHIBIDAS del capítulo 3 eran tan anchas que cazaban usos correctos (otro sujeto para
+    «no dice nada directamente», «Barrancominas» como polígono, «número de delitos» de la vigilancia policial, un 8 %
+    que no es de hombres). Se anclaron al defecto, y estas inyecciones prueban que ya no saltan."""
+    ancla = "<p>Hay un sesgo anterior a cualquier clasificación: existir en la capa."
+    def uso(nombre, frase):
+        return (nombre, ancla, f"<p>{frase} Hay un sesgo anterior a cualquier clasificación: existir en la capa.")
+    return [
+        uso("«no dice nada directamente», dicho de un mapa de puntos",
+            "Un mapa de puntos no dice nada directamente sobre quién vive allí."),
+        uso("«Barrancominas» como una unidad que existe en la capa",
+            "Barrancominas figura en la capa como un polígono aparte."),
+        uso("«número de delitos», dicho de la vigilancia policial",
+            "El artículo de Lum e Isaac trata del número de delitos registrados en cada zona."),
+        uso("«alrededor del 8 %», dicho de otra cosa que de hombres",
+            "Alrededor del 8 % de los registros quedó sin dato."),
+        uso("«calendario A», contado sobre los colegios",
+            "El calendario A es el de casi todos los colegios del archivo."),
+        uso("«la cabeza no pasa del 40 %», medida contra lo que se parte",
+            "Si la cabeza no pasa del 40 % de lo que se acaba de partir, se repite el paso."),
+    ]
+
+
+LEGITIMOS["cap3"] = legitimos_cap3
 
 
 def defectos_cap3() -> list[tuple[str, str, str]]:
@@ -1653,9 +1724,64 @@ def defectos_cap3() -> list[tuple[str, str, str]]:
         ("R3 · desaparece que el coropleto de conteos es la referencia de lo que no se hace",
          "referencia de lo que el módulo 2 desaconsejó", "ejemplo de lo que el módulo 2 aconsejó"),
         ("R3 · desaparece que el reparto del hexbin supone densidad uniforme dentro de cada departamento",
-         "los estudiantes se distribuyen de manera uniforme sobre el área", "los estudiantes se distribuyen como en la realidad"),
+         "los estudiantes se distribuyen de manera uniforme sobre el", "los estudiantes se distribuyen como en la realidad sobre el"),
         ("R3 · el módulo 2 vuelve a pedir solo la tasa con algo que controle el tamaño",
          "la tasa o la media con algo que controle el tamaño", "la tasa con algo que no corrige el tamaño"),
+        # --- 7f. LA RONDA 4 (2026-12-21, T4.2): lo que la lectura de las fuentes retiró no vuelve, y lo que obligó a decir se queda ---
+        *[(f"R4 · vuelve «{frase}»", "</body>", f"<p>{frase}</p>\n</body>") for frase in FALSAS_CAP3_R4],
+        ("R4 · desaparece que la ficha de la deserción no dice con qué criterio se quitaron los atípicos",
+         "no dice con qué criterio se descartaron", "dijo con qué criterio los descartaron"),
+        ("R4 · desaparece que la propiedad de Fisher-Jenks la comprueba el capítulo y no la cita la ayuda",
+         "el capítulo la comprueba, no la cita", "la cita la ayuda de classInt"),
+        ("R4 · vuelve la tritanopía al modelo de Machado",
+         "no está pensado para la tritanopía", "cubre también la tritanopía"),
+        ("R4 · vuelve «el 8 %» de los hombres, sin la fuente que da 1 de cada 12",
+         "1 de cada 12 hombres tiene alguna deficiencia de la visión del color",
+         "el 8 % de los hombres tiene alguna deficiencia de la visión del color", True),
+        ("R4 · desaparece el recuento por calendario de la cohorte de Saber 11",
+         "en calendario B,", "en otro calendario,"),
+        ("R4 · desaparece que las notas de tmap prometen que el código de la 3 siga funcionando",
+         "debería seguir funcionando", "sigue funcionando sin más"),
+        ("R4 · desaparece que el Dorling del capítulo repele pero no atrae",
+         "conserva la repulsión y no usa la atracción", "conserva toda la atracción"),
+        ("R4 · desaparece el antecedente de Gehlke y Biehl: la correlación puede volver a bajar",
+         "puede volver a bajar", "solo sube"),
+        ("R4 · vuelve que la estratificación fije las tarifas",
+         "no determina el valor de las tarifas", "fija las tarifas de cada estrato"),
+        ("R4 · desaparece que el capítulo no averigua en qué unidad del DIVIPOLA vigente está Mapiripana",
+         "no averigua en qué unidad del DIVIPOLA vigente está ese territorio",
+         "establece a qué unidad pasó el territorio"),
+        ("R4 · la cita de Robinson pierde su clave y queda sin texto generado",
+         'data-ref="robinson1950ecological"', 'data-ref="robinson1950ecologicalx"', True),
+        ("R4 · la cita de Machado pierde su clave y queda sin texto generado",
+         'data-ref="machado2009physiologically"', 'data-ref="machado2009physiologicallyx"', True),
+        ("R4 · la cita de Machado pierde su localizador §4.2; §4.3",
+         'data-loc="§4.2; §4.3" data-modo="narrativa"', 'data-loc="§4.1" data-modo="narrativa"'),
+        # --- 7g. LA FASE 3 de la ronda 4 (2026-12-21): lo que pidieron los verificadores ---
+        *[(f"R4 · fase 3 · vuelve la paráfrasis «{frase}»", "</body>", f"<p>{frase}</p>\n</body>") for frase in FALSAS_CAP3_R4_F3],
+        ("R4 · fase 3 · A1 · la cabeza de Head/tails vuelve a medirse contra los datos enteros",
+         "pasa del 40 % <em>de lo que se acaba de partir</em> y tiene",
+         "pasa del 40 % de los datos y tiene"),
+        ("R4 · fase 3 · B2 · el umbral de Head/tails cambia de cifra en la prosa",
+         "pasa del 40 % <em>de lo que se acaba de partir</em>", "pasa del 50 % <em>de lo que se acaba de partir</em>"),
+        ("R4 · fase 3 · A3 · Robinson vuelve a ser «el origen» de la falacia ecológica",
+         "sobre los estudios ecológicos, que se basan en datos agregados,", "para el origen de la falacia ecológica,"),
+        ("R4 · fase 3 · desaparecen las dos razones por las que sd no respeta k",
+         "en Desviación estándar, el número de clases puede ser distinto del pedido",
+         "en Desviación estándar, el número de clases es siempre el pedido"),
+        ("R4 · fase 3 · desaparece el matiz de la tasa (su soporte sigue ligado al total)",
+         "su soporte sigue ligado al total de población", "su soporte es el área del polígono"),
+        ("R4 · fase 3 · desaparece que Fisher-Jenks es la partición óptima",
+         "es la de la partición óptima", "es parecida a la de otras particiones"),
+        ("R4 · fase 3 · desaparece que el error de inferencia es del capítulo y no de Moraga",
+         "la explicación es del capítulo, no de esa fuente", "la explicación es de Moraga"),
+        ("R4 · fase 3 · la r municipal del estrato vuelve a «invertir el signo» sin decir que su intervalo contiene el cero",
+         "aunque su intervalo contiene el cero", "y su intervalo no incluye el cero"),
+        ("R4 · fase 3 · desaparece que el capítulo no reconstruye lo ocurrido tras la sentencia de 2007",
+         "este capítulo no reconstruye lo que ocurrió entre una cosa y otra",
+         "este capítulo cuenta lo que ocurrió entre una cosa y otra"),
+        ("R4 · fase 3 · la georreferenciación por manzana vuelve a valer para todo el país",
+         "en las rurales, por predio con vivienda", "en las rurales, también por manzana"),
         ("la fórmula del módulo 8 pierde su \\text por un tabulador",
          "r_{\\text{entre}}", "r_{\text{entre}}"),
         ("R1 · vuelve el contiguo que no puede, con la negación en negrita",

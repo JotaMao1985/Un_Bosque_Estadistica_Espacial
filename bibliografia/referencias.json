@@ -678,7 +678,11 @@
         ]
       ]
     },
-    "authority": "Consejo de Estado, Sala de lo Contencioso Administrativo, Sección Primera",
+    "author": [
+      {
+        "literal": "Consejo de Estado"
+      }
+    ],
     "citation-key": "consejoestado2007bajira",
     "id": "consejoestado2007bajira",
     "issued": {
@@ -692,9 +696,9 @@
     },
     "language": "es",
     "note": "Consejero ponente: Marco Antonio Velilla Moreno. Apelacion contra la sentencia del Tribunal Administrativo del Choco de 10 de septiembre de 2004.",
-    "number": "27001-23-31-000-2001-00458-02",
-    "title": "Departamento de Antioquia contra Asamblea Departamental del Chocó",
-    "type": "legal_case"
+    "publisher": "Consejo de Estado, Sala de lo Contencioso Administrativo, Sección Primera",
+    "title": "Sentencia de 22 de noviembre de 2007, radicación 27001-23-31-000-2001-00458-02 (Departamento de Antioquia contra Asamblea Departamental del Chocó)",
+    "type": "document"
   },
   {
     "DOI": "10.2307/2530424",
@@ -827,7 +831,7 @@
     },
     "author": [
       {
-        "literal": "National Administrative Department of Statistics (DANE)"
+        "literal": "DANE"
       }
     ],
     "citation-key": "dane-divipola-metodologia",
@@ -1932,10 +1936,6 @@
       {
         "family": "Winling",
         "given": "LaDale"
-      },
-      {
-        "family": "Nelson",
-        "given": "Robert K."
       }
     ],
     "citation-key": "nelson2023mapping",
@@ -3130,8 +3130,9 @@
         "given": "Dewey"
       },
       {
-        "family": "Van Den Brand",
-        "given": "Teun"
+        "family": "Brand",
+        "given": "Teun",
+        "non-dropping-particle": "van den"
       }
     ],
     "id": "wickham2007ggplot2",

@@ -86,6 +86,17 @@ def defectos():
         "datos", lambda d: d["m1"].__setitem__("n_con_dato", 1077))
     obj("1 · los registros publicables de Saber 11 cambian",
         "datos", lambda d: d["fuente"].__setitem__("n_publicable", 1065433))
+    # R4 · T4.2 (A-006): el recuento por calendario de la cohorte, que ahora la prosa publica.
+    obj("1 · R4 · los colegios de calendario A de la cohorte dejan de cuadrar con el archivo",
+        "datos", lambda d: d["fuente"]["calendario"].__setitem__("n_A", 1060977))
+    obj("1 · R4 · los colegios de calendario B de la cohorte dejan de cuadrar con el archivo",
+        "datos", lambda d: d["fuente"]["calendario"].__setitem__("n_B", 1359))
+    obj("1 · R4 · los colegios de calendario «OTRO» de la cohorte dejan de cuadrar con el archivo",
+        "datos", lambda d: d["fuente"]["calendario"].__setitem__("n_otro", 3093))
+    obj("1 · R4 · los registros sin calendario dejan de cuadrar con el archivo",
+        "datos", lambda d: d["fuente"]["calendario"].__setitem__("n_vacio", 7))
+    obj("1 · R4 · el % de calendario A no sale de sus recuentos",
+        "datos", lambda d: d["fuente"]["calendario"].__setitem__("pct_A", 98.1234567))
     obj("1 · la r individual de la escalera deja de ser la del microdato",
         "datos", lambda d: d["m8"].__setitem__("r_individuo", 0.4413131313))
     obj("1 · el nº de condados empatados de nc cambia",
@@ -419,6 +430,18 @@ def defectos():
         "datos", lambda d: d["m3"]["programas"]["desv"]["mapclassify_desercion"].reverse())
     obj("19 · ggplot2 pasa a cerrar por la izquierda",
         "datos", lambda d: d["m3"]["programas"]["cierre"].__setitem__("ggplot2", "[a, b)"))
+    # R4 · fase 3: el umbral y los pasos de Head/tails, y que Fisher-Jenks es la partición óptima.
+    obj("19 · el umbral de Head/tails en classInt pasa a ser otro",
+        "datos", lambda d: d["m3"]["programas"]["headtails"].__setitem__("umbral_pct", 50.0))
+    obj("19 · un paso de Head/tails sobre SID74 cuenta otra cabeza",
+        "datos", lambda d: d["m3"]["programas"]["headtails"]["pasos_sid"][1].__setitem__("cabeza", 13))
+    obj("19 · Head/tails sobre SID74 ya no tiene su último paso",
+        "datos", lambda d: d["m3"]["programas"]["headtails"]["pasos_sid"].pop())
+    obj("19 · un paso de Head/tails sobre SID74 corta en otra media",
+        "datos", lambda d: d["m3"]["programas"]["headtails"]["pasos_sid"][2].__setitem__("corte", 23.5))
+    obj("19 · Fisher-Jenks sobre SID74 pasa a ser una partición que no es la óptima",
+        "datos", lambda d: next(e for e in d["m3"]["esquemas"] if e["esquema"] == "fisher").__setitem__(
+            "tam", [60, 25, 10, 4, 1]))
     # Módulo 5 y 6
     obj("19 · bajo daltonismo no queda ninguna no secuencial por encima",
         "datos", lambda d: d["m5"]["vistas"][0].__setitem__("otras_por_encima", []))

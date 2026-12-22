@@ -127,7 +127,7 @@
       "adjuntos": [],
       "etiquetas": [],
       "rol": "primaria",
-      "tipo": "case",
+      "tipo": "document",
       "zotero": "5EHICWLB"
     },
     "cox1981reflexive": {
@@ -599,5 +599,5 @@
       "zotero": "DBUFIZ2G"
     }
   },
-  "zotero": "10.0.10"
+  "zotero": "10.0.11"
 }

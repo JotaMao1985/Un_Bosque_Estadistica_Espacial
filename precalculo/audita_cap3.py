@@ -284,7 +284,7 @@ def main() -> int:
     a.titulo("Fuentes: los conteos que todo lo demás supone")
     mun = pd.read_csv(PROCESADO / "municipios_llave.csv", dtype={"divipola": str})
     a.cierto(D["fuente"]["periodo"] == PERIODO_S11 and D["fuente"]["anio"] == int(PERIODO_S11[:4]),
-             "la fuente: el periodo y el año que el capítulo escribe son los del archivo que se audita (calendario A de 2022)",
+             "la fuente: el periodo y el año que el capítulo escribe son los del archivo que se audita (periodo 20224, de 2022)",
              f"{D['fuente']['periodo']} · {D['fuente']['anio']}")
     a.igual(len(mun), D["fuente"]["n_municipios"], "municipios de la capa")
     a.igual(len(mun), 1122, "y son los 1 122 oficiales")
@@ -298,6 +298,18 @@ def main() -> int:
         dtype={"cole_cod_mcpio_ubicacion": "Int64"}, low_memory=False)
     s11 = s11[s11["estu_estadoinvestigacion"] == "PUBLICAR"].copy()
     a.igual(len(s11), D["fuente"]["n_publicable"], "registros publicables de Saber 11")
+    # R4 · A-006: el calendario de los colegios de la cohorte, recontado aparte (la prosa dice «casi todos»). Se lee
+    # sin tratar lo vacío como ausente: son dos registros con la casilla en blanco.
+    _c = pd.read_csv(CRUDO / f"saber11_{PERIODO_S11}.csv", usecols=["estu_estadoinvestigacion", "cole_calendario"],
+                     dtype=str, keep_default_na=False)
+    _cal = _c[_c["estu_estadoinvestigacion"] == "PUBLICAR"]["cole_calendario"].str.strip().value_counts()
+    _dc = D["fuente"]["calendario"]
+    for _k, _pub, _que in (("A", _dc["n_A"], "A"), ("B", _dc["n_B"], "B"), ("OTRO", _dc["n_otro"], "OTRO"),
+                           ("", _dc["n_vacio"], "con la casilla vacía")):
+        a.igual(int(_cal.get(_k, 0)), _pub, f"publicables de colegios de calendario {_que}")
+    a.cierto(_dc["n_A"] + _dc["n_B"] + _dc["n_otro"] + _dc["n_vacio"] == D["fuente"]["n_publicable"]
+             and abs(_dc["pct_A"] - 100 * _dc["n_A"] / D["fuente"]["n_publicable"]) < 1e-6 and 99 < _dc["pct_A"] < 100,
+             "los cuatro calendarios suman la cohorte, y el A es el 99 % o más pero no todos", f"{_dc['pct_A']}")
 
     EDU = {"Ninguno": 0, "Primaria incompleta": 1, "Primaria completa": 2,
            "Secundaria (Bachillerato) incompleta": 3,
@@ -509,6 +521,57 @@ def main() -> int:
              "lo que da classInt, igual en programas y en las tablas")
     a.cierto(PR["cierre"] == {"classInt": "[a, b)", "tmap": "[a, b)", "ggplot2": "(a, b]", "mapclassify": "(a, b]"},
              "el lado que cierra cada paquete", str(PR["cierre"]))
+
+    # R4 · fase 3 (B2): el umbral de Head/tails lo lee R de classInt, y aquí se contrasta con lo que dice su ayuda
+    # («By default the algorithm uses thr = 0.4»); y los PASOS que cuenta la prosa del módulo 3 (la cabeza se mide
+    # contra lo que se acaba de partir) se repiten con otro código: el bucle de Head/tails, en numpy.
+    a.igual(PR["headtails"]["umbral_pct"], 40.0, "el umbral por omisión de Head/tails en classInt (thr = 0.4)", tol=1e-9)
+
+    def pasos_ht(x, thr):
+        h, pasos = np.asarray(x, dtype=float), []
+        for _ in range(100):
+            mu, nt = float(h.mean()), len(h)
+            h = h[h > mu]
+            pasos.append({"corte": mu, "parte": nt, "cabeza": len(h), "pct": 100.0 * len(h) / nt})
+            if not (len(h) / nt <= thr and len(h) > 1):
+                break
+        return pasos
+    py_p, r_p = pasos_ht(sid, PR["headtails"]["umbral_pct"] / 100.0), PR["headtails"]["pasos_sid"]
+    a.cierto(len(py_p) == len(r_p) and all(
+        q["parte"] == p_["parte"] and q["cabeza"] == p_["cabeza"] and abs(q["pct"] - p_["pct"]) < 1e-6
+        and abs(q["corte"] - p_["corte"]) < 1e-6 for q, p_ in zip(py_p, r_p)),
+        "los pasos de Head/tails sobre SID74, repetidos en numpy", f"py {len(py_p)} · R {len(r_p)} pasos")
+    a.cierto(len(r_p) + 1 == len(PR["headtails"]["classint_sid"]),
+             "y cada paso por la media añade una clase: pasos + 1 = clases de classInt",
+             f"{len(r_p)} pasos · {len(PR['headtails']['classint_sid'])} clases")
+
+    # R4 · fase 3 (B1): «la partición óptima». Fisher-Jenks tiene que dejar la menor suma de cuadrados dentro de las
+    # clases que admite CUALQUIER partición en cinco tramos de los valores ordenados (sin cortar entre iguales). R lo
+    # exige con su programación dinámica; aquí se repite con otro código, sobre los tamaños que publica el JSON.
+    def optimo_ss(x, k):
+        x = np.sort(np.asarray(x, dtype=float)); x = x - x.mean(); n = len(x)
+        s1, s2 = np.concatenate(([0.0], np.cumsum(x))), np.concatenate(([0.0], np.cumsum(x * x)))
+        puede = np.concatenate((x[:-1] < x[1:], [True]))
+        coste = lambda i, j: (s2[j] - s2[i - 1]) - (s1[j] - s1[i - 1]) ** 2 / (j - i + 1)
+        D_ = np.full((k + 1, n + 1), np.inf)
+        for j in range(1, n + 1):
+            if puede[j - 1]:
+                D_[1, j] = coste(1, j)
+        for q in range(2, k + 1):
+            for j in range(q, n + 1):
+                if puede[j - 1]:
+                    i = np.arange(q, j + 1)
+                    D_[q, j] = np.min(D_[q - 1, i - 1] + coste(i, j))
+        return float(D_[k, n])
+
+    def ss_tamanos(x, tam):
+        return float(sum(((c - c.mean()) ** 2).sum() for c in np.split(np.sort(np.asarray(x, dtype=float)),
+                                                                       np.cumsum(tam)[:-1])))
+    for nom, dato, tam in (("SID74", sid, list(esq["fisher"]["tam"])),
+                           ("la deserción", des, next(r["tam"] for r in rej if r["esquema"] == "fisher" and r["k"] == 5))):
+        opt, ss_fj = optimo_ss(dato, 5), ss_tamanos(dato, tam)
+        a.cierto(len(tam) == 5 and abs(ss_fj - opt) <= 1e-9 * opt,
+                 f"Fisher-Jenks es la partición óptima en cinco clases ({nom})", f"suma {ss_fj:.6f} · óptimo {opt:.6f}")
 
     # --- Módulo 4: la matriz de discordancia, recalculada entera
     a.titulo("Módulo 4 · cuántos municipios cambian de clase")

@@ -1,0 +1,1246 @@
+# Registro de contraste del capítulo 3 (norma común «Capa de fuentes»).
+# R4 de la mejora del cap. 3, 2026-12-21: inventario → redactor (Opus) → tres verificadores
+# de contexto limpio (Sonnet, tandas A, B y C) que no recibieron el veredicto esperado ni las
+# citas del redactor; la prosa que se reescribió después la reverificó otra tanda a ciegas (R).
+# Cada `cita` es literal (≤ 25 palabras) y audita_citas.py la busca en el corpus.
+capitulo: 3
+afirmaciones:
+- id: c3-m1-01
+  tipo: dato
+  afirmacion: 'La ficha del archivo la define como la tasa de deserción intra-anual del sector oficial: la proporción
+    de alumnos matriculados que abandonan sus estud'
+  hash_texto: 706871d08aeac09c
+  veredicto: respaldada
+  nota: Es la descripción de la columna DESERCIÓN de la ficha («Tasa de deserción intra - anual del sector oficial»).
+    La prosa omite la cláusula de causas («por factores culturales, coyunturales o de prestación del servicio educativo»),
+    que no cambia la definición. La ficha trae otras cuatro columnas (transición, primaria, secundaria, media) con
+    el mismo texto por nivel.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: datosgov-nudc7mev
+    loc: ''
+    clase: WEB
+    instantanea: ficha
+    sin_secciones: true
+    cita: Identifica la proporción de alumnos matriculados que por factores culturales, coyunturales o de prestación
+      del servicio educativo, abandonan sus estudios durante el año lectivo.
+- id: c3-m1-02
+  tipo: dato
+  afirmacion: Dice también que los indicadores vienen «sin atípicos», y no dice con qué criterio se descartaron
+  hash_texto: d739a2828331ebf9
+  veredicto: respaldada
+  nota: 'La descripción del conjunto dice «sin atípicos» y no da criterio de exclusión: una búsqueda de «atípic»,
+    «outlier», «criterio», «descart», «excluy» y «depur» en toda la ficha solo da esa línea. Reserva: la ficha remite
+    el detalle a unas «notas explicativas» en un enlace externo que no está en el corpus, así que «no dice» vale
+    para la ficha y no para esas notas.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: datosgov-nudc7mev
+    loc: ''
+    clase: WEB
+    instantanea: ficha
+    sin_secciones: true
+    cita: relacionada con indicadores sectoriales por Municipio sin atípicos, desde el 2011 hasta 2024.
+- id: c3-m1-04
+  tipo: regla
+  afirmacion: en Desviación estándar, el número de clases puede ser distinto del pedido
+  hash_texto: ec9a6f9ac31b5884
+  veredicto: respaldada
+  nota: 'Coincide: en sd el número de clases puede diferir de n. Las cifras 5 o 9 son del capítulo.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: bivand2006classint
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-classIntervals-0.4.11
+    sin_secciones: true
+    cita: The "sd" style chooses breaks based on pretty of the centred and scaled variables, and may have a number
+      of classes different from n
+- id: c3-m1-03
+  tipo: regla
+  afirmacion: en Head/tails, tal como lo implementa classInt, el número de clases y los cortes los determina el
+    dato
+  hash_texto: 4e9d127e66a2f8a7
+  veredicto: respaldada
+  nota: La ayuda (0.4.11) dice que en headtails número e intervalos se determinan naturalmente. "Los determina el
+    dato" es esa idea; la ayuda añade que dependen además del umbral thr (0,4 por defecto), modificable.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: bivand2006classint
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-classIntervals-0.4.11
+    sin_secciones: true
+    cita: Thus, the number of classes and the class intervals are both naturally determined. By default the algorithm
+      uses thr = 0.4
+- id: c3-m2-01
+  tipo: definicion
+  afirmacion: 'un conteo es una variable extensiva —crece con la unidad: más gente, más casos—'
+  hash_texto: bd2d99d099bf7d14
+  veredicto: respaldada
+  nota: 'El conteo es variable extensiva, y el ejemplo del libro es el conteo de población. El pasaje está en la
+    subsección «Spatially extensive and intensive variables» de §5.3 (es la §5.3.1: así la cita 10-Models). «Crece
+    con la unidad: más gente, más casos» es paráfrasis del capítulo; el libro dice que la variable extensiva se
+    asocia a un tamaño físico y que, si el área se parte, el conteo se reparte y la suma de las partes iguala el
+    total.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §5.3
+    clase: WEB
+    instantanea: 05-Attributes
+    cita: Extensive variables correspond to amounts, associated with a physical size (length, area, volume, counts
+      of items).
+- id: c3-m2-02
+  tipo: definicion
+  afirmacion: 'una variable intensiva no tiene valores proporcionales al soporte: si el área se parte, sus valores
+    pueden variar, pero en promedio siguen siendo los '
+  hash_texto: ced1a0aa9e6c5e64
+  veredicto: respaldada
+  nota: Definición de variable intensiva, en §5.3 (§5.3.1). Respalda el ejemplo de la densidad de población.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §5.3
+    clase: WEB
+    instantanea: 05-Attributes
+    cita: 'Intensive variables are variables that do not have values proportional to support: if the area is split,
+      values may vary but on average remain'
+  - clave: pebesma2023spatial
+    loc: §5.3
+    clase: WEB
+    instantanea: 05-Attributes
+    cita: An example of a related variable that is intensive is population density.
+- id: c3-m2-06
+  tipo: definicion
+  afirmacion: las tasas de incidencia suelen obtenerse dividiendo por el tamaño de la población de cada polígono
+    y, aun así, su soporte sigue ligado al total de pob
+  hash_texto: 9afb9d094cfcd14a
+  veredicto: con-matiz
+  nota: El "still" de la obra se refiere a que las tasas siguen asociadas al área del polígono; del soporte dice
+    que está asociado al total de población, no que "sigue ligado". La prosa traslada el "aún" al soporte y omite
+    el área. Además la obra habla del análisis de datos de salud. Respalda que las tasas suelen obtenerse dividiendo
+    por el tamaño de la población de cada polígono.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §10.2
+    clase: WEB
+    instantanea: 10-Models
+    cita: As such they are (still) associated with the polygon area but their support is associated with the population
+      total.
+  - clave: pebesma2023spatial
+    loc: §10.2
+    clase: WEB
+    instantanea: 10-Models
+    cita: observations are usually converted to probabilities or incidence rates by dividing over the population
+      size of the associated polygons.
+- id: c3-m2-03
+  tipo: dato
+  afirmacion: La ficha del conjunto en datos.gov.co describe resultados de Saber 11 de 2010 a 2022
+  hash_texto: 8ec571ed1db3ba8b
+  veredicto: respaldada
+  nota: La descripción del conjunto dice eso (la errata «asl» es de la ficha). La ficha define PERIODO solo como
+    «Periodo de los resultados» y lista 20224 entre sus valores sin definirlo, lo que la prosa afirma a continuación
+    (fuera de esta afirmación).
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: datosgov-kgxf-xxbe
+    loc: ''
+    clase: WEB
+    instantanea: ficha
+    sin_secciones: true
+    cita: Resultados de las pruebas de Saber 11 del 2010 asl 2022
+- id: c3-m2-04
+  tipo: regla
+  afirmacion: Es el problema que Moraga describe para las razones de incidencia estandarizadas de las regiones de
+    poca población, que pueden ser engañosas y poco fi
+  hash_texto: 79d8227c0844d29e
+  veredicto: respaldada
+  nota: Respalda las SIR engañosas y poco fiables en regiones de poca población (la obra añade enfermedades raras
+    y precisa "para reportar"). El nexo con medias de pocos casos es del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: §5.3
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: in regions with small populations or rare diseases the expected counts may be very low and SIRs may be
+      misleading and insufficiently reliable for reporting.
+- id: c3-m2-05
+  tipo: regla
+  afirmacion: Para las áreas pequeñas, se prefiere estimar el riesgo de una enfermedad con modelos bayesianos jerárquicos,
+    que toman información de las áreas vecina
+  hash_texto: c108645d6da16378
+  veredicto: respaldada
+  nota: Introducción del cap. 5. El contexto es áreas pequeñas con SIR extremas. La prosa omite que los modelos
+    también incorporan covariables (fila siguiente). Respalda el suavizado o encogimiento de extremos; la obra lo
+    atribuye al conjunto (vecinos y covariables). "A eso se refiere aquí suavizado" es del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: cap. 5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: it is preferred to estimate disease risk by using Bayesian hierarchical models that enable to borrow information
+      from neighboring areas
+  - clave: moraga2019geospatial
+    loc: cap. 5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: and incorporate covariates information resulting in the smoothing or shrinking of extreme values.
+- id: c3-m3-01
+  tipo: definicion
+  afirmacion: divide el recorrido de la variable en k partes
+  hash_texto: ccd0da0f5fbf1993
+  veredicto: respaldada
+  nota: Estilo equal. El n de la ayuda es la k del capítulo; «recorrido» = range.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: bivand2006classint
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-classIntervals-0.4.11
+    sin_secciones: true
+    cita: divides the range of the variable into n parts
+- id: c3-m3-02
+  tipo: definicion
+  afirmacion: corta la variable en los cuantiles seq(0, 1, 1/k)
+  hash_texto: 5689af6b38a81611
+  veredicto: respaldada
+  nota: Estilo quantile. El n de la ayuda es la k del capítulo. La ayuda dice que probs lo fija la función así;
+    equivale a cortar en esos cuantiles.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: bivand2006classint
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-classIntervals-0.4.11
+    sin_secciones: true
+    cita: probs is never permitted, as it is set using the n argument to probs = seq(0, 1, 1/n).
+- id: c3-m3-03
+  tipo: atribucion
+  afirmacion: usa el algoritmo que la ayuda de classInt atribuye a W. D. Fisher
+  hash_texto: c30d9f3d5c02e329
+  veredicto: respaldada
+  nota: 'Estilo fisher (no «jenks»). Respalda la atribución a Fisher. La ayuda no enuncia que minimice la varianza
+    dentro de las clases (solo lista la referencia titulada «On grouping for maximum homogeneity»), como dice la
+    propia prosa: esa parte la comprueba el capítulo y no se contrasta aquí.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: bivand2006classint
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-classIntervals-0.4.11
+    sin_secciones: true
+    cita: uses the algorithm proposed by W. D. Fisher (1958) and discussed by Slocum et al. (2005) as the Fisher-Jenks
+      algorithm
+- id: c3-m3-04
+  tipo: definicion
+  afirmacion: pone los cortes sobre la variable centrada y escalada
+  hash_texto: 872418b528bc2ea1
+  veredicto: respaldada
+  nota: Estilo sd. Los cortes se eligen con pretty() sobre la variable centrada y escalada; «pone los cortes sobre»
+    es paráfrasis fiel. «Por distancia a la media medida en desviaciones» (fuera de la afirmación) es explicación
+    del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: bivand2006classint
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-classIntervals-0.4.11
+    sin_secciones: true
+    cita: chooses breaks based on pretty of the centred and scaled variables
+- id: c3-m3-05
+  tipo: definicion
+  afirmacion: 'Está pensado para distribuciones de cola pesada, y no tiene k: el número de clases y sus cortes quedan
+    determinados por el dato'
+  hash_texto: a653340d32f69692
+  veredicto: respaldada
+  nota: 'Estilo headtails. Cola pesada: la ayuda dice que el algoritmo sirve «to find groupings or hierarchy for
+    data with a heavy-tailed distribution» y, en los ejemplos, «suitable for right-sided heavy-tailed distributions».
+    Sin k: los ejemplos de la ayuda llaman a headtails sin n, y el argumento n remite a headtails para «automatic
+    choice of the number of classes». Reserva menor: el resultado depende también del umbral thr (0.4 por defecto,
+    modificable), que la prosa anterior sí menciona.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: bivand2006classint
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-classIntervals-0.4.11
+    sin_secciones: true
+    cita: Thus, the number of classes and the class intervals are both naturally determined.
+- id: c3-m3-06
+  tipo: atribucion
+  afirmacion: —datos de muerte súbita del lactante de los condados de Carolina del Norte en dos periodos —
+  hash_texto: 4805cef8b8e83604
+  veredicto: respaldada
+  nota: Ayuda del conjunto nc de sf 1.0-22. Respalda lo que la afirmación dice (SIDS, condados de Carolina del Norte,
+    dos periodos); los 100 condados y las cifras salen de R y no se contrastan.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2016sf
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-nc-1.0.22
+    sin_secciones: true
+    cita: Sudden Infant Death Syndrome (SIDS) sample data for North Carolina counties, two time periods (1974-78
+      and 1979-84).
+- id: c3-m3-07
+  tipo: definicion
+  afirmacion: classInt y tmap declaran en su ayuda que cierran por la izquierda
+  hash_texto: 8bf34c21eb2eb88e
+  veredicto: respaldada
+  nota: 'La ayuda lo dice en la descripción y la firma trae intervalClosure = c("left", "right") con valor por defecto
+    left. Excepción que declara la propia ayuda: con style jenks el cierre está fijado a la derecha; no afecta al
+    capítulo, que usa los estilos equal, quantile, fisher, sd y headtails, no jenks. La ayuda de tm_scale_intervals()
+    (tmap 4.2) fija interval.closure = "left" como valor por defecto en el Usage; el texto del argumento solo dice
+    que puede ser left o right, y que con as.count = TRUE siempre es left. Es una declaración por defecto y no una
+    frase «cierra por la izquierda».'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: bivand2006classint
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-classIntervals-0.4.11
+    sin_secciones: true
+    cita: Class intervals are non-overlapping, and the classes are left-closed
+  - clave: tennekes2014tmap
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-tm_scale_intervals-4.2
+    sin_secciones: true
+    cita: interval.closure = "left",
+- id: c3-m3-08
+  tipo: definicion
+  afirmacion: las escalas «binned» de ggplot2 traen right = TRUE por defecto
+  hash_texto: a44b064aee0eaa85
+  veredicto: respaldada
+  nota: La firma de binned_scale() (ggplot2 4.0.2) trae right = TRUE y el argumento lo confirma como valor por defecto.
+    La ayuda guardada es la del constructor de escalas binned; la de scale_fill_fermenter() no está en el corpus,
+    y que ese cierre sea a la derecha lo ejecuta el capítulo (fuera de esta afirmación).
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda A
+  fecha: 2026-12-21
+  fuentes:
+  - clave: wickham2007ggplot2
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-binned_scale-4.0.2
+    sin_secciones: true
+    cita: Should the intervals be closed on the right (TRUE, default) or should the intervals be closed on the left
+      (FALSE)?
+- id: c3-m5-01
+  tipo: definicion
+  afirmacion: 'para variables ordenadas sin punto medio natural (densidad, tasa, conteo): una rampa de claro a oscuro'
+  hash_texto: fe3b4076296dd6d3
+  veredicto: respaldada
+  nota: 'Apartado Details de la ayuda. La frase siguiente de la ayuda da la rampa: colores claros para valores bajos
+    y oscuros para altos. «Sin punto medio natural» y los ejemplos (densidad, tasa, conteo) son glosa del capítulo:
+    la ayuda solo dice datos ordenados de bajo a alto.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: neuwirth2002rcolorbrewer
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-ColorBrewer-1.1.3
+    sin_secciones: true
+    cita: Sequential palettes are suited to ordered data that progress from low to high.
+- id: c3-m5-02
+  tipo: definicion
+  afirmacion: 'cuando hay un punto medio con significado (la media, el cero, un objetivo): dos rampas que salen
+    de un centro neutro'
+  hash_texto: 29398d4d4e22a0f3
+  veredicto: respaldada
+  nota: Apartado Details. La ayuda añade que la clase crítica del centro va en colores claros y los extremos en
+    colores oscuros de matices contrastantes, que es lo que el capítulo llama dos rampas desde un centro neutro
+    («neutro» es lectura del capítulo de «light»). Los ejemplos (la media, el cero, un objetivo) son del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: neuwirth2002rcolorbrewer
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-ColorBrewer-1.1.3
+    sin_secciones: true
+    cita: Diverging palettes put equal emphasis on mid-range critical values and extremes at both ends of the data
+      range.
+- id: c3-m5-03
+  tipo: definicion
+  afirmacion: para categorías sin orden
+  hash_texto: 6fe7e0364053b7cf
+  veredicto: respaldada
+  nota: Apartado Details. La ayuda dice que las cualitativas no implican diferencias de magnitud entre clases y
+    que el matiz crea la diferencia principal. «Sin orden» equivale a nominal; la luminosidad parecida que el capítulo
+    añade tras los dos puntos no está en la ayuda.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: neuwirth2002rcolorbrewer
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-ColorBrewer-1.1.3
+    sin_secciones: true
+    cita: Qualitative schemes are best suited to representing nominal or categorical data.
+- id: c3-m5-04
+  tipo: atribucion
+  afirmacion: el sitio de Cynthia Brewer, Mark Harrower y la Pennsylvania State University, que se presenta como
+    «color advice for cartography»
+  hash_texto: 78777e901b08dcd3
+  veredicto: respaldada
+  nota: El lema entrecomillado está literal en la cabecera de la página. Los tres titulares salen del pie «© Cynthia
+    Brewer, Mark Harrower and The Pennsylvania State University» del mismo archivo (la página también nombra a Axis
+    Maps, que la prosa no menciona).
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: brewer-colorbrewer2
+    loc: ''
+    clase: WEB
+    instantanea: pagina
+    sin_secciones: true
+    cita: COLORBREWER 2.0 color advice for cartography
+- id: c3-m5-05
+  tipo: definicion
+  afirmacion: 'El paquete RColorBrewer, que las lleva a R, las clasifica justo en esas tres familias: secuenciales,
+    divergentes y cualitativas'
+  hash_texto: 2e92829d1e1c60ed
+  veredicto: respaldada
+  nota: Apartado Details. Que el paquete lleva las paletas de ColorBrewer a R está en la primera línea del mismo
+    apartado («brewer.pal makes the color palettes from ColorBrewer available as R palettes»). La clasificación
+    en tres tipos es literal.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: neuwirth2002rcolorbrewer
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-ColorBrewer-1.1.3
+    sin_secciones: true
+    cita: There are 3 types of palettes, sequential, diverging, and qualitative.
+- id: c3-m5-06
+  tipo: dato
+  afirmacion: Cerca de 1 de cada 12 hombres tiene alguna deficiencia de la visión del color
+  hash_texto: b6b83d202bbd3e27
+  veredicto: respaldada
+  nota: Está en el recuadro «Did you know?» de la página (última actualización 5 nov. 2025, coherente con el año
+    citado). «Alguna deficiencia» es la lectura de «color vision deficiency»; «así que eso hay que medirlo» es razonamiento
+    del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: nei-color-blindness
+    loc: ''
+    clase: WEB
+    instantanea: pagina
+    sin_secciones: true
+    cita: About 1 in 12 men have color vision deficiency
+- id: c3-m5-07
+  tipo: definicion
+  afirmacion: 'CIELAB describe cada color con tres números: L*, la luminosidad, que va de 0 a 100, y dos ejes de
+    color, uno de verde a rojo y otro de azul a amarillo'
+  hash_texto: e43beaa8c141150c
+  veredicto: respaldada
+  nota: Apartado Details de LAB(). La ayuda llama a L «Luminance» con valores entre 0 y 100 (la prosa dice luminosidad)
+    y da tres coordenadas L, A y B. Respalda las tres partes de la frase; solo el término difiere.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: ihaka2005colorspace
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-LAB-2.1.2
+    sin_secciones: true
+    cita: The a and b coordinates measure positions on green/red and blue/yellow axes.
+- id: c3-m5-08
+  tipo: definicion
+  afirmacion: 'la ayuda de colorspace describe por el tipo de cono defectuoso: la deuteranopía (conos del verde),
+    la protanopía (conos del rojo) y la tritanopía (con'
+  hash_texto: b685f42b2d783aeb
+  veredicto: respaldada
+  nota: Apartado Details de simulate_cvd(). Coincide con los tres tipos y los tres conos de la prosa. La ayuda escribe
+    deuteranope/protanope/tritanope (el individuo) y la prosa las condiciones. Que el capítulo simule esos tres
+    tipos es del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: ihaka2005colorspace
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-simulate_cvd-2.1.2
+    sin_secciones: true
+    cita: deuteranope (green cone cells defective), protanope (red cone cells defective), and tritanope (blue cone
+      cells defective)
+- id: c3-m5-09
+  tipo: atribucion
+  afirmacion: La simulación es la de , la que calcula colorspace en R
+  hash_texto: b5d9b06a284272e0
+  veredicto: respaldada
+  nota: Sección de la simulación de dicromacia (empieza en p. 4 del PDF). El algoritmo de §4.3 da la simulación
+    de protanopia y deuteranopia. La obra no habla de colorspace ni respalda tritanopia (dice que no la modela);
+    las 153 anclas son del capítulo. colorspace 2.1-2 declara usar el modelo de Machado et al. La prosa no nombra
+    versión. La misma ayuda dice que aplica la transformación en RGB lineal por defecto.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: machado2009physiologically
+    loc: §4.2; §4.3
+    clase: PDF
+    pagina_pdf: 4
+    cita: 4.2 Simulating Dichromacy
+  - clave: machado2009physiologically
+    loc: §4.2; §4.3
+    clase: PDF
+    pagina_pdf: 5
+    cita: simulation of protanoptic and deuteranoptic vision is obtained using
+  - clave: ihaka2005colorspace
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-simulate_cvd-2.1.2
+    sin_secciones: true
+    cita: Using the physiologically-based model for simulating color vision deficiency (CVD) of Machado et al. (2009),
+      different kinds of limitations can be emulated
+- id: c3-m5-10
+  tipo: atribucion
+  afirmacion: El artículo dice que su modelo de dicromacía no está pensado para la tritanopía, que considera por
+    lo general una condición adquirida y no heredada
+  hash_texto: 843e99cc72b38350
+  veredicto: respaldada
+  nota: 'Texto bajo el encabezado 4.2.1 (The Replacement Model), p. 0004. Matiz menor: el artículo dice que la tritanopía
+    «se considera por lo general» adquirida y remite a [27] (Sharpe et al., lista de referencias, p. 0008); no la
+    presenta como juicio propio. Su razón explícita es que no hay base genética para un modelo de sustitución de
+    fotopigmentos en la tritanopía. «El botón de tritanopía es lo que calcula tritan()» es inferencia del capítulo;
+    tritan() figura en la ayuda de simulate_cvd.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: machado2009physiologically
+    loc: §4.2.1
+    clase: PDF
+    pagina_pdf: 4
+    cita: is generally considered an acquired, as opposed to inherited, condition [27]. For this reason, our model
+      is not intended to handle
+- id: c3-m5-11
+  tipo: definicion
+  afirmacion: Y desde la versión 2.1-0 de colorspace la transformación se aplica por defecto sobre RGB lineal (linear
+    = TRUE), porque el artículo supone implícitame
+  hash_texto: 3571b788dc41f6ca
+  veredicto: respaldada
+  nota: Apartado Details de simulate_cvd(). El mismo párrafo dice que desde la versión 2.1-0 se añadió linear =
+    TRUE, y el apartado Usage lo da como valor por defecto; la ayuda guardada es la 2.1-2, que recoge ese cambio.
+    La frase sobre el bloque de Python es del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: ihaka2005colorspace
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-simulate_cvd-2.1.2
+    sin_secciones: true
+    cita: the paper implicitly relies on a linear RGB space (see page 1294, column 1)
+- id: c3-m6-01
+  tipo: definicion
+  afirmacion: tmap se parece a ggplot2 en que compone el mapa sumando elementos con un +, aunque es independiente
+    de él e incompatible con él
+  hash_texto: 94093aa050a93bc7
+  veredicto: respaldada
+  nota: §8.5 «Maps with tmap». El libro dice además que tmap compone los objetos gráficos antes de imprimir apoyándose
+    en grid; la prosa no lo repite. La gramática por capas y las ranuras explícitas para cada decisión del capítulo,
+    tras los dos puntos, son del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §8.5
+    clase: WEB
+    instantanea: 08-Plotting
+    cita: by concatenating map elements with a + between them, but otherwise it is entirely independent from, and
+      incompatible with, ggplot2
+- id: c3-m6-02
+  tipo: definicion
+  afirmacion: 'La versión 4 cambió la API respecto de la 3: es una versión mayor, reescrita desde cero'
+  hash_texto: 43c63677590e9ae7
+  veredicto: respaldada
+  nota: Entrada «tmap 4.0» de las notas de versión (el archivo es el de 4.2, que las conserva). Bajo «New syntax»
+    dice que los argumentos de las funciones de capa se reorganizaron y las variables visuales llevan escalas explícitas,
+    lo que respalda «cambió la API». Que fill= y tm_scale_*() sustituyan a col= y style= es descripción del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: tennekes2014tmap
+    loc: ''
+    clase: WEB
+    instantanea: news-4.2
+    sin_secciones: true
+    cita: tmap v4 is a major release and has been rewritten from scratch.
+- id: c3-m6-03
+  tipo: definicion
+  afirmacion: Según las notas de la versión, todo el código escrito para la 3 debería seguir funcionando, y la 4
+    añade mensajes para facilitar la migración
+  hash_texto: e26b063f5facc92f
+  veredicto: respaldada
+  nota: 'Apartado «Backwards compatibility» de la entrada 4.0. Allí mismo: «We introduced messages to make it easier
+    for you to upgrade your code». Ojo con la cautela de la misma entrada («some things may not work as expected»):
+    el «debería» de la prosa la conserva, pero no el matiz de que algo puede fallar. «Aquí el código antiguo todavía
+    se ejecuta» es comprobación del capítulo.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: tennekes2014tmap
+    loc: ''
+    clase: WEB
+    instantanea: news-4.2
+    sin_secciones: true
+    cita: All tmap v3 code should be backwards compatible with v4.
+- id: c3-m6-04
+  tipo: definicion
+  afirmacion: que también sabe dibujar objetos sf, con una geometría geom_sf desarrollada a la par que el paquete
+    sf
+  hash_texto: 9a1e1a58d2da1e4e
+  veredicto: respaldada
+  nota: §8.4 «Maps with ggplot2». Respalda que ggplot2 dibuja objetos sf con geom_sf y que se desarrolló junto con
+    sf. Los cortes, los conteos por clase y los 11 municipios que cambian de clase son cifras de R del capítulo,
+    no se contrastan.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §8.4
+    clase: WEB
+    instantanea: 08-Plotting
+    cita: it has a geometry geom_sf that was developed in conjunction with the development of sf and helps creating
+      beautiful maps
+- id: c3-m6-05
+  tipo: definicion
+  afirmacion: Por defecto, tmap pide n = 5 con el estilo «pretty», que toma n como un número preferido, no exacto
+    , y busca cortes legibles, sin que su número coinc
+  hash_texto: 54c353dae3fd5d70
+  veredicto: con-matiz
+  nota: La ayuda dice "para algunos estilos", sin nombrar pretty; que pretty sea uno de ellos lo aporta la ayuda
+    de classInt. La prosa lo presenta como dicho por Tennekes. Respalda n = 5 y pretty por defecto en tm_scale_intervals
+    (4.2, datos numéricos). La ayuda guardada no dice que esa sea la escala que tmap elige si no se indica ninguna.
+    Respalda cortes legibles cuyo número no coincide necesariamente con n (la ayuda cuenta cortes). Las 3 clases
+    y sus valores son del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: tennekes2014tmap
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-tm_scale_intervals-4.2
+    sin_secciones: true
+    cita: For some styles (see argument style below) it is the preferred number rather than the exact number.
+  - clave: tennekes2014tmap
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-tm_scale_intervals-4.2
+    sin_secciones: true
+    cita: n = 5, style = ifelse(is.null(breaks), "pretty", "fixed"),
+  - clave: bivand2006classint
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-classIntervals-0.4.11
+    sin_secciones: true
+    cita: The "pretty" style chooses a number of breaks not necessarily equal to n using pretty, but likely to be
+      legible
+- id: c3-m6-06
+  tipo: definicion
+  afirmacion: Las escalas «binned» de ggplot2 piden por defecto cortes redondos (nice.breaks = TRUE), y eso puede
+    dar otro número de cortes que el pedido
+  hash_texto: 2514c4b3a3f9d01d
+  veredicto: respaldada
+  nota: 'Argumento nice.breaks de binned_scale() (ggplot2 4.0.2): cortes en valores «nice» y no exactamente equidistantes,
+    y puede dar otro número de cortes que el pedido. La ayuda es la del constructor binned_scale(), no la de scale_fill_fermenter()
+    ni scale_*_binned(), que no están en el corpus; la prosa lo extiende a las escalas binned. El 5 y 10 de scale_fill_fermenter()
+    son resultado de R del capítulo.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda B
+  fecha: 2026-12-21
+  fuentes:
+  - clave: wickham2007ggplot2
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-binned_scale-4.0.2
+    sin_secciones: true
+    cita: If TRUE (default) the scale will ask the transformation object to create breaks, and this may result in
+      a different number of breaks than requested.
+- id: c3-m7-01
+  tipo: regla
+  afirmacion: 'pinta área, y el área no es la variable: con una variable extensiva, el color de cada polígono mezcla
+    la cantidad con el tamaño del área'
+  hash_texto: ea57f9bf0eae64f0
+  veredicto: respaldada
+  nota: En §8.2 (apartado «Colours») Pebesma y Bivand dicen que rellenar polígonos con una variable extensiva no
+    es buena idea porque el color mezcla la cantidad con el tamaño del área («conflate amount and area size»); lo
+    dicen con cautela («may not be a good idea») y la prosa lo afirma sin ella, pero el contenido es el mismo. «Pinta
+    área, y el área no es la variable» y la frase del municipio enorme son redacción del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §8.2
+    clase: WEB
+    instantanea: 08-Plotting
+    cita: using filled polygons for extensive variables may not be a good idea because the map colours conflate
+      amount and area size.
+- id: c3-m7-02
+  tipo: definicion
+  afirmacion: proporcionalmente al área de cada trozo, que es la interpolación ponderada por área de una variable
+    extensiva
+  hash_texto: 9fcea54aa50a42b9
+  veredicto: respaldada
+  nota: '§5.3 define la interpolación ponderada por área y, para una variable extensiva, da la fórmula Y_ij = |A_ij|/|S_i|
+    · Y_i (ec. 5.2): cada trozo recibe el valor proporcional a su área dentro de la unidad de origen. Es lo que
+    la prosa llama «proporcionalmente al área de cada trozo». La cifra de hexágonos y el reparto concreto son del
+    capítulo.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §5.3
+    clase: WEB
+    instantanea: 05-Attributes
+    cita: When we assume that the extensive variable \(Y\) is uniformly distributed over space
+  - clave: pebesma2023spatial
+    loc: §5.3
+    clase: WEB
+    instantanea: 05-Attributes
+    cita: \frac{|A_{ij}|}{|S_i|} Y_i(S_i)
+- id: c3-m7-03
+  tipo: regla
+  afirmacion: Ese reparto supone que, dentro de cada departamento, los estudiantes se distribuyen de manera uniforme
+    sobre el área, y con valores agregados ese supu
+  hash_texto: 20471b6ae4c7c78d
+  veredicto: respaldada
+  nota: Respalda que el reparto por área de una variable extensiva supone distribución uniforme. La aplicación a
+    estudiantes y departamentos es del capítulo. Con valores agregados el supuesto es muy poco realista. La obra
+    añade acto seguido que aun así pueden ser aproximaciones razonables en ciertos casos; la prosa no lo recoge.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: §5.3; §5.4
+    clase: WEB
+    instantanea: 05-Attributes
+    cita: When we assume that the extensive variable \(Y\) is uniformly distributed over space
+  - clave: pebesma2023spatial
+    loc: §5.3; §5.4
+    clase: WEB
+    instantanea: 05-Attributes
+    cita: the assumptions made by area-weighted interpolation or dasymetric mapping – uniformity or constant values
+      over the source areas – are highly unrealistic.
+- id: c3-m7-04
+  tipo: definicion
+  afirmacion: —las conclusiones pueden cambiar si los mismos datos se agregan a otro nivel de unidades —
+  hash_texto: 0a848c3d4698ab26
+  veredicto: respaldada
+  nota: §5.5 («Issues with areal data») define el MAUP como el problema por el cual las conclusiones pueden cambiar
+    si los mismos datos se agregan a un nuevo nivel de agregación espacial (la obra lo atribuye a Openshaw 1984).
+    La prosa dice «otro nivel de unidades»; equivale. Que la rejilla hexagonal reproduzca el MAUP es juicio del
+    capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: a problem whereby conclusions may change if one aggregates the same underlying data to a new level of
+      spatial aggregation
+- id: c3-m7-05
+  tipo: atribucion
+  afirmacion: La ayuda del paquete cartogram cita a Olson (1976) para el cartograma no contiguo y a Dougenik et
+    al. (1985) para el contiguo
+  hash_texto: cc992f49745e575b
+  veredicto: respaldada
+  nota: Sin localizador (ayuda de paquete). La ayuda de cartogram_ncont cita a Olson 1976 y la de cartogram_cont
+    a Dougenik et al. 1985; las dos son de la versión 0.3.0, la misma que el capítulo declara. La descripción de
+    cartogram_cont dice «continuous» y su título «Contiguous Cartogram Boundaries», así que «contiguo» es la lectura
+    correcta. El pie de cada ayuda repite la referencia completa.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: jeworutzki2016cartogram
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-cartogram_ncont-0.3.0
+    sin_secciones: true
+    cita: Construct a non-contiguous area cartogram (Olson 1976).
+  - clave: jeworutzki2016cartogram
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-cartogram_cont-0.3.0
+    sin_secciones: true
+    cita: Construct a continuous area cartogram by a rubber sheet distortion algorithm (Dougenik et al. 1985)
+- id: c3-m7-06
+  tipo: atribucion
+  afirmacion: describe un algoritmo de círculos de área proporcional a la población, que se repelen si se solapan
+    y se atraen hacia los círculos que eran sus vecino
+  hash_texto: bec00ed9e2c09c75
+  veredicto: respaldada
+  nota: La hoja 18 del PDF lleva las pp. 32 y 33 impresas (tramos de ejemplares.yml); el apartado «9. Circular Cartograms»
+    y este párrafo están en la columna izquierda, p. 32. Dorling dice que cada región es un círculo con área proporcional
+    a la población («with its area in proportion to its population»), repelido por los círculos con que se solapa
+    y atraído por los que eran vecinos en el mapa original. La frase final del capítulo (la implementación propia
+    no usa la atracción) no se contrasta con la obra.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: dorling1996area
+    loc: p. 32
+    clase: PDF
+    pagina_pdf: 18
+    cita: repelled by other circles with which it overlaps, but is attracted to circles which were neighbouring
+      regions on the original map.
+- id: c3-m8-01
+  tipo: definicion
+  afirmacion: las conclusiones pueden cambiar si los mismos datos se agregan a otro nivel de unidades territoriales
+  hash_texto: 566ab56990a6d7c1
+  veredicto: respaldada
+  nota: 'Igual que c3-m7-04: §5.5 define el MAUP como el problema por el cual las conclusiones pueden cambiar si
+    los mismos datos se agregan a un nuevo nivel de agregación espacial. «Unidades territoriales» es la glosa del
+    capítulo para «spatial aggregation». Que el MAUP aparezca en el módulo 7 del cap. 1 es del capítulo.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: a problem whereby conclusions may change if one aggregates the same underlying data to a new level of
+      spatial aggregation
+- id: c3-m8-02
+  tipo: regla
+  afirmacion: esas unidades son, por lo general, arbitrarias
+  hash_texto: 898edc25480fecaa
+  veredicto: respaldada
+  nota: 'La introducción del cap. 14 (antes de §14.1) dice que los límites de las unidades areales, aunque sean
+    administrativos y puedan relacionarse con procesos subyacentes, «are usually arbitrary». La obra habla de los
+    límites de las unidades; la prosa, de las unidades: es la misma idea. El localizador «cap. 14» es el correcto
+    (no hay una sección que lo contenga).'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: cap. 14
+    clase: WEB
+    instantanea: 14-Areal
+    cita: The boundaries may be those of administrative entities and may be related to underlying spatial processes,
+      such as commuting flows, but are usually arbitrary.
+- id: c3-m8-03
+  tipo: definicion
+  afirmacion: el efecto escala —las inferencias cambian al agrupar los mismos datos en áreas cada vez mayores— y
+    el efecto zonificación —los resultados varían según
+  hash_texto: 3dc059d026b5cbbb
+  veredicto: respaldada
+  nota: '§5.5 distingue dos efectos del MAUP: el de escala o agregación (inferencias distintas al agrupar los mismos
+    datos en áreas cada vez mayores) y el de agrupación o zonificación («grouping or zoning effect»: variabilidad
+    por formaciones alternativas de las áreas, «at the same or similar scales»). La prosa los recoge con los mismos
+    términos y alcance.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: the different inferences obtained when the same data is grouped into increasingly larger areas
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: the variability in results due to alternative formations of the areas
+- id: c3-m8-04
+  tipo: historica
+  afirmacion: 'lo observaron con mil condados rurales: la correlación cambia con el tamaño de la unidad y con el
+    modo de agrupar, y al agrupar más puede volver a baj'
+  hash_texto: be27e74c9e2bc318
+  veredicto: respaldada
+  nota: En la p. 170 (parte 3 del estudio) el valor de r entre producción agrícola y número de agricultores en 1
+    000 condados rurales va de +.649 (1 000 unidades) a +.859 (63 grupos) y baja a +.756 (31 grupos); agrupando
+    por estados o por bloques de ocho condados da otros valores. Los autores concluyen que la r depende del tamaño
+    de la unidad y de la manera de agrupar («seem conditioned» en la primera frase del párrafo final, con cautela).
+    Respalda todas las partes de la frase.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: gehlke1934certain
+    loc: p. 170
+    clase: PDF
+    pagina_pdf: 2
+    cita: Various ways of grouping have considerable influence on the r, as well as has the size of the area.
+  - clave: gehlke1934certain
+    loc: p. 170
+    clase: PDF
+    pagina_pdf: 2
+    cita: from +.649 to +.859, to +.756.
+- id: c3-m8-05
+  tipo: resultado
+  afirmacion: resume que, típicamente, cuanto mayor es la agregación, más lejos de cero queda la correlación entre
+    las variables agregadas
+  hash_texto: abd7c53f0e8499b9
+  veredicto: respaldada
+  nota: La p. 285 impresa (PDF p. 299, tramo con desfase 14) dice «Typically, the greater the aggregation, the further
+    the sample correlation between the aggregated variables is from zero». Cressie remite a Yule y Kendall (1950,
+    pp. 310–313) para ese efecto. La prosa dice que Cressie «resume», y lo hace; la cautela «típicamente» se conserva.
+    Comparar con la cima y la bajada de la tabla del capítulo es juicio del capítulo.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: cressie1993statistics
+    loc: p. 285
+    clase: PDF
+    pagina_pdf: 299
+    cita: the greater the aggregation, the further the sample correlation between the aggregated variables is from
+      zero.
+- id: c3-m8-06
+  tipo: resultado
+  afirmacion: recoge experimentos que, agregando de varias maneras unas mismas observaciones, dieron coeficientes
+    positivos y negativos
+  hash_texto: 79d9047eb462163f
+  veredicto: respaldada
+  nota: En la p. 285 Cressie recoge que Openshaw y Taylor (1979) hicieron varios experimentos agregando de varias
+    maneras observaciones fijas sobre áreas pequeñas y obtuvieron una amplia gama de coeficientes de correlación
+    positivos y negativos. La prosa no nombra a Openshaw y Taylor y dice «Cressie recoge», lo que es exacto. La
+    capa de texto del PDF separa letra a letra parte del pasaje (OCR); la cita está copiada tal cual.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: cressie1993statistics
+    loc: p. 285
+    clase: PDF
+    pagina_pdf: 299
+    cita: of positive a n d negative correlation coefficients c o u l d be produced.
+- id: c3-m9-01
+  tipo: definicion
+  afirmacion: 'a igual número de zonas, mover las fronteras cambia el resultado: es la variabilidad de los resultados
+    por formar las áreas de otra manera, con la mis'
+  hash_texto: dfbcb3bbbd43ef33
+  veredicto: respaldada
+  nota: §5.5 define el efecto de agrupación o zonificación como la variabilidad de los resultados por formaciones
+    alternativas de las áreas que cambian su forma «at the same or similar scales». «A igual número de zonas» y
+    «mover las fronteras» son la operacionalización del propio capítulo (la obra no habla de número de zonas); la
+    parte definitoria («la misma escala o una parecida») sí es de la obra.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: variability in results due to alternative formations of the areas leading to differences in area shape
+      at the same or similar scales.
+- id: c3-m10-02
+  tipo: atribucion
+  afirmacion: Los estudios ecológicos son los que se basan en datos agregados
+  hash_texto: 1698ab0853575613
+  veredicto: respaldada
+  nota: 'Cita de segunda mano, leída en Moraga §5.5: «Ecological studies are characterized by being based on aggregated
+    data (Robinson 1950)». Moraga pone la referencia a Robinson (1950) tras esa frase, lo que respalda «citado en
+    Moraga»; la obra de Robinson no está en el corpus y esta fila no verifica nada de ella más allá de que Moraga
+    se la atribuye.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    segunda_mano_de: robinson1950ecological
+    cita: Ecological studies are characterized by being based on aggregated data (Robinson 1950).
+- id: c3-m10-01
+  tipo: definicion
+  afirmacion: esos estudios pueden incurrir en la falacia ecológica, que ocurre cuando las asociaciones estimadas
+    con variables medidas a nivel agregado llevan a co
+  hash_texto: afac5eb662708b25
+  veredicto: respaldada
+  nota: Respalda "pueden incurrir" y cuándo ocurre la falacia ecológica. Completa la definición.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: Such studies contain the potential for ecological fallacy which occurs when estimated associations obtained
+      from analysis of variables measured at the aggregated level
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: lead to conclusions different from analysis based on the same variables measured at the individual level.
+- id: c3-m10-03
+  tipo: regla
+  afirmacion: advirtieron que una correlación relativamente alta por sectores censales podría darse con los rasgos
+    completamente disociados en los individuos
+  hash_texto: 516782558f988ac1
+  veredicto: respaldada
+  nota: La p. 170 (párrafo final) dice que una correlación relativamente alta por sectores censales («census tracts»)
+    podría darse («might conceivably occur») con los rasgos completamente disociados en los individuos o las familias,
+    y que eso «should nevertheless be kept in mind»; «advirtieron» es una lectura fiel. La cita arranca después
+    de «A relatively high correlation might conceiva-/bly» para no partir una palabra cortada por guion de línea.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: gehlke1934certain
+    loc: p. 170
+    clase: PDF
+    pagina_pdf: 2
+    cita: occur by census tracts when the traits so studied were completely dissociated in the individuals or families
+      of those traits.
+- id: c3-m11-01
+  tipo: dato
+  afirmacion: clasifica en estratos los inmuebles residenciales que deben recibir servicios públicos, y su unidad
+    es el inmueble residencial, aunque el resultado se
+  hash_texto: 279a7e9923534c75
+  veredicto: con-matiz
+  nota: 'Respalda la clasificación. La obra lo dice dentro del apartado "Metodología urbana y de centros poblados
+    urbanos"; la prosa lo presenta como unidad general, también para lo rural (la definición general sí habla de
+    inmuebles residenciales). Georreferenciación urbana (pregunta de las frecuentes: "Georreferenciar la información
+    resultante"). Georreferenciación rural.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: dane-estratificacion
+    loc: ''
+    clase: WEB
+    instantanea: pagina
+    sin_secciones: true
+    cita: La estratificación socioeconómica es una clasificación en estratos de los inmuebles residenciales que
+      deben recibir servicios públicos.
+  - clave: dane-estratificacion
+    loc: ''
+    clase: WEB
+    instantanea: pagina
+    sin_secciones: true
+    cita: La unidad de estratificación es el inmueble residencial (casa o apartamento)
+  - clave: dane-estratificacion
+    loc: ''
+    clase: WEB
+    instantanea: pagina
+    sin_secciones: true
+    cita: en las áreas urbanas la manzana, el lado de manzana o la vivienda según la clasificación de cabeceras
+      municipales
+  - clave: dane-estratificacion
+    loc: ''
+    clase: WEB
+    instantanea: pagina
+    sin_secciones: true
+    cita: y en las áreas rurales el predio con vivienda
+- id: c3-m11-02
+  tipo: dato
+  afirmacion: Permite cobrar de manera diferencial los servicios públicos, asignar subsidios y cobrar contribuciones,
+    pero no determina el valor de las tarifas
+  hash_texto: 4024c4bc7514f9a3
+  veredicto: respaldada
+  nota: La página dice en «Generalidades» que se hace para cobrar de manera diferencial por estratos, asignar subsidios
+    y cobrar contribuciones, y en la pregunta 11 («diferencia entre tarifa y estrato») que la estratificación no
+    determina el valor de las tarifas ni el porcentaje de subsidio o contribución. Las dos mitades de la frase están
+    respaldadas.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: dane-estratificacion
+    loc: ''
+    clase: WEB
+    instantanea: pagina
+    sin_secciones: true
+    cita: ésta no determina el valor de las tarifas de los servicios públicos domiciliarios (ni el porcentaje de
+      subsidio o contribución)
+- id: c3-m11-05
+  tipo: dato
+  afirmacion: 'un territorio que Chocó y Antioquia se han disputado: una sentencia del Consejo de Estado, Sección
+    Primera, del 22 de noviembre de 2007, vio en la cre'
+  hash_texto: a8234b046dc9898e
+  veredicto: respaldada
+  nota: Identifica la ordenanza que creó el municipio de Belén de Bajirá y la demanda de Antioquia. Respalda la
+    disputa; que sean Chocó y Antioquia está en p. 11. Que los estudiantes estudien allí es del capítulo. Respalda
+    el intento de poner fin a la controversia. Corresponde al Congreso (la obra dice "la división del territorio").
+    Declara la nulidad. Fecha; "Sección Primera" consta en p. 11.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda R
+  fecha: 2026-12-21
+  fuentes:
+  - clave: consejoestado2007bajira
+    loc: p. 2; p. 9; pp. 11–12
+    clase: PDF
+    pagina_pdf: 2
+    cita: declare la nulidad de la Ordenanza 011 de 19 de junio de 2000, expedida por la
+  - clave: consejoestado2007bajira
+    loc: p. 2; p. 9; pp. 11–12
+    clase: PDF
+    pagina_pdf: 9
+    cita: ubicación del Municipio de Belén de Bajirá existe disputa de su propiedad por dos Departamentos.
+  - clave: consejoestado2007bajira
+    loc: p. 2; p. 9; pp. 11–12
+    clase: PDF
+    pagina_pdf: 11
+    cita: se pretendió poner fin a una controversia limítrofe entre los Departamentos de Antioquia y Chocó
+  - clave: consejoestado2007bajira
+    loc: p. 2; p. 9; pp. 11–12
+    clase: PDF
+    pagina_pdf: 11
+    cita: República a quien le corresponde definir la división del territorio.
+  - clave: consejoestado2007bajira
+    loc: p. 2; p. 9; pp. 11–12
+    clase: PDF
+    pagina_pdf: 12
+    cita: DECLÁRASE la nulidad de la Ordenanza núm. 011 de 2000
+  - clave: consejoestado2007bajira
+    loc: p. 2; p. 9; pp. 11–12
+    clase: PDF
+    pagina_pdf: 12
+    cita: Sala en la sesión del día 22 de noviembre de 2007.
+- id: c3-m11-03
+  tipo: definicion
+  afirmacion: que el DANE no cuenta como municipio
+  hash_texto: d0d879b7fd958bb7
+  veredicto: respaldada
+  nota: La p. 14 (desfase 0) dice, de la codificación DIVIPOLA hasta septiembre de 2011, «the San Andrés Island
+    (not counted as a municipality)». La prosa lo pone en presente; la fuente es de 2011 (las cifras de la metodología
+    llegan a ese año, sin fecha en la portada).
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: dane-divipola-metodologia
+    loc: p. 14
+    clase: PDF
+    pagina_pdf: 14
+    cita: the San Andrés Island (not counted as a municipality)
+- id: c3-m11-04
+  tipo: definicion
+  afirmacion: es una división del departamento que no forma parte de ningún municipio determinado, y antes se llamaba
+    «corregimiento departamental»
+  hash_texto: 204f34dc3a03964c
+  veredicto: respaldada
+  nota: La p. 18 define «Non-Municipalized area» como una división del departamento que no es parte de un municipio
+    determinado, y entre paréntesis la llama «formerly departmental corregimientos»; la p. 14 repite «formerly called
+    departmental corregimientos». Respaldan los dos localizadores. Ambas páginas son de la codificación de 2011.
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: dane-divipola-metodologia
+    loc: p. 14; p. 18
+    clase: PDF
+    pagina_pdf: 18
+    cita: it refers to a division of the department that is not part of a determined municipality
+  - clave: dane-divipola-metodologia
+    loc: p. 14; p. 18
+    clase: PDF
+    pagina_pdf: 14
+    cita: (formerly called departmental “corregimientos”)
+- id: c3-m12-01
+  tipo: atribucion
+  afirmacion: Sobre el MAUP y la falacia ecológica,
+  hash_texto: bf45217fc7dad5cf
+  veredicto: respaldada
+  nota: 'Lectura recomendada: §5.5 («Issues with areal data») trata el MAUP y, en el párrafo siguiente, los estudios
+    ecológicos y la falacia ecológica; la obra incluso dice que el problema de inferencia ecológica es un caso especial
+    del MAUP. El localizador es correcto.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: The Modifiable Areal Unit Problem (MAUP) (Openshaw 1984) is a problem whereby conclusions may change
+  - clave: moraga2019geospatial
+    loc: §5.5
+    clase: WEB
+    instantanea: sec-arealdatatheory
+    cita: Such studies contain the potential for ecological fallacy
+- id: c3-m12-02
+  tipo: atribucion
+  afirmacion: sobre los atributos de las áreas, su interpolación y su dibujo en R,
+  hash_texto: d26054ca49e013b6
+  veredicto: respaldada
+  nota: 'Lectura recomendada: el cap. 5 («Attributes and Support») trata los atributos de las geometrías, el soporte
+    y, en §5.3, la interpolación ponderada por área; el cap. 8 («Plotting spatial data») trata el dibujo de polígonos
+    con código de R, en §8.2. Los dos capítulos respaldan lo que la frase dice que contienen.'
+  redactado_por: redactor de R4 del cap. 3 (Opus 5.5)
+  verificado_por: verificador de contexto limpio Sonnet 5.5, tanda C
+  fecha: 2026-12-21
+  fuentes:
+  - clave: pebesma2023spatial
+    loc: cap. 5; cap. 8
+    clase: WEB
+    instantanea: 05-Attributes
+    cita: 5.3 Area-weighted interpolation
+  - clave: pebesma2023spatial
+    loc: cap. 5; cap. 8
+    clase: WEB
+    instantanea: 08-Plotting
+    cita: 8.2 Plotting points, lines, polygons, grid cells

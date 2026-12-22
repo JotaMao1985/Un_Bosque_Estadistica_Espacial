@@ -103,7 +103,7 @@ oficial del DANE** es lo que la convierte en autoritativa — y es lo que destap
 | Nuestros códigos que reconoce | **1 121 de 1 122** |
 
 **Colombia no está hecha solo de municipios.** 18 de las 1 122 unidades son **áreas no
-municipalizadas** —territorios de Amazonas, Guainía y Vaupés que no están erigidos en municipio— y
+municipalizadas** —territorios de Amazonas, Guainía y Vaupés que no forman parte de ningún municipio— y
 1 es isla. La distinción no es un tecnicismo administrativo: **el tipo de entidad predice tanto si
 hay dato como cuál es el dato.**
 
@@ -124,18 +124,21 @@ municipalizadas no aportan un solo estudiante** a la cohorte.
 
 ### Los dos casos territoriales, documentados en `casos_territoriales.json`
 
-**Belén de Bajirá — tres entidades del Estado, tres respuestas.** Territorio en disputa entre Chocó
-y Antioquia. El **DIVIPOLA lo reconoce** como municipio, con el nombre «NUEVO BELÉN DE BAJIRÁ» y el
-código **27493**. El **ICFES** codifica a sus **290 estudiantes** bajo **27086**, que el DIVIPOLA no
-lista. Y el **Marco Geoestadístico Nacional no tiene polígono** para él. Consecuencia concreta y
-comprobada: esos 290 estudiantes **no caen en ningún polígono** — existen en la tabla y no existen
-en el mapa.
+**Belén de Bajirá — tres registros, tres respuestas.** Territorio disputado entre Chocó y Antioquia
+(la sentencia del Consejo de Estado del 22 de noviembre de 2007 habla de una controversia limítrofe
+y declara la nulidad de la ordenanza que creó el municipio; pp. 9, 11 y 12 del PDF). El **DIVIPOLA
+vigente lo lista** con el nombre «NUEVO BELÉN DE BAJIRÁ» y el código **27493**. El **ICFES** codifica
+a sus **290 estudiantes** bajo **27086**, que el DIVIPOLA no lista. Y el **Marco Geoestadístico
+Nacional no tiene polígono** para él. Consecuencia concreta y comprobada: esos 290 estudiantes **no
+caen en ningún polígono** — existen en la tabla y no existen en el mapa. Lo ocurrido entre la
+sentencia de 2007 y el DIVIPOLA de hoy no se reconstruye aquí: ninguna fuente leída lo cuenta.
 
 **Mapiripana — el caso espejo.** Aquí la cartografía **sí** tiene el polígono, pero el DIVIPOLA
-vigente ya **retiró el código**: el territorio quedó dentro de Barrancominas (`94343`), que además
-está como polígono aparte en la misma capa. El ICFES de 2022 seguía usando el código antiguo
-`94663`, y de ahí se recuperó la llave. Se conserva, **marcado como código histórico** en la
-columna `divipola_estado`.
+vigente **no lista el código** `94663`, que es el que el ICFES de 2022 sigue usando para ese
+territorio; de ahí se recuperó la llave. Se conserva, **marcado como código histórico o no vigente**
+en la columna `divipola_estado`. En qué unidad del DIVIPOLA vigente está hoy ese territorio no se ha
+averiguado: Barrancominas (`94343`) figura en la misma capa como polígono aparte, y no se afirma que
+lo contenga.
 
 Los dos son material del capítulo 3: el módulo 9 (efecto zonificación del MAUP) y el 11
 (cartografía y ética). Que una unidad territorial exista para una entidad del Estado y no para otra
