@@ -19,8 +19,9 @@ molde):
 
 VUELTA AL MOLDE, y por eso NO hay desviaciones que declarar: el capítulo
 2 subió a 12 preguntas y 5 ejercicios porque cubría dos semanas. El 3
-cubre **una sola** (la semana 4), así que vuelve a **8 preguntas y 4
-ejercicios**, que es lo que el §6 del plan fija.
+cubre **una sola** (la semana 4), así que vuelve a **4 ejercicios**, que es lo
+que el §6 del plan fija. El quiz sí se apartó en la R5 (T5.1): tres
+autoevaluaciones (trampas en el módulo 5, unidades en el 10 y final en el 12).
 
 LO QUE SÍ ESTRENA, y va declarado:
   · Un mapa con **cuatro capas sobre una sola geometría** —los 1 122
@@ -46,7 +47,7 @@ import pathlib
 import re
 import sys
 import subprocess
-from baraja_opciones import baraja_documento
+from baraja_opciones import _bloques, _fin, baraja_repartida, posiciones_cargadas
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 from pon_boton_indice import aplica as aplica_boton
@@ -229,11 +230,60 @@ AVISO_CODIGO_DEP = (
 _EN_LETRA = {1: "una", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho", 9: "nueve",
              10: "diez", 11: "once", 12: "doce"}
 N_EJERCICIOS = len(S["ejercicios"])
-# Las preguntas del quiz se cuentan en su propio registro (`QUIZ_JS`, más abajo): el módulo 12 y la barra
-# las dicen, y lo que dicen es lo que hay.
-_FUENTE_PROPIA = pathlib.Path(__file__).read_text(encoding="utf-8")
-N_PREG = len(re.findall(r"^        tipo: '", _FUENTE_PROPIA.rsplit("AUTOEVALUACIONES['cap3-quiz'] = [", 1)[1]
-                        .split("\n    ];", 1)[0], re.M))
+# R5 · T5.1: de qué trata cada pregunta de las tres autoevaluaciones. Una fila por pregunta, en el orden de QUIZ_JS:
+# el módulo al que remite, el tema que aparece en lo que se pregunta (enunciado u opciones) y en la prosa de ese
+# módulo, una frase del enunciado que la ancla al caso y un trozo de cada opción correcta, para que la clave no se
+# pueda mover en silencio. Las entradillas y los contadores se escriben desde aquí.
+TEMAS_QUIZ = {
+    "cap3-trampas": [
+        (1, "head/tails", "aguanta otro número de clases", ("no lo ha comprobado",)),
+        (3, "cuantiles", "por mil nacimientos", ("La misma partición: el lado cerrado",)),
+        (4, "clase más alta", "se corte como se corte", ("con otro esquema puede bajar",)),
+        (5, "deuteranopía", "YlOrRd", ("YlOrRd: pierde más",)),
+    ],
+    "cap3-unidades": [
+        (8, "correlación", "entre municipios", ("unidades distintas, y agregar puede",)),
+        (9, "zonas", "se redibujan las fronteras", ("Varía bastante de un trazado",)),
+        (10, "departamentos", "madres más educadas", ("sin haber medido la relación",)),
+    ],
+    "cap3-quiz": [
+        (1, "clase", "sin que su dato cambie", ("El esquema de clasificación", "El número de clases", "El paquete que clasifica")),
+        (2, "error de muestreo", "muy pocos estudiantes", ("Medir el error de muestreo",)),
+        (3, "fisher-jenks", "se parezcan lo más posible", ("Fisher-Jenks, que busca",)),
+        (4, "cuantiles", "en tres mapas", ("El mapa B es el de cuantiles y el C",)),
+        (5, "secuencial", "fotocopiado", ("en gris sus dos lados se confunden",)),
+        (6, "tmap", "tutorial antiguo", ("Dibuja las clases por cuantiles",)),
+        (7, "cartograma", "correlación entre área y valor", ("Cuánto se desvía cada unidad",)),
+        (7, "hexbin", "alternativas al coropleto", ("otra semilla mueve los puntos", "El hexbin reparte el valor por área")),
+        (8, "error de la media", "experimento de escala", ("El error de la media, y no",)),
+        (9, "percentil", "cae en el percentil", ("del muestreador usado",)),
+        (10, "municipios", "estrato medio", ("la cifra habla de municipios",)),
+        (11, "polígono", "sin polígono", ("el mapa los salta",)),
+    ],
+}
+# En qué módulo cierra cada autoevaluación.
+MODULO_QUIZ = {"cap3-trampas": 5, "cap3-unidades": 10, "cap3-quiz": 12}
+
+
+def _tramos(modulos) -> str:
+    """«1, 3 a 5 y 8»: los módulos, en tramos seguidos."""
+    ms, tramos = sorted(set(modulos)), []
+    for m in ms:
+        if tramos and m == tramos[-1][1] + 1:
+            tramos[-1][1] = m
+        else:
+            tramos.append([m, m])
+    piezas = [f"{a}" if a == b else f"{a} y {b}" if b == a + 1 else f"{a} a {b}" for a, b in tramos]
+    return piezas[0] if len(piezas) == 1 else ", ".join(piezas[:-1]) + " y " + piezas[-1]
+
+
+def _cubre(clave: str) -> list[int]:
+    return [fila[0] for fila in TEMAS_QUIZ[clave]]
+
+
+_N_Q = {k: len(v) for k, v in TEMAS_QUIZ.items()}
+N_PREG = sum(_N_Q.values())
+N_FINAL = _N_Q["cap3-quiz"]
 
 
 def tam_archivo(f):
@@ -1761,6 +1811,9 @@ print(round(dpar(a_lab(p)[:, :1]), 3))     # en gris solo queda L*
         Las tres cifras son las de la fila de Set1 en la tabla. El bloque de Python no importa ningún paquete de
         color: escribe a mano lo que en R pone <code>colorspace</code> —el paso de sRGB a CIELAB y la matriz de la
         deuteranopía—, y las dos implementaciones dan las mismas tres cifras.</p>
+
+{quiz_html('cap3-trampas', f'{_EN_LETRA[_N_Q["cap3-trampas"]].capitalize()} trampas de mapa',
+           f'{_EN_LETRA[_N_Q["cap3-trampas"]].capitalize()} trampas sobre los módulos {_tramos(_cubre("cap3-trampas"))}.')}
 """ + CIERRE_FUENTES
 
 
@@ -2929,6 +2982,10 @@ MOD10 = cabecera(
 {nota_datos(
     f"Los dos bloques de abajo leen {enlace_datos('edu_madre')}, el archivo del módulo 8. {FRASE_TERCEROS} "
     f"{ATRIB_ICFES}; los municipios son {ATRIB_DANE}.", varios=False, cola=AVISO_CODIGO_CORTO)}{_TABS_M10}
+
+{quiz_html('cap3-unidades', f'{_EN_LETRA[_N_Q["cap3-unidades"]].capitalize()} preguntas sobre las unidades',
+           f'{_EN_LETRA[_N_Q["cap3-unidades"]].capitalize()} preguntas sobre los módulos {_tramos(_cubre("cap3-unidades"))}: '
+           'la escala, la zonificación y lo que se concluye.')}
 """ + CIERRE_FUENTES
 
 
@@ -3048,8 +3105,8 @@ MOD11 = cabecera(
         módulo 2; los {ent(_sp11['n_estudiantes_perdidos_escalera'])} del módulo 8 son una parte de ellos: los que
         además contestaron la educación de la madre.</p>
 
-      <p>El efecto sobre las cifras es pequeño —la correlación departamental se mueve
-        {firma(n(_sp11['desvio_departamental'], 5))}— y el efecto sobre las personas no lo es:
+      <p>El efecto sobre las cifras es pequeño —al quitar a esos {ent(_sp11['n_estudiantes_perdidos_escalera'])}, la
+        correlación departamental se mueve {firma(n(_sp11['desvio_departamental'], 5))}— y el efecto sobre las personas no lo es:
         esos estudiantes existen en la tabla y no en el mapa, así que cualquier política
         asignada cartográficamente los salta.</p>
 
@@ -3363,11 +3420,12 @@ MOD12 = cabecera(
       <p>Antes de pasar a los patrones puntuales conviene comprobar que la idea quedó, y sobre todo que quedaron
         sus consecuencias prácticas.</p>
 
-      <p>{_EN_LETRA[N_PREG].capitalize()} preguntas, sin nota. Cada opción trae su explicación, así que equivocarse aquí
+      <p>{_EN_LETRA[N_FINAL].capitalize()} preguntas, sin nota. Cada opción trae su explicación, así que equivocarse aquí
         vale tanto como acertar.</p>
 
 {quiz_html('cap3-quiz', 'Autoevaluación del capítulo 3',
-           f'{_EN_LETRA[N_PREG].capitalize()} preguntas sobre clasificación, normalización, MAUP y falacia ecológica.')}
+           f'{_EN_LETRA[N_FINAL].capitalize()} preguntas sobre los módulos {_tramos(_cubre("cap3-quiz"))}. Las trampas '
+           f'del módulo {MODULO_QUIZ["cap3-trampas"]} y las preguntas del módulo {MODULO_QUIZ["cap3-unidades"]} preguntan otros casos.')}
 
       <p>Y {_EN_LETRA[N_EJERCICIOS]} ejercicios guiados con su solución calculada. Los {_EN_LETRA[N_EJERCICIOS]} terminan en una
         decisión —qué publicar, qué exigir, qué declarar—, que es lo que este capítulo entrena
@@ -3456,14 +3514,14 @@ TITULOS = [
     ("Normalizar o mentir", "Conteos, tasas y puntajes medios", "21 min"),
     ("Esquemas de clasificación", "Y por qué R y Python discrepan", "15 min"),
     ("El mismo dato, cinco mapas", "La matriz de discordancia", "11 min"),
-    ("Color", "Paletas, luminosidad y daltonismo", "15 min"),
+    ("Color", "Paletas, luminosidad y daltonismo", "20 min"),
     ("La gramática del mapa temático", "tmap 4, ggplot2 y GeoPandas", "12 min"),
     ("Más allá del coropleto", "Símbolos, dot density, hexbin, cartogramas", "26 min"),
     ("MAUP I · el efecto escala", "La correlación cambia al agregar", "24 min"),
     ("MAUP II · el efecto zonificación", "Mil trazados del mismo país", "19 min"),
-    ("La falacia ecológica", "Agregados no son individuos", "12 min"),
+    ("La falacia ecológica", "Agregados no son individuos", "16 min"),
     ("Cartografía y ética", "El sesgo entra por la unidad geográfica", "10 min"),
-    ("Autoevaluación y ejercicios", f"{N_PREG} preguntas y {N_EJERCICIOS} ejercicios", "20 min"),
+    ("Autoevaluación y ejercicios", f"{N_FINAL} preguntas y {N_EJERCICIOS} ejercicios", "24 min"),
 ]
 
 COURSE_DATA = (
@@ -5064,109 +5122,463 @@ SIMULADORES_JS = f"""
 """
 
 
-QUIZ_JS = f"""
-    // --- la autoevaluación -------------------------------------------
-    // Los cuatro tipos que el motor conoce: opcion, multiple, numerica y
-    // grafico. Inventarse un tipo tumba media página (A.12, nº 2).
+QUIZ_JS = r"""
+    // ----------------------------------------------------------------
+    // Las tres autoevaluaciones. Ninguna cifra está escrita: todas salen de
+    // DATOS_CAP3 (R5 · T5.1 del capítulo 3). Los tipos que el motor conoce
+    // son opcion, multiple, numerica y grafico. Las guardas de
+    // `guardas_del_quiz()` leen esto ya barajado y pintado.
+    // ----------------------------------------------------------------
+
+    // El gráfico de la pregunta del módulo 4: los municipios de cada clase en
+    // tres mapas de la misma deserción, con k = 5, sin decir qué esquema es cada uno.
+    const MAPAS_GRAFICO3 = ['fisher', 'quantile', 'equal'];
+    function tamMapa3(e) {
+      return DATOS_CAP3.m1.rejilla.find(r => r.esquema === e && r.k === DATOS_CAP3.m4.k).tam;
+    }
+    function graficoTresMapas3(canvas) {
+      const colores = ['#012820', '#FF6600', '#7a9e93'];
+      return new Chart(canvas, {
+        type: 'bar',
+        data: { labels: tamMapa3('equal').map((_, i) => 'clase ' + (i + 1)),
+          datasets: MAPAS_GRAFICO3.map((e, i) => ({ label: 'Mapa ' + 'ABC'[i], data: tamMapa3(e),
+            backgroundColor: colores[i] })) },
+        options: { responsive: true, maintainAspectRatio: false, animation: false,
+          scales: { y: { beginAtZero: true, title: { display: true, text: 'municipios' } },
+                    x: { title: { display: true, text: 'clase, de la más baja a la más alta' } } } }
+      });
+    }
+    function descripcionTresMapas3() {
+      return 'Gráfico de barras agrupadas: los municipios que caen en cada clase, de la más baja a la más alta, '
+        + 'en tres mapas de la deserción. '
+        + MAPAS_GRAFICO3.map((e, i) => 'Mapa ' + 'ABC'[i] + ': ' + tamMapa3(e).map(miles3).join(', ')).join('. ') + '.';
+    }
+
+    // ----------------------------------------------------------------
+    // Trampas de los módulos 1 a 5, al final del módulo 5.
+    // ----------------------------------------------------------------
+    AUTOEVALUACIONES['cap3-trampas'] = [
+      {
+        tipo: 'opcion', modulo: 1,
+        pregunta: 'Un compañero pinta la deserción con Head/tails de classInt pidiendo tres valores distintos de k, '
+          + 'obtiene siempre el mismo mapa y concluye que ha comprobado que el mapa aguanta otro número de clases. '
+          + '¿Qué le contestas?',
+        pista: 'Pregúntate qué hace ese esquema con el número que se le pide.',
+        opciones: [
+          { texto: 'Que no lo ha comprobado: con este esquema, pedir otra k no cambia las clases.', correcta: true,
+            retro: 'Eso es. Con classInt, Head/tails da con este dato ' + DATOS_CAP3.m1.rejilla[30].n_clases
+              + ' clases se pida la k que se pida, y la función no avisa: nunca llegó a probarse otro número de clases.' },
+          { texto: 'Que sí lo ha comprobado: pidió tres valores de k y el mapa no se movió.',
+            retro: 'Pidió otros valores, pero el número de clases del mapa fue siempre el mismo. Módulo 1.' },
+          { texto: 'Que casi: le falta pedir bastantes más valores de k para darlo por probado.',
+            retro: 'Por muchos que pida, con este esquema el número pedido no entra en la cuenta. Módulo 1.' },
+          { texto: 'Que no: con una variable más simétrica ese mapa sí cambiaría al pedir otra k.',
+            retro: 'La forma de la variable cambia cuántas clases salen, no que k se ignore. Módulo 1.' }
+        ],
+        retroAcierto: 'Para saber qué pasa con otro número de clases hace falta un esquema que lo entregue.',
+        retroFallo: 'En Head/tails el número de clases y los cortes los determina el dato, no la k que se pide. Módulo 1.'
+      },
+      {
+        tipo: 'opcion', modulo: 3,
+        pregunta: 'Clasificas por cuantiles, con classInt (R) y con mapclassify (Python), la tasa de muertes '
+          + 'súbitas por mil nacimientos de los condados de Carolina del Norte. Ningún condado vale exactamente '
+          + 'un corte. ¿Qué esperas?',
+        pista: 'Piensa en qué situación hace falta decidir a qué lado del corte cae un valor.',
+        opciones: [
+          { texto: 'La misma partición: el lado cerrado solo decide cuando algo cae en un corte.', correcta: true,
+            retro: 'Sí. Con la tasa el capítulo mide ' + DATOS_CAP3.m3.tasa.n_empatados + ' condados empatados en los '
+              + 'cortes y los dos programas dan la misma partición; la discrepancia del conteo venía de los empates.' },
+          { texto: 'Particiones distintas: los dos paquetes cierran el intervalo por lados opuestos.',
+            retro: 'El convenio es distinto, pero sin ningún valor sobre un corte no tiene a quién mover. Módulo 3.' },
+          { texto: 'Particiones distintas: cada paquete calcula los cuantiles con su propio algoritmo.',
+            retro: 'En este dato los dos parten los valores igual; lo que separaba al conteo eran los empates. Módulo 3.' },
+          { texto: 'La misma partición, pero solo si en classInt se pide cerrar por la derecha.',
+            retro: 'Con empates haría falta; sin ellos, cerrar por la izquierda o por la derecha reparte igual. Módulo 3.' }
+        ],
+        retroAcierto: 'Normalizar no solo quita el mapa de la población: aquí además quita los empates.',
+        retroFallo: 'La discrepancia de los cuantiles es solo el lado del intervalo, y ese lado solo importa con empates. Módulo 3.'
+      },
+      {
+        tipo: 'opcion', modulo: 4,
+        pregunta: 'Un municipio queda en la clase más alta de un mapa de la deserción por cuantiles, '
+          + 'con cinco clases. Un periódico lo llama «uno de los peores del país, se corte como se corte». ¿Qué le objetas?',
+        pista: 'Mira cuántos municipios entran en la clase más alta según el esquema.',
+        opciones: [
+          { texto: 'Que con otro esquema puede bajar: el tamaño de la clase alta cambia mucho.', correcta: true,
+            retro: 'Sí: la clase alta tiene ' + DATOS_CAP3.m4.n_en_clase_alta[0] + ' municipios con intervalos iguales, '
+              + DATOS_CAP3.m4.n_en_clase_alta[1] + ' con cuantiles, ' + DATOS_CAP3.m4.n_en_clase_alta[2]
+              + ' con Fisher-Jenks y ' + DATOS_CAP3.m4.n_en_clase_alta[3] + ' con desviación estándar; en la clase más '
+              + 'alta los cuatro coinciden solo en ' + DATOS_CAP3.m4.estables_por_clase[4] + '.' },
+          { texto: 'Nada: la clase alta de cuantiles es alta también en los otros esquemas.',
+            retro: 'Los cortes cambian con la regla: quien entra en el quinto superior puede quedar más abajo. Módulo 4.' },
+          { texto: 'Que debería estar en la clase más baja: los cuantiles invierten el orden.',
+            retro: 'Los cinco esquemas respetan el orden de los valores; lo que cambia es dónde se corta. Módulo 4.' },
+          { texto: 'Que con cinco clases el dato es poco fino: con más clases dejaría de pasar.',
+            retro: 'El número de clases también es una decisión, pero con más clases sigue mandando la regla de corte. Módulo 4.' }
+        ],
+        retroAcierto: 'La clase es una respuesta a la pregunta que hace el esquema, no una propiedad del municipio.',
+        retroFallo: '«Peor» depende de la regla de corte, y el mapa de alarma cambia de tamaño con ella. Módulo 4.'
+      },
+      {
+        tipo: 'opcion', modulo: 5,
+        pregunta: 'Con visión normal, las dos clases más parecidas de YlOrRd distan '
+          + n5(DATOS_CAP3.m5.paletas[0].dpar_normal, 2) + ' ΔE y las de Blues, ' + n5(DATOS_CAP3.m5.paletas[1].dpar_normal, 2)
+          + '. Bajo deuteranopía YlOrRd pierde el ' + n5(DATOS_CAP3.m5.paletas[0].simulaciones[0].caida_pct, 1)
+          + ' % y Blues el ' + n5(DATOS_CAP3.m5.paletas[1].simulaciones[0].caida_pct, 1)
+          + ' %. ¿Cuál deja más separadas sus clases bajo esa visión?',
+        pista: 'Calcula lo que queda de cada una, no lo que se pierde.',
+        opciones: [
+          { texto: 'YlOrRd: pierde más, pero parte de mucho más arriba y le queda algo más.', correcta: true,
+            retro: 'Sí: quedan ' + n5(DATOS_CAP3.m5.paletas[0].simulaciones[0].dpar, 2) + ' ΔE frente a '
+              + n5(DATOS_CAP3.m5.paletas[1].simulaciones[0].dpar, 2) + '. Para saber si dos clases se distinguen '
+              + 'cuenta la distancia que queda, no la que se perdió.' },
+          { texto: 'Blues: al perder mucho menos porcentaje, es la que más distancia conserva.',
+            retro: 'El porcentaje dice cuánto se pierde desde donde se partía, y Blues partía de mucho menos. Módulo 5.' },
+          { texto: 'Blues: es de un solo matiz, así que la deuteranopía apenas la toca y gana.',
+            retro: 'Que la toque poco no la hace ganar: hay que comparar las distancias que quedan. Módulo 5.' },
+          { texto: 'No se puede saber sin la cifra en gris, que es la que decide bajo daltonismo.',
+            retro: 'El gris es otra vista: la deuteranopía conserva color, y se mide con su propia distancia. Módulo 5.' }
+        ],
+        retroAcierto: 'Una caída grande desde muy alto puede dejar más que una caída pequeña desde bajo.',
+        retroFallo: 'Lo que decide es la distancia que queda bajo la vista del lector, no el porcentaje perdido. Módulo 5.'
+      }
+    ];
+
+    // ----------------------------------------------------------------
+    // Las unidades: módulos 8 a 10, al final del módulo 10.
+    // ----------------------------------------------------------------
+    AUTOEVALUACIONES['cap3-unidades'] = [
+      {
+        tipo: 'opcion', modulo: 8,
+        pregunta: 'La correlación entre la educación de la madre y el puntaje vale '
+          + n5(DATOS_CAP3.m8.r_individuo, 3) + ' entre estudiantes, ' + n5(DATOS_CAP3.m8.r_municipio, 3)
+          + ' entre municipios y ' + n5(DATOS_CAP3.m8.r_departamento, 3) + ' entre departamentos, contando cada '
+          + 'unidad una vez. ¿Qué lectura se sostiene?',
+        pista: 'Fíjate en lo que pasa en el primer salto de la escalera.',
+        opciones: [
+          { texto: 'Cada nivel relaciona unidades distintas, y agregar puede subir o bajar la cifra.', correcta: true,
+            retro: 'Eso es: con esta cuenta, la cifra baja al pasar a municipios y sube al pasar a departamentos. '
+              + 'Contando cada unidad por sus estudiantes, la municipal sería ' + n5(DATOS_CAP3.m10.r_municipio_ponderado, 3)
+              + ', la más alta: cómo se cuenta también forma parte del resultado.' },
+          { texto: 'Agregar sube la correlación, así que la cifra de municipios tiene un error de cálculo.',
+            retro: 'No hay error: agregar no tiene un sentido fijo, y la bajada municipal es real. Módulo 8.' },
+          { texto: 'La departamental es la mejor, porque al promediar desaparece el ruido de cada persona.',
+            retro: 'Promediar no la hace mejor: la refiere a otra cosa, los departamentos. Módulo 8.' },
+          { texto: 'Miden lo mismo las tres, y difieren por el ruido de muestreo de cada escala.',
+            retro: 'No es ruido de muestreo: son los mismos estudiantes en las tres, y cambia lo que se compara. '
+              + 'Módulo 8.' }
+        ],
+        retroAcierto: 'La cifra agregada es una afirmación sobre unidades, y su valor depende de cuáles sean.',
+        retroFallo: 'Agregar no sube ni baja la correlación por sí mismo: cambia lo que se mide. Módulo 8.'
+      },
+      {
+        tipo: 'opcion', modulo: 9,
+        pregunta: 'Manteniendo ' + DATOS_CAP3.m9.n_zonas + ' zonas contiguas y los mismos estudiantes, se redibujan '
+          + 'las fronteras muchas veces y se correlaciona la educación de la madre con el puntaje, con las medias de '
+          + 'zona ponderadas por estudiantes y cada zona contando una vez. ¿Qué le pasa a esa correlación?',
+        pista: 'Es la segunda cara del MAUP.',
+        opciones: [
+          { texto: 'Varía bastante de un trazado a otro, y el departamental real queda como uno más.', correcta: true,
+            retro: 'Sí: con ' + mil3(DATOS_CAP3.m9.n_particiones) + ' particiones contiguas, nueve de cada diez quedan '
+              + 'entre ' + n5(DATOS_CAP3.m9.contiguas.q05, 3) + ' y ' + n5(DATOS_CAP3.m9.contiguas.q95, 3)
+              + ', y la departamental real cae en el percentil ' + n5(DATOS_CAP3.m9.contiguas.percentil_real, 1)
+              + ' de ese sorteo. Sin ponderar las medias de zona, la real deja de ser una más.' },
+          { texto: 'No cambia: con igual número de zonas el resultado tiene que ser el mismo.',
+            retro: 'Eso sería cierto si solo importara la escala; el efecto zonificación es lo contrario. Módulo 9.' },
+          { texto: 'Cambia por muestreo: con más estudiantes dejaría de cambiar de una a otra.',
+            retro: 'Los estudiantes son los mismos en todos los trazados: no hay muestra que cambie, solo '
+              + 'fronteras. Módulo 9.' },
+          { texto: 'Baja al moverlas, porque los departamentos reales son la mejor partición.',
+            retro: 'Hay ' + DATOS_CAP3.m9.contiguas.n_por_encima + ' particiones contiguas con una correlación más alta '
+              + 'que la real. Módulo 9.' }
+        ],
+        retroAcierto: 'La unidad geográfica es un parámetro del análisis, y hay que declararlo.',
+        retroFallo: 'A igual número de zonas, mover las fronteras mueve el resultado. Módulo 9.'
+      },
+      {
+        tipo: 'opcion', modulo: 10,
+        pregunta: 'Un informe dice: «en los departamentos con madres más educadas se puntúa más; luego un '
+          + 'estudiante con madre más educada puntúa más». ¿Qué falla?',
+        pista: 'Mira de quién habla cada mitad de la frase.',
+        opciones: [
+          { texto: 'Pasa de departamentos a personas sin haber medido la relación entre las personas.', correcta: true,
+            retro: 'Exacto: es la falacia ecológica. Aquí la conclusión resulta ser cierta (r = '
+              + n5(DATOS_CAP3.m10.r_individuo, 3) + ' entre estudiantes, frente a '
+              + n5(DATOS_CAP3.m10.r_departamento, 3) + ' entre departamentos, cada uno contando una vez), pero no se '
+              + 'sigue de la primera mitad: había que medirla.' },
+          { texto: 'Nada: si la relación vale para los departamentos, también vale para sus habitantes.',
+            retro: 'Una correlación entre agregados habla de las unidades, no de quienes las componen. Módulo 10.' },
+          { texto: 'La correlación departamental está mal calculada, porque promedia a los estudiantes.',
+            retro: 'Está bien calculada y describe departamentos; el problema es lo que se concluye de ella. Módulo 10.' },
+          { texto: 'Son muy pocos departamentos, y con pocas unidades no se puede correlacionar.',
+            retro: 'El problema no es cuántos son: por muchos que fueran, seguirían siendo departamentos y no '
+              + 'personas. Módulo 10.' }
+        ],
+        retroAcierto: 'Lo que se mide entre unidades se dice de las unidades.',
+        retroFallo: 'La relación entre agregados no se deduce, sin más, a las personas. Módulo 10.'
+      }
+    ];
+
+    // ----------------------------------------------------------------
+    // El cuestionario del módulo 12: los once módulos de contenido.
+    // ----------------------------------------------------------------
     AUTOEVALUACIONES['cap3-quiz'] = [
-      {{
-        tipo: 'opcion',
-        pregunta: 'Un mapa muestra el NÚMERO de casos de una enfermedad por municipio. ¿Qué está mostrando sobre todo?',
+      {
+        tipo: 'multiple', modulo: 1,
+        pregunta: '¿Cuáles de estas decisiones pueden llevar una unidad a otra clase sin que su dato cambie? '
+          + '(Marca todas las que apliquen.)',
+        pista: 'Separa las que tocan la partición de las que tocan el dato o solo lo que se ve.',
         opciones: [
-          {{ texto: 'Dónde vive más gente', correcta: true,
-            retro: 'Exacto. Un conteo es casi siempre un mapa de población. En este capítulo, los 10 municipios con más estudiantes reúnen el ' + n5(D3.m2.pct_estudiantes_top10, 2) + ' % de los estudiantes.' }},
-          {{ texto: 'Dónde el riesgo es mayor',
-            retro: 'No: para eso hace falta normalizar por población. El municipio con más casos puede ser, sencillamente, el más poblado; el riesgo es la tasa, y con unidades pequeñas hace falta además algo que controle el tamaño.' }},
-          {{ texto: 'Dónde el sistema de salud funciona peor',
-            retro: 'No, y menos aún: eso exigiría normalizar y además controlar por otros factores.' }},
-          {{ texto: 'Nada: los conteos no se pueden mapear',
-            retro: 'Sí se pueden, y a veces conviene (un cartograma con conteos es informativo). Lo que no se puede es leerlos como si fueran tasas.' }}
-        ] }},
-      {{
-        tipo: 'opcion',
-        pregunta: '¿Por qué classInt (R) y mapclassify (Python) dan clases distintas con "quantile" sobre el mismo dato?',
+          { texto: 'El esquema de clasificación que se elija', correcta: true,
+            retro: 'Sí: entre ' + DATOS_CAP3.m4.par_mas_discordante.etiqueta_a.toLowerCase() + ' y '
+              + DATOS_CAP3.m4.par_mas_discordante.etiqueta_b.toLowerCase() + ', con cinco clases, cambia el '
+              + n5(DATOS_CAP3.m4.pct_max, 2) + ' % de los municipios. Módulo 4.' },
+          { texto: 'El número de clases que se le pide al esquema', correcta: true,
+            retro: 'Sí: con los esquemas que respetan k, cada combinación da una partición distinta ('
+              + DATOS_CAP3.m1.n_distintos_respetan_k + ' de ' + DATOS_CAP3.m1.n_config_respetan_k + '). Módulo 1.' },
+          { texto: 'El paquete que clasifica, con datos justo en un corte', correcta: true,
+            retro: 'Sí: en SID74, por cuantiles, cambian ' + DATOS_CAP3.m3.n_empatados
+              + ' condados entre classInt y mapclassify. Módulo 3.' },
+          { texto: 'La paleta de colores con la que se pintan las clases', correcta: false,
+            retro: 'La paleta cambia cómo se ve el mapa, no a qué clase va cada unidad: en la gramática del mapa va '
+              + 'aparte del esquema. Módulo 6.' },
+          { texto: 'La forma de escribir los cortes en la leyenda', correcta: false,
+            retro: 'Imprimir de otra forma la frontera cambia el rótulo, no a qué clase va cada unidad: es lo único que '
+              + 'distingue a Fisher-Jenks entre R y Python. Módulo 3.' }
+        ],
+        retroAcierto: 'Cada una de las ciertas se declara junto al mapa, o no se puede repetir.',
+        retroFallo: 'Cuentan las decisiones que cambian qué unidades comparten clase, no las que solo cambian cómo se '
+          + 've o se rotula el mapa. Módulo 1.'
+      },
+      {
+        tipo: 'opcion', modulo: 2,
+        pregunta: 'En un mapa del puntaje medio, un municipio con muy pocos estudiantes aparece entre los más altos. '
+          + 'Antes de publicarlo como hallazgo, ¿qué corresponde?',
+        pista: 'El tamaño del municipio no está en el color, pero sí en la confianza que merece.',
         opciones: [
-          {{ texto: 'Porque cierran el intervalo por lados distintos y hay empates justo en los cortes', correcta: true,
-            retro: 'Eso es. classInt cierra por defecto ' + D3.m3.convenio_r + ' y mapclassify ' + D3.m3.convenio_python + '. En SID74 hay ' + D3.m3.n_empatados + ' condados empatados justo en un corte, y ahí se decide todo.' }},
-          {{ texto: 'Porque usan algoritmos de cuantiles distintos',
-            retro: 'No: los cuantiles coinciden. Lo que difiere es a qué lado del corte va un valor que cae exactamente encima.' }},
-          {{ texto: 'Por errores de redondeo en coma flotante',
-            retro: 'No. La diferencia es sistemática y se reproduce exactamente; el redondeo daría discrepancias erráticas.' }},
-          {{ texto: 'Porque Python ordena los datos y R no',
-            retro: 'Los dos ordenan. La diferencia es el convenio del intervalo.' }}
-        ] }},
-      {{
-        tipo: 'multiple',
-        pregunta: '¿Cuáles de estas decisiones cambian el mapa sin cambiar ni un dato individual? (varias)',
+          { texto: 'Medir el error de muestreo de su media y declarar el umbral o el intervalo.', correcta: true,
+            retro: 'Sí. El error típico del quinto de municipios más pequeños es '
+              + n5(DATOS_CAP3.m2.tamano.quintiles[0].ee, 1) + ' puntos, frente a '
+              + n5(DATOS_CAP3.m2.tamano.quintiles[4].ee, 1) + ' del quinto más grande.' },
+          { texto: 'Descartarlo: un extremo de un municipio pequeño es siempre puro ruido.',
+            retro: 'No todo extremo pequeño es ruido: algunos están mucho más lejos de la media que su error. Módulo 2.' },
+          { texto: 'Publicarlo tal cual: un promedio divide por n y el tamaño ya no pesa.',
+            retro: 'El promedio no crece con n, pero cuánto cabe fiarse de él sí depende de n. Módulo 2.' },
+          { texto: 'Mapear el conteo de estudiantes, que no tiene error de muestreo alguno.',
+            retro: 'El conteo contesta otra pregunta, dónde hay gente, y no sustituye al puntaje. Módulo 2.' }
+        ],
+        retroAcierto: 'Dividir por el tamaño resuelve un problema y abre el de los números pequeños.',
+        retroFallo: 'Con pocos casos, una media depende de quiénes cayeron en ella: hay que medir cuánto. Módulo 2.'
+      },
+      {
+        tipo: 'opcion', modulo: 3,
+        pregunta: 'Quieres que los municipios de una misma clase se parezcan lo más posible entre sí en la '
+          + 'deserción. ¿Qué esquema de classInt pides?',
+        pista: 'Busca el que optimiza la dispersión dentro de cada clase.',
         opciones: [
-          {{ texto: 'El esquema de clasificación', correcta: true,
-            retro: 'Sí: con cinco clases en los dos, entre ' + D3.m4.par_mas_discordante.etiqueta_a.toLowerCase() + ' y ' + D3.m4.par_mas_discordante.etiqueta_b.toLowerCase() + ' cambia de clase el ' + n5(D3.m4.pct_max, 2) + ' % de los municipios.' }},
-          {{ texto: 'El número de clases k', correcta: true,
-            retro: 'Sí: con los tres esquemas que respetan k, las ' + D3.m1.n_config_respetan_k + ' combinaciones de esquema y k dan ' + D3.m1.n_distintos_respetan_k + ' particiones distintas.' }},
-          {{ texto: 'La unidad territorial de agregación', correcta: true,
-            retro: 'Sí, y es la más consecuente: es el MAUP.' }},
-          {{ texto: 'Redondear la variable a un decimal antes de clasificarla',
-            retro: 'El mapa cambia, pero porque cambió el dato: con la deserción a un decimal y cuantiles, ' + D3.m4.redondeo[0].cambian[1].n + ' municipios cambian de clase; redondeada a enteros, ' + D3.m4.redondeo[1].cambian[1].n + '. Las otras tres no tocan ninguna cifra.' }}
-        ] }},
-      {{
-        tipo: 'numerica',
-        pregunta: 'Con k = 5 y la deserción municipal, ¿cuántos municipios reciben la MISMA clase con los cuatro esquemas que dan cinco clases (intervalos iguales, cuantiles, Fisher-Jenks y desviación estándar)?',
-        respuesta: D3.m4.n_estables, tolerancia: 0,
-        pista: 'Son aproximadamente uno de cada cinco de los ' + D3.m4.n + ' municipios con dato.',
-        retroAcierto: 'Solo ' + D3.m4.n_estables + ' de ' + D3.m4.n + ' — el ' + n5(D3.m4.pct_estables, 2) + ' %. De ellos, ' + D3.m4.estables_por_clase[0] + ' coinciden en la clase más baja. Para los demás, la clase es una consecuencia del esquema. (Head/tails queda fuera: con classInt da ' + D3.m4.headtails.n_clases + ' clases.)',
-        retroFallo: 'Solo ' + D3.m4.n_estables + ' de ' + D3.m4.n + ' — el ' + n5(D3.m4.pct_estables, 2) + ' %. De ellos, ' + D3.m4.estables_por_clase[0] + ' coinciden en la clase más baja. Para los demás, la clase es una consecuencia del esquema. (Head/tails queda fuera: con classInt da ' + D3.m4.headtails.n_clases + ' clases.)' }},
-      {{
-        tipo: 'opcion',
-        pregunta: 'Una paleta rojo-verde se ve perfectamente en tu pantalla. ¿Basta con eso?',
+          { texto: 'Fisher-Jenks, que busca los cortes con menor varianza dentro de cada clase.', correcta: true,
+            retro: 'Sí: el capítulo comprueba que su suma de cuadrados dentro de las clases es la menor posible con '
+              + 'ese número de clases.' },
+          { texto: 'Cuantiles, porque al igualar el número de unidades las iguala también por dentro.',
+            retro: 'Cuantiles iguala cuántas hay en cada clase, no cuánto se parecen. Módulo 3.' },
+          { texto: 'Intervalos iguales, porque al dar el mismo ancho reparte por igual la dispersión.',
+            retro: 'El mismo ancho no garantiza la misma dispersión, y con una variable asimétrica amontona casi todo. '
+              + 'Módulo 3.' },
+          { texto: 'Head/tails, porque partir una y otra vez por la media minimiza la dispersión.',
+            retro: 'Head/tails está pensado para colas pesadas; no minimiza la varianza dentro de las clases. Módulo 3.' }
+        ],
+        retroAcierto: 'Cada esquema optimiza algo distinto, y la pregunta del mapa decide cuál conviene.',
+        retroFallo: 'El que busca clases compactas es Fisher-Jenks. Módulo 3.'
+      },
+      {
+        tipo: 'grafico', modulo: 4,
+        pregunta: 'El gráfico muestra cuántos municipios caen en cada clase en tres mapas de la misma deserción, '
+          + 'con cinco clases. ¿Qué lectura es correcta?',
+        alto: 240,
+        dibujar: graficoTresMapas3,
+        descripcionGrafico: descripcionTresMapas3(),
+        pista: 'Un esquema reparte casi por igual; otro, con una variable asimétrica, amontona abajo.',
         opciones: [
-          {{ texto: 'No: hay que medir si sobrevive al daltonismo, y lo que la salva es que sus colores se distingan también por la luminosidad', correcta: true,
-            retro: 'Exacto. Un rojo y un verde a la MISMA luminosidad pierden el ' + n5(D3.m5.rojo_verde.caida_pct, 2) + ' % de su distancia perceptual bajo deuteranopía, y RdYlGn, cuyos dos brazos solo se distinguen por el rojo y el verde, baja a ' + n5(D3.m5.paletas.find(p => p.id === 'RdYlGn').simulaciones[0].dpar, 2) + '.' }},
-          {{ texto: 'Sí, si los colores son suficientemente distintos',
-            retro: '«Distintos» para quién. La distancia hay que medirla en un espacio perceptual y bajo la visión del lector, no de quien dibuja.' }},
-          {{ texto: 'Basta con añadir una leyenda clara',
-            retro: 'La leyenda ayuda, pero si dos clases del mapa son indistinguibles el lector no puede usarla.' }},
-          {{ texto: 'Solo importa si el mapa se va a imprimir',
-            retro: 'Importa siempre: alrededor de 1 de cada 12 hombres tiene alguna deficiencia de la visión del color.' }}
-        ] }},
-      {{
-        tipo: 'opcion',
-        pregunta: 'La correlación educación-puntaje vale ' + n5(D3.m8.r_individuo, 4) + ' entre estudiantes y ' + n5(D3.m8.r_departamento, 4) + ' entre departamentos. ¿Por qué no coinciden?',
+          { texto: 'El mapa B es el de cuantiles y el C, el de intervalos iguales.', correcta: true,
+            retro: 'Sí: B reparte casi los mismos municipios a cada clase y C deja casi todo en las clases bajas. '
+              + 'A es Fisher-Jenks.' },
+          { texto: 'El mapa A es el de cuantiles y el C, el de intervalos iguales.',
+            retro: 'El de cuantiles deja un número parecido de municipios en cada clase, y A no lo hace. Módulo 4.' },
+          { texto: 'El mapa B es el de cuantiles y el A, el de intervalos iguales.',
+            retro: 'Con esta variable, el mismo ancho amontona casi todo abajo, y eso lo hace C, no A. Módulo 4.' },
+          { texto: 'El mapa C es el de cuantiles y el B, el de intervalos iguales.',
+            retro: 'Los cuantiles reparten por igual, y eso es B; C es el que amontona. Módulo 4.' }
+        ],
+        retroAcierto: 'Los mismos municipios, la misma variable y tres siluetas: la regla de corte decide.',
+        retroFallo: 'Los cuantiles igualan el número de unidades; los intervalos iguales, el ancho. Módulo 4.'
+      },
+      {
+        tipo: 'opcion', modulo: 5,
+        pregunta: 'Un compañero pinta la deserción con RdBu y lo defiende así: es la paleta de la tabla que más '
+          + 'distancia conserva bajo deuteranopía. El informe circulará fotocopiado. ¿Qué le adviertes?',
+        pista: 'Una fotocopia en blanco y negro no es la misma vista que la deuteranopía.',
         opciones: [
-          {{ texto: 'Porque la variación de cada variable y lo que tienen en común no quedan entre departamentos en la misma proporción', correcta: true,
-            retro: 'Eso es. Entre departamentos queda el ' + n5(D3.m8.mecanismo.departamentos.edu, 2) + ' % de la varianza de la educación, el ' + n5(D3.m8.mecanismo.departamentos.puntaje, 2) + ' % de la del puntaje y el ' + n5(D3.m8.mecanismo.departamentos.cov, 2) + ' % de su covarianza: casi la misma parte que del puntaje y más del doble que de la educación. Con esas tres partes, r ponderada por estudiantes sube a ' + n5(D3.m8.ponderada.r_departamento, 3) + '; contando cada departamento una vez, como en el enunciado, es ' + n5(D3.m8.r_departamento, 3) + '. Con tres partes iguales, la ponderada sería la de los estudiantes.' }},
-          {{ texto: 'Porque al promediar se destruye la variación de dentro, y eso siempre sube la correlación',
-            retro: 'Se destruye, pero eso solo no la sube: con los estudiantes repartidos al azar en grupos del tamaño de los municipios se destruye igual y r se queda en ' + n5(D3.m8.mecanismo.azar.r_media, 3) + '. Y entre los municipios reales, contando cada uno una vez, baja a ' + n5(D3.m8.r_municipio, 3) + '.' }},
-          {{ texto: 'Porque 33 grupos son pocos, y con pocos grupos la correlación sube, se agrupe como se agrupe',
-            retro: 'El número de grupos no la sube por sí solo: repartiendo a los estudiantes al azar en ' + D3.m8.mecanismo.azar_pocos.n_grupos + ' grupos del tamaño de los departamentos, la media es ' + n5(D3.m8.mecanismo.azar_pocos.r_sin_media, 3) + ', parecida a la de los estudiantes. Si en la curva del módulo la media es mayor con ' + D3.m9.n_zonas + ' zonas que con ' + D3.m8.curva[D3.m8.curva.length - 1].zonas + ', es porque esas zonas son trozos de territorio, no grupos cualesquiera.' }},
-          {{ texto: 'Es un artefacto del cálculo y no significa nada',
-            retro: 'No es un artefacto: las dos están bien calculadas y describen cosas distintas, personas y departamentos. Tiene nombre: el efecto escala del MAUP.' }}
-        ] }},
-      {{
-        tipo: 'opcion',
-        pregunta: 'Manteniendo ' + D3.m9.n_zonas + ' zonas y cambiando solo dónde van las fronteras, ¿qué le pasa a la correlación?',
+          { texto: 'Que en gris sus dos lados se confunden, y que el dato pide una secuencial.', correcta: true,
+            retro: 'Sí: en gris sus dos clases más parecidas quedan a ' + n5(DATOS_CAP3.m5.paletas[4].gris.dpar, 2)
+              + ' ΔE, frente a ' + n5(DATOS_CAP3.m5.paletas[1].gris.dpar, 2) + ' en Blues, y la deserción no tiene un '
+              + 'centro con significado que una divergente pueda marcar.' },
+          { texto: 'Que nada: lo que resiste la deuteranopía resiste también la fotocopia.',
+            retro: 'Son dos pruebas distintas: en gris solo queda el claro-oscuro, y RdBu cae a '
+              + n5(DATOS_CAP3.m5.paletas[4].gris.dpar, 2) + ' ΔE. Módulo 5.' },
+          { texto: 'Que en gris se leerá bien, y que el riesgo está en quien no ve el rojo.',
+            retro: 'Es al revés: bajo deuteranopía conserva ' + n5(DATOS_CAP3.m5.paletas[4].simulaciones[0].dpar, 2)
+              + ' ΔE, y lo que la hunde es el gris. Módulo 5.' },
+          { texto: 'Que use una cualitativa, que con visión normal separa más sus clases.',
+            retro: 'Con visión normal sí, pero en gris las cualitativas también se hunden, y la deserción tiene '
+              + 'orden. Módulo 5.' }
+        ],
+        retroAcierto: 'La paleta se elige por el dato y por cómo lo va a ver el lector, no por una sola prueba.',
+        retroFallo: 'En gris solo queda el claro-oscuro, y solo las secuenciales lo recorren en un sentido. Módulo 5.'
+      },
+      {
+        tipo: 'opcion', modulo: 6,
+        pregunta: 'Copias de un tutorial antiguo tm_polygons(col = "desercion", style = "quantile") y lo ejecutas '
+          + 'con tmap ' + DATOS_CAP3.m6.version_tmap + '. ¿Qué pasa?',
+        pista: 'La versión instalada reconoce el código viejo.',
         opciones: [
-          {{ texto: 'Varía mucho: nueve de cada diez trazados contiguos quedan entre ' + n5(D3.m9.contiguas.q05, 3) + ' y ' + n5(D3.m9.contiguas.q95, 3), correcta: true,
-            retro: 'Sí, y los demás llegan más lejos. El trazado departamental real cae en el percentil ' + n5(D3.m9.contiguas.percentil_real, 1) + ' de las ' + mil3(D3.m9.n_particiones) + ' particiones: es uno más.' }},
-          {{ texto: 'No cambia: con el mismo número de zonas el resultado es el mismo',
-            retro: 'Eso sería cierto si solo importara la escala. El efecto zonificación dice justo lo contrario.' }},
-          {{ texto: 'Cambia solo por error de muestreo: con más estudiantes dejaría de cambiar',
-            retro: 'Los estudiantes son los mismos en las ' + mil3(D3.m9.n_particiones) + ' particiones: no hay muestra que cambie, solo fronteras. Y la dispersión es del orden de un error de muestreo con 33 unidades (el 90 % central mide ' + n5(D3.m9.ancho90_contiguas, 2) + ', y un intervalo del 90 % para r, ' + n5(D3.m9.muestreo.ancho90, 2) + '), que ningún informe se permitiría callar.' }},
-          {{ texto: 'Baja siempre, porque los departamentos reales son la mejor partición',
-            retro: 'Ni baja siempre ni la real es la mejor: con ' + D3.m9.contiguas.n_por_encima + ' de las ' + mil3(D3.m9.n_particiones) + ' particiones contiguas sale más alta que con ella. Y repartiendo los municipios al azar la media es MÁS alta (' + n5(D3.m9.arbitrarias.media, 3) + ' frente a ' + n5(D3.m9.contiguas.media, 3) + ').' }}
-        ] }},
-      {{
-        tipo: 'opcion',
-        pregunta: 'Un informe dice: «en los departamentos con madres más educadas se puntúa más, luego un estudiante con madre más educada puntúa más». ¿Qué falla?',
+          { texto: 'Dibuja las clases por cuantiles y avisa de cómo pasarlo a la sintaxis nueva.', correcta: true,
+            retro: 'Sí: los avisos empiezan por «' + DATOS_CAP3.m6.codigo_tmap3.primer_aviso + '» y son la guía de '
+              + 'migración: fill= y tm_scale_intervals().' },
+          { texto: 'Se detiene con un error, porque col y style ya no existen en la versión nueva.',
+            retro: 'No se detiene: tmap reconoce la sintaxis antigua, la dibuja y avisa. Módulo 6.' },
+          { texto: 'Dibuja sin avisar, ignora style y clasifica con las clases por omisión.',
+            retro: 'Ni calla ni ignora style: clasifica por cuantiles y deja sus mensajes. Módulo 6.' },
+          { texto: 'Dibuja una rampa continua, como ggplot2 cuando no se le declara una escala.',
+            retro: 'Eso es lo que hacen ggplot2 y GeoPandas sin esquema; tmap tiene su propio valor por omisión. Módulo 6.' }
+        ],
+        retroAcierto: 'Los avisos son la guía de migración: conviene leerlos en vez de silenciarlos.',
+        retroFallo: 'tmap 4 ejecuta el código antiguo y explica cómo migrarlo. Módulo 6.'
+      },
+      {
+        tipo: 'opcion', modulo: 7,
+        pregunta: 'Te entregan un cartograma contiguo y el autor dice que la correlación entre área y valor es casi '
+          + 'uno. Antes de leer el área de cada unidad como su valor, ¿qué pides?',
+        pista: 'La correlación mira el conjunto; una unidad pequeña casi no pesa en ella.',
         opciones: [
-          {{ texto: 'Salta del nivel agregado al individual sin justificarlo: es la falacia ecológica', correcta: true,
-            retro: 'Exacto. Aquí las dos correlaciones existen pero valen cosas distintas (' + n5(D3.m10.r_departamento, 3) + ' y ' + n5(D3.m10.r_individuo, 3) + '), y en otros casos hasta cambian de signo.' }},
-          {{ texto: 'Nada: si vale para los departamentos, vale para las personas',
-            retro: 'No se deduce. Una correlación entre agregados es una afirmación sobre las unidades, no sobre quienes las componen.' }},
-          {{ texto: 'Que la correlación no implica causalidad',
-            retro: 'También es cierto, pero el error específico aquí es otro: el salto de nivel.' }},
-          {{ texto: 'Que ' + D3.m9.n_zonas + ' departamentos son pocos para correlacionar',
-            retro: 'El tamaño afecta a la precisión, no al problema de nivel. Con 1 000 departamentos la falacia seguiría siendo falacia.' }}
-        ] }}
+          { texto: 'Cuánto se desvía cada unidad de su área, y no solo el conjunto.', correcta: true,
+            retro: 'Sí: sin recorte y con ' + DATOS_CAP3.m7.prepare_contiguo.none[4].itermax + ' iteraciones la '
+              + 'correlación llega a ' + n5(DATOS_CAP3.m7.prepare_contiguo.none[4].corr, 5) + ' y el archipiélago de San Andrés '
+              + 'sigue en el ' + n5(DATOS_CAP3.m7.prepare_contiguo.none[4].peor_razon_pct, 1) + ' % del área que le tocaría. '
+              + 'El error relativo máximo delata sobre todo a la unidad a la que le sobra área: a la que le falta, ese '
+              + 'error no puede pasar de uno.' },
+          { texto: 'Nada más: una correlación casi igual a uno ya es proporcionalidad.',
+            retro: 'No: una unidad pequeña puede estar muy lejos de su área sin que la correlación lo note. Módulo 7.' },
+          { texto: 'Que conserve la vecindad, la propiedad que hace exacto un cartograma.',
+            retro: 'Conservar la vecindad no hace proporcionales las áreas: son propiedades distintas. Módulo 7.' },
+          { texto: 'Que el área total del dibujo coincida con la del país real en el mapa.',
+            retro: 'El área total no dice nada de cómo se reparte entre unidades. Módulo 7.' }
+        ],
+        retroAcierto: 'Cada alternativa al coropleto tiene una propiedad que la juzga, y hay que pedirla.',
+        retroFallo: 'La correlación puede ser casi uno con una unidad muy lejos de su área. Módulo 7.'
+      },
+      {
+        tipo: 'multiple', modulo: 7,
+        pregunta: '¿Cuáles de estas afirmaciones sobre las alternativas al coropleto son ciertas? '
+          + '(Marca todas las que apliquen.)',
+        pista: 'Cada alternativa compra algo y supone algo.',
+        opciones: [
+          { texto: 'En un mapa de dot density, otra semilla mueve los puntos: no sitúan a nadie.', correcta: true,
+            retro: 'Sí: los puntos se colocan al azar dentro de cada unidad, y el más próximo de otro sorteo queda a '
+              + 'unos ' + n5(DATOS_CAP3.m7.dot_density.proximo_media_km, 1) + ' km de media. Módulo 7.' },
+          { texto: 'El hexbin reparte el valor por área, como si dentro de cada unidad fuera uniforme.', correcta: true,
+            retro: 'Sí: es la interpolación ponderada por área, y ese supuesto decide lo que se ve. Módulo 7.' },
+          { texto: 'Un símbolo con el radio proporcional al valor respeta las proporciones.', correcta: false,
+            retro: 'El área crece con el cuadrado del radio: lo proporcional al valor tiene que ser el área. Módulo 7.' },
+          { texto: 'El contiguo, con sus opciones por defecto, da áreas exactamente proporcionales.', correcta: false,
+            retro: 'Con las opciones por defecto la correlación entre área y valor se queda en '
+              + n5(DATOS_CAP3.m7.cartogramas[2].corr, 2) + ': recorta cuánto puede crecer cada unidad. Módulo 7.' }
+        ],
+        retroAcierto: 'Cambiar de representación cambia qué se supone del dato, y hay que decirlo.',
+        retroFallo: 'El área, y no el radio, lleva la cantidad; y cada cartograma se juzga midiéndolo. Módulo 7.'
+      },
+      {
+        tipo: 'opcion', modulo: 8,
+        pregunta: 'Repites el experimento de escala con muchas más particiones por escala. ¿Qué debe bajar?',
+        pista: 'Distingue lo que cambia de una partición a otra de lo que falla por sortear pocas.',
+        opciones: [
+          { texto: 'El error de la media, y no la desviación típica entre particiones.', correcta: true,
+            retro: 'Sí: el error de la media es la desviación típica dividida por la raíz del número de particiones; '
+              + 'la desviación entre particiones es real y no baja por repetir.' },
+          { texto: 'La desviación típica entre particiones, y no el error de la media.',
+            retro: 'Al revés: la desviación entre particiones describe el dato, no el sorteo. Módulo 8.' },
+          { texto: 'Las dos, porque con más sorteos el resultado se va estabilizando.',
+            retro: 'Se estabiliza la media, no la variación de una partición a otra. Módulo 8.' },
+          { texto: 'La correlación media, que con más sorteos se acerca a la de estudiantes.',
+            retro: 'Más sorteos estiman mejor la media de esa escala; no la llevan a la de los estudiantes. Módulo 8.' }
+        ],
+        retroAcierto: 'Una diferencia entre escalas que no llega a unos pocos errores es ruido del sorteo.',
+        retroFallo: 'Repetir más reduce el error de la media, no la dispersión entre particiones. Módulo 8.'
+      },
+      {
+        tipo: 'opcion', modulo: 9,
+        pregunta: 'Por su correlación entre zonas, con las medias ponderadas por estudiantes y cada zona contando una '
+          + 'vez, la partición departamental real cae en el percentil ' + n5(DATOS_CAP3.m9.contiguas.percentil_real, 1)
+          + ' de ' + mil3(DATOS_CAP3.m9.n_particiones) + ' particiones contiguas. Alguien escribe que es un '
+          + 'trazado típico entre todos los posibles. ¿Qué objetas?',
+        pista: 'Pregunta de dónde salieron las particiones.',
+        opciones: [
+          { texto: 'Que el percentil es del muestreador usado, no de todos los trazados posibles.', correcta: true,
+            retro: 'Sí: las particiones salen de hacer crecer regiones desde semillas al azar; no son todas ni salen '
+              + 'con la misma frecuencia, y otro muestreador podría situarla en otro sitio.' },
+          { texto: 'Que un percentil bajo la mitad prueba que los departamentos se trazaron a conveniencia.',
+            retro: 'Estar por debajo de la mitad no prueba intención alguna. Módulo 9.' },
+          { texto: 'Que con más sorteos la partición real acabaría en el centro de la distribución.',
+            retro: 'La partición real no se sortea: más sorteos describen mejor la distribución, no la mueven. Módulo 9.' },
+          { texto: 'Que el percentil mide el error de muestreo de la correlación departamental.',
+            retro: 'No hay muestreo: los estudiantes son los mismos y lo que cambia son las fronteras. Módulo 9.' }
+        ],
+        retroAcierto: 'El percentil vale respecto de lo que se sorteó, y eso se declara.',
+        retroFallo: 'Un percentil es relativo a la distribución con que se compara. Módulo 9.'
+      },
+      {
+        tipo: 'opcion', modulo: 10,
+        pregunta: 'Entre los municipios, contando cada uno una vez, la correlación entre estrato medio y puntaje '
+          + 'medio vale ' + n5(DATOS_CAP3.m11.estrato.r_sin_umbral, 3) + '. Alguien escribe: «quien vive en un estrato '
+          + 'más alto saca menos puntaje». ¿Qué respondes?',
+        pista: 'Mira de quién habla la cifra y de quién habla la frase.',
+        opciones: [
+          { texto: 'Que la cifra habla de municipios, y entre estudiantes es positiva.', correcta: true,
+            retro: 'Sí: entre estudiantes vale ' + n5(DATOS_CAP3.m11.estrato.r_individuo, 3) + '. Además, el intervalo '
+              + 'de la cifra municipal va de ' + n5(DATOS_CAP3.m11.estrato.barrido[0].lo, 3) + ' a '
+              + n5(DATOS_CAP3.m11.estrato.barrido[0].hi, 3) + ' y contiene el cero.' },
+          { texto: 'Que es cierto: con tantos municipios, el signo vale para su gente.',
+            retro: 'Tener muchos municipios no cambia de quién habla la cifra. Módulo 10.' },
+          { texto: 'Que la cifra está mal calculada: el estrato no puede restar puntaje.',
+            retro: 'Está bien calculada; describe promedios municipales, no personas. Módulo 10.' },
+          { texto: 'Que basta cambiarle el signo para tener la de los estudiantes.',
+            retro: 'Las dos relaciones se miden por separado: ninguna se obtiene de la otra. Módulo 10.' }
+        ],
+        retroAcierto: 'Una cifra entre unidades no dice qué pasa dentro de ellas, ni siquiera en el signo.',
+        retroFallo: 'La relación entre promedios municipales no se traslada a las personas. Módulo 10.'
+      },
+      {
+        tipo: 'opcion', modulo: 11,
+        pregunta: 'Un colega dice que los estudiantes sin polígono son una fracción mínima, mueven muy poco la '
+          + 'correlación departamental y se pueden omitir del informe. ¿Qué respondes?',
+        pista: 'Separa el efecto sobre la cifra del efecto sobre las personas.',
+        opciones: [
+          { texto: 'Pesan poco en la cifra, pero el mapa los salta y hay que decirlo.', correcta: true,
+            retro: 'Sí: son ' + DATOS_CAP3.m11.sin_poligono.n_estudiantes + ' estudiantes, el '
+              + n5(DATOS_CAP3.m11.sin_poligono.pct_cohorte, 3) + ' % de la cohorte, y no salen en el mapa, así que una '
+              + 'política asignada por el mapa los salta. En la cifra, quitar a los '
+              + DATOS_CAP3.m11.sin_poligono.n_estudiantes_perdidos_escalera + ' de ellos que contestaron la educación de '
+              + 'la madre mueve ' + n5(DATOS_CAP3.m11.sin_poligono.desvio_departamental, 3) + ' la correlación '
+              + 'departamental, contando cada departamento una vez.' },
+          { texto: 'Tiene razón: si la cifra casi no se mueve, no hay ningún sesgo.',
+            retro: 'El sesgo no solo está en la cifra: hay personas que existen en la tabla y no en el mapa. Módulo 11.' },
+          { texto: 'Cambian mucho la correlación, y por eso no se pueden omitir.',
+            retro: 'El efecto sobre la correlación es pequeño; la razón para declararlos es otra. Módulo 11.' },
+          { texto: 'Basta con sumarlos en silencio al departamento vecino.',
+            retro: 'Asignarlos a otra unidad sin decirlo cambia el dato sin que nadie pueda saberlo. Módulo 11.' }
+        ],
+        retroAcierto: 'Decir quién falta del mapa es una de las obligaciones de quien lo dibuja.',
+        retroFallo: 'Un efecto pequeño sobre la cifra no es un efecto pequeño sobre las personas. Módulo 11.'
+      }
     ];
 """
 
@@ -5630,6 +6042,444 @@ def guardas_de_t34(doc: str) -> list[str]:
     return problemas
 
 
+# =====================================================================
+# R5 · T5.1: LAS GUARDAS DEL QUIZ
+#
+# Lee las autoevaluaciones ya barajadas y pintadas (las cifras resueltas contra el
+# JSON) y comprueba lo que no se ve pregunta a pregunta:
+#   · cada pregunta declara `modulo`, coincide con TEMAS_QUIZ, su tema está en la
+#     pregunta y en la prosa de ese módulo, y lo que se lee al fallarla manda sobre
+#     todo a ese módulo («módulos por repasar»);
+#   · el quiz final cubre todos los módulos de contenido;
+#   · la correcta no se delata por la longitud (±25 % de la mediana de las
+#     incorrectas, y la más larga o la más corta en un tercio como mucho), ni por
+#     la letra (núcleo), ni porque los absolutos estén solo en las falsas;
+#   · las de varias respuestas llevan al menos dos ciertas y dos falsas;
+#   · un `grafico` dibuja de verdad;
+#   · las entradillas cuentan las preguntas y los módulos que hay;
+#   · ninguna cifra escrita en QUIZ_JS, en número o en letra, salvo frases enteras
+#     cuya verdad se comprueba abajo;
+#   · y las cifras que las claves juntan siguen diciendo lo que la clave dice.
+# =====================================================================
+HOLGURA_LONGITUD = 0.25
+_LITERAL_JS = re.compile(r"'(?:[^'\\\n]|\\.)*'")
+_ABSOLUTO = re.compile(r"\b(?:siempre|nunca|jamás|necesariamente|ning[úu]n[oa]?s?|tod[oa]s?|cualquier"
+                       r"|cualquiera|únicamente|solo|sin\s+excepción|nada)\b", re.I)
+# Los dígitos que un texto del quiz puede llevar escritos: nombres y números de módulo, no medidas.
+_DIGITOS_PERMITIDOS = re.compile(
+    r"[Mm]ódulos? \d+(?: y \d+)?|#[0-9A-Fa-f]{6}|tmap 4 ejecuta el código antiguo")
+_CIFRA_SUELTA = re.compile(r"(?<![\w-])\d[\d.,]*")
+# Una cifra en letra también es una cifra. El literal que la lleva se admite solo ENTERO, tal como está escrito: un
+# fragmento admitido («las tres») dejaba pasar cualquier frase que lo contuviera. Las que afirman una medida las
+# comprueba `_cifras_que_sostienen_las_claves()`.
+_CIFRA_EN_LETRA = re.compile(
+    r"\b(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci\w+|veint\w+|treinta"
+    r"|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|\w+cientos|quinientos|mil|miles|millar(?:es)?"
+    r"|mill[oó]n(?:es)?|mitad|doble|triple|tercio|cuarto|quinto)\b", re.I)
+_LITERALES_CON_LETRA = frozenset((
+    'Un compañero pinta la deserción con Head/tails de classInt pidiendo tres valores distintos de k, ',
+    'Que sí lo ha comprobado: pidió tres valores de k y el mapa no se movió.',
+    'súbitas por mil nacimientos de los condados de Carolina del Norte. Ningún condado vale exactamente ',
+    'cortes y los dos programas dan la misma partición; la discrepancia del conteo venía de los empates.',
+    'Particiones distintas: los dos paquetes cierran el intervalo por lados opuestos.',
+    'En este dato los dos parten los valores igual; lo que separaba al conteo eran los empates. Módulo 3.',
+    'con cinco clases. Un periódico lo llama «uno de los peores del país, se corte como se corte». ¿Qué le objetas?',
+    'alta los cuatro coinciden solo en ',
+    'Los cortes cambian con la regla: quien entra en el quinto superior puede quedar más abajo. Módulo 4.',
+    'Los cinco esquemas respetan el orden de los valores; lo que cambia es dónde se corta. Módulo 4.',
+    'Que con cinco clases el dato es poco fino: con más clases dejaría de pasar.',
+    'Con visión normal, las dos clases más parecidas de YlOrRd distan ',
+    '. Para saber si dos clases se distinguen ',
+    'Miden lo mismo las tres, y difieren por el ruido de muestreo de cada escala.',
+    'No es ruido de muestreo: son los mismos estudiantes en las tres, y cambia lo que se compara. ',
+    ' particiones contiguas, nueve de cada diez quedan ',
+    'Mira de quién habla cada mitad de la frase.',
+    'sigue de la primera mitad: había que medirla.',
+    ', con cinco clases, cambia el ',
+    'Sí. El error típico del quinto de municipios más pequeños es ',
+    ' del quinto más grande.',
+    'El gráfico muestra cuántos municipios caen en cada clase en tres mapas de la misma deserción, ',
+    'con cinco clases. ¿Qué lectura es correcta?',
+    'Los mismos municipios, la misma variable y tres siluetas: la regla de corte decide.',
+    'Que en gris sus dos lados se confunden, y que el dato pide una secuencial.',
+    'Sí: en gris sus dos clases más parecidas quedan a ',
+    'Son dos pruebas distintas: en gris solo queda el claro-oscuro, y RdBu cae a ',
+    'Las dos, porque con más sorteos el resultado se va estabilizando.',
+    'Que un percentil bajo la mitad prueba que los departamentos se trazaron a conveniencia.',
+    'Estar por debajo de la mitad no prueba intención alguna. Módulo 9.',
+    'Las dos relaciones se miden por separado: ninguna se obtiene de la otra. Módulo 10.',
+))
+
+
+def _expresion_js(bloque: str, campo: str) -> str:
+    """La expresión de `campo:` tal como está escrita, hasta la coma que la cierra."""
+    m = re.search(rf"\b{campo}\s*:\s*", bloque)
+    if not m:
+        return ""
+    j, hondo, comilla = m.end(), 0, None
+    while j < len(bloque):
+        c = bloque[j]
+        if comilla:
+            if c == "\\":
+                j += 2
+                continue
+            if c == comilla:
+                comilla = None
+        elif c in "'\"":
+            comilla = c
+        elif c in "([{":
+            hondo += 1
+        elif c in ")]}":
+            if hondo == 0:
+                break
+            hondo -= 1
+        elif c == "," and hondo == 0:
+            break
+        j += 1
+    return bloque[m.end():j].strip()
+
+
+def _sumandos_js(expr: str) -> list[str]:
+    """Los trozos de una concatenación, partidos por los «+» de primer nivel."""
+    trozos, ini, hondo, comilla, j = [], 0, 0, None, 0
+    while j < len(expr):
+        c = expr[j]
+        if comilla:
+            if c == "\\":
+                j += 2
+                continue
+            if c == comilla:
+                comilla = None
+        elif c in "'\"":
+            comilla = c
+        elif c in "([{":
+            hondo += 1
+        elif c in ")]}":
+            hondo -= 1
+        elif c == "+" and hondo == 0:
+            trozos.append(expr[ini:j].strip())
+            ini = j + 1
+        j += 1
+    trozos.append(expr[ini:].strip())
+    return [t for t in trozos if t]
+
+
+def _dato_js(ruta: str):
+    """`DATOS_CAP3.a.b[0].c`, leído de D."""
+    m = re.fullmatch(r"DATOS_CAP3((?:\.\w+|\[\d+\])+)", ruta.strip())
+    if not m:
+        raise ValueError(ruta)
+    o = D
+    for clave, indice in re.findall(r"\.(\w+)|\[(\d+)\]", m.group(1)):
+        o = o[clave] if clave else o[int(indice)]
+    return o
+
+
+def _pinta_js(expr: str) -> str:
+    """El texto que el navegador pinta para una expresión de las que usa el quiz."""
+    fuera = []
+    for t in _sumandos_js(expr):
+        if len(t) >= 2 and t[0] == "'" and t[-1] == "'":
+            fuera.append(re.sub(r"\\(.)", r"\1", t[1:-1]))
+            continue
+        m = re.fullmatch(r"n5\(([\w.\[\]]+)(?:,\s*(\d+))?\)", t)
+        if m:
+            fuera.append(f"{float(_dato_js(m.group(1))):.{int(m.group(2) or 5)}f}")
+            continue
+        m = re.fullmatch(r"mil3\(([\w.\[\]]+)\)", t)
+        if m:
+            fuera.append(ent(_dato_js(m.group(1))))
+            continue
+        m = re.fullmatch(r"([\w.\[\]]+)\.toLowerCase\(\)", t)
+        if m:
+            fuera.append(str(_dato_js(m.group(1))).lower())
+            continue
+        v = _dato_js(t)
+        if isinstance(v, (dict, list, bool)):
+            raise ValueError(t)
+        fuera.append(v if isinstance(v, str) else str(int(v)) if float(v).is_integer() else repr(float(v)))
+    return _plano("".join(fuera))
+
+
+def preguntas_del_quiz(doc: str) -> tuple[dict[str, list[dict]], list[str]]:
+    """Las preguntas de cada autoevaluación del documento, ya pintadas."""
+    quices, problemas = {}, []
+    for m in re.finditer(r"\n    AUTOEVALUACIONES\['([^']+)'\] = \[", doc):
+        clave = m.group(1)
+        ini = doc.index("[", m.end() - 1)
+        region = "\n".join(l for l in doc[ini:_fin(doc, ini)].splitlines() if not l.lstrip().startswith("//"))
+        lista = []
+        for k, (a, b) in enumerate(_bloques(region, 1, len(region) - 1), 1):
+            bloque = region[a:b]
+            ref = f"{clave} #{k}"
+            p = {"ref": ref, "bloque": bloque,
+                 "tipo": (re.search(r"\btipo:\s*'(\w+)'", bloque) or [None, "opcion"])[1],
+                 "modulo": int((re.search(r"\bmodulo:\s*(\d+)", bloque) or [0, 0])[1]),
+                 "opciones": [], "retros": []}
+            for campo in ("pregunta", "pista", "retroFallo", "retroAcierto"):
+                expr = _expresion_js(bloque, campo)
+                try:
+                    p[campo] = _pinta_js(expr) if expr else ""
+                except (ValueError, KeyError, IndexError, TypeError):
+                    problemas.append(f"T5.1: {ref}: no sé pintar el campo {campo} (`{expr[:70]}`); solo entiendo "
+                                     "literales, DATOS_CAP3, n5(), mil3() y toLowerCase()")
+                    p[campo] = ""
+            mo = re.search(r"\bopciones\s*:\s*\[", bloque)
+            if mo:
+                oi = bloque.index("[", mo.end() - 1)
+                of = _fin(bloque, oi)
+                for oa, ob in _bloques(bloque, oi + 1, of - 1):
+                    op = bloque[oa:ob]
+                    ok = bool(re.search(r"\bcorrecta\s*:\s*true\b", op))
+                    try:
+                        texto, retro = _pinta_js(_expresion_js(op, "texto")), _pinta_js(_expresion_js(op, "retro"))
+                    except (ValueError, KeyError, IndexError, TypeError):
+                        problemas.append(f"T5.1: {ref}: no sé pintar la opción `{op.strip()[:70]}`")
+                        continue
+                    p["opciones"].append((texto, ok))
+                    p["retros"].append((ok, retro))
+            p["se_pregunta"] = (p["pregunta"] + " " + " ".join(t for t, _ in p["opciones"])).lower()
+            lista.append(p)
+        quices[clave] = lista
+    return quices, problemas
+
+
+def _al_fallar(p: dict) -> list[str]:
+    """Lo que lee quien falla, según el motor de la plantilla."""
+    if p["tipo"] in ("opcion", "grafico"):
+        return [r for ok, r in p["retros"] if not ok] + [p["retroFallo"]]
+    if p["tipo"] == "multiple":
+        return [p["retroFallo"]] + [r for _, r in p["retros"]]
+    return [p["retroFallo"]]
+
+
+def _cifras_que_sostienen_las_claves() -> list[str]:
+    """Lo que cada clave y cada retroalimentación afirman, contra el dato que lo mide. Si R cambia, PARA aquí."""
+    fallos = []
+
+    def exige_q(cond, que):
+        try:
+            bien = bool(cond())
+        except (KeyError, IndexError, TypeError, ValueError, ZeroDivisionError):
+            bien = False
+        if not bien:
+            fallos.append(f"T5.1: la clave {que}, y el dato ya no lo sostiene")
+
+    m1, m2, m3, m4, m5, m7 = D["m1"], D["m2"], D["m3"], D["m4"], D["m5"], D["m7"]
+    m8, m9, m10, m11 = D["m8"], D["m9"], D["m10"], D["m11"]
+    rej = m1["rejilla"]
+    def tam(e):
+        return next(r["tam"] for r in rej if r["esquema"] == e and r["k"] == m4["k"])
+    exige_q(lambda: rej[30]["esquema"] == "headtails" and rej[30]["k"] == m4["k"] and rej[30]["n_clases"] != m4["k"]
+            and next(x["n_distintos"] for x in m1["distintos_por_esquema"] if x["esquema"] == "headtails") == 1,
+            "de la trampa del módulo 1 dice que Head/tails da un solo mapa con toda k")
+    exige_q(lambda: m3["tasa"]["n_empatados"] == 0 and m3["tasa"]["n_cambian"] == 0 and m3["python"]["n_cambian"] > 0,
+            "de la trampa del módulo 3 dice que sin empates R y Python dan la misma partición")
+    alta = m4["n_en_clase_alta"]
+    exige_q(lambda: m4["estables_por_clase"][4] == 1 and max(alta) > 100 * m4["estables_por_clase"][4]
+            and min(alta) < max(alta) and len(alta) == 4 and alta[1] == max(alta),
+            "de la trampa del módulo 4 dice que la clase alta cambia mucho de tamaño y casi nadie coincide en ella")
+    yl, bl = m5["paletas"][0], m5["paletas"][1]
+    exige_q(lambda: (yl["id"], bl["id"], yl["simulaciones"][0]["tipo"]) == ("YlOrRd", "Blues", "deuteranopia")
+            and yl["simulaciones"][0]["caida_pct"] > 2 * bl["simulaciones"][0]["caida_pct"]
+            and yl["simulaciones"][0]["dpar"] > bl["simulaciones"][0]["dpar"],
+            "de la trampa del módulo 5 dice que YlOrRd pierde más que Blues y aun así le queda más")
+    pals = m5["paletas"]
+    exige_q(lambda: [p["id"] for p in pals] == ["YlOrRd", "Blues", "RdYlGn", "Spectral", "RdBu", "Set1", "Dark2"]
+            and pals[1]["gris"]["dpar"] > 3 * max(pals[4]["gris"]["dpar"], pals[5]["gris"]["dpar"], pals[6]["gris"]["dpar"])
+            and pals[5]["dpar_normal"] > pals[1]["dpar_normal"] and pals[1]["tipo"] == "secuencial"
+            and pals[5]["tipo"] == "cualitativo"
+            and all(pals[4]["simulaciones"][j]["dpar"] == max(p["simulaciones"][j]["dpar"] for p in pals)
+                    for j in (0, 1)),
+            "de la paleta en gris del módulo 5 dice que Blues aguanta y RdBu y las cualitativas no")
+    ma = m1["n_config_respetan_k"]
+    exige_q(lambda: m1["n_distintos_respetan_k"] == ma and m3["n_empatados"] > 0,
+            "de las decisiones que mueven unidades dice que k y el paquete con empates mueven clases")
+    q = m2["tamano"]["quintiles"]
+    exige_q(lambda: q[0]["ee"] > 2 * q[-1]["ee"] and len(q) == 5 and m2["tamano"]["bajos"]["n_pocos"] > 0
+            and m2["tamano"]["bajos_ruido"]["distancia_min"] > 4 * m2["tamano"]["bajos_ruido"]["ee_max"],
+            "del módulo 2 dice que el error cae con el tamaño y que no todo extremo pequeño es ruido")
+    ta = {e: tam(e) for e in ("fisher", "quantile", "equal")}
+    exige_q(lambda: max(ta["quantile"]) - min(ta["quantile"]) < 0.1 * min(ta["quantile"])
+            and sum(ta["equal"][:2]) > 0.9 * sum(ta["equal"]) and sum(ta["fisher"][:2]) < 0.9 * sum(ta["fisher"])
+            and max(ta["fisher"]) - min(ta["fisher"]) > min(ta["fisher"]),
+            "del gráfico del módulo 4 dice que B son cuantiles, C intervalos iguales y A otra cosa")
+    t6 = D["m6"]["codigo_tmap3"]
+    exige_q(lambda: t6["corre"] and t6["n_mensajes"] > 0 and "v3" in t6["primer_aviso"],
+            "de tmap dice que el código antiguo corre y avisa")
+    pn = m7["prepare_contiguo"]["none"]
+    exige_q(lambda: pn[4]["itermax"] == 200 and pn[4]["corr"] > 0.999 and pn[4]["peor_razon_pct"] < 10
+            and pn[4]["peor"].startswith("Archipiélago de San Andrés"),
+            "del cartograma contiguo dice que con correlación casi uno San Andrés sigue lejos de su área")
+    exige_q(lambda: m7["cartogramas"][2]["corr"] < 0.9 and m7["cartogramas"][2]["id"] == "cont",
+            "de las alternativas al coropleto dice que el contiguo por defecto no es exacto")
+    exige_q(lambda: m8["n_rep"] > 10 * m8["n_rep_30"] and m8["forma"]["ee_max"] < m8["forma_30"]["ee_min"],
+            "de la escala del módulo 8 dice que el error de la media baja al sortear más")
+    exige_q(lambda: m8["r_municipio"] < m8["r_individuo"] < m8["r_departamento"],
+            "de la escalera dice que agregar no sube la correlación por sí mismo")
+    exige_q(lambda: m10["r_municipio_ponderado"] > max(m8["r_individuo"], m8["r_departamento"],
+                                                       m8["mecanismo"]["departamentos"]["r_entre"]),
+            "de la escalera dice que contando por estudiantes la cifra municipal es la más alta")
+    exige_q(lambda: m9["sin_ponderar"]["real_desviaciones"] > 2,
+            "de la zonificación dice que sin ponderar el trazado real deja de ser uno más")
+    exige_q(lambda: m9["contiguas"]["min"] < m9["r_real"] < m9["contiguas"]["max"]
+            and m9["contiguas"]["q95"] - m9["contiguas"]["q05"] > 0.2 and m9["contiguas"]["n_por_encima"] > 0
+            and m9["contiguas"]["percentil_real"] < 50,
+            "del módulo 9 dice que el trazado mueve mucho la correlación y el real es uno más")
+    exige_q(lambda: m10["r_individuo"] > 0 and m10["r_departamento"] > m10["r_individuo"],
+            "de la falacia dice que la conclusión es cierta aquí aunque no se deduzca")
+    est = m11["estrato"]
+    exige_q(lambda: est["barrido"][0]["lo"] < 0 < est["barrido"][0]["hi"] and est["barrido"][5]["umbral"] == 1000
+            and abs(est["barrido"][5]["r"] - est["r_umbral_1000"]) < 1e-9 and est["r_sin_umbral"] < 0 < est["r_ponderada"]
+            and abs(est["r_individuo"] - est["r_ponderada"]) > 0.2 and est["r_individuo"] > 0,
+            "del estrato dice que las tres cuentas municipales no coinciden entre sí ni con los estudiantes")
+    sp = m11["sin_poligono"]
+    exige_q(lambda: sp["pct_cohorte"] < 0.1 and sp["desvio_departamental"] < 0.01
+            and 0 < sp["n_estudiantes_perdidos_escalera"] <= sp["n_estudiantes"],
+            "del módulo 11 dice que los sin polígono pesan poco en la cifra")
+    return fallos
+
+
+def _en_escalera(quices: dict) -> list[str]:
+    """Las autoevaluaciones cuyas claves de una sola respuesta salen en orden seguido, hacia arriba o hacia abajo."""
+    malas = []
+    for clave, pregs in quices.items():
+        pos = [next((i for i, (_, ok) in enumerate(p["opciones"]) if ok), -1) for p in pregs if p["tipo"] != "multiple"]
+        pasos = {b - a for a, b in zip(pos, pos[1:])}
+        if len(pos) >= 3 and pasos in ({1}, {-1}):
+            malas.append(clave)
+    return malas
+
+
+def _buen_reparto(candidato: str) -> bool:
+    quices = preguntas_del_quiz(candidato)[0]
+    return not posiciones_cargadas(quices) and not _en_escalera(quices)
+
+
+def guardas_del_quiz(doc: str) -> list[str]:
+    quices, problemas = preguntas_del_quiz(doc)
+    mods = _modulos_de(doc)
+    prosa = {k + 1: _plano(re.sub(r"<pre\b.*?</pre>", " ", c, flags=re.S)).lower() for k, c in enumerate(mods)}
+    if set(quices) != set(TEMAS_QUIZ):
+        problemas.append(f"T5.1: las autoevaluaciones son {sorted(quices)} y TEMAS_QUIZ declara {sorted(TEMAS_QUIZ)}")
+    for clave, temas in TEMAS_QUIZ.items():
+        pregs = quices.get(clave, [])
+        if len(pregs) != len(temas):
+            problemas.append(f"T5.1: «{clave}» tiene {len(pregs)} preguntas y TEMAS_QUIZ declara el tema de {len(temas)}")
+        larga = corta = unas = 0
+        for p, (modulo, tema, ancla, claves) in zip(pregs, temas):
+            ref = p["ref"]
+            if not p["modulo"]:
+                problemas.append(f"T5.1: {ref} no declara `modulo`")
+            elif p["modulo"] != modulo:
+                problemas.append(f"T5.1: {ref} declara `modulo: {p['modulo']}` y TEMAS_QUIZ la pone en el módulo {modulo}")
+            manda: dict[int, int] = {}
+            for texto in _al_fallar(p):
+                for g in re.findall(r"módulos?\s+(\d+(?:\s+y\s+\d+)?)", texto, re.I):
+                    for k in re.findall(r"\d+", g):
+                        manda[int(k)] = manda.get(int(k), 0) + 1
+            # En una de varias respuestas cada opción remite al módulo donde está lo que dice, así que basta con que
+            # la frase de fallo nombre el módulo que declara; en las demás, ese módulo ha de ser el que más se nombra.
+            if not manda:
+                problemas.append(f"T5.1: nada de lo que se lee al fallar {ref} manda repasar un módulo")
+            elif p["tipo"] == "multiple":
+                if f"Módulo {p['modulo']}" not in p["retroFallo"]:
+                    problemas.append(f"T5.1: la frase de fallo de {ref} no nombra el módulo {p['modulo']} que declara")
+            elif manda.get(p["modulo"], 0) < max(manda.values()):
+                problemas.append(f"T5.1: {ref} declara `modulo: {p['modulo']}` y lo que se lee al fallarla manda sobre "
+                                 f"todo al módulo {max(manda, key=manda.get)}: «módulos por repasar» apuntaría mal")
+            if tema.lower() not in p["se_pregunta"]:
+                problemas.append(f"T5.1: ni el enunciado ni las opciones de {ref} hablan ya de «{tema}»")
+            if ancla.lower() not in p["pregunta"].lower():
+                problemas.append(f"T5.1: el enunciado de {ref} ya no dice «{ancla}»: si cambió de caso, hay que revisar "
+                                 f"su clave y su fila de TEMAS_QUIZ")
+            if tema.lower() not in prosa.get(p["modulo"], ""):
+                problemas.append(f"T5.1: {ref} remite al módulo {p['modulo']}, que no trata «{tema}»")
+            if p["modulo"] > MODULO_QUIZ.get(clave, 0):
+                problemas.append(f"T5.1: {ref} pregunta por el módulo {p['modulo']} antes de que se haya leído")
+            if p["tipo"] == "grafico" and not re.search(r"\bdibujar\s*:", p["bloque"]):
+                problemas.append(f"T5.1: {ref} es de tipo «grafico» y no trae `dibujar`: el motor no pinta ningún gráfico")
+            ops = p["opciones"]
+            buenas = [t for t, ok in ops if ok]
+            malas_t = [t for t, ok in ops if not ok]
+            if (len(buenas) != len(claves) or any(sum(c in t for t in buenas) != 1 for c in claves)
+                    or any(c in t for c in claves for t in malas_t)):
+                problemas.append(f"T5.1: la clave de {ref} se movió: las marcadas como correctas son "
+                                 f"{[t[:40] for t in buenas]} y TEMAS_QUIZ declara {list(claves)}")
+            if p["tipo"] == "multiple" and (len(malas_t) < 2 or len(buenas) < 2):
+                problemas.append(f"T5.1: {ref} es de varias respuestas con {len(buenas)} ciertas y {len(malas_t)} falsas: "
+                                 f"hacen falta al menos dos de cada")
+            if len(ops) < 3 or not malas_t or not buenas:
+                continue
+            malas = sorted(len(t) for t in malas_t)
+            mediana = (malas[len(malas) // 2] if len(malas) % 2
+                       else (malas[len(malas) // 2 - 1] + malas[len(malas) // 2]) / 2)
+            for t in buenas:
+                if abs(len(t) - mediana) > HOLGURA_LONGITUD * mediana:
+                    problemas.append(f"T5.1: {ref}: la opción correcta «{t[:50]}» mide {len(t)} caracteres y la mediana "
+                                     f"de las incorrectas es {mediana:g}: delata por su longitud")
+            con_abs = [t for t in malas_t if _ABSOLUTO.search(t)]
+            if len(con_abs) >= 2 and not any(_ABSOLUTO.search(t) for t in buenas):
+                problemas.append(f"T5.1: {ref}: {len(con_abs)} opciones falsas llevan un absoluto y ninguna cierta")
+            if p["tipo"] in ("opcion", "grafico") and len(buenas) == 1:
+                unas += 1
+                larga += len(buenas[0]) > malas[-1]
+                corta += len(buenas[0]) < malas[0]
+        for veces, cual in ((larga, "larga"), (corta, "corta")):
+            if unas and veces * 3 > unas:
+                problemas.append(f"T5.1: en «{clave}» la correcta es la opción más {cual} en {veces} de las {unas} "
+                                 f"preguntas de una respuesta (tope: un tercio)")
+    problemas += posiciones_cargadas(quices)
+    problemas += [f"T5.1: en «{c}» las claves salen en escalera (a, b, c, d…)" for c in _en_escalera(quices)]
+
+    # --- cobertura: el cuestionario final toca los once módulos de contenido -----
+    final = {p["modulo"] for p in quices.get("cap3-quiz", [])}
+    if final != set(range(1, _N_CONTENIDO + 1)):
+        problemas.append(f"T5.1: el cuestionario final cubre los módulos {sorted(final)} y los de contenido son del 1 "
+                         f"al {_N_CONTENIDO}")
+
+    # --- las entradillas: cuántas preguntas y de qué módulos ---------------
+    for clave, k in MODULO_QUIZ.items():
+        pregs = quices.get(clave, [])
+        cubre = _tramos(p["modulo"] for p in pregs) if pregs else ""
+        cuerpo = mods[k - 1] if len(mods) >= k else ""
+        m = re.search(rf'<div class="quiz" data-quiz="{clave}">\s*<h4>(.*?)</h4>.*?<p[^>]*>(.*?)</p>', cuerpo, re.S)
+        if not m:
+            problemas.append(f"T5.1: no encuentro la entradilla de «{clave}» en el módulo {k}")
+            continue
+        anuncio = _plano(m.group(2))
+        dichas = [int(w) if w.isdigit() else {v: q for q, v in _EN_LETRA.items()}.get(w.lower(), -1)
+                  for w in re.findall(r"\b(\d+|[a-záéíóú]+)\s+(?:preguntas|trampas)\b", anuncio, re.I)
+                  if w.isdigit() or w.lower() in _EN_LETRA.values()]
+        if not dichas or any(x != len(pregs) for x in dichas):
+            problemas.append(f"T5.1: el módulo {k} anuncia {dichas or 'sin número'} preguntas y «{clave}» tiene {len(pregs)}")
+        if f"módulos {cubre}" not in anuncio:
+            problemas.append(f"T5.1: la entradilla de «{clave}» no dice qué módulos cubre, que son {cubre}: «{anuncio}»")
+
+    # --- ninguna cifra escrita en QUIZ_JS -----------------------------------
+    js = "\n".join(l for l in QUIZ_JS.splitlines() if not l.lstrip().startswith("//"))
+    cuerpos = [js[js.index("[", m.end() - 1):_fin(js, js.index("[", m.end() - 1))]
+               for m in re.finditer(r"\n    AUTOEVALUACIONES\['[^']+'\] = \[", js)]
+    for cuerpo in cuerpos:
+        for lit in _LITERAL_JS.findall(cuerpo):
+            texto = lit[1:-1]
+            if _CIFRA_SUELTA.search(_DIGITOS_PERMITIDOS.sub(" ", texto)):
+                problemas.append(f"T5.1: un texto del quiz lleva una cifra escrita a mano: «{texto[:80]}»")
+            hallada = None if texto in _LITERALES_CON_LETRA else _CIFRA_EN_LETRA.search(texto)
+            if hallada:
+                problemas.append(f"T5.1: un texto del quiz lleva la cifra en letra «{hallada.group(0)}» fuera de las "
+                                 f"frases comprobadas: «{texto[:80]}»")
+        sin_lit = _LITERAL_JS.sub("''", cuerpo)
+        sin_lit = re.sub(r"\b(?:modulo|alto|tolerancia):\s*[\d.e-]+|\[\d+\]|,\s*\d+\)", " ", sin_lit)
+        for num in re.findall(r"(?<![\w.])\d[\d.]*", sin_lit):
+            problemas.append(f"T5.1: el quiz calcula o escribe el número {num} fuera de un texto")
+    problemas += _cifras_que_sostienen_las_claves()
+    return problemas
+
+
+SEMILLA_CONOCIDA = "cap3-r5-151"
+
+
 def main() -> int:
     doc = PLANTILLA.read_text(encoding="utf-8")
     print(f"\n=== ensambla_cap3.py ===\nplantilla: {len(doc)/1024:.0f} KB\n")
@@ -5704,7 +6554,8 @@ def main() -> int:
     # El orden de las opciones se decide en `baraja_opciones.py`, y es la
     # corrección del 2026-09-02: escritas de una en una, las 51 preguntas de
     # los cinco capítulos tenían la correcta la PRIMERA, y el motor no baraja.
-    doc = baraja_documento(doc, "cap3")
+    doc = baraja_repartida(doc, "cap3", semilla_conocida=SEMILLA_CONOCIDA, donde="ensambla_cap3.py",
+                           reparte=_buen_reparto)
     doc = completa_entorno(doc)
 
     doc = aplica_boton(doc, PUBLICADO, RAIZ, "franja")
@@ -5732,17 +6583,18 @@ def main() -> int:
     print(f"  {mods} módulos · {sims} simuladores · {mapas} mapas · "
           f"{bl_r} bloques de R y {bl_py} de Python · {cifras} cifras anunciadas")
     print(f"  {lienzos} lienzos, {con_alt} con aria-label · "
-          f"{ejercicios} ejercicios guiados · {quices} autoevaluación")
+          f"{ejercicios} ejercicios guiados · {quices} autoevaluaciones")
 
     problemas = []
     problemas += guardas_de_t33(doc)
     problemas += guardas_de_t34(doc)
+    problemas += guardas_del_quiz(doc)
     if mods != 12:
         problemas.append(f"módulos: {mods} (se esperan 12)")
     if ejercicios != 4:
         problemas.append(f"ejercicios: {ejercicios} (el molde son 4)")
-    if quices != 1:
-        problemas.append(f"autoevaluaciones: {quices} (se espera 1)")
+    if quices != len(TEMAS_QUIZ):
+        problemas.append(f"autoevaluaciones: {quices} (se esperan {len(TEMAS_QUIZ)})")
     if bl_r != bl_py:
         problemas.append(f"R y Python descuadrados: {bl_r} y {bl_py}")
     if lienzos != con_alt:

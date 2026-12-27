@@ -395,6 +395,8 @@ dist_esq <- vapply(ESQUEMAS, function(e) length(unique(unlist(firmas[esq_rej == 
 respetan <- setdiff(ESQUEMAS, vapply(k_no, `[[`, "", "esquema"))
 exige(all(dist_esq[respetan] == length(KS)) && sum(dist_esq) == n_mapas_distintos,
       "los esquemas que respetan k dan un mapa distinto por cada k, y nadie mas repite")
+# R5 · T5.1 (2026-12-27): una pregunta del quiz dice que Head/tails da el MISMO mapa se pida la k que se pida.
+exige(dist_esq[["headtails"]] == 1L, "Head/tails da una sola particion con todas las k que se piden")
 
 D$m1 <- list(
   n_con_dato = sum(ok_des),
@@ -1151,6 +1153,33 @@ exige(isTRUE(tm_v3$valor) && is.na(tm_v3$error), "el codigo de tmap 3 corre en t
 exige(any(grepl("tmap v3 code detected", tm_v3$mensajes, fixed = TRUE)) &&
         any(grepl("instead of `style = \"quantile\"`", tm_v3$mensajes, fixed = TRUE)),
       "y tmap 4 avisa de que es codigo de la 3 y dice como migrarlo")
+# R5 · T5.1 (2026-12-27): dos claves del quiz dependen de lo que tmap DIBUJA, no de lo que avisa: el codigo de la 3
+# clasifica por cuantiles (no ignora `style`), y la paleta cambia los colores sin mover a nadie de clase. Se leen los
+# rellenos de los poligonos del mapa ya construido y se compara que unidades comparten color.
+rellenos_tm <- function(m) {
+  f <- tempfile(fileext = ".png"); grDevices::png(f, 500, 500)
+  on.exit({ grDevices::dev.off(); unlink(f) })
+  g <- suppressMessages(suppressWarnings(tmap::tmap_grob(m)))
+  salida <- list()
+  baja <- function(x) {
+    if (inherits(x, "pathgrob") && length(x$gp$fill) >= nrow(mun)) salida[[length(salida) + 1L]] <<- as.character(x$gp$fill)
+    for (h in x$children) baja(h)
+    if (inherits(x, "gtable")) for (h in x$grobs) baja(h)
+  }
+  baja(g)
+  if (length(salida) != 1L) stop("no encuentro los rellenos de los poligonos del mapa de tmap")
+  salida[[1L]]
+}
+q_tm4 <- function(paleta) rellenos_tm(tm_shape(mun) + tm_polygons(
+  fill = "desercion", fill.scale = tm_scale_intervals(style = "quantile", n = 5, values = paleta)))
+r_v3 <- rellenos_tm(tm_shape(mun) + tm_polygons(col = "desercion", style = "quantile", n = 5, palette = "YlOrRd"))
+r_v4 <- q_tm4("brewer.yl_or_rd")
+exige(identical(r_v3, r_v4) && !identical(r_v3, rellenos_tm(tm_shape(mun) + tm_polygons(
+        fill = "desercion", fill.scale = tm_scale_intervals(values = "brewer.yl_or_rd")))),
+      "el codigo de tmap 3 pinta los cuantiles que se le piden, y no las clases por omision")
+r_otra <- q_tm4("brewer.rd_yl_gn")
+exige(!identical(r_v4, r_otra) && identical(match(r_v4, unique(r_v4)), match(r_otra, unique(r_otra))),
+      "en tmap, cambiar la paleta cambia los colores y no que unidades comparten clase")
 
 # ggplot2: sin cortes, los elige él; con los cortes de classInt, el mapa es el
 # de los cuantiles, cerrados por la derecha.

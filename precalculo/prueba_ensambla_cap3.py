@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-prueba_ensambla_cap3.py — las guardas de «Describir el mapa» saben parar el
-ensamblado
+prueba_ensambla_cap3.py — las guardas del ensamblador («Describir el
+mapa», T3, T4 y el quiz de T5.1) saben parar el ensamblado
 
 Material de Estadística Espacial 2026-II (20929). 2026-11-02.
 
@@ -309,8 +309,63 @@ MUTANTES = [
      '_PROC = D["fuente"]["procedencia"]   # lo que',
      '_PROC = D["fuente"]["procedencia"]; _PROC["men"]["licencia"] = "CC BY 4.0"   # lo que', "UNA licencia"),
     ("la duración declarada de un módulo se sale de ±15 % de la medida",
-     '("Color", "Paletas, luminosidad y daltonismo", "15 min"),', '("Color", "Paletas, luminosidad y daltonismo", "30 min"),',
+     '("Color", "Paletas, luminosidad y daltonismo", "20 min"),', '("Color", "Paletas, luminosidad y daltonismo", "30 min"),',
      "la duración declarada del módulo 5"),
+    # --- R5 · T5.1: las guardas del quiz -------------------------------------
+    ("quiz · una pregunta deja de declarar su módulo",
+     "tipo: 'opcion', modulo: 1,\n        pregunta: 'Un compañero", "tipo: 'opcion',\n        pregunta: 'Un compañero",
+     "no declara `modulo`"),
+    ("quiz · una pregunta remite a un módulo que no es el suyo",
+     "tipo: 'opcion', modulo: 5,\n        pregunta: 'Con visión normal", "tipo: 'opcion', modulo: 4,\n        pregunta: 'Con visión normal",
+     "TEMAS_QUIZ la pone en el módulo 5"),
+    ("quiz · el cuestionario final deja un módulo sin preguntar",
+     "tipo: 'opcion', modulo: 11,", "tipo: 'opcion', modulo: 10,", "el cuestionario final cubre los módulos"),
+    ("quiz · una medida escrita a mano («2 puntos»)",
+     "hace falta un esquema que lo entregue.",
+     "hace falta un esquema que lo entregue, y mueve 2 puntos.", "una cifra escrita a mano"),
+    ("quiz · una distancia escrita a mano («a 1 km»)",
+     "Cada alternativa al coropleto tiene una propiedad que la juzga, y hay que pedirla.",
+     "Cada alternativa al coropleto tiene una propiedad que la juzga, a 1 km.", "una cifra escrita a mano"),
+    ("quiz · una cifra en letra fuera de las frases comprobadas",
+     "El percentil vale respecto de lo que se sorteó, y eso se declara.",
+     "El percentil vale respecto de once sorteos, y eso se declara.", "la cifra en letra «once»"),
+    ("quiz · la entradilla miente sobre los módulos que cubre",
+     'sobre los módulos {_tramos(_cubre("cap3-unidades"))}', "sobre los módulos 8 a 11", "no dice qué módulos cubre"),
+    ("quiz · la opción correcta se delata por la longitud",
+     "con este esquema, pedir otra k no cambia las clases.",
+     "con este esquema, pedir otra k no cambia las clases, y además la función no avisa de nada en absoluto.",
+     "delata por su longitud"),
+    ("quiz · una de varias respuestas se queda con una sola falsa",
+     "como si dentro de cada unidad fuera uniforme.', correcta: true",
+     "como si dentro de cada unidad fuera uniforme.', correcta: false", "al menos dos de cada"),
+    ("quiz · el gráfico deja de dibujar",
+     "        dibujar: graficoTresMapas3,\n", "", "no trae `dibujar`"),
+    ("quiz · el enunciado cambia de caso",
+     "Copias de un tutorial antiguo", "Copias de un manual", "el enunciado de cap3-quiz #6 ya no dice"),
+    ("quiz · con la tasa vuelve a haber empates y la trampa del módulo 3 queda mintiendo",
+     ANTES_DE_LA_TABLA, 'D["m3"]["tasa"]["n_empatados"] = 3\n' + ANTES_DE_LA_TABLA, "de la trampa del módulo 3"),
+    ("quiz · sin condados empatados, el paquete deja de mover unidades",
+     ANTES_DE_LA_TABLA, 'D["m3"]["n_empatados"] = 0\n' + ANTES_DE_LA_TABLA, "de las decisiones que mueven unidades"),
+    ("quiz · la clave se mueve a un distractor (unidades 1)",
+     ["y agregar puede subir o bajar la cifra.', correcta: true,", "la cifra de municipios tiene un error de cálculo.',"],
+     ["y agregar puede subir o bajar la cifra.',", "la cifra de municipios tiene un error de cálculo.', correcta: true,"],
+     "la clave de cap3-unidades #1 se movió"),
+    ("quiz · una medida pegada a su unidad («16km»)",
+     "Cada alternativa al coropleto tiene una propiedad que la juzga, y hay que pedirla.",
+     "Cada alternativa al coropleto tiene una propiedad que la juzga, a 16km.", "una cifra escrita a mano"),
+    ("quiz · «treinta» escrito a mano",
+     "El percentil vale respecto de lo que se sorteó, y eso se declara.",
+     "El percentil vale respecto de treinta sorteos, y eso se declara.", "la cifra en letra «treinta»"),
+    ("quiz · un fragmento ya admitido dentro de otra frase («las tres»)",
+     "El percentil vale respecto de lo que se sorteó, y eso se declara.",
+     "El percentil vale respecto de las tres reglas, y eso se declara.", "la cifra en letra «tres»"),
+    ("quiz · sin barajar, la letra de la correcta queda cargada",
+     '    doc = baraja_repartida(doc, "cap3",', '    doc = doc or baraja_repartida(doc, "cap3",', "la correcta cae en la"),
+    ("quiz · las claves de las trampas salen en escalera",
+     ["return not posiciones_cargadas(quices) and not _en_escalera(quices)", 'SEMILLA_CONOCIDA = "cap3-r5-151"'],
+     ["return not posiciones_cargadas(quices)", 'SEMILLA_CONOCIDA = "cap3-r5-3"'], "las claves salen en escalera"),
+    ("quiz · la frase de fallo de una de varias respuestas remite a otro módulo",
+     "o se rotula el mapa. Módulo 1.", "o se rotula el mapa. Módulo 6.", "no nombra el módulo 1 que declara"),
 ]
 
 # La copia vive en un directorio temporal: sus dos rutas relativas a
@@ -355,11 +410,17 @@ def main() -> int:
             return 1
         print("  OK   control: la copia sin mutar ensambla limpia fuera de lo publicado")
         for nombre, viejo, nuevo, espera in MUTANTES:
-            if fuente.count(viejo) != 1:
+            # Un mutante de dos piezas (mover una marca de una opción a otra) da listas; cada pieza, una sola vez.
+            pares = list(zip(viejo, nuevo)) if isinstance(viejo, list) else [(viejo, nuevo)]
+            veces = [fuente.count(v) for v, _ in pares]
+            if any(x != 1 for x in veces):
                 inertes.append(nombre)
-                print(f"  INERTE  «{nombre}»: la cadena a mutar aparece {fuente.count(viejo)} veces y debía ser 1")
+                print(f"  INERTE  «{nombre}»: la cadena a mutar aparece {veces} veces y debía ser 1")
                 continue
-            cod, sal = ensambla_en_copia(fuente.replace(viejo, nuevo), tmp)
+            mutada = fuente
+            for v, x in pares:
+                mutada = mutada.replace(v, x)
+            cod, sal = ensambla_en_copia(mutada, tmp)
             linea = next((l.strip() for l in sal.splitlines() if espera in l), None)
             if cod != 0 and linea:
                 cazados += 1

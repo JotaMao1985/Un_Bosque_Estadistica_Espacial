@@ -867,6 +867,21 @@ def main() -> int:
     df6 = D["m6"]["defecto"]
     a.cierto(str(prm["scheme"].default) == df6["geopandas"]["scheme"] and prm["k"].default == df6["geopandas"]["k"],
              "GeoPandas: scheme y k por defecto, en el paquete", f"{prm['scheme'].default}, {prm['k'].default}")
+    # R5 · T5.1: la tabla del módulo 6 y una retroalimentación del quiz dicen que GeoPandas, sin esquema, pinta una
+    # rampa continua. Se dibuja la deserción sin declarar nada y se mira el mapa que sale.
+    import geopandas as gpd_
+    import matplotlib
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt_
+    from matplotlib.colors import BoundaryNorm
+    ax_ = gpd_.GeoDataFrame({"v": des}, geometry=gpd_.points_from_xy(range(len(des)), des)).plot(column="v")
+    col_ = ax_.collections[0]
+    col_.update_scalarmappable()
+    tonos_ = len(np.unique(col_.get_facecolors(), axis=0))
+    a.cierto(not isinstance(col_.norm, BoundaryNorm) and col_.get_array() is not None
+             and np.allclose(np.sort(col_.get_array()), np.sort(des)) and tonos_ > 50,
+             "GeoPandas sin esquema: rampa continua, sin clases", f"{tonos_} tonos distintos")
+    plt_.close(ax_.figure)
     ct = df6["tmap"]["cortes_desercion"]
     a.cierto(len(ct) - 1 == df6["tmap"]["n_clases_desercion"] != df6["tmap"]["n"]
              and ct[0] <= des.min() and ct[-1] >= des.max(),
