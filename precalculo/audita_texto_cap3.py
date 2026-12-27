@@ -1006,7 +1006,7 @@ def main() -> int:
     a.cifras()
     # LA DEUDA DE T2.6, SALDADA EN T3.6. Este auditor no llamaba a
     # `soluciones()`, y no era una decisión: era un olvido que se vio desde
-    # el capítulo 4 y quedó anotado en el plan. Los cuatro ejercicios del
+    # el capítulo 4 y quedó anotado en el plan. Los diez ejercicios del
     # capítulo 3 publican sus tablas de paso con el mismo marcado que los
     # de los capítulos 1, 2, 4 y 5, así que la comprobación tenía sujeto y
     # debía estar corriendo sobre ellas desde el principio. Añadirla NO

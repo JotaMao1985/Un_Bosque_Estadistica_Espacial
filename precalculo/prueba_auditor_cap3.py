@@ -224,8 +224,108 @@ def defectos():
     obj("11 · un ejercicio se queda con dos pasos",
         "soluciones", lambda s: s["ejercicios"][0].__setitem__(
             "pasos", s["ejercicios"][0]["pasos"][:2]))
-    obj("11 · desaparece un ejercicio de los cuatro",
-        "soluciones", lambda s: s.__setitem__("ejercicios", s["ejercicios"][:3]))
+
+    obj("11 · desaparece un ejercicio de los diez",
+        "soluciones", lambda s: s.__setitem__("ejercicios", s["ejercicios"][:9]))
+    obj("11 · un ejercicio se queda sin pista",
+        "soluciones", lambda s: s["ejercicios"][4].__setitem__("pista", ""))
+    obj("11 · un ejercicio deja de decir de qué módulo es",
+        "soluciones", lambda s: s["ejercicios"][5].__setitem__("modulos", []))
+
+    # --- 22. R5 · T5.2: cada ejercicio, una cifra o una frase que se corre ------------------------
+    def _ej(k):
+        return lambda d: d["ejercicios"][k - 1]
+
+    def _fila(k, j, valor):
+        obj(f"22 · E{k}: la fila {j + 1} de su tabla se corre", "soluciones",
+            lambda d: _ej(k)(d)["pasos"][j].__setitem__("valor", valor))
+
+    obj("22 · E1: el recuento del umbral 100 cambia", "soluciones",
+        lambda d: _ej(1)(d)["solucion"]["umbrales"][1].__setitem__("sigue_bajo", 13))
+    _fila(1, 4, 45)
+    obj("22 · E2: la tasa cambia con un k más", "soluciones",
+        lambda d: _ej(2)(d)["solucion"]["cambian_74"].__setitem__(2, 3))
+    _fila(2, 0, 24)
+    obj("22 · E3: la clase relativa cambia el recuento de la alta", "soluciones",
+        lambda d: _ej(3)(d)["solucion"].__setitem__("n_alcanza_alta", 371))
+    obj("22 · E3: el ejemplo deja de ser un camaleón", "soluciones",
+        lambda d: _ej(3)(d)["solucion"]["ejemplo"].__setitem__("desercion", 7.1717171717))
+    obj("22 · E3: cuenta las configuraciones que no entregan k", "soluciones",
+        lambda d: _ej(3)(d)["solucion"].__setitem__("n_configuraciones", 28))
+    obj("22 · E4: la luminosidad de un espejo se aparta", "soluciones",
+        lambda d: _ej(4)(d)["solucion"]["medidas"]["PiYG"].__setitem__("espejo_15", 3.1717))
+    obj("22 · E4: una clase se descuadra", "soluciones",
+        lambda d: _ej(4)(d)["solucion"]["tam"].__setitem__(0, 88))
+    obj("22 · E5: con k = 6 deja de cambiar uno", "soluciones",
+        lambda d: _ej(5)(d)["solucion"].__setitem__("cambian_k6", 0))
+    _fila(5, 1, 8)
+    obj("22 · E6: el barrido de puntos se corre", "soluciones",
+        lambda d: _ej(6)(d)["solucion"]["barrido"][1].__setitem__("sin_puntos", 3))
+    _fila(6, 3, 11.1717171717)
+    _fila(7, 4, [-0.3326732197, -0.1171717171])
+    obj("22 · E7: la lectura publica otra cifra municipal", "soluciones",
+        lambda d: _ej(7)(d).__setitem__("lectura", _ej(7)(d)["lectura"].replace("-0.135", "-0.171")))
+    obj("22 · E8: el número de cubiertos sorteado se corre", "soluciones",
+        lambda d: _ej(8)(d)["solucion"].__setitem__("al_menos_una", 771))
+    obj("22 · E8: la semilla del enunciado no es la de la solución", "soluciones",
+        lambda d: _ej(8)(d).__setitem__("enunciado", _ej(8)(d)["enunciado"].replace("set.seed(3126)", "set.seed(3127)")))
+    _fila(8, 2, [787, 71])
+    _fila(9, 6, [22, 28])
+    obj("22 · E9: la correlación dentro de los municipios se corre", "soluciones",
+        lambda d: _ej(9)(d)["solucion"].__setitem__("r_dentro", 0.1717171717))
+    _fila(10, 2, 1071)
+    obj("22 · E10: la lectura publica otra parte del área", "soluciones",
+        lambda d: _ej(10)(d).__setitem__("lectura", _ej(10)(d)["lectura"].replace("5.4 %", "7.1 %")))
+
+    def _texto(nombre, k, campo, antes, despues):
+        def muta(d):
+            assert antes in _ej(k)(d)[campo], (nombre, _ej(k)(d)[campo])
+            _ej(k)(d)[campo] = _ej(k)(d)[campo].replace(antes, despues, 1)
+        obj(f"22 · {nombre}", "soluciones", muta)
+
+    # Verificación de T5.2: los tres defectos que pasaban, y sus parientes en enunciados, pistas y lecturas.
+    _texto("E1: «18 de 20» pasa a «8 de 20»", 1, "lectura", "en 18 de 20", "en 8 de 20")
+    _texto("E9: «7 de los 28» pasa a «2 de los 28»", 9, "lectura", "En 7 de los 28", "En 2 de los 28")
+    obj("22 · E8: la fila (d) pasa a «declarar nada»", "soluciones",
+        lambda d: _ej(8)(d)["pasos"][6].__setitem__("valor", "declarar nada"))
+    _texto("E2: el enunciado dice otros tantos condados", 2, "enunciado", "los 100 condados", "los 101 condados")
+    _texto("E4: el enunciado dice en letra otras tantas clases", 4, "enunciado", "cinco clases", "tres clases")
+    _texto("E5: el enunciado dice en letra otras tantas clases", 5, "enunciado", "cinco clases", "cuatro clases")
+    _texto("E6: la lectura redondea de otra forma el factor", 6, "lectura", "12.9 veces", "13 veces")
+    _texto("E8: el rango entre semillas se estrecha", 8, "lectura", "va de 9 a 19", "va de 16 a 19")
+    _texto("E9: la lectura publica otra cota de las submuestras", 9, "lectura", "va de 0.16", "va de 0.19")
+    # Segunda verificación: el signo, los números en letra que faltaban, las fracciones y las etiquetas de las filas.
+    _texto("E7: una cota de la lectura pierde el signo", 7, "lectura", "de -0.192", "de 0.192")
+    obj("22 · E3: la cuenta de mapclassify con clases de un cuarto se corre", "soluciones",
+        lambda d: _ej(3)(d)["solucion"].__setitem__("n_alta_cuarto_py", 225))
+    _texto("E4: un corte del enunciado pierde el signo", 4, "enunciado", "−0.5, 0.5", "0.5, 0.5")
+    _texto("E3: «un cuarto» pasa a «un tercio»", 3, "enunciado", "un cuarto", "un tercio")
+    _texto("E8: «más de la mitad» pasa a «más de un tercio»", 8, "enunciado", "más de la mitad", "más de un tercio")
+    _texto("E8: aparece una cifra en letra que no se vigilaba", 8, "pista", "un vector", "dieciocho vectores")
+
+    def _etiqueta(nombre, k, j, antes, despues):
+        def muta(d):
+            p = _ej(k)(d)["pasos"][j]
+            assert antes in p["paso"], (nombre, p["paso"])
+            p["paso"] = p["paso"].replace(antes, despues, 1)
+        obj(f"22 · {nombre}", "soluciones", muta)
+
+    _etiqueta("E1: la etiqueta de una fila cambia un umbral", 1, 0, "300", "200")
+    _etiqueta("E2: la etiqueta de una fila cambia el año", 2, 3, "1979", "1978")
+    _etiqueta("E3: la etiqueta pone el municipio en otro departamento", 3, 5, "Antioquia", "Chocó")
+    _etiqueta("E6: la etiqueta nombra otro departamento", 6, 2, "Guainía", "Vaupés")
+    obj("22 · E3: la configuración nombrada no es la que más reúne", "soluciones",
+        lambda d: _ej(3)(d)["solucion"]["ejemplo"].update(config_alta="quantile/k=4", tam_clase_alta=281))
+    obj("22 · E3: el recuento con clases de un cuarto se corre", "soluciones",
+        lambda d: _ej(3)(d)["solucion"].__setitem__("n_baja_cuarto", 281))
+    obj("22 · E8: la unión con más sorteos se corre", "soluciones",
+        lambda d: _ej(8)(d)["solucion"].__setitem__("al_menos_una_mas", 947))
+    obj("22 · E8: los elegidos con pocos estudiantes se corren", "soluciones",
+        lambda d: _ej(8)(d)["solucion"].__setitem__("pocos_directo", 5))
+    obj("22 · E9: la cota alta de las submuestras se corre", "soluciones",
+        lambda d: _ej(9)(d)["solucion"].__setitem__("sub_hi", 0.5171717171))
+    obj("22 · M7: los departamentos sin punto sin el mínimo se corren", "datos",
+        lambda d: d["m7"]["dot_density"]["minimo"].__setitem__("n_anadidos", 1))
 
     # --- 12. Coherencia entre módulos --------------------------------
     obj("12 · dentro + entre deja de sumar el 100 % de la varianza",
@@ -347,13 +447,6 @@ def defectos():
         "datos", lambda d: d["m10"]["nube_municipal"]["n"].reverse())
     obj("17 · la nube departamental pierde un departamento",
         "datos", lambda d: [d["m10"]["nube_departamental"][k].pop() for k in ("x", "p", "n")])
-    obj("17 · E1 vuelve a la clase relativa sobre k",
-        "soluciones", lambda d: d["ejercicios"][0]["solucion"].update(
-            n_alcanza_alta=371))
-    obj("17 · el ejemplo de E1 deja de ser un camaleón",
-        "soluciones", lambda d: d["ejercicios"][0]["solucion"]["ejemplo"].__setitem__("desercion", 7.1717171717))
-    obj("17 · el porcentaje de camaleones de E1 se descuadra",
-        "soluciones", lambda d: d["ejercicios"][0]["solucion"].__setitem__("pct_camaleon", 27.1717171717))
 
     # --- 18. Lo que se ve en cada mapa (2026-11-02) ----------------------
     # La descripción larga de cada mapa dice DÓNDE pasa algo y QUIÉN lo
@@ -516,8 +609,6 @@ def defectos():
         "datos", lambda d: me(d)["azar_pocos"].__setitem__("r_sin_media", 0.5217171717))
     obj("21 · las contiguas se corren tres centésimas con pesos",
         "datos", lambda d: d["m9"]["contiguas"].__setitem__("media", d["m9"]["contiguas"]["media"] + 0.03))
-    obj("21 · E3: la media contigua sin pesos se aparta del sorteo del auditor",
-        "soluciones", lambda d: d["ejercicios"][2]["solucion"]["sin_ponderar"].__setitem__("contiguas", 0.1371717171))
     obj("19 · la r de las piezas cambia",
         "datos", lambda d: d["m9"]["piezas"].__setitem__("r_ponderada", 0.3717171717))
     obj("19 · el intervalo de muestreo de una r con 33 unidades se estrecha",
@@ -529,19 +620,6 @@ def defectos():
         "datos", lambda d: d["m11"]["estrato"]["barrido"][-1].__setitem__("n_fuera", 12))
     obj("19 · un caso citado vuelve a traer una lección sin fuente leída",
         "datos", lambda d: d["m11"]["casos_citados"][0].__setitem__("leccion", "una lección"))
-    obj("19 · E1 vuelve a contar los camaleones de Head/tails (291)",
-        "soluciones", lambda d: d["ejercicios"][0]["solucion"].update(
-            n_camaleon=291, pct_camaleon=100 * 291 / 1121))
-    obj("19 · E1 cuenta las configuraciones que no entregan k",
-        "soluciones", lambda d: d["ejercicios"][0]["solucion"].__setitem__("n_configuraciones", 28))
-    obj("19 · la mediana de los más bajos en E2 se aparta del módulo 2",
-        "soluciones", lambda d: d["ejercicios"][1]["solucion"]["medianas"].__setitem__("bajos", 41))
-    obj("19 · E3 deja de decir que sin ponderador la brecha crece",
-        "soluciones", lambda d: d["ejercicios"][2]["solucion"]["sin_ponderar"].__setitem__("brecha", 0.0171717171))
-    obj("19 · E4 vuelve a declarar un cambio de signo",
-        "soluciones", lambda d: d["ejercicios"][3]["solucion"].__setitem__("cambia_de_signo", True))
-    obj("19 · un intervalo de E4 deja de salir de su r y su n",
-        "soluciones", lambda d: d["ejercicios"][3]["solucion"]["barrido"][1].__setitem__("lo", 0.2717171717))
 
     # --- 20. R2 (2026-12-17) · las figuras nuevas: cada control, un defecto --------------------------
     # El embudo del módulo 2

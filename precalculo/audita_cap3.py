@@ -82,7 +82,9 @@ import math
 import os
 import pathlib
 import re
+import subprocess
 import sys
+import tempfile
 import warnings
 
 warnings.filterwarnings("ignore")
@@ -272,7 +274,549 @@ def enumera_trazados(lado, n_dist, por_dist):
     return salida
 
 
-# =====================================================================
+# =====================================================================# ---------------------------------------------------------------------
+# R5 · T5.2: los diez ejercicios, rehechos aquí
+# ---------------------------------------------------------------------
+# Todo se vuelve a calcular en Python desde `entrega/datos/`, que es lo que tiene el estudiante, y se compara con
+# la solución Y con la fila de la tabla que se publica. Lo que R sortea (las particiones del ejercicio 8) se
+# vuelve a sortear llamando a `rscript.sh` con la semilla y el número de réplicas QUE DICE EL ENUNCIADO.
+_E8_R = r"""
+suppressPackageStartupMessages({library(spdep); library(sf)})
+ent <- commandArgs(TRUE)[1]
+d <- st_drop_geometry(st_read(file.path(ent, "cap1_municipios.gpkg"), quiet = TRUE))
+s <- read.csv(file.path(ent, "cap3_municipios_conteo_puntaje.csv"), colClasses = c(divipola = "character"))
+i <- match(d$divipola, s$divipola); n <- s$n[i]; p <- s$punt[i]
+nb <- suppressWarnings(read.gal(file.path(ent, "cap1_municipios_reina.gal"), override.id = TRUE))
+np <- n * p
+cinco <- function(z) {
+  ok <- !is.na(z) & !is.na(p)
+  m <- tapply(np[ok], z[ok], sum) / tapply(n[ok], z[ok], sum)
+  elegidas <- as.integer(names(sort(m))[1:5])
+  !is.na(z) & z %in% elegidas
+}
+zonas <- function(k) {
+  z <- rep(NA_integer_, length(nb)); sem <- sample(length(nb), k); z[sem] <- seq_len(k)
+  borde <- lapply(sem, function(a) { v <- nb[[a]]; v[v > 0 & is.na(z[v])] })
+  while (any(lengths(borde) > 0)) {
+    for (j in sample(which(lengths(borde) > 0))) {
+      libres <- borde[[j]][is.na(z[borde[[j]]])]
+      if (!length(libres)) { borde[[j]] <- integer(0); next }
+      a <- libres[sample.int(length(libres), 1)]; z[a] <- j
+      v <- nb[[a]]; v <- v[v > 0]
+      borde[[j]] <- unique(c(setdiff(borde[[j]], a), v[is.na(z[v])]))
+    }
+  }
+  z
+}
+dep <- cinco(as.integer(factor(substr(d$divipola, 1, 2))))
+set.seed(as.integer(commandArgs(TRUE)[2])); R <- as.integer(commandArgs(TRUE)[3])
+veces <- function(r) rowSums(vapply(seq_len(r), function(i) cinco(zonas(33)), logical(length(nb))))
+f <- veces(R) / R
+base <- c(sum(f > 0), sum(f > 0.5), sum(dep & f > 0.5))
+set.seed(as.integer(commandArgs(TRUE)[2])); mas <- sum(veces(as.integer(commandArgs(TRUE)[4])) > 0)
+otras <- vapply(seq_len(as.integer(commandArgs(TRUE)[5])), function(z) {
+  set.seed(z); as.integer(sum(dep & veces(R) / R > 0.5)) }, integer(1))
+cat(base, mas, min(otras), max(otras), "\n")
+"""
+
+
+def _guardado(nombre: str, clave: list, calcula):
+    """Un cálculo caro, guardado en `precalculo/cache/` con la huella de TODO lo que lo decide: el guion, los
+    archivos que lee y sus parámetros. El arnés de defectos corre este auditor cientos de veces."""
+    h = hashlib.sha256()
+    for c in clave:
+        h.update(c if isinstance(c, bytes) else str(c).encode())
+    ruta = PRECALCULO / "cache" / f"audita_cap3_{nombre}.json"
+    if ruta.exists():
+        g = json.loads(ruta.read_text(encoding="utf-8"))
+        if g.get("huella") == h.hexdigest():
+            return g["valor"]
+    valor = calcula()
+    if valor:
+        ruta.parent.mkdir(exist_ok=True)
+        ruta.write_text(json.dumps({"huella": h.hexdigest(), "valor": valor}), encoding="utf-8")
+    return valor
+
+
+def _sorteo_e8(semilla: int, replicas: int, mas: int, otras: int) -> list[int]:
+    ent = RAIZ / "entrega" / "datos"
+    args = [str(semilla), str(replicas), str(mas), str(otras)]
+
+    def calcula():
+        with tempfile.TemporaryDirectory() as td:
+            guion = pathlib.Path(td) / "e8.R"
+            guion.write_text(_E8_R, encoding="utf-8")
+            sal = subprocess.run(["sh", str(PRECALCULO / "rscript.sh"), str(guion), str(ent), *args],
+                                 capture_output=True, text=True, timeout=1800, cwd=str(RAIZ))
+        return [] if sal.returncode else [int(x) for x in sal.stdout.strip().splitlines()[-1].split()]
+
+    leidos = [(ent / f).read_bytes() for f in ("cap1_municipios.gpkg", "cap3_municipios_conteo_puntaje.csv",
+                                                 "cap1_municipios_reina.gal")]
+    return _guardado("e8", [_E8_R, *args, *leidos], calcula)
+
+
+def _submuestras_e9(n: int, veces: int) -> list[float]:
+    """La ponderada de la cohorte entera y el 95 % central de `veces` submuestras de `n`, con el sorteo de numpy
+    (no es el de R: las dos colas solo pueden coincidir hasta el ruido del muestreo)."""
+    crudo = RAIZ / "datos" / "crudo" / "saber11_20224.csv"
+
+    def calcula():
+        c = pd.read_csv(crudo, usecols=["estu_estadoinvestigacion", "cole_cod_mcpio_ubicacion",
+                                        "fami_estratovivienda", "punt_global"])
+        c = c[(c.estu_estadoinvestigacion == "PUBLICAR") & c.fami_estratovivienda.str.fullmatch(r"Estrato [1-6]",
+                                                                                               na=False)]
+        c = c.dropna(subset=["cole_cod_mcpio_ubicacion", "punt_global"])
+        muni = pd.factorize(c.cole_cod_mcpio_ubicacion)[0]
+        x, y = c.fami_estratovivienda.str[-1].astype(float).to_numpy(), c.punt_global.to_numpy(float)
+
+        def pond(idx):
+            m = muni[idx]
+            w = np.bincount(m).astype(float)
+            ok = w > 0
+            mx, my = np.bincount(m, x[idx])[ok] / w[ok], np.bincount(m, y[idx])[ok] / w[ok]
+            v = np.cov(mx, my, aweights=w[ok])
+            return float(v[0, 1] / math.sqrt(v[0, 0] * v[1, 1]))
+
+        rng = np.random.default_rng(3126)
+        sub = [pond(rng.choice(len(x), n, replace=False)) for _ in range(veces)]
+        return [pond(np.arange(len(x))), float(np.quantile(sub, 0.025)), float(np.quantile(sub, 0.975))]
+
+    return _guardado("e9", [n, veces, crudo.stat().st_size, crudo.stat().st_mtime_ns], calcula)
+
+
+# Las cifras ESCRITAS de un texto de ejercicio, en orden: enteros, decimales, millares con su espacio fino y números
+# en letra. «Saber 11», el nombre del examen, y lo que va entre comillas de código no son cifras.
+# Con su signo, si va pegado a la cifra. «uno» y «una» quedan fuera: casi siempre son artículo. Las fracciones en letra
+# («un cuarto», «más de la mitad») cuentan como cifras.
+_EN_LETRA = ("cero|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciséis|diecisiete|"
+             "dieciocho|diecinueve|veinte|veintiún|veintiuno|veintiuna|veintidós|veintitrés|veinticuatro|veinticinco|"
+             "veintiséis|veintisiete|veintiocho|veintinueve|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|"
+             "cien|ciento|doscient[oa]s|trescient[oa]s|cuatrocient[oa]s|quinient[oa]s|seiscient[oa]s|setecient[oa]s|"
+             "ochocient[oa]s|novecient[oa]s|mil|millón|millones|mitad|tercios?|cuartos?|quintos?|doble|triple")
+
+
+def _escritas(texto: str) -> list[str]:
+    t = re.sub(r"`[^`]*`|Saber 11", " ", texto)
+    return [c.lower().replace("\u2212", "-") for c in re.findall(
+        rf"(?<![\w.])(?:[-\u2212](?=\d))?\d+(?:\u202f\d{{3}})*(?:\.\d+)?(?!\w)|(?i:\b(?:{_EN_LETRA})\b)", t)]
+
+
+def _mil(x: int) -> str:
+    return f"{int(x):,}".replace(",", "\u202f")
+
+
+def _numeros(x):
+    if isinstance(x, list):
+        return [z for y in x for z in _numeros(y)]
+    return [x]
+
+
+def _como_r(cortes_de, x, k):
+    """La clase de cada valor con intervalos que incluyen su límite inferior, como `classInt`."""
+    return np.searchsorted(cortes_de(x, k), x, side="right")
+
+
+_q = lambda x, k: np.quantile(x, np.arange(1, k) / k)
+_ig = lambda x, k: np.linspace(x.min(), x.max(), k + 1)[1:-1]
+
+
+def audita_ejercicios(a, S, rejilla, D_EMBUDO, D_FUENTE) -> None:
+    import geopandas as gpd
+    import libpysal
+    import mapclassify as mc
+    from scipy import stats
+
+    ent = RAIZ / "entrega" / "datos"
+    ej = S["ejercicios"]
+    a.igual(len(ej), 10, "diez ejercicios, como el capítulo 2")
+    for i, e in enumerate(ej, 1):
+        a.cierto(bool(e.get("enunciado")) and bool(e.get("lectura")), f"E{i}: tiene enunciado y lectura", e["titulo"])
+        a.cierto(len(e.get("pista", "")) >= 40, f"E{i}: tiene pista")
+        a.cierto(bool(e.get("modulos")), f"E{i}: dice de qué módulo es")
+        a.cierto(len(e.get("pasos", [])) >= 3, f"E{i}: al menos tres pasos", f"{len(e.get('pasos', []))} pasos")
+        a.cierto(bool(e.get("solucion")), f"E{i}: tiene solución calculada")
+    mods = set()
+    for e in ej:
+        mods |= set(_numeros(e.get("modulos", [])))
+    a.cierto(sorted(mods) == list(range(1, 12)), "entre todos cubren los módulos 1 a 11", str(sorted(mods)))
+    if len(ej) != 10 or not all(e.get("solucion") and e.get("pasos") for e in ej):
+        return
+
+    d = gpd.read_file(ent / "cap1_municipios.gpkg")
+    g = gpd.read_file(ent / "cap2_municipios.gpkg")
+    area = d.divipola.map(dict(zip(g.divipola, g.area))).to_numpy()
+    nombre = dict(zip(g.divipola, g.municipio))
+    depto = dict(zip(g.divipola, g.departamento))
+    s = pd.read_csv(ent / "cap3_municipios_conteo_puntaje.csv", dtype={"divipola": str})
+
+    def tabla(k, esperado):
+        """La tabla publicada del ejercicio `k`, fila por fila, contra lo recalculado aquí (None: no se mira)."""
+        pasos = ej[k - 1]["pasos"]
+        a.igual(len(pasos), len(esperado), f"E{k}: filas de su tabla")
+        for j, (p, esp) in enumerate(zip(pasos, esperado), 1):
+            if esp is None:
+                continue
+            v, w = _numeros(p["valor"]), _numeros(esp)
+            igual = len(v) == len(w) and all(
+                (x == y) if isinstance(y, str) else
+                (not isinstance(x, str) and abs(float(x) - float(y)) <= 2e-6 * max(1.0, abs(float(y))))
+                for x, y in zip(v, w))
+            a.cierto(igual, f"E{k}: fila {j} de su tabla", f"publica {p['valor']} · aquí {esp}")
+
+    def sol(k, clave, esperado, tol=2e-6):
+        v, w = _numeros(ej[k - 1]["solucion"].get(clave, [])), _numeros(esperado)
+        a.cierto(len(v) == len(w) and all(abs(float(x) - float(y)) <= tol * max(1.0, abs(float(y)))
+                                          for x, y in zip(v, w)),
+                 f"E{k}: {clave}", f"publica {ej[k - 1]['solucion'].get(clave)} · aquí {esperado}")
+
+    # --- E1: el umbral -------------------------------------------------
+    um = [int(x) for x in re.findall(r"\d+", re.search(r"umbrales ([\d, y]+) \(", ej[0]["enunciado"]).group(1))]
+    top = lambda x: set(x.sort_values(["punt", "divipola"], ascending=[False, True]).divipola.head(20))
+    low = lambda x: set(x.sort_values(["punt", "divipola"]).divipola.head(20))
+    fuera, pct, al, ba = [], [], [], []
+    for u in um:
+        q = s[s.n >= u]
+        fuera.append(len(s) - len(q))
+        pct.append(100 * (1 - q.n.sum() / s.n.sum()))
+        al.append(len(top(s) & top(q)))
+        ba.append(len(low(s) & low(q)))
+    peor = int(s.sort_values(["punt", "divipola"]).n.iloc[0])
+    a.cierto([z["umbral"] for z in ej[0]["solucion"]["umbrales"]] == um, "E1: los umbrales son los del enunciado", str(um))
+    for clave, val in (("fuera", fuera), ("pct_estudiantes", pct), ("sigue_alto", al), ("sigue_bajo", ba)):
+        a.cierto(all(abs(z[clave] - y) < 1e-6 for z, y in zip(ej[0]["solucion"]["umbrales"], val)),
+                 f"E1: {clave}, rehecho", str(val))
+    sol(1, "n_peor", peor)
+    tabla(1, [fuera, pct, al, ba, peor])
+
+    # --- E2: tasa y empates -------------------------------------------
+    nc = gpd.read_file(ent / "cap1_nc.gpkg")
+
+    def cambian(x, k):
+        x = np.asarray(x, float)
+        return int((mc.Quantiles(x, k=k).yb != _como_r(_q, x, k)).sum())
+
+    c79 = cambian(nc.SID79, 5)
+    empatan = int(np.isin(np.asarray(nc.SID79, float), _q(np.asarray(nc.SID79, float), 5)).sum())
+    t79 = cambian(1000 * nc.SID79 / nc.BIR79, 5)
+    b = {y: [cambian(1000 * nc["SID" + y] / nc["BIR" + y], k) for k in range(3, 9)] for y in ("74", "79")}
+    difieren = [k for k, v in zip(range(3, 9), b["74"]) if v]
+    ceros = [int((nc.SID74 == 0).sum()), int((nc.SID79 == 0).sum())]
+    a.cierto(difieren == [k for k, v in zip(range(3, 9), b["79"]) if v], "E2: 1974 y 1979 fallan en los mismos k")
+    a.cierto(difieren == [k for k in range(3, 9) if any(99 * j % k == 0 for j in range(1, k))],
+             "E2: son los k en que el corte cae en un dato", str(difieren))
+    sol(2, "cambian_74", b["74"])
+    sol(2, "cambian_79", b["79"])
+    sol(2, "ks_con_diferencias", difieren)
+    tabla(2, [c79, empatan, t79, difieren, b["74"], b["79"], "el esquema, el k y el programa (o el lado cerrado)"])
+    a.cierto(not any((_q(np.asarray(1000 * nc["SID" + y] / nc["BIR" + y], float), k) == 0).any()
+                     for y in ("74", "79") for k in range(3, 9)), "E2: los ceros no tocan ningún corte")
+
+    # --- E3: el mapa que quieras --------------------------------------
+    # El mismo de la R1. Aquí la respuesta tiene que ser la misma con classInt (rehecho) y con mapclassify.
+    des = d.desercion.dropna().to_numpy()
+    cod = d.divipola[d.desercion.notna()].to_numpy()
+    ks = range(3, 10)
+    e3 = ej[2]["solucion"]
+    valen = [r for r in rejilla if r["esquema"] != "headtails" and r["n_clases"] == r["k"]]
+    a.igual(len(valen), e3["n_configuraciones"], "E3: las configuraciones que entregan k")
+    a.igual(sum(1 for r in rejilla if r["esquema"] != "headtails"), e3["n_probadas"], "E3: las probadas")
+
+    def extremos(clases):
+        alta, baja = np.zeros(len(des), bool), np.zeros(len(des), bool)
+        for k_ in ks:
+            for c_ in clases(k_):
+                alta |= c_ == k_ - 1
+                baja |= c_ == 0
+        return alta, baja
+
+    en_r = extremos(lambda k_: (_como_r(_ig, des, k_), _como_r(_q, des, k_), mc.FisherJenks(des, k=k_).yb))
+    en_py = extremos(lambda k_: (mc.EqualInterval(des, k=k_).yb, mc.Quantiles(des, k=k_).yb,
+                                 mc.FisherJenks(des, k=k_).yb))
+    for nom, (al_, ba_) in (("classInt", en_r), ("mapclassify", en_py)):
+        a.igual(int(al_.sum()), e3["n_alcanza_alta"], f"E3, {nom}: alcanzan la más alta")
+        a.igual(int(ba_.sum()), e3["n_alcanza_baja"], f"E3, {nom}: alcanzan la más baja")
+        a.igual(int((al_ & ba_).sum()), e3["n_camaleon"], f"E3, {nom}: alcanzan las dos")
+    a.cierto(bool(np.array_equal(en_r[0] & en_r[1], en_py[0] & en_py[1])), "E3: en R y Python, los mismos")
+    cam = en_r[0] & en_r[1]
+    ej3 = e3["ejemplo"]
+    i_peor = np.where(cam)[0][np.argmax(des[cam])]
+    a.cierto(ej3["municipio"] == nombre[cod[i_peor]] and abs(ej3["desercion"] - des[i_peor]) < 1e-9
+             and int((des < des[i_peor]).sum()) == ej3["n_por_debajo"], "E3: el ejemplo", ej3["municipio"])
+    tam_de = lambda cfg_: next(r["tam"] for r in valen if f"{r['esquema']}/k={r['k']}" == cfg_)
+    a.cierto(tam_de(ej3["config_alta"])[-1] == ej3["tam_clase_alta"]
+             and tam_de(ej3["config_baja"])[0] == ej3["tam_clase_baja"], "E3: el tamaño de sus dos clases")
+    a.igual(100.0 * ej3["tam_clase_baja"] / len(des), ej3["pct_clase_baja"], "E3: su clase baja, en %", tol=1e-6)
+    a.igual(e3["n_camaleon_cuarto"], 0, "E3: con clases de un cuarto, ninguno")
+    a.igual(100 * e3["n_camaleon"] / len(des), e3["pct_camaleon"], "E3: su porcentaje", tol=1e-6)
+    a.cierto(abs(des[cam].min() - e3["desercion_camaleones"]["min"]) < 1e-9
+             and abs(des[cam].max() - e3["desercion_camaleones"]["max"]) < 1e-9, "E3: entre qué valores están")
+    CUARTO = len(des) / 4
+    alta4, baja4 = np.zeros(len(des), bool), np.zeros(len(des), bool)
+    for k_ in ks:
+        for c_ in (_como_r(_ig, des, k_), _como_r(_q, des, k_), mc.FisherJenks(des, k=k_).yb):
+            if (c_ == k_ - 1).sum() <= CUARTO:
+                alta4 |= c_ == k_ - 1
+            if (c_ == 0).sum() <= CUARTO:
+                baja4 |= c_ == 0
+    sol(3, "n_alta_cuarto", int(alta4.sum()))
+    sol(3, "n_baja_cuarto", int(baja4.sum()))
+    alta4p, baja4p = np.zeros(len(des), bool), np.zeros(len(des), bool)
+    for k_ in ks:
+        for c_ in (mc.EqualInterval(des, k=k_).yb, mc.Quantiles(des, k=k_).yb, mc.FisherJenks(des, k=k_).yb):
+            if (c_ == k_ - 1).sum() <= CUARTO:
+                alta4p |= c_ == k_ - 1
+            if (c_ == 0).sum() <= CUARTO:
+                baja4p |= c_ == 0
+    sol(3, "n_alta_cuarto_py", int(alta4p.sum()))
+    sol(3, "n_baja_cuarto_py", int(baja4p.sum()))
+    a.igual(int((alta4p & baja4p).sum()), 0, "E3: con mapclassify y clases de un cuarto, tampoco ninguno")
+    tabla(3, [e3["n_probadas"], len(valen), int(en_r[0].sum()), int(en_r[1].sum()), int(cam.sum()),
+              float(des[i_peor]), tam_de(ej3["config_alta"])[-1], tam_de(ej3["config_baja"])[0],
+              [int(alta4.sum()), int(baja4.sum()), int((alta4 & baja4).sum())]])
+    # B2: de las configuraciones que ponen al municipio del ejemplo en cada extremo, las nombradas son las que
+    # lo ponen junto a más municipios.
+    for extremo, cfg, pos_ in (("alta", ej3["config_alta"], -1), ("baja", ej3["config_baja"], 0)):
+        con = []
+        for r_ in valen:
+            if r_["esquema"] == "sd":
+                continue
+            k_ = r_["k"]
+            c_ = (_como_r(_ig, des, k_) if r_["esquema"] == "equal" else _como_r(_q, des, k_)
+                  if r_["esquema"] == "quantile" else mc.FisherJenks(des, k=k_).yb)
+            if c_[i_peor] == (k_ - 1 if pos_ == -1 else 0):
+                con.append(int((c_ == c_[i_peor]).sum()))
+        a.cierto(tam_de(cfg)[pos_] == max(con), f"E3: {cfg} es la que más municipios reúne en su clase {extremo}")
+
+    # --- E4: las paletas ----------------------------------------------
+    e4 = ej[3]["solucion"]
+    cortes = [float(x.replace("−", "-")) for x in re.findall(r"−?\d+(?:\.\d+)?", re.search(
+        r"cortes en (.*?) puntos", ej[3]["enunciado"]).group(1).replace(" y ", ", "))]
+    a.cierto(cortes == [-2.0, -0.5, 0.5, 2.0], "E4: los cortes del enunciado", str(cortes))
+    clase = np.searchsorted(cortes, des - np.median(des), side="right")
+    tam = [int(x) for x in np.bincount(clase, minlength=5)]
+    sol(4, "tam", tam)
+    medidas = {}
+    for p, hexes in e4["colores"].items():
+        L = srgb_a_lab(hexes)[:, 0]
+        lab_d = srgb_a_lab(cvd(hexes, "deuteranopia"))
+        mini = lambda v: min(float(np.linalg.norm(v[i] - v[j])) for i in range(5) for j in range(i + 1, 5))
+        medidas[p] = [mini(lab_d), mini(L[:, None]), abs(float(L[0] - L[4])), abs(float(L[1] - L[3]))]
+        for que, val in zip(("deut", "gris", "espejo_15", "espejo_24"), medidas[p]):
+            a.cierto(abs(e4["medidas"][p][que] - val) < 0.3, f"E4: {p}, {que}",
+                     f"R {e4['medidas'][p][que]:.2f} · py {val:.2f}")
+    a.cierto([h.upper() for h in e4["colores"]["viridis"]] ==
+             [h.upper() for h in ("#4B0055", "#00588B", "#009B95", "#53CC67", "#FDE333")],
+             "E4: viridis es la de hcl.colors(5)")
+    nombres = ("BrBG", "PiYG", "viridis")
+    tabla(4, [tam] + [[e4["medidas"][p][q] for p in nombres] for q in ("deut", "gris", "espejo_15", "espejo_24")]
+          + ["BrBG o PiYG con la mediana rotulada; una secuencial o dos mapas"])
+    a.cierto(medidas["BrBG"][2] < 3 and medidas["BrBG"][3] < 3 and medidas["PiYG"][3] < 6
+             and medidas["PiYG"][2] > 10 and medidas["viridis"][2] > 40 and medidas["viridis"][3] > 30,
+             "E4: lo que la lectura dice de los espejos en gris")
+
+    # --- E5: el mapa con huecos ---------------------------------------
+    x = d.s11_punt_medio.to_numpy()
+    xv = x[np.isfinite(x)]
+    camb = {k: int((mc.Quantiles(xv, k=k).yb != _como_r(_q, xv, k)).sum()) for k in (5, 6)}
+    br = np.quantile(xv, np.arange(6) / 5)
+    sol(5, "cambian_k5", camb[5])
+    sol(5, "cambian_k6", camb[6])
+    sol(5, "cortes", list(br))
+    sol(5, "n_sin_dato", int(np.isnan(x).sum()))
+    tabla(5, [len(xv), int(np.isnan(x).sum()), "Missing", camb[5], camb[6], list(br)])
+
+    # --- E6: el valor del punto ---------------------------------------
+    dp = pd.read_csv(ent / "cap3_departamentos.csv", dtype={"cod_dep": str}).set_index("cod_dep")
+    dp["km2"] = pd.Series(g.area.to_numpy()).groupby(g.divipola.str[:2].to_numpy()).sum() / 1e6
+    valores = [int(z.replace("\u202f", "")) for z in re.findall(r"\d+(?:\u202f\d{3})*", re.search(
+        r"Con ((?:\d|\u202f|, | y )+) estudiantes por punto", ej[5]["enunciado"]).group(1))]
+    pts = [np.round(dp.n_est / v).astype(int) for v in valores]
+    chico = int(dp.n_est.min())
+    km = lambda c: float(dp.km2[c] / np.round(dp.n_est[c] / 2000))
+    top5 = dp.nlargest(5, "km2")
+    parte = [100 * top5.km2.sum() / dp.km2.sum(), 100 * top5.n_est.sum() / dp.n_est.sum()]
+    a.cierto(all(z["puntos"] == int(q.sum()) and z["sin_puntos"] == int((q == 0).sum())
+                 for z, q in zip(ej[5]["solucion"]["barrido"], pts)), "E6: el barrido de puntos")
+    sol(6, "factor_pequeno", 10000 / chico)
+    sol(6, "km2_antioquia", km("05"), 1e-5)
+    sol(6, "km2_bogota", km("11"), 1e-5)
+    tabla(6, [[int(q.sum()) for q in pts], [int((q == 0).sum()) for q in pts], chico, 10000 / chico,
+              [km("05"), km("11")], [int(dp.n_est["05"]), int(dp.n_est["11"])], parte])
+
+    # --- E7: la escala ------------------------------------------------
+    y = d.dropna(subset=["desercion", "s11_punt_medio"])
+    ag = y.groupby(y.divipola.str[:2])[["desercion", "s11_punt_medio"]].mean()
+
+    def nivel(t):
+        r = stats.pearsonr(t.desercion, t.s11_punt_medio)
+        ic = r.confidence_interval(0.95)
+        return (float(r.statistic), float(ic.low), float(ic.high),
+                float(stats.spearmanr(t.desercion, t.s11_punt_medio).statistic), len(t))
+
+    nm_, nd_ = nivel(y), nivel(ag)
+    loo = [float(np.corrcoef(*ag.drop(i).to_numpy().T)[0, 1]) for i in ag.index]
+    tabla(7, [[nm_[0], nd_[0]], [nm_[3], nd_[3]], [nm_[1], nm_[2]], [nd_[1], nd_[2]], [min(loo), max(loo)],
+              [nm_[4], nd_[4]]])
+    a.cierto(nm_[2] < 0 and nd_[1] < 0 < nd_[2], "E7: el intervalo departamental incluye el cero")
+
+    # --- E8: la zonificación ------------------------------------------
+    e8 = ej[7]["solucion"]
+    sem = int(re.search(r"set\.seed\((\d+)\)", ej[7]["enunciado"]).group(1))
+    rep = int(re.search(r"Haz (\d+) particiones", ej[7]["enunciado"]).group(1))
+    a.cierto(sem == e8["semilla"] and rep == e8["n_replicas"], "E8: la semilla y las réplicas, del enunciado")
+    t = d[["divipola"]].merge(s, on="divipola", how="left")
+    z = pd.factorize(t.divipola.str[:2], sort=True)[0]
+    u = t.assign(z=z, np_=t.n * t.punt)[t.punt.notna()].groupby("z")[["np_", "n"]].sum()
+    elegidas = (u.np_ / u.n).sort_values().index[:5]
+    dep = np.isin(z, elegidas)
+    directo = t.dropna(subset=["punt"]).sort_values(["punt", "divipola"]).index[:dep.sum()]
+    sel = t.index.isin(directo)
+    pc = lambda m: float(100 * t.n[m].sum() / t.n.sum())
+    deps = list(dict.fromkeys(depto[c] for c in t.divipola[dep]))
+    a.cierto(deps == e8["departamentos"], "E8: los cinco departamentos", "; ".join(deps))
+    n_mas, n_otras = e8["n_replicas_mas"], e8["semillas_otras"]
+    a.cierto(n_mas > rep and n_otras >= 10, "E8: hay más sorteos y más semillas que las del enunciado")
+    pocos = int((t.n[sel] < 30).sum())
+    sorteo = _sorteo_e8(sem, rep, n_mas, n_otras)
+    a.cierto(len(sorteo) == 6, "E8: las particiones se vuelven a sortear en R")
+    if len(sorteo) != 6:
+        sorteo = [-1] * 6
+    for clave, val in zip(("al_menos_una", "mas_de_mitad", "dep_mas_de_mitad", "al_menos_una_mas", "dep_mitad_min",
+                           "dep_mitad_max"), sorteo):
+        a.igual(val, e8[clave], f"E8: {clave}, sorteado de nuevo")
+    sol(8, "pocos_directo", pocos)
+    tabla(8, ["; ".join(deps), [int(dep.sum()), pc(dep)], sorteo[:2], sorteo[2], [int((dep & sel).sum()), pocos],
+              pc(sel), "declarar la unidad; por municipio, con umbral o intervalo"])
+    a.cierto(sorteo[0] > 2 * dep.sum() and sorteo[3] > sorteo[0] and sorteo[5] < dep.sum() / 2 and pocos > 0
+             and (dep & sel).sum() < dep.sum(), "E8: lo que la lectura dice del trazado")
+    a.cierto(libpysal.io.open(str(ent / "cap1_municipios_reina.gal")).read().n == len(d),
+             "E8: el grafo publicado es el de la capa")
+
+    # --- E9: dentro y entre -------------------------------------------
+    ve = pd.read_csv(ent / "cap3_saber11_submuestra.csv", dtype={"divipola": str}).dropna()
+    gr = ve.groupby("divipola")
+    m = gr.agg(n=("estrato", "size"), mx=("estrato", "mean"), my=("punt_global", "mean"))
+    rm = stats.pearsonr(m.mx, m.my)
+    ic = rm.confidence_interval(0.95)
+    c = np.cov(m.mx, m.my, aweights=m.n)
+    rp = float(c[0, 1] / math.sqrt(c[0, 0] * c[1, 1]))
+    rd = float((ve.estrato - gr.estrato.transform("mean")).corr(ve.punt_global - gr.punt_global.transform("mean")))
+    ri = float(ve.estrato.corr(ve.punt_global))
+    umbral = int(re.search(r"al menos (\d+) estudiantes", ej[8]["enunciado"]).group(1))
+    rg = [float(q.estrato.corr(q.punt_global)) for _, q in gr if len(q) >= umbral]
+    pos = sum(1 for v in rg if v > 0)
+    sol(9, "r_dentro", rd)
+    sol(9, "r_ponderada", rp)
+    sol(9, "r_individuo", ri)
+    tabla(9, [ri, float(rm.statistic), [float(ic.low), float(ic.high)], rp, rd,
+              [int((m.n == 1).sum()), len(m)], [pos, len(rg)], [min(rg), max(rg)],
+              "la de (a), o la de (c) entre quienes comparten municipio"])
+    negativas = [q for _, q in gr if len(q) >= umbral and q.estrato.corr(q.punt_global) < 0]
+    a.cierto(all(stats.pearsonr(q.estrato, q.punt_global).confidence_interval(0.95).low < 0 <
+                 stats.pearsonr(q.estrato, q.punt_global).confidence_interval(0.95).high for q in negativas),
+             "E9: ninguna negativa se distingue de cero", f"{len(negativas)} negativas")
+    a.cierto(ic.low < 0 < ic.high and 0 < rd < ri < rp, "E9: lo que la lectura dice de las tres")
+    e9 = ej[8]["solucion"]
+    cohorte = _submuestras_e9(len(ve), e9["n_submuestras"])
+    a.cierto(len(cohorte) == 3 and abs(e9["sub_lo"] - cohorte[1]) < 0.02 and abs(e9["sub_hi"] - cohorte[2]) < 0.02,
+             "E9: las submuestras de la cohorte, con otro sorteo, dan el mismo rango",
+             f"R [{e9['sub_lo']:.3f}, {e9['sub_hi']:.3f}] · py {cohorte[1:]}")
+    a.cierto(cohorte[2] < cohorte[0] - 0.1 and e9["sub_lo"] <= rp <= e9["sub_hi"],
+             "E9: submuestrear basta para la bajada que la lectura le atribuye")
+
+    # --- E10: lo que queda en blanco ----------------------------------
+    falta = ~np.isfinite(x)
+    pc_a = lambda mk: float(100 * area[mk].sum() / area.sum())
+    x0 = np.where(falta, 0, x)
+    cq = int((_como_r(_q, x[~falta], 5) != _como_r(_q, x0, 5)[~falta]).sum())
+    ci = int((_como_r(_ig, x[~falta], 5) != _como_r(_ig, x0, 5)[~falta]).sum())
+    ch = sorted(int(v) + 1 for v in np.unique(_como_r(_q, x0, 5)[falta]))
+    u1 = [int((_como_r(_q, x[~falta], 5) == 0).sum()), int((_como_r(_q, x0, 5) == 0).sum())]
+    sol(10, "cambian_cuantiles", cq)
+    sol(10, "cambian_iguales", ci)
+    tabla(10, [[pc_a(falta), pc_a(d.desercion.isna().to_numpy())], cq, ci, ch, u1,
+               [float(x[~falta].mean()), float(x0.mean())], "cuántos faltan, por qué, y que el blanco es área y no personas"])
+    a.cierto(not set(d.divipola[falta]) & set(s.divipola), "E10: los sin puntaje no tienen estudiantes")
+
+    # --- Las cifras escritas en enunciados, pistas y lecturas ---------
+    # Cada cifra, en cifras o en letra, en su orden: las calculadas, con lo rehecho aquí; las que son parámetro
+    # declarado del ejercicio (umbrales, k, semillas, nivel de confianza, número de módulo), por su valor. Comparar
+    # la lista entera, y no «está entre las cifras de la solución», caza una cifra cambiada por otra que también está.
+    u_, sd1 = um, D_EMBUDO[0]["sd_dentro"]
+    margen = 2 * sd1 / math.sqrt(peor)
+    n_top = 20
+    anio = str(D_FUENTE["anio"])
+    ESPERADO = {
+        1: (["%d" % u for u in u_] + [str(n_top), str(n_top), "dos"], [str(n_top)],
+            [str(u_[0]), str(fuera[0]), f"{pct[0]:.2f}", "dos", str(u_[2]), str(fuera[2]), str(n_top), str(ba[2]),
+             str(u_[0]), "2", "quinto", f"{sd1:.0f}", str(peor), f"{margen:.0f}", "dos", str(u_[0]), str(u_[2]),
+             str(n_top - ba[2]), str(n_top)]),
+        2: (["3", "1974", str(len(nc)), "1979", _mil(1000), "5", "1979", "5", "1979", "1974", "3", "8"],
+            [str(len(nc)), str(len(nc)), "1"],
+            [str(difieren[0]), str(difieren[1]), str(len(nc)), "3", "8", "1", str(difieren[0]), str(difieren[1]), "7",
+             str(max(b["74"])), str(c79), "5", "6"]),
+        3: (["3", "9", "0", "1", "dos", "dos", "tres", "cuarto"], [],
+            [str(int(cam.sum())), "dos", "3", str(tam_de(ej3["config_alta"])[-1] - 1), "3",
+             str(tam_de(ej3["config_baja"])[0] - 1), f"{100.0 * ej3['tam_clase_baja'] / len(des):.0f}",
+             str(int((des < des[i_peor]).sum())), "cuarto", str(int(alta4.sum())), str(int(baja4.sum())), "dos", "dos", "dos",
+             "dos", str(int(alta4p.sum())), str(int(baja4p.sum())), "dos", "dos"]),
+        4: (["mitad", "cinco", "-2", "-0.5", "0.5", "2", "tres", "cinco", "dos", "1", "5", "2", "4"], ["dos"],
+            ["tres", "dos", "1", "5", f"{medidas['BrBG'][2]:.1f}", "2", "4", f"{medidas['BrBG'][3]:.1f}",
+             f"{medidas['PiYG'][2]:.1f}", "2", "4", f"{medidas['PiYG'][3]:.1f}", "dos"]),
+        5: ([anio, "cinco", "4", "dos", "dos", "5", "6"], ["dos"], ["dos", "5", "6", anio, "5"]),
+        6: ([_mil(v) for v in valores] + [_mil(valores[2]), _mil(valores[1]), "cinco"], ["dos"],
+            ["cinco", f"{parte[0]:.1f}", f"{parte[1]:.1f}", _mil(valores[2]), f"{10000 / chico:.1f}", "cero", "tres",
+             str(valores[0]), "7", _mil(valores[1])]),
+        7: ([anio, "dos", "dos", "95"], ["dos", str(nd_[4])],
+            ["cero", f"{nm_[0]:.3f}", f"{nm_[1]:.3f}", f"{nm_[2]:.3f}", "dos"]),
+        8: (["5", "33", "33", "33", str(rep), "mitad", "mitad", "30"], [],
+            [str(rep), str(sorteo[0]), _mil(n_mas), str(sorteo[3]), str(int(dep.sum())), str(sorteo[2]), "mitad", "1",
+             str(n_otras), str(sorteo[4]), str(sorteo[5]), "2", "1", str(int(dep.sum())), str(pocos), "30",
+             str(int((dep & sel).sum()))]),
+        9: (["95", "dos", str(umbral)], ["cero", "dos"],
+            ["cero", "dos", str(len(rg) - pos), str(len(rg)), "cero", "10", str(e9["n_submuestras"]), _mil(len(ve)),
+             "95", f"{e9['sub_lo']:.2f}", f"{e9['sub_hi']:.2f}"]),
+        10: (["0", "cinco", "0"], ["0"],
+             ["0", str(cq), _mil(ci), _mil(int((~falta).sum())), "0", f"{pc_a(falta):.1f}"]),
+    }
+    for i, e in enumerate(ej, 1):
+        for campo, esperado in zip(("enunciado", "pista", "lectura"), ESPERADO[i]):
+            a.cierto(_escritas(e[campo]) == esperado, f"E{i}: las cifras escritas en su {campo}",
+                     f"publica {_escritas(e[campo])} · aquí {esperado}")
+    # Las etiquetas de las filas también llevan cifras y nombres: una lista por fila, en su orden.
+    um3 = [str(u) for u in u_]
+    k_de = lambda cfg_: cfg_.split("k=")[1]
+    ETIQUETAS = {
+        1: [um3, um3, [str(n_top)] + um3, [str(n_top)] + um3, []],
+        2: [["1979", "5"], [], ["1979", "5"], ["1974", "1979"], ["1974", "3", "8"], ["1979", "3", "8"], []],
+        3: [[], [], [], [], ["dos"], [], [k_de(ej3["config_alta"])], [k_de(ej3["config_baja"])], ["cuarto", "dos"]],
+        4: [["1", "5"], [], [], ["1", "5"], ["2", "4"], []],
+        5: [[], [], [], ["5"], ["6"], ["5"]],
+        6: [[_mil(v) for v in valores], [], [], [_mil(valores[2])], [], [], ["cinco"]],
+        7: [[], [], ["95"], ["95"], [], []],
+        8: [[], [], ["mitad"], ["mitad"], ["30"], [], []],
+        9: [[], [], ["95"], [], [], [], [str(umbral)], [], []],
+        10: [[], [], [], [], ["1"], ["0"], []],
+    }
+    for i, e in enumerate(ej, 1):
+        hay = [_escritas(p["paso"]) for p in e["pasos"]]
+        a.cierto(hay == ETIQUETAS[i], f"E{i}: las cifras escritas en las etiquetas de su tabla",
+                 f"publica {hay} · aquí {ETIQUETAS[i]}")
+    a.cierto(f"{nombre[cod[i_peor]]} ({depto[cod[i_peor]]})" in ej[2]["pasos"][5]["paso"],
+             "E3: la fila nombra el municipio y su departamento", ej[2]["pasos"][5]["paso"])
+    menor_ = depto[next(c for c in depto if c[:2] == dp.n_est.idxmin())]
+    a.cierto(ej[5]["pasos"][2]["paso"].endswith(menor_), "E6: la fila nombra el departamento con menos estudiantes", menor_)
+
+
+def _hojas(x):
+    if isinstance(x, dict):
+        return [z for v in x.values() for z in _hojas(v)]
+    if isinstance(x, list):
+        return [z for v in x for z in _hojas(v)]
+    return [x]
+
+
+
 def main() -> int:
     a = Auditoria("Precálculo del capítulo 3 verificado")
     D, p_datos = carga("CAP3_DATOS", "cap3_datos.json")
@@ -940,6 +1484,14 @@ def main() -> int:
     a.igual(hb["entre_lados_km"] / math.sqrt(3), hb["lado_km"], "hexágono: el lado es cellsize / raíz de 3", tol=1e-6)
     a.igual(math.sqrt(3) / 2 * hb["entre_lados_km"] ** 2, hb["area_km2"], "hexágono: su área", tol=1e-3)
     dd = D["m7"]["dot_density"]
+    _nd = pd.read_csv(RAIZ / "entrega" / "datos" / "cap3_departamentos.csv", dtype={"cod_dep": str})
+    _por = dd["por_punto"]
+    a.cierto(dd["minimo"]["n_bajo_valor"] == int((_nd.n_est < _por).sum())
+             and dd["minimo"]["n_anadidos"] == int((np.round(_nd.n_est / _por) == 0).sum()) > 0
+             and dd["minimo"]["menor_n"] == int(_nd.n_est.min()),
+             "M7: los departamentos a los que el mapa de puntos pone su punto mínimo", str(dd["minimo"]))
+    a.cierto(int(np.maximum(1, np.round(_nd.n_est / _por)).sum()) == dd["n_puntos"],
+             "M7: los puntos del mapa son los redondeados con un mínimo de uno por departamento")
     a.cierto(dd["proximo_min_km"] < dd["proximo_media_km"] < dd["proximo_max_km"] and dd["n_parejas"] >= 10,
              "dot density: la media de varias parejas de sorteos", f"{dd['n_parejas']} parejas")
 
@@ -2487,92 +3039,7 @@ def main() -> int:
     # -----------------------------------------------------------------
     a.titulo("Los ejercicios")
     a.igual(S["capitulo"], 3, "el JSON de soluciones es del capítulo 3")
-    a.igual(len(S["ejercicios"]), 4, "cuatro ejercicios, el molde del capítulo 1")
-    for i, e in enumerate(S["ejercicios"], 1):
-        a.cierto(bool(e.get("enunciado")) and bool(e.get("lectura")),
-                 f"E{i}: tiene enunciado y lectura", e["titulo"])
-        a.cierto(len(e.get("pasos", [])) >= 3, f"E{i}: al menos tres pasos",
-                 f"{len(e.get('pasos', []))} pasos")
-        a.cierto(bool(e.get("solucion")), f"E{i}: tiene solución calculada")
-    # Si a un ejercicio le falta la solución, se INFORMA: sin esto el auditor moría con un KeyError.
-    CLAVES = ("n_camaleon", "medianas", "brecha_ponderada", "barrido")
-    entero = len(S["ejercicios"]) == 4 and all(k_ in e["solucion"] for k_, e in zip(CLAVES, S["ejercicios"]))
-    a.cierto(entero, "los cuatro ejercicios traen la solución que se rehace")
-    if entero:
-        # E1, REHECHO AQUÍ EN LOS DOS CONVENIOS (2026-12-14). La respuesta era 291 y salía casi entera de
-        # Head/tails, que da 2 clases en classInt y 8 en mapclassify. Ahora solo cuentan las
-        # configuraciones que entregan k, y la respuesta tiene que ser la misma en R y en Python.
-        e1 = S["ejercicios"][0]["solucion"]
-        valen = [r for r in rej if r["esquema"] != "headtails" and r["n_clases"] == r["k"]]
-        a.igual(len(valen), e1["n_configuraciones"], "E1: las configuraciones que entregan k")
-        a.igual(sum(1 for r in rej if r["esquema"] != "headtails"), e1["n_probadas"], "E1: las probadas")
-
-        def extremos(clases):
-            alta, baja = np.zeros(len(des), bool), np.zeros(len(des), bool)
-            for k_ in ks_todas:
-                for c_ in clases(k_):
-                    alta |= c_ == k_ - 1
-                    baja |= c_ == 0
-            return alta, baja
-
-        en_r = extremos(lambda k_: (clase_izq(des, np.linspace(des.min(), des.max(), k_ + 1)),
-                                    clase_izq(des, np.quantile(des, np.linspace(0, 1, k_ + 1))), mc.FisherJenks(des, k=k_).yb))
-        en_py = extremos(lambda k_: (mc.EqualInterval(des, k=k_).yb, mc.Quantiles(des, k=k_).yb,
-                                     mc.FisherJenks(des, k=k_).yb))
-        for nom, (al, ba) in (("classInt", en_r), ("mapclassify", en_py)):
-            a.igual(int(al.sum()), e1["n_alcanza_alta"], f"E1, {nom}: alcanzan la más alta")
-            a.igual(int(ba.sum()), e1["n_alcanza_baja"], f"E1, {nom}: alcanzan la más baja")
-            a.igual(int((al & ba).sum()), e1["n_camaleon"], f"E1, {nom}: alcanzan las dos")
-        a.cierto(bool(np.array_equal(en_r[0] & en_r[1], en_py[0] & en_py[1])),
-                 "E1: en R y en Python son los mismos municipios")
-        cam = des[en_r[0] & en_r[1]]
-        a.cierto(abs(cam.min() - e1["desercion_camaleones"]["min"]) < 1e-9
-                 and abs(cam.max() - e1["desercion_camaleones"]["max"]) < 1e-9, "E1: entre qué valores están")
-        a.cierto(0 < e1["recorrido_medio"] < 1, "E1: el recorrido medio, entre 0 y 1", f"{e1['recorrido_medio']}")
-        a.igual(100 * e1["n_camaleon"] / e1["n"], e1["pct_camaleon"], "E1: su porcentaje", tol=1e-6)
-        ej1 = e1["ejemplo"]
-        tam_de = lambda cfg_: next(r["tam"] for r in valen if f"{r['esquema']}/k={r['k']}" == cfg_)
-        a.cierto(tam_de(ej1["config_alta"])[-1] == ej1["tam_clase_alta"]
-                 and tam_de(ej1["config_baja"])[0] == ej1["tam_clase_baja"]
-                 and abs(ej1["desercion"] - cam.max()) < 1e-9
-                 and int((des < ej1["desercion"]).sum()) == ej1["n_por_debajo"],
-                 "E1: el ejemplo y el tamaño de sus dos clases",
-                 f"{ej1['municipio']}: {ej1['tam_clase_alta']} y {ej1['tam_clase_baja']}")
-        a.igual(100.0 * ej1["tam_clase_baja"] / e1["n"], ej1["pct_clase_baja"], "E1: su clase baja, en %", tol=1e-6)
-        # «Con clases de un cuarto no queda ninguno»: si la clase alta tiene como mucho un cuarto, nadie de
-        # la mitad de abajo entra en ella, y al revés; basta con mirar los tamaños.
-        a.igual(e1["n_camaleon_cuarto"], 0, "E1: con clases de un cuarto, ninguno")
-        # E2: los tamaños de los extremos son los del módulo 2.
-        e2 = S["ejercicios"][1]["solucion"]
-        a.cierto(e2["medianas"] == {"todos": T["n_mediana"], "altos": T["altos"]["n_mediana"],
-                                    "bajos": T["bajos"]["n_mediana"]}
-                 and e2["n_top20_pequenos"] == T["altos"]["n_pocos"] and e2["n_bajos20_pequenos"] == T["bajos"]["n_pocos"],
-                 "E2: los extremos, como en el módulo 2", str(e2["medianas"]))
-        # E3: lo que se agrupa son los municipios, y sin ponderador la brecha crece.
-        e3 = S["ejercicios"][2]["solucion"]
-        a.cierto(abs(e3["r_municipios_sin_ponderar"] - m9["piezas"]["r_sin_ponderar"]) < 1e-9
-                 and abs(e3["r_real_sin_ponderar"] - sp["real"]) < 1e-9, "E3: las piezas y la real, como en el módulo 9")
-        a.cierto(e3["sin_ponderar"]["brecha"] > e3["brecha_ponderada"] > 0, "E3: sin ponderador la brecha crece",
-                 f"{e3['brecha_ponderada']:.3f} -> {e3['sin_ponderar']['brecha']:.3f}")
-        # Las cuatro medias, contra el sorteo de este guion (módulo 9) y con el error de las réplicas del ejercicio.
-        for fam in ("contiguas", "arbitrarias"):
-            for q, pub in enumerate((e3[fam]["media"], e3["sin_ponderar"][fam])):
-                col = np.array(SO[fam])[:, q]
-                tol_ = 4 * float(col.std(ddof=1)) * math.sqrt(1 / len(col) + 1 / e3["n_replicas"]) + (HOL_R if fam == "contiguas" else 0)
-                a.cierto(abs(float(col.mean()) - pub) < tol_, f"E3: {fam}, media {'sin' if q else 'con'} pesos",
-                         f"py {float(col.mean()):.3f} ± {tol_:.3f} · R {pub:.3f}")
-        bajo = float((np.array(SO["contiguas"])[:, 1] <= e3["r_real_sin_ponderar"]).mean())
-        a.cierto(bajo > 0.95, "E3: sin pesos, la real queda por encima de casi todos los trazados contiguos", f"{100 * bajo:.1f} %")
-        # E4: cada r con su intervalo, y nada de «cambio de signo» si los intervalos tocan el cero.
-        e4 = S["ejercicios"][3]["solucion"]
-        for b in e4["barrido"]:
-            z1, h1 = math.atanh(b["r"]), 1.959963984540054 / math.sqrt(b["n_municipios"] - 3)
-            a.cierto(abs(math.tanh(z1 - h1) - b["lo"]) < 1e-6 and abs(math.tanh(z1 + h1) - b["hi"]) < 1e-6,
-                     f"E4: el intervalo con n >= {b['umbral']}", f"{b['lo']:+.3f} a {b['hi']:+.3f}")
-        a.igual(sum(1 for b in e4["barrido"] if b["lo"] < 0 < b["hi"]), e4["n_intervalos_con_cero"],
-                "E4: intervalos que contienen el cero")
-        a.cierto(e4["cambia_de_signo"] == (any(b["hi"] < 0 for b in e4["barrido"]) and any(b["lo"] > 0 for b in e4["barrido"])),
-                 "E4: el cambio de signo exige dos intervalos a cada lado", str(e4["cambia_de_signo"]))
+    audita_ejercicios(a, S, rej, D["m2"]["embudo"]["banda"], D["fuente"])
 
     # -----------------------------------------------------------------
     a.titulo("Formato")

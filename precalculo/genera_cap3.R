@@ -1350,6 +1350,14 @@ ancla(p_dorl$corr,  1, "Dorling: corr(area, valor) exacta", tol = 1e-9)
 # propiedad del método, no un descuido.
 POR_PUNTO <- 2000L
 n_pts <- pmax(1L, round(dep$n_est / POR_PUNTO))
+# R5 · T5.2 (verificación): el mínimo de un punto cambia lo que el mapa cuenta, así que se publica: cuántos
+# departamentos no llegan a POR_PUNTO, a cuántos el redondeo no les daría ninguno y el menor de ellos.
+menor_dd <- which.min(dep$n_est)
+minimo_dd <- list(n_bajo_valor = sum(dep$n_est < POR_PUNTO), n_anadidos = sum(round(dep$n_est / POR_PUNTO) == 0),
+                  menor = as.character(dep$nombre[menor_dd]), menor_n = as.integer(dep$n_est[menor_dd]))
+exige(minimo_dd$n_anadidos > 0 && minimo_dd$n_bajo_valor >= minimo_dd$n_anadidos &&
+        minimo_dd$menor_n < POR_PUNTO / 2 && sum(n_pts) == sum(round(dep$n_est / POR_PUNTO)) + minimo_dd$n_anadidos,
+      "el dot density pone al menos un punto por departamento, y sin ese minimo alguno quedaria sin ninguno")
 muestrea <- function(semilla) {
   set.seed(semilla)
   pts <- lapply(seq_len(nrow(dep)), function(i)
@@ -1438,7 +1446,7 @@ D$m7 <- list(
                           adjust = prep$adjust, none = prep$none),
   contraste_olson = list(cv_razon = r10(cv_rz), factor = r10(mean(rz))),
   dot_density = list(
-    por_punto = POR_PUNTO, n_puntos = nrow(dd1),
+    por_punto = POR_PUNTO, n_puntos = nrow(dd1), minimo = minimo_dd,
     # Al punto más próximo del otro sorteo, en N_DD parejas de sorteos: la
     # media de las medias y entre qué valores va.
     n_parejas = N_DD, proximo_media_km = r10(mean(dd_medias)),
@@ -2871,7 +2879,7 @@ MAPAS$dep_coropleto <- geo_poligonos(
     list(id = "simbolos", modo = "simbolo", xy = ctr_dep0, valor = dep$n_est,
          etiqueta = "Símbolos proporcionales"),
     list(id = "densidad", modo = "densidad", xy = dd1,
-         etiqueta = sprintf("Dot density · 1 punto = %d estudiantes", POR_PUNTO))))
+         etiqueta = sprintf("Dot density · 1 punto = %d estudiantes · al menos uno por departamento", POR_PUNTO))))
 # El Olson se dibuja en SU PROPIO ENCUADRE (la caja de su dibujo, con un margen del 6 %): con la
 # caja común, aun con el factor, ocupa el 3 % del área del país y no se lee. La proporcionalidad
 # no depende del encuadre —es la de un departamento con otro—; lo que deja de poder compararse es

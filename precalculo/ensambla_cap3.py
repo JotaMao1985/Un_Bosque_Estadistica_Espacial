@@ -19,8 +19,8 @@ molde):
 
 VUELTA AL MOLDE, y por eso NO hay desviaciones que declarar: el capítulo
 2 subió a 12 preguntas y 5 ejercicios porque cubría dos semanas. El 3
-cubre **una sola** (la semana 4), así que vuelve a **4 ejercicios**, que es lo
-que el §6 del plan fija. El quiz sí se apartó en la R5 (T5.1): tres
+cubre **una sola** (la semana 4), así que volvió a 4 ejercicios, que es lo
+que el §6 del plan fija; la R5 (T5.2) los subió a 10, como en el capítulo 2. El quiz sí se apartó en la R5 (T5.1): tres
 autoevaluaciones (trampas en el módulo 5, unidades en el 10 y final en el 12).
 
 LO QUE SÍ ESTRENA, y va declarado:
@@ -871,11 +871,11 @@ _poblaciones = (
     (f"{_FILA['cohorte']} · Cohorte, con estado «PUBLICAR»", _PB["cohorte"]["n"], "—", "punto de partida"),
     (f"{_FILA['con_municipio']} · Con código de municipio", _PB["con_municipio"]["n"], "—", "módulo 7, por departamento"),
     (f"{_FILA['con_puntaje_en_mapa']} · Con puntaje, en un municipio con polígono", _PB["con_puntaje_en_mapa"]["n"],
-     _PB["con_puntaje_en_mapa"]["n_municipios"], "módulo 2 y ejercicio 2"),
+     _PB["con_puntaje_en_mapa"]["n_municipios"], "módulo 2 y ejercicios 1 y 8"),
     (f"{_FILA['sin_poligono']} · Con puntaje, en un código sin polígono", _PB["sin_poligono"]["n"],
      _PB["sin_poligono"]["n_codigos"], "módulo 11"),
     (f"{_FILA['con_educacion_madre']} · Con una de las diez categorías de educación de la madre",
-     _PB["con_educacion_madre"]["n"], _PB["con_educacion_madre"]["n_municipios"], "módulos 8 a 10 y ejercicio 3"),
+     _PB["con_educacion_madre"]["n"], _PB["con_educacion_madre"]["n_municipios"], "módulos 8 a 10"),
     (f"{_FILA['con_educacion_madre_sin_poligono']} · De las de la fila {_F('con_educacion_madre')}, en el código sin polígono",
      _PB["con_educacion_madre_sin_poligono"]["n"], _PB["sin_poligono"]["n_codigos"], "módulo 11"),
     (f"{_FILA['con_educacion_madre_en_mapa']} · De las de la fila {_F('con_educacion_madre')}, en un municipio con polígono",
@@ -2036,6 +2036,10 @@ _CORTO = {"Bogotá, D.C.": "Bogotá",
           "Archipiélago de San Andrés, Providencia y Santa Catalina": "el archipiélago de San Andrés"}
 _c = lambda d: _CORTO.get(d, d)
 # El único par que se pisa en el dibujo (R2 · V-02): la prosa y la descripción lo nombran; no dicen «ningún par».
+_MIN_DD = m7["dot_density"]["minimo"]
+if not (_MIN_DD["n_bajo_valor"] >= _MIN_DD["n_anadidos"] > 0 and 2 * _MIN_DD["menor_n"] < m7["dot_density"]["por_punto"]):
+    sys.exit("PARADO: el módulo 7 dice que el mapa pone al menos un punto por departamento y que el del menor vale más "
+             "del doble de sus estudiantes; `m7.dot_density.minimo` ya no lo sostiene")
 _PAR_OL = " y ".join(x.replace(", D.C.", "") for x in _OL["par_solapado"])
 MOD7 = cabecera(
     7, "Más allá del coropleto", "Beyond the choropleth",
@@ -2077,7 +2081,11 @@ MOD7 = cabecera(
 
       <h3>Dot density</h3>
       <p>Un punto por cada {firma(ent(m7['dot_density']['por_punto']))} estudiantes, colocado
-        <strong>al azar</strong> dentro de su unidad. Da una sensación de densidad muy legible,
+        <strong>al azar</strong> dentro de su unidad, y <strong>al menos uno por departamento</strong>:
+        {firma(ent(_MIN_DD['n_bajo_valor']))} departamentos no llegan a esos estudiantes, y a
+        {firma(ent(_MIN_DD['n_anadidos']))} de ellos el redondeo no les daría ningún punto. El que menos tiene es
+        {_MIN_DD['menor']}, con {firma(ent(_MIN_DD['menor_n']))}: su punto vale más del doble de los estudiantes que
+        tiene. Da una sensación de densidad muy legible,
         y trae una propiedad que hay que decir en voz alta: <strong>el mapa depende de la
         semilla</strong>. Los puntos de dos sorteos no se corresponden uno a uno, pero se puede medir
         cuánto se parecen los dos mapas: desde un punto del primero, el más próximo del segundo queda
@@ -3199,37 +3207,57 @@ def _codigo(texto):
     return re.sub(r"`([^`]+)`", lambda m: "<code>" + _html.escape(m.group(1)) + "</code>", texto)
 
 
-def ejercicio(k, e, datos=""):
+def ejercicio(k, e, datos="", codigo=""):
     """El marcado de la CASA, no uno inventado.
 
     La primera versión usaba `data-ejercicio` y `.ejercicio-solucion`, que
     no existen: `cuenta_sitio.py` contaba **cero ejercicios** sobre un
-    capítulo que tiene cuatro, el desplegable no se cableaba, y el
+    capítulo que tenía cuatro, el desplegable no se cableaba, y el
     Checkpoint 2 exige que los tres capítulos del Corte I compartan el
     mismo conjunto de selectores. Es el mismo modo de fallo que la clase
     `.simulador-lienzo` inventada de A.13: marcado plausible que no
     existe, sin ningún error en consola.
+
+    R5 · T5.2: como en los capítulos 1 y 2, cada ejercicio dice de qué módulo es (`modulos`, que escribe R), trae
+    una pista y, detrás de la lectura, el código en R y en Python que da las cifras de la tabla.
     """
-    pasos = "".join(fila_rotulo(p["paso"], valor_paso(p["valor"])) for p in e["pasos"])
+    pasos = "".join(fila_rotulo(p["paso"], celda_ancha(valor_paso(p["valor"]), "44cqw")) for p in e["pasos"])
+    # T5.2 (verificación): en el teléfono la caja mide 238 px, y con el relleno de la plantilla la columna «Paso» se
+    # quedaba en una tercera parte y partía palabras. La tabla de un ejercicio tiene dos columnas: ocupa el ancho, con
+    # menos relleno, y el rótulo toma lo que la celda del valor no usa. Sin tocar la plantilla.
+    # El relleno va en una regla, y no celda a celda: el auditor de texto lee cada `<td>` sin atributos.
+    pasos = (pasos.replace('z-index:1;">', 'z-index:1; max-width:none;">')
+             .replace('<span style="display:block; max-width:42cqw;">', '<span style="display:block;">'))
+    regla = ('<style>table.tabla-ejercicio.tabla-ejercicio > * > tr > * { padding: 0.5rem 0.4rem; }</style>\n'
+             if k == 1 else "")
+    mods = e["modulos"] if isinstance(e["modulos"], list) else [e["modulos"]]
+    de = f"{'Módulo' if len(mods) == 1 else 'Módulos'} {enumera([str(m) for m in mods])}"
     return f"""
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">{k}.</span><strong>{e['titulo']}.</strong>
+            <span class="ejercicio-modulo text-sm">({de}.)</span>
             {_codigo(e['enunciado'])}</p>
 {datos}          <div class="ejercicio-acciones">
+            <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap3-e{k}-pista">
+              <i class="fas fa-lightbulb" aria-hidden="true"></i> Pista <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </button>
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap3-e{k}-sol">
               <i class="fas fa-key" aria-hidden="true"></i> Solución <i class="fas fa-chevron-down" aria-hidden="true"></i>
             </button>
           </div>
+          <div class="ejercicio-panel pista" id="cap3-e{k}-pista" hidden>
+            <p style="margin:0;">{_codigo(e['pista'])}</p>
+          </div>
           <div class="ejercicio-panel solucion" id="cap3-e{k}-sol" hidden>
-            {TABLA_ROTULOS}
+            {regla}{TABLA_ROTULOS.replace('<table ', '<table class="tabla-ejercicio" ').replace('overflow:visible;', 'overflow:visible; width:100%;')}
               <caption>Los pasos de la solución, calculados en R.</caption>
               <thead><tr>{cab_rotulo('Paso')}<th scope="col">Valor</th></tr></thead>
               <tbody>
 {pasos}
               </tbody>
             </table>
-            <p class="ejercicio-lectura">{e['lectura']}</p>
-          </div>
+            <p class="ejercicio-lectura">{_codigo(e['lectura'])}</p>
+{codigo}          </div>
         </div>
 """
 
@@ -3237,40 +3265,755 @@ def ejercicio(k, e, datos=""):
 # Cada ejercicio dice de qué archivos sale (R3 · T3.3): los del extracto, con su enlace de descarga. Los nombres que
 # se enlazan salen de `EX`; el orden es el de los ejercicios de `genera_soluciones.R`.
 _DATOS_EJ = {
-    1: ("cap1_municipios.gpkg", "cap2_municipios.gpkg"),
-    2: ("cap3_municipios_conteo_puntaje.csv", "cap2_municipios.gpkg"),
-    3: ("cap1_municipios_reina.gal", "cap3_municipios_edu_madre.csv"),
-    4: ("cap3_saber11_submuestra.csv",),
+    1: ("cap3_municipios_conteo_puntaje.csv",),
+    2: ("cap1_nc.gpkg",),
+    3: ("cap1_municipios.gpkg", "cap2_municipios.gpkg"),
+    4: ("cap1_municipios.gpkg",),
+    5: ("cap1_municipios.gpkg", "cap2_municipios.gpkg"),
+    6: ("cap3_departamentos.csv", "cap2_municipios.gpkg"),
+    7: ("cap1_municipios.gpkg",),
+    8: ("cap3_municipios_conteo_puntaje.csv", "cap1_municipios_reina.gal", "cap2_municipios.gpkg",
+        "cap1_municipios.gpkg"),
+    9: ("cap3_saber11_submuestra.csv",),
+    10: ("cap1_municipios.gpkg", "cap2_municipios.gpkg"),
 }
 _CLAVE_ARCHIVO = {EX[c]["archivo"]: c for c in EX if isinstance(EX[c], dict) and "archivo" in EX[c]}
 if any(a not in _CLAVE_ARCHIVO for fs in _DATOS_EJ.values() for a in fs):
     sys.exit("PARADO: un ejercicio lee un archivo que `extracto` no publica")
-# R3 · V-02: los ejercicios que CRUZAN por el código del municipio un CSV que lo trae (el 2, con los nombres de la capa
-# municipal; el 3, con la vecindad de reina) llevan la advertencia del cero inicial. El 1 lee solo capas con el código ya
-# como texto, y el 4 agrupa por código sin cruzarlo: no tienen nada que advertir.
+# R3 · V-02: los ejercicios que CRUZAN por el código del municipio (o del departamento) un CSV que lo trae llevan la
+# advertencia del cero inicial. Uno que lee solo capas, con el código ya como texto, o que agrupa sin cruzar, no.
 _EJ_CON_CODIGO = {k for k, fs in _DATOS_EJ.items()
                   if any(a.endswith(".csv") and "divipola" in EX[_CLAVE_ARCHIVO[a]]["columnas"] for a in fs)
                   and any(a.endswith((".gpkg", ".gal")) for a in fs)}
-if _EJ_CON_CODIGO != {2, 3}:
+_EJ_CON_COD_DEP = {k for k, fs in _DATOS_EJ.items() if "cap3_departamentos.csv" in fs}
+if _EJ_CON_CODIGO != {8} or _EJ_CON_COD_DEP != {6}:
     sys.exit("PARADO: la advertencia del cero inicial va en los ejercicios que cruzan un CSV con código por ese código "
-             f"(el 2 y el 3), y ahora son {sorted(_EJ_CON_CODIGO)}")
+             f"(el 8; el 6 con el del departamento), y ahora son {sorted(_EJ_CON_CODIGO)} y "
+             f"{sorted(_EJ_CON_COD_DEP)}")
 
 
 def _datos_ejercicio(k):
     fs = _DATOS_EJ[k]
     extra = ""
-    if k == 4:
+    if k == 9:
         sm = EX["submuestra"]
         extra = (f" Son {ent(sm['filas'])} estudiantes de Saber 11 sin ningún identificador: solo el código del "
                  "municipio del colegio, el estrato de la vivienda y el puntaje global. "
                  f"{FRASE_TERCEROS} {ATRIB_ICFES}, y la submuestra se publica bajo la misma licencia.")
     if k in _EJ_CON_CODIGO:
         extra += " " + AVISO_CODIGO_CORTO
+    if k in _EJ_CON_COD_DEP:
+        extra += " " + AVISO_CODIGO_DEP
+    enl = [enlace_datos(_CLAVE_ARCHIVO[a]) for a in fs]
     return (f'          <p class="text-sm ejercicio-datos" style="margin:0.25rem 0 0.5rem;">Datos: '
-            f'{" y ".join(enlace_datos(_CLAVE_ARCHIVO[a]) for a in fs)}, en <code>{CARPETA_DATOS}/</code>.{extra}</p>\n')
+            f'{enumera(enl)}, en <code>{CARPETA_DATOS}/</code>.{extra}</p>\n')
 
 
-EJ = "".join(ejercicio(i + 1, e, _datos_ejercicio(i + 1)) for i, e in enumerate(S["ejercicios"]))
+# ---------------------------------------------------------------------
+# R5 · T5.2: el código de cada ejercicio
+# ---------------------------------------------------------------------
+# Cada solución lleva, detrás de su lectura, el código que da las cifras de su tabla, en R y en Python. El de R
+# hace las mismas operaciones que `genera_soluciones.R`, con la misma semilla, y sus `#>` son campos del JSON de
+# soluciones: `verifica_bloques.py` los ejecuta y los contrasta, también con `--fuera`, que corre cada bloque solo
+# y sin más datos que `entrega/datos/`. En Python, lo que no sortea nada da las mismas cifras; lo que sortea (E8)
+# da otras particiones —numpy y R no comparten generador—, y entonces se imprime la conclusión, que es la misma.
+#
+# El código se escribe tal cual, con «campo» donde va un valor del JSON. `codigo_ejercicio()` para el ensamblado si
+# queda un «campo» sin rellenar.
+def codigo_ejercicio(etiqueta, r_code, py_code, **campos):
+    def rellena(s):
+        for k, v in campos.items():
+            s = s.replace(f"«{k}»", str(v))
+        if "«" in s:
+            sys.exit(f"PARADO: queda un campo sin rellenar en el código de «{etiqueta}»: "
+                     f"{s[s.index('«'):s.index('«') + 30]!r}")
+        return _html.escape(s.strip("\n"), quote=False)
+    return tabs(etiqueta, rellena(r_code), rellena(py_code))
+
+
+_SOL = {k: S["ejercicios"][k - 1]["solucion"] for k in range(1, 11)}
+_f5 = lambda x: f"{float(x):.5f}"
+_f1 = lambda x: f"{float(x):.1f}"
+
+# --- E1 -----------------------------------------------------------------
+_um = _SOL[1]["umbrales"]
+_campos1 = {f"{a}{i}": (_f5(u[c]) if c == "pct_estudiantes" else u[c])
+            for i, u in enumerate(_um) for a, c in (("f", "fuera"), ("p", "pct_estudiantes"), ("a", "sigue_alto"),
+                                                    ("b", "sigue_bajo"))}
+CODIGO_E1 = codigo_ejercicio(
+    "El ejercicio 1: el umbral de estudiantes y las dos listas de veinte",
+    r"""
+library(data.table)
+
+s <- fread("entrega/datos/cap3_municipios_conteo_puntaje.csv", colClasses = list(character = "divipola"))
+altos <- function(x) x[order(-punt, divipola)][1:20]$divipola     # empates: por código
+bajos <- function(x) x[order(punt, divipola)][1:20]$divipola
+for (u in c(30, 100, 300)) {
+  q <- s[n >= u]
+  cat(sprintf("n >= %d | sin color %d | estudiantes %.5f %% | altos %d | bajos %d\n", u, nrow(s) - nrow(q),
+              100 * (1 - sum(q$n) / sum(s$n)), length(intersect(altos(s), altos(q))),
+              length(intersect(bajos(s), bajos(q)))))
+}
+#> n >= 30 | sin color «f0» | estudiantes «p0» % | altos «a0» | bajos «b0»
+#> n >= 100 | sin color «f1» | estudiantes «p1» % | altos «a1» | bajos «b1»
+#> n >= 300 | sin color «f2» | estudiantes «p2» % | altos «a2» | bajos «b2»
+cat("Estudiantes del municipio de menor puntaje:", s[order(punt, divipola)]$n[1], "\n")
+#> Estudiantes del municipio de menor puntaje: «np»
+""",
+    r"""
+import pandas as pd
+
+s = pd.read_csv("entrega/datos/cap3_municipios_conteo_puntaje.csv", dtype={"divipola": str})
+altos = lambda x: set(x.sort_values(["punt", "divipola"], ascending=[False, True]).divipola.head(20))
+bajos = lambda x: set(x.sort_values(["punt", "divipola"]).divipola.head(20))
+for u in (30, 100, 300):
+    q = s[s.n >= u]
+    print(f"n >= {u} | sin color {len(s) - len(q)} | estudiantes {100 * (1 - q.n.sum() / s.n.sum()):.5f} % "
+          f"| altos {len(altos(s) & altos(q))} | bajos {len(bajos(s) & bajos(q))}")
+#> n >= 30 | sin color «f0» | estudiantes «p0» % | altos «a0» | bajos «b0»
+#> n >= 100 | sin color «f1» | estudiantes «p1» % | altos «a1» | bajos «b1»
+#> n >= 300 | sin color «f2» | estudiantes «p2» % | altos «a2» | bajos «b2»
+print("Estudiantes del municipio de menor puntaje:", s.sort_values(["punt", "divipola"]).n.iloc[0])
+#> Estudiantes del municipio de menor puntaje: «np»
+""", np=_SOL[1]["n_peor"], **_campos1)
+
+# --- E2 -----------------------------------------------------------------
+_e2 = _SOL[2]
+_lista = lambda v: " ".join(str(x) for x in v)
+CODIGO_E2 = codigo_ejercicio(
+    "El ejercicio 2: cuántos condados cambian de clase con el conteo y con la tasa",
+    r"""
+library(sf); library(classInt)
+
+nc <- st_drop_geometry(st_read("entrega/datos/cap1_nc.gpkg", quiet = TRUE))
+cambian <- function(x, k) {
+  a <- classIntervals(x, n = k, style = "quantile")                        # cerrado por la izquierda
+  b <- classIntervals(x, n = k, style = "quantile", intervalClosure = "right")
+  sum(findCols(a) != findCols(b))
+}
+cat("conteo 1979, k = 5:", cambian(nc$SID79, 5), "| tasa:", cambian(1000 * nc$SID79 / nc$BIR79, 5),
+    "| valen un corte:", sum(nc$SID79 %in% quantile(nc$SID79, 1:4 / 5)), "\n")
+#> conteo 1979, k = 5: «cn» | tasa: «tn» | valen un corte: «vc»
+for (a in c("74", "79")) {
+  tasa <- 1000 * nc[[paste0("SID", a)]] / nc[[paste0("BIR", a)]]
+  cat("19", a, ", k de 3 a 8: ", paste(sapply(3:8, function(k) cambian(tasa, k)), collapse = " "), "\n", sep = "")
+}
+#> 1974, k de 3 a 8: «b74»
+#> 1979, k de 3 a 8: «b79»
+cat("condados con tasa 0:", sum(nc$SID74 == 0), "y", sum(nc$SID79 == 0), "\n")
+#> condados con tasa 0: «z74» y «z79»
+""",
+    r"""
+import geopandas as gpd
+import mapclassify
+import numpy as np
+
+nc = gpd.read_file("entrega/datos/cap1_nc.gpkg")
+
+
+def cambian(x, k):
+    x = np.asarray(x, dtype=float)
+    cortes = np.quantile(x, np.arange(1, k) / k)
+    izquierda = np.searchsorted(cortes, x, side="right")    # cada intervalo incluye su límite inferior
+    return int((mapclassify.Quantiles(x, k=k).yb != izquierda).sum())   # mapclassify cierra por la derecha
+
+
+print("conteo 1979, k = 5:", cambian(nc.SID79, 5), "| tasa:", cambian(1000 * nc.SID79 / nc.BIR79, 5),
+      "| valen un corte:", nc.SID79.isin(nc.SID79.quantile([0.2, 0.4, 0.6, 0.8])).sum())
+#> conteo 1979, k = 5: «cn» | tasa: «tn» | valen un corte: «vc»
+for a in ("74", "79"):
+    tasa = 1000 * nc["SID" + a] / nc["BIR" + a]
+    print(f"19{a}, k de 3 a 8:", *[cambian(tasa, k) for k in range(3, 9)])
+#> 1974, k de 3 a 8: «b74»
+#> 1979, k de 3 a 8: «b79»
+print("condados con tasa 0:", (nc.SID74 == 0).sum(), "y", (nc.SID79 == 0).sum())
+#> condados con tasa 0: «z74» y «z79»
+""", cn=_e2["conteo_1979"]["cambian"], vc=_e2["conteo_1979"]["empatan"], tn=_e2["tasa_1979"]["cambian"], b74=_lista(_e2["cambian_74"]),
+    b79=_lista(_e2["cambian_79"]), z74=_e2["ceros"][0], z79=_e2["ceros"][1])
+
+# --- E3 -----------------------------------------------------------------
+_e3 = _SOL[3]
+_ej3 = _e3["ejemplo"]
+CODIGO_E3 = codigo_ejercicio(
+    "El ejercicio 3: veintiocho configuraciones y los municipios que admiten las dos etiquetas",
+    r"""
+library(sf); library(classInt)
+
+d <- st_drop_geometry(st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE))
+g <- st_drop_geometry(st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE))
+d <- d[is.finite(d$desercion), ]
+des <- d$desercion
+rel <- NULL; talta <- tbaja <- cfg <- c(); probadas <- 0
+for (e in c("equal", "quantile", "fisher", "sd")) for (k in 3:9) {
+  cl <- classIntervals(des, n = k, style = e)
+  probadas <- probadas + 1
+  if (length(cl$brks) - 1 != k) next                     # no entregó las k pedidas
+  cc <- findCols(cl)
+  rel <- cbind(rel, (cc - 1) / (k - 1))
+  cfg <- c(cfg, sprintf("%s/k=%d", e, k))
+  talta <- c(talta, sum(cc == k)); tbaja <- c(tbaja, sum(cc == 1))
+}
+alta <- apply(rel == 1, 1, any); baja <- apply(rel == 0, 1, any)
+dos <- alta & baja
+cat("probadas", probadas, "| con k clases", length(cfg), "\n")
+#> probadas «pr» | con k clases «nc»
+cat("en la más alta", sum(alta), "| en la más baja", sum(baja), "| en las dos", sum(dos), "\n")
+#> en la más alta «al» | en la más baja «ba» | en las dos «ca»
+i <- which(dos)[which.max(des[dos])]
+cat(g$municipio[match(d$divipola[i], g$divipola)], des[i], "| cuantiles k=3:", talta[cfg == "quantile/k=3"],
+    "| iguales k=3:", tbaja[cfg == "equal/k=3"], "\n")
+#> «mu» «dv» | cuantiles k=3: «ta» | iguales k=3: «tb»
+cuarto <- 0.25 * length(des)
+a4 <- apply(rel[, talta <= cuarto, drop = FALSE] == 1, 1, any)
+b4 <- apply(rel[, tbaja <= cuarto, drop = FALSE] == 0, 1, any)
+cat("con clases de un cuarto: alta", sum(a4), "| baja", sum(b4), "| las dos", sum(a4 & b4), "\n")
+#> con clases de un cuarto: alta «a4» | baja «b4» | las dos «c4»
+""",
+    r"""
+import geopandas as gpd
+import mapclassify
+import numpy as np
+
+d = gpd.read_file("entrega/datos/cap1_municipios.gpkg")
+des = d.desercion.dropna().to_numpy()
+
+# Con mapclassify bastan los tres esquemas que siempre entregan k clases: la desviación estándar de classInt
+# no añade ningún municipio a las dos listas.
+alta, baja = np.zeros(len(des), bool), np.zeros(len(des), bool)
+alta4, baja4 = alta.copy(), baja.copy()
+for esquema in (mapclassify.EqualInterval, mapclassify.Quantiles, mapclassify.FisherJenks):
+    for k in range(3, 10):
+        cc = esquema(des, k=k).yb
+        alta |= cc == k - 1
+        baja |= cc == 0
+        if (cc == k - 1).sum() <= 0.25 * len(des):
+            alta4 |= cc == k - 1
+        if (cc == 0).sum() <= 0.25 * len(des):
+            baja4 |= cc == 0
+print("en la más alta", alta.sum(), "| en la más baja", baja.sum(), "| en las dos", (alta & baja).sum())
+#> en la más alta «al» | en la más baja «ba» | en las dos «ca»
+print("con clases de un cuarto: alta", alta4.sum(), "| baja", baja4.sum(), "| las dos", (alta4 & baja4).sum())   # mapclassify cierra por la derecha
+#> con clases de un cuarto: alta «a4py» | baja «b4py» | las dos «c4»
+""", pr=_e3["n_probadas"], nc=_e3["n_configuraciones"], al=_e3["n_alcanza_alta"], ba=_e3["n_alcanza_baja"],
+    ca=_e3["n_camaleon"], mu=_ej3["municipio"], dv=_ej3["desercion"], ta=_ej3["tam_clase_alta"],
+    tb=_ej3["tam_clase_baja"], c4=_e3["n_camaleon_cuarto"],
+    a4=_e3["n_alta_cuarto"], b4=_e3["n_baja_cuarto"],
+    a4py=_e3["n_alta_cuarto_py"], b4py=_e3["n_baja_cuarto_py"])
+
+# --- E4 -----------------------------------------------------------------
+_e4 = _SOL[4]
+_PALS = ("BrBG", "PiYG", "viridis")
+_campos4 = {}
+for _p in _PALS:
+    for _que in ("deut", "gris", "espejo_15", "espejo_24"):
+        _campos4[f"{_p}_{_que}"] = _f1(_e4["medidas"][_p][_que])
+    _campos4[f"h_{_p}"] = ", ".join(f'"{h}"' for h in _e4["colores"][_p])
+CODIGO_E4 = codigo_ejercicio(
+    "El ejercicio 4: tres paletas medidas en deuteranopía y en gris",
+    r"""
+library(sf); library(colorspace); library(RColorBrewer)
+
+des <- st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE)$desercion
+des <- des[is.finite(des)]
+clase <- cut(des - median(des), c(-Inf, -2, -0.5, 0.5, 2, Inf), right = FALSE, labels = FALSE)
+cat("municipios por clase:", tabulate(clase, 5), "\n")
+#> municipios por clase: «tam»
+
+pal <- list(BrBG = brewer.pal(5, "BrBG"), PiYG = brewer.pal(5, "PiYG"), viridis = hcl.colors(5, "viridis"))
+lab <- function(h) as(hex2RGB(h), "LAB")@coords
+for (n in names(pal)) {
+  L <- lab(pal[[n]])[, 1]
+  cat(sprintf("%s | deuteranopía %.1f | gris %.1f | 1-5 %.1f | 2-4 %.1f\n", n,
+              min(dist(lab(deutan(pal[[n]], severity = 1)))), min(dist(L)), abs(L[1] - L[5]), abs(L[2] - L[4])))
+}
+#> BrBG | deuteranopía «BrBG_deut» | gris «BrBG_gris» | 1-5 «BrBG_espejo_15» | 2-4 «BrBG_espejo_24»
+#> PiYG | deuteranopía «PiYG_deut» | gris «PiYG_gris» | 1-5 «PiYG_espejo_15» | 2-4 «PiYG_espejo_24»
+#> viridis | deuteranopía «viridis_deut» | gris «viridis_gris» | 1-5 «viridis_espejo_15» | 2-4 «viridis_espejo_24»
+""",
+    r"""
+import geopandas as gpd
+import numpy as np
+
+des = gpd.read_file("entrega/datos/cap1_municipios.gpkg").desercion.dropna().to_numpy()
+clase = np.searchsorted([-2, -0.5, 0.5, 2], des - np.median(des), side="right")
+print("municipios por clase:", *np.bincount(clase, minlength=5))
+#> municipios por clase: «tam»
+
+paletas = {"BrBG": [«h_BrBG»],
+           "PiYG": [«h_PiYG»],
+           "viridis": [«h_viridis»]}     # las mismas que da R
+DEUTAN = np.array([[0.367322, 0.860646, -0.227968],
+                   [0.280085, 0.672501, 0.047413],
+                   [-0.011820, 0.042940, 0.968881]])
+XYZ = np.array([[0.4124564, 0.3575761, 0.1804375],
+                [0.2126729, 0.7151522, 0.0721750],
+                [0.0193339, 0.1191920, 0.9503041]])
+
+
+def lineal(h):
+    rgb = np.array([[int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)] for x in h])
+    return np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+
+
+def a_lab(lin):
+    t = lin @ XYZ.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(t > (6 / 29) ** 3, np.cbrt(t), t / (3 * (6 / 29) ** 2) + 4 / 29)
+    return np.c_[116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])]
+
+
+def minima(v):
+    d = np.sqrt(((v[:, None, :] - v[None, :, :]) ** 2).sum(axis=2))
+    return d[np.triu_indices(len(v), k=1)].min()
+
+
+def deutan(h):                  # el color simulado, redondeado a 8 bits como en R
+    u = np.clip(lineal(h) @ DEUTAN.T, 0, 1)
+    rgb = np.round(np.clip(np.where(u <= 0.0031308, 12.92 * u, 1.055 * u ** (1 / 2.4) - 0.055), 0, 1) * 255)
+    return ["#%02X%02X%02X" % tuple(int(c) for c in fila) for fila in rgb]
+
+
+for n, h in paletas.items():
+    L = a_lab(lineal(h))[:, 0]
+    deut = a_lab(lineal(deutan(h)))
+    print(f"{n} | deuteranopía {minima(deut):.1f} | gris {minima(L[:, None]):.1f} "
+          f"| 1-5 {abs(L[0] - L[4]):.1f} | 2-4 {abs(L[1] - L[3]):.1f}")
+#> BrBG | deuteranopía «BrBG_deut» | gris «BrBG_gris» | 1-5 «BrBG_espejo_15» | 2-4 «BrBG_espejo_24»
+#> PiYG | deuteranopía «PiYG_deut» | gris «PiYG_gris» | 1-5 «PiYG_espejo_15» | 2-4 «PiYG_espejo_24»
+#> viridis | deuteranopía «viridis_deut» | gris «viridis_gris» | 1-5 «viridis_espejo_15» | 2-4 «viridis_espejo_24»
+""", tam=_lista(_e4["tam"]), **_campos4)
+
+# --- E5 -----------------------------------------------------------------
+_e5 = _SOL[5]
+_cortes5 = " ".join(_f5(c) for c in _e5["cortes"])
+CODIGO_E5 = codigo_ejercicio(
+    "El ejercicio 5: el mapa con huecos en tmap y en GeoPandas",
+    r"""
+library(sf); library(classInt); library(tmap)
+
+p <- st_drop_geometry(st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE))[, c("divipola", "s11_punt_medio")]
+m <- merge(st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)[, "divipola"], p, by = "divipola")
+# (a) primero sin decir nada sobre los municipios sin dato: tmap los pinta de gris y los rotula en inglés
+mapa <- tm_shape(m) +
+  tm_polygons(fill = "s11_punt_medio", fill.scale = tm_scale_intervals(n = 5, style = "quantile"))
+mapa
+x <- m$s11_punt_medio[is.finite(m$s11_punt_medio)]
+cat("con puntaje", length(x), "| sin puntaje", sum(!is.finite(m$s11_punt_medio)),
+    "| tmap los rotula", tmap_options()$label.na, "\n")
+#> con puntaje «cd» | sin puntaje «sd» | tmap los rotula «et»
+for (k in 5:6) {
+  a <- classIntervals(x, n = k, style = "quantile")
+  b <- classIntervals(x, n = k, style = "quantile", intervalClosure = "right")
+  cat(sprintf("k = %d: cambian %d\n", k, sum(findCols(a) != findCols(b))))
+}
+#> k = 5: cambian «c5»
+#> k = 6: cambian «c6»
+cat("cortes:", sprintf("%.5f", classIntervals(x, n = 5, style = "quantile")$brks), "\n")
+#> cortes: «br»
+
+# (c) el mapa que se publica: leyenda con variable, año, esquema, k, programa y sin dato, y fuera del mapa
+publicado <- tm_shape(m) +
+  tm_polygons(fill = "s11_punt_medio",
+    fill.scale = tm_scale_intervals(n = 5, style = "quantile", value.na = "grey70",
+                                    label.na = "Sin estudiantes con puntaje"),
+    fill.legend = tm_legend(title = "Puntaje global medio, Saber 11 de «anio»\nCuantiles, k = 5 (tmap 4)",
+                            position = tm_pos_out("right", "center")))
+publicado
+""",
+    r"""
+import geopandas as gpd
+import mapclassify
+import matplotlib.pyplot as plt
+import numpy as np
+
+p = gpd.read_file("entrega/datos/cap1_municipios.gpkg")[["divipola", "s11_punt_medio"]]
+m = gpd.read_file("entrega/datos/cap2_municipios.gpkg")[["divipola", "geometry"]].merge(p, on="divipola")
+x = m.s11_punt_medio.dropna().to_numpy()
+print("con puntaje", len(x), "| sin puntaje", m.s11_punt_medio.isna().sum())
+#> con puntaje «cd» | sin puntaje «sd»
+
+# (a) sin decir nada: los municipios sin dato no se dibujan
+a1 = m.plot("s11_punt_medio", scheme="quantiles", k=5, legend=True)
+# (c) el que se publica: los sin dato, pintados y rotulados; la leyenda, con su título y fuera del mapa
+titulo = "Puntaje global medio, Saber 11 de «anio»\nCuantiles, k = 5 (GeoPandas)"
+a2 = m.plot("s11_punt_medio", scheme="quantiles", k=5, legend=True, figsize=(11, 8),
+            missing_kwds={"color": "lightgrey", "label": "Sin estudiantes con puntaje"},
+            legend_kwds={"title": titulo, "loc": "center left", "bbox_to_anchor": (1.02, 0.5)})
+a2.set_axis_off()
+a2.figure.subplots_adjust(left=0, right=0.68)     # deja sitio a la leyenda, a la derecha
+print("capas dibujadas sin y con missing_kwds:", len(a1.collections), "y", len(a2.collections))
+#> capas dibujadas sin y con missing_kwds: 1 y 2
+plt.show()
+
+for k in (5, 6):
+    cortes = np.quantile(x, np.arange(1, k) / k)
+    izquierda = np.searchsorted(cortes, x, side="right")   # como classInt y tmap
+    print(f"k = {k}: cambian {(mapclassify.Quantiles(x, k=k).yb != izquierda).sum()}")
+#> k = 5: cambian «c5»
+#> k = 6: cambian «c6»
+print("cortes:", " ".join(f"{c:.5f}" for c in np.quantile(x, np.arange(6) / 5)))
+#> cortes: «br»
+""", cd=_e5["n_con_dato"], sd=_e5["n_sin_dato"], et=_e5["etiqueta_tmap"], c5=_e5["cambian_k5"],
+    c6=_e5["cambian_k6"], br=_cortes5, anio=D["fuente"]["anio"])
+
+# --- E6 -----------------------------------------------------------------
+_e6 = _SOL[6]
+_bar = _e6["barrido"]
+CODIGO_E6 = codigo_ejercicio(
+    "El ejercicio 6: el valor del punto, los departamentos que desaparecen y la superficie",
+    r"""
+library(sf); library(data.table)
+
+dp <- fread("entrega/datos/cap3_departamentos.csv", colClasses = list(character = "cod_dep"))
+g <- st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
+a <- tapply(as.numeric(st_area(g)), substr(g$divipola, 1, 2), sum)       # m²
+dp[, km2 := as.numeric(a[cod_dep]) / 1e6]
+for (v in c(500, 2000, 10000)) {
+  pts <- round(dp$n_est / v)
+  cat(sprintf("%d por punto: %d puntos, %d sin ninguno\n", v, sum(pts), sum(pts == 0)))
+}
+#> 500 por punto: «p0» puntos, «z0» sin ninguno
+#> 2000 por punto: «p1» puntos, «z1» sin ninguno
+#> 10000 por punto: «p2» puntos, «z2» sin ninguno
+cat(sprintf("el que menos tiene suma %d; forzar un punto de 10000 lo multiplica por %.5f\n", min(dp$n_est),
+            10000 / min(dp$n_est)))
+#> el que menos tiene suma «nchico»; forzar un punto de 10000 lo multiplica por «fc»
+kp <- dp[cod_dep %in% c("05", "11")][order(cod_dep)]
+cat(sprintf("%s: %.5f km² por punto de 2000, %d estudiantes\n", c("Antioquia", "Bogotá"),
+            kp$km2 / round(kp$n_est / 2000), kp$n_est), sep = "")
+#> Antioquia: «ka» km² por punto de 2000, «na» estudiantes
+#> Bogotá: «kb» km² por punto de 2000, «nb» estudiantes
+top <- dp[order(-km2)][1:5]
+cat(sprintf("cinco más extensos: %.5f %% del área, %.5f %% de los estudiantes\n", 100 * sum(top$km2) / sum(dp$km2),
+            100 * sum(top$n_est) / sum(dp$n_est)))
+#> cinco más extensos: «pa» % del área, «pe» % de los estudiantes
+""",
+    r"""
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+
+dp = pd.read_csv("entrega/datos/cap3_departamentos.csv", dtype={"cod_dep": str}).set_index("cod_dep")
+g = gpd.read_file("entrega/datos/cap2_municipios.gpkg")
+dp["km2"] = g.area.groupby(g.divipola.str[:2]).sum() / 1e6
+for v in (500, 2000, 10000):
+    pts = np.round(dp.n_est / v).astype(int)
+    print(f"{v} por punto: {pts.sum()} puntos, {(pts == 0).sum()} sin ninguno")
+#> 500 por punto: «p0» puntos, «z0» sin ninguno
+#> 2000 por punto: «p1» puntos, «z1» sin ninguno
+#> 10000 por punto: «p2» puntos, «z2» sin ninguno
+print(f"el que menos tiene suma {dp.n_est.min()}; forzar un punto de 10000 lo multiplica por {10000 / dp.n_est.min():.5f}")
+#> el que menos tiene suma «nchico»; forzar un punto de 10000 lo multiplica por «fc»
+kp = dp.km2 / np.round(dp.n_est / 2000)
+for cod, dep in (("05", "Antioquia"), ("11", "Bogotá")):
+    print(f"{dep}: {kp[cod]:.5f} km² por punto de 2000, {dp.n_est[cod]} estudiantes")
+#> Antioquia: «ka» km² por punto de 2000, «na» estudiantes
+#> Bogotá: «kb» km² por punto de 2000, «nb» estudiantes
+top = dp.nlargest(5, "km2")
+print(f"cinco más extensos: {100 * top.km2.sum() / dp.km2.sum():.5f} % del área, "
+      f"{100 * top.n_est.sum() / dp.n_est.sum():.5f} % de los estudiantes")
+#> cinco más extensos: «pa» % del área, «pe» % de los estudiantes
+""", p0=_bar[0]["puntos"], p1=_bar[1]["puntos"], p2=_bar[2]["puntos"], z0=_bar[0]["sin_puntos"],
+    z1=_bar[1]["sin_puntos"], z2=_bar[2]["sin_puntos"], nchico=_e6["pequeno"]["n"], fc=_f5(_e6["factor_pequeno"]),
+    ka=_f5(_e6["km2_antioquia"]), kb=_f5(_e6["km2_bogota"]), na=_e6["n_antioquia"], nb=_e6["n_bogota"], pa=_f5(_e6["pct_area"]), pe=_f5(_e6["pct_estudiantes"]))
+
+# --- E7 -----------------------------------------------------------------
+_e7 = _SOL[7]
+_mu7, _d7 = _e7["municipal"], _e7["departamental"]
+CODIGO_E7 = codigo_ejercicio(
+    "El ejercicio 7: la correlación entre municipios y entre departamentos, con su intervalo",
+    r"""
+library(sf)
+
+d <- st_drop_geometry(st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE))
+d <- d[is.finite(d$desercion) & is.finite(d$s11_punt_medio), ]
+dep <- aggregate(d[, c("desercion", "s11_punt_medio")], by = list(dep = substr(d$divipola, 1, 2)), FUN = mean)
+nivel <- function(a, que) {
+  ct <- cor.test(a$desercion, a$s11_punt_medio)
+  cat(sprintf("%s (n = %d): r = %.5f [%.5f, %.5f], Spearman %.5f\n", que, nrow(a), ct$estimate, ct$conf.int[1],
+              ct$conf.int[2], cor(a$desercion, a$s11_punt_medio, method = "spearman")))
+}
+nivel(d, "municipios")
+#> municipios (n = «mn»): r = «mr» [«ml», «mh»], Spearman «ms»
+nivel(dep, "departamentos")
+#> departamentos (n = «dn»): r = «dr» [«dl», «dh»], Spearman «ds»
+loo <- sapply(seq_len(nrow(dep)), function(i) cor(dep$desercion[-i], dep$s11_punt_medio[-i]))
+cat(sprintf("sin un departamento: de %.5f a %.5f\n", min(loo), max(loo)))
+#> sin un departamento: de «lo» a «hi»
+""",
+    r"""
+import geopandas as gpd
+import numpy as np
+from scipy import stats
+
+d = gpd.read_file("entrega/datos/cap1_municipios.gpkg").dropna(subset=["desercion", "s11_punt_medio"])
+dep = d.groupby(d.divipola.str[:2])[["desercion", "s11_punt_medio"]].mean()
+
+
+def nivel(a, que):
+    r = stats.pearsonr(a.desercion, a.s11_punt_medio)
+    ic = r.confidence_interval(0.95)
+    rs = stats.spearmanr(a.desercion, a.s11_punt_medio).statistic
+    print(f"{que} (n = {len(a)}): r = {r.statistic:.5f} [{ic.low:.5f}, {ic.high:.5f}], Spearman {rs:.5f}")
+
+
+nivel(d, "municipios")
+#> municipios (n = «mn»): r = «mr» [«ml», «mh»], Spearman «ms»
+nivel(dep, "departamentos")
+#> departamentos (n = «dn»): r = «dr» [«dl», «dh»], Spearman «ds»
+loo = [np.corrcoef(*dep.drop(i).to_numpy().T)[0, 1] for i in dep.index]
+print(f"sin un departamento: de {min(loo):.5f} a {max(loo):.5f}")
+#> sin un departamento: de «lo» a «hi»
+""", mn=_mu7["n"], mr=_f5(_mu7["r"]), ml=_f5(_mu7["lo"]), mh=_f5(_mu7["hi"]), ms=_f5(_mu7["spearman"]), dn=_d7["n"],
+    dr=_f5(_d7["r"]), dl=_f5(_d7["lo"]), dh=_f5(_d7["hi"]), ds=_f5(_d7["spearman"]), lo=_f5(_e7["loo_min"]),
+    hi=_f5(_e7["loo_max"]))
+
+# --- E8 -----------------------------------------------------------------
+_e8 = _SOL[8]
+CODIGO_E8 = codigo_ejercicio(
+    "El ejercicio 8: las cinco zonas de menor puntaje, con departamentos y con doscientas particiones",
+    r"""
+library(sf); library(spdep); library(data.table)
+
+d <- st_drop_geometry(st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE))
+g <- st_drop_geometry(st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE))
+s <- fread("entrega/datos/cap3_municipios_conteo_puntaje.csv", colClasses = list(character = "divipola"))
+i <- match(d$divipola, s$divipola)
+n <- s$n[i]; p <- s$punt[i]                             # NA: municipio sin estudiantes
+nb <- suppressWarnings(read.gal("entrega/datos/cap1_municipios_reina.gal", override.id = TRUE))
+
+cubre <- function(z) {                                  # z: la zona de cada municipio
+  dt <- data.table(z = z, n = n, p = p)[!is.na(z) & !is.na(p)]
+  ag <- dt[, .(p = sum(n * p) / sum(n)), by = z][order(p, z)]
+  !is.na(z) & z %in% ag$z[1:5]
+}
+crecer <- function(k) {                                 # crece k semillas en zonas contiguas
+  z <- rep(NA_integer_, length(nb))
+  sem <- sample(length(nb), k); z[sem] <- seq_len(k)
+  fr <- lapply(seq_len(k), function(j) { v <- nb[[sem[j]]]; v[v > 0 & is.na(z[v])] })
+  repeat {
+    vivos <- which(lengths(fr) > 0)
+    if (!length(vivos)) break
+    for (j in sample(vivos)) {
+      cand <- fr[[j]][is.na(z[fr[[j]]])]
+      if (!length(cand)) { fr[[j]] <- integer(0); next }
+      a <- cand[sample.int(length(cand), 1)]; z[a] <- j
+      nv <- nb[[a]]; nv <- nv[nv > 0]
+      fr[[j]] <- unique(c(setdiff(fr[[j]], a), nv[is.na(z[nv])]))
+    }
+  }
+  z
+}
+pct <- function(sel) 100 * sum(n[sel], na.rm = TRUE) / sum(n, na.rm = TRUE)
+
+dep <- cubre(as.integer(factor(substr(d$divipola, 1, 2))))
+cat(paste(unique(g$departamento[match(d$divipola[dep], g$divipola)]), collapse = "; "), "\n")
+#> «deps»
+cat(sprintf("cubre %d municipios, %.5f %% de los estudiantes\n", sum(dep), pct(dep)))
+#> cubre «ncub» municipios, «pe» % de los estudiantes
+
+set.seed(«sem»)
+frac <- rowSums(vapply(seq_len(«rep»), function(r) cubre(crecer(33)), logical(length(nb)))) / «rep»
+cat("al menos una vez", sum(frac > 0), "| en más de la mitad", sum(frac > 0.5), "\n")
+#> al menos una vez «au» | en más de la mitad «mm»
+cat("departamentales en más de la mitad", sum(dep & frac > 0.5), "\n")
+#> departamentales en más de la mitad «dmm»
+
+directo <- order(p, d$divipola, na.last = NA)[seq_len(sum(dep))]
+cat(sprintf("por puntaje propio coinciden %d, con %.5f %% de los estudiantes\n", sum(dep[directo]),
+            pct(seq_along(n) %in% directo)))
+#> por puntaje propio coinciden «com», con «ped» % de los estudiantes
+cat("de los elegidos por puntaje propio, con menos de 30 estudiantes:", sum(n[directo] < 30), "\n")
+#> de los elegidos por puntaje propio, con menos de 30 estudiantes: «poc»
+""",
+    r"""
+import geopandas as gpd
+import libpysal
+import numpy as np
+import pandas as pd
+
+d = gpd.read_file("entrega/datos/cap1_municipios.gpkg")[["divipola"]]
+g = gpd.read_file("entrega/datos/cap2_municipios.gpkg")[["divipola", "departamento"]]
+s = pd.read_csv("entrega/datos/cap3_municipios_conteo_puntaje.csv", dtype={"divipola": str})
+t = d.merge(s, on="divipola", how="left").merge(g, on="divipola", how="left")
+w = libpysal.io.open("entrega/datos/cap1_municipios_reina.gal").read()
+pos = {c: i for i, c in enumerate(t.divipola)}
+nb = [[pos[v] for v in w.neighbors.get(c, [])] for c in t.divipola]
+
+
+def cubre(z):                                            # z: la zona de cada municipio (-1: ninguna)
+    a = t.assign(z=z, np_=t.n * t.punt)[(z >= 0) & t.punt.notna()]
+    suma = a.groupby("z")[["np_", "n"]].sum()
+    zonas = (suma.np_ / suma.n).sort_values().index[:5]
+    return np.isin(z, zonas)
+
+
+def crecer(rng, k):                                      # la misma regla que en R
+    z = np.full(len(nb), -1)
+    sem = rng.choice(len(nb), k, replace=False)
+    z[sem] = np.arange(k)
+    fr = [[v for v in nb[s_] if z[v] < 0] for s_ in sem]
+    while any(fr):
+        for j in rng.permutation([j for j in range(k) if fr[j]]):
+            cand = [v for v in fr[j] if z[v] < 0]
+            if not cand:
+                fr[j] = []
+                continue
+            a = cand[rng.integers(len(cand))]
+            z[a] = j
+            fr[j] = list(dict.fromkeys([v for v in fr[j] if v != a] + [v for v in nb[a] if z[v] < 0]))
+    return z
+
+
+pct = lambda sel: 100 * t.n[sel].sum() / t.n.sum()
+dep = cubre(pd.factorize(t.divipola.str[:2], sort=True)[0])
+print("; ".join(dict.fromkeys(t.departamento[dep])))
+#> «deps»
+print(f"cubre {dep.sum()} municipios, {pct(dep):.5f} % de los estudiantes")
+#> cubre «ncub» municipios, «pe» % de los estudiantes
+
+rng = np.random.default_rng(«sem»)                      # otro generador: otras particiones que en R
+frac = sum(cubre(crecer(rng, 33)).astype(int) for r in range(«rep»)) / «rep»
+print("al menos una vez, más del doble que con departamentos:", bool((frac > 0).sum() > 2 * dep.sum()))
+#> al menos una vez, más del doble que con departamentos: True
+print("no todos los departamentales salen en más de la mitad:", bool((dep & (frac > 0.5)).sum() < dep.sum()))
+#> no todos los departamentales salen en más de la mitad: True
+
+directo = t.dropna(subset=["punt"]).sort_values(["punt", "divipola"]).index[:dep.sum()]
+sel = t.index.isin(directo)
+print(f"por puntaje propio coinciden {(dep & sel).sum()}, con {pct(sel):.5f} % de los estudiantes")
+#> por puntaje propio coinciden «com», con «ped» % de los estudiantes
+print(f"de los elegidos por puntaje propio, con menos de 30 estudiantes: {(t.n[sel] < 30).sum()}")
+#> de los elegidos por puntaje propio, con menos de 30 estudiantes: «poc»
+""", deps="; ".join(_e8["departamentos"]), ncub=_e8["n_cubiertos"], pe=_f5(_e8["pct_estudiantes"]),
+    sem=_e8["semilla"], rep=_e8["n_replicas"], au=_e8["al_menos_una"], mm=_e8["mas_de_mitad"],
+    dmm=_e8["dep_mas_de_mitad"], poc=_e8["pocos_directo"], com=_e8["comunes_directo"],
+    ped=_f5(_e8["pct_estudiantes_directo"]))
+
+# --- E9 -----------------------------------------------------------------
+_e9 = _SOL[9]
+CODIGO_E9 = codigo_ejercicio(
+    "El ejercicio 9: estrato y puntaje entre estudiantes, entre municipios y dentro de ellos",
+    r"""
+library(data.table)
+
+ve <- fread("entrega/datos/cap3_saber11_submuestra.csv", colClasses = list(character = "divipola"))
+ve <- ve[!is.na(estrato) & !is.na(punt_global)]
+ve[, `:=`(n = .N, mx = mean(estrato), my = mean(punt_global)), by = divipola]
+m <- unique(ve[, .(divipola, n, mx, my)])
+ct <- cor.test(m$mx, m$my)
+cat(sprintf("estudiantes %.5f | municipios %.5f [%.5f, %.5f]\n", cor(ve$estrato, ve$punt_global), ct$estimate,
+            ct$conf.int[1], ct$conf.int[2]))
+#> estudiantes «ri» | municipios «rm» [«lo», «hi»]
+cat(sprintf("ponderada %.5f | dentro %.5f | con un solo estudiante %d de %d\n",
+            cov.wt(cbind(m$mx, m$my), wt = m$n, cor = TRUE)$cor[1, 2],
+            cor(ve$estrato - ve$mx, ve$punt_global - ve$my), sum(m$n == 1), nrow(m)))
+#> ponderada «rp» | dentro «rd» | con un solo estudiante «un» de «nm»
+rg <- ve[n >= 20, .(r = cor(estrato, punt_global)), by = divipola]$r
+cat(sprintf("con 20 o más: %d de %d positivas, de %.5f a %.5f\n", sum(rg > 0), length(rg), min(rg), max(rg)))
+#> con 20 o más: «gp» de «ng» positivas, de «gmin» a «gmax»
+""",
+    r"""
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+ve = pd.read_csv("entrega/datos/cap3_saber11_submuestra.csv", dtype={"divipola": str}).dropna()
+g = ve.groupby("divipola")
+m = g.agg(n=("estrato", "size"), mx=("estrato", "mean"), my=("punt_global", "mean"))
+r = stats.pearsonr(m.mx, m.my)
+ic = r.confidence_interval(0.95)
+print(f"estudiantes {ve.estrato.corr(ve.punt_global):.5f} | municipios {r.statistic:.5f} [{ic.low:.5f}, {ic.high:.5f}]")
+#> estudiantes «ri» | municipios «rm» [«lo», «hi»]
+c = np.cov(m.mx, m.my, aweights=m.n)
+dx = ve.estrato - g.estrato.transform("mean")
+dy = ve.punt_global - g.punt_global.transform("mean")
+print(f"ponderada {c[0, 1] / np.sqrt(c[0, 0] * c[1, 1]):.5f} | dentro {dx.corr(dy):.5f} "
+      f"| con un solo estudiante {(m.n == 1).sum()} de {len(m)}")
+#> ponderada «rp» | dentro «rd» | con un solo estudiante «un» de «nm»
+rg = np.array([q.estrato.corr(q.punt_global) for _, q in g if len(q) >= 20])
+print(f"con 20 o más: {(rg > 0).sum()} de {len(rg)} positivas, de {rg.min():.5f} a {rg.max():.5f}")
+#> con 20 o más: «gp» de «ng» positivas, de «gmin» a «gmax»
+""", ri=_f5(_e9["r_individuo"]), rm=_f5(_e9["r_municipio"]), lo=_f5(_e9["ic"][0]), hi=_f5(_e9["ic"][1]),
+    rp=_f5(_e9["r_ponderada"]), rd=_f5(_e9["r_dentro"]), un=_e9["n_con_un_estudiante"], nm=_e9["n_municipios"],
+    gp=_e9["n_grandes_positivas"], ng=_e9["n_grandes"], gmin=_f5(_e9["r_min_grandes"]),
+    gmax=_f5(_e9["r_max_grandes"]))
+
+# --- E10 ----------------------------------------------------------------
+_eA = _SOL[10]
+CODIGO_E10 = codigo_ejercicio(
+    "El ejercicio 10: el área sin color y lo que cambia al rellenar con cero",
+    r"""
+library(sf); library(classInt)
+
+d <- st_drop_geometry(st_read("entrega/datos/cap1_municipios.gpkg", quiet = TRUE))
+g <- st_read("entrega/datos/cap2_municipios.gpkg", quiet = TRUE)
+area <- as.numeric(st_area(g))[match(d$divipola, g$divipola)]
+x <- d$s11_punt_medio
+falta <- !is.finite(x)
+pct <- function(m) 100 * sum(area[m]) / sum(area)
+cat(sprintf("área sin color: puntaje %.5f %%, deserción %.5f %%\n", pct(falta), pct(!is.finite(d$desercion))))
+#> área sin color: puntaje «ap» %, deserción «ad» %
+x0 <- x; x0[falta] <- 0
+clase <- function(v, e) findCols(classIntervals(v, n = 5, style = e))
+for (e in c("quantile", "equal")) cat(e, sum(clase(x[!falta], e) != clase(x0, e)[!falta]), "\n")
+#> quantile «cq»
+#> equal «ci»
+cat("los rellenados caen en la clase", unique(clase(x0, "quantile")[falta]), "\n")
+#> los rellenados caen en la clase «ch»
+cat(sprintf("media municipal %.5f; con ceros %.5f\n", mean(x, na.rm = TRUE), mean(x0)))
+#> media municipal «ms»; con ceros «mc»
+cat("en la clase 1:", sum(clase(x[!falta], "quantile") == 1), "y", sum(clase(x0, "quantile") == 1), "\n")
+#> en la clase 1: «u1» y «u2»
+""",
+    r"""
+import geopandas as gpd
+import numpy as np
+
+d = gpd.read_file("entrega/datos/cap1_municipios.gpkg")
+g = gpd.read_file("entrega/datos/cap2_municipios.gpkg")
+area = d.divipola.map(dict(zip(g.divipola, g.area))).to_numpy()
+x = d.s11_punt_medio.to_numpy()
+falta = ~np.isfinite(x)
+pct = lambda m: 100 * area[m].sum() / area.sum()
+print(f"área sin color: puntaje {pct(falta):.5f} %, deserción {pct(d.desercion.isna().to_numpy()):.5f} %")
+#> área sin color: puntaje «ap» %, deserción «ad» %
+x0 = np.where(falta, 0, x)
+
+
+def clase(v, esquema):          # como classInt: cada intervalo incluye su límite inferior
+    if esquema == "quantile":
+        cortes = np.quantile(v, np.arange(1, 5) / 5)
+    else:
+        cortes = np.linspace(v.min(), v.max(), 6)[1:-1]
+    return np.searchsorted(cortes, v, side="right") + 1
+
+
+for e in ("quantile", "equal"):
+    print(e, int((clase(x[~falta], e) != clase(x0, e)[~falta]).sum()))
+#> quantile «cq»
+#> equal «ci»
+print("los rellenados caen en la clase", *np.unique(clase(x0, "quantile")[falta]))
+#> los rellenados caen en la clase «ch»
+print(f"media municipal {x[~falta].mean():.5f}; con ceros {x0.mean():.5f}")
+#> media municipal «ms»; con ceros «mc»
+print("en la clase 1:", (clase(x[~falta], "quantile") == 1).sum(), "y", (clase(x0, "quantile") == 1).sum())
+#> en la clase 1: «u1» y «u2»
+""", ap=_f5(_eA["pct_area_puntaje"]), ad=_f5(_eA["pct_area_desercion"]), cq=_eA["cambian_cuantiles"],
+    ci=_eA["cambian_iguales"], ch=_eA["clase_huecos"][0] if isinstance(_eA["clase_huecos"], list) else _eA["clase_huecos"],
+    ms=_f5(_eA["media_sin"]), mc=_f5(_eA["media_con"]), u1=_eA["clase1_sin"], u2=_eA["clase1_con"])
+
+# R3 · T3.3: el módulo que lee datos lleva una nota de descarga antes de su primer bloque. Los archivos son los de
+# `_DATOS_EJ`; el .gpkg de Carolina del Norte viene de un paquete y lleva además su licencia.
+_ARCHIVOS_EJ = list(dict.fromkeys(a for fs in _DATOS_EJ.values() for a in fs))
+_NOTA_EJ = nota_datos(
+    f"Los bloques de estos ejercicios leen {enumera([enlace_datos(_CLAVE_ARCHIVO[a]) for a in _ARCHIVOS_EJ])}. "
+    f"{FRASE_TERCEROS} {ATRIB_ICFES}. <code>cap1_nc.gpkg</code> sale del paquete <code>{_LIC_NC['paquete']}</code>, "
+    f"con licencia {_html.escape(_LIC_NC['licencia'], quote=False)}.")
+
+CODIGOS = [CODIGO_E1, CODIGO_E2, CODIGO_E3, CODIGO_E4, CODIGO_E5, CODIGO_E6, CODIGO_E7, CODIGO_E8, CODIGO_E9,
+           CODIGO_E10]
+EJ = "".join(ejercicio(i + 1, e, _datos_ejercicio(i + 1), CODIGOS[i]) for i, e in enumerate(S["ejercicios"]))
+
 
 # R3 · T3.4: la procedencia de los datos del capítulo, con lo que dicen `datos/procesado/procedencia.json` (R lo
 # copia a `fuente.procedencia`), `precalculo/FUENTES.md` y los capítulos 1 y 2. Ninguna licencia que no esté ahí.
@@ -3403,7 +4146,7 @@ if not _Q_FUERA:
 
 MOD12 = cabecera(
     12, "Autoevaluación y ejercicios guiados", "Self-assessment and guided exercises",
-    "Comprobar lo aprendido y practicar las cuatro decisiones del capítulo sobre datos reales."
+    "Comprobar lo aprendido y practicar sobre datos reales las decisiones de los módulos 2 a 11."
 ) + f"""      <p>El capítulo ha defendido una sola idea desde el módulo 1: el mismo dato produce mapas
         que dicen cosas distintas, y elegir el mapa es una decisión de modelado. La defiende con una cifra por
         eslabón de la cadena de decisiones, y la tabla las reúne:</p>
@@ -3431,7 +4174,7 @@ MOD12 = cabecera(
         decisión —qué publicar, qué exigir, qué declarar—, que es lo que este capítulo entrena
         de verdad.</p>
 
-{EJ}
+{_NOTA_EJ}{EJ}
 {_PROCEDENCIA}
       <div class="tip-box">
         <h4>Para seguir leyendo</h4>
@@ -3521,7 +4264,7 @@ TITULOS = [
     ("MAUP II · el efecto zonificación", "Mil trazados del mismo país", "19 min"),
     ("La falacia ecológica", "Agregados no son individuos", "16 min"),
     ("Cartografía y ética", "El sesgo entra por la unidad geográfica", "10 min"),
-    ("Autoevaluación y ejercicios", f"{N_FINAL} preguntas y {N_EJERCICIOS} ejercicios", "24 min"),
+    ("Autoevaluación y ejercicios", f"{N_FINAL} preguntas y {N_EJERCICIOS} ejercicios", "30 min"),
 ]
 
 COURSE_DATA = (
@@ -3802,7 +4545,7 @@ _D_CARTO = {
     "densidad": (
         f"Sobre un fondo neutro, {ent(_m7d['dot_density']['n_puntos'])} puntos, uno por cada "
         f"{ent(_m7d['dot_density']['por_punto'])} estudiantes, sorteados al azar dentro de cada "
-        f"departamento: {ent(_dd.get('centro', 0))} caen en el centro del dibujo y {ent(_dd.get('norte', 0))} "
+        f"departamento, y al menos uno en cada uno, aunque no llegue a esa cifra: {ent(_dd.get('centro', 0))} caen en el centro del dibujo y {ent(_dd.get('norte', 0))} "
         f"en el norte, y el oriente y el sur quedan casi vacíos, con {ent(_dd.get('oriente', 0))} y "
         f"{ent(_dd.get('sur', 0))}."),
 }
@@ -4153,7 +4896,7 @@ GEOMAPAS_JS = (
     + geomapa('cap3-carto', 'dep_coropleto', 'verde', ", get superpuestas() { return cartoSuper; }"
               ", get fondoNeutro() { return cartoSuper.length > 0; }"
               ", get pieLeyenda() { return cartoSuper[0] === 'densidad' ? 'Fondo neutro: el color de cada "
-              "departamento no codifica nada; la densidad la dan los puntos.' : cartoSuper[0] === 'simbolos' ? "
+              "departamento no codifica nada; la densidad la dan los puntos, al menos uno por departamento.' : cartoSuper[0] === 'simbolos' ? "
               "'Fondo neutro: el color de cada departamento no codifica nada; el valor lo da el área del círculo.' "
               ": undefined; }"
               ", get titulo() { return cartoSuper[0] === 'simbolos' ? 'Símbolos proporcionales sobre un fondo "
@@ -5861,6 +6604,86 @@ def _bloques_de(mod: str) -> list[tuple[int, str, str]]:
             if not m.group(2)]
 
 
+# R5 · T5.2: lo que cada ejercicio tiene que traer, y las cifras con las que un módulo ya lo contesta, que no
+# puede publicar ni en la tabla, ni en el enunciado, ni en la pista, ni en la lectura.
+def _ya_contestado():
+    m2, m7, m8, m9, m10 = D["m2"], D["m7"], D["m8"], D["m9"], D["m10"]
+    return {
+        1: [n(m2["r_conteo_tasa"]), n(m2["rho_conteo_tasa"]), n(m2["pct_estudiantes_top10"])],
+        6: [ent(m7["dot_density"]["n_puntos"])] if "n_puntos" in m7["dot_density"] else [],
+        7: [n(m8["r_municipio"]), n(m8["r_departamento"]), n(m9["r_real"])],
+        # 🟡2: las del módulo 10 que este ejercicio repite son las del ESTRATO (`m11.estrato`), no las de la madre.
+        9: [n(D["m11"]["estrato"][c]) for c in ("r_individuo", "r_sin_umbral", "r_ponderada")],
+    }
+
+
+# 🟡1: cuántas líneas `#>` anuncia cada bloque de ejercicio, (R, Python). Son las que imprime al correr: si alguien borra
+# un anuncio, `verifica_bloques` no lo nota (solo mira que lo anunciado salga) y esta cuenta sí.
+_ANUNCIOS = {1: (4, 4), 2: (4, 4), 3: (4, 2), 4: (4, 4), 5: (4, 5), 6: (7, 7), 7: (3, 3), 8: (6, 6), 9: (3, 3),
+             10: (6, 6)}
+_RUTA_POR_TROZOS = re.compile(r"""file\.path\(|os\.path\.join|Path\(|["'](?:\.\./)?(?:entrega/)?datos/?["']|datos/\{""")
+# B1: lo que el código visible del ejercicio 5 tiene que hacer en los dos lenguajes: título de leyenda, rótulo de los
+# sin dato y el mapa a la vista.
+_E5_PIDE = {"r": (r"tm_legend\(title = ", r'label\.na = "Sin estudiantes', r"(?m)^publicado$"),
+            "python": (r'"title": titulo', r'"label": "Sin estudiantes', r"(?m)^plt\.show\(\)$")}
+
+
+def guardas_de_t52(doc: str) -> list[str]:
+    """Cada ejercicio trae pista no vacía, módulo, código en R y Python con su salida anunciada y una fila por
+    apartado; no publica la cifra con la que un módulo ya lo contesta; y el código lee exactamente los archivos que
+    la nota del ejercicio declara, todos de `entrega/datos/` y escritos con la ruta entera."""
+    problemas = []
+    mod = _modulos_de(doc)[-1]
+    trozos = mod.split('<div class="ejercicio-guiado">')[1:]
+    if len(trozos) != N_EJERCICIOS:
+        return [f"T5.2: {len(trozos)} ejercicios en el módulo 12 y {N_EJERCICIOS} en las soluciones"]
+    vedadas = _ya_contestado()
+    # La leyenda que dibuja la plantilla solo dice «1 punto = N estudiantes»: el mínimo de uno va en el pie del mapa, y
+    # el ejercicio 6 remite a él. (La etiqueta de `superpuestos` no se dibuja: ponerlo allí no lo enseñaba.)
+    if ("el pie de ese mapa lo dice" not in trozos[5]
+            or "la densidad la dan los puntos, al menos uno por departamento.'" not in doc):
+        problemas.append("T5.2: el pie del mapa de puntos del módulo 7 no dice el mínimo de uno por departamento, y el "
+                         "ejercicio 6 dice que sí")
+    for k, t in enumerate(trozos, 1):
+        t = t.split('<div class="definition">')[0]
+        pista = re.search(rf'id="cap3-e{k}-pista" hidden>\s*<p[^>]*>(.*?)</p>', t, re.S)
+        if not pista or len(re.sub(r"<[^>]+>|\s+", "", pista.group(1))) < 40:
+            problemas.append(f"T5.2: el ejercicio {k} no tiene pista")
+        if not re.search(r'class="ejercicio-modulo[^"]*">\(Módulos? [\d ,y]+\.\)<', t):
+            problemas.append(f"T5.2: el ejercicio {k} no dice de qué módulo es")
+        codigo = {}
+        for leng in ("r", "python"):
+            c = re.search(rf'<code class="language-{leng}">(.*?)</code></pre>', t, re.S)
+            codigo[leng] = _html.unescape(c.group(1)) if c else ""
+            if "#>" not in codigo[leng]:
+                problemas.append(f"T5.2: el ejercicio {k} no trae código de {leng} con su salida anunciada")
+        enun = re.search(r'<p class="ejercicio-enunciado">(.*?)</p>', t, re.S)
+        letras = set(re.findall(r"(?<![\w])\(([a-e])\)", enun.group(1) if enun else ""))
+        filas = set(re.findall(r'<th scope="row"[^>]*><span[^>]*>\(([a-e])\)', t))
+        if not letras or letras - filas:
+            problemas.append(f"T5.2: el ejercicio {k} pregunta apartados sin fila en la solución: "
+                             f"{sorted(letras - filas) or 'ninguno declarado'}")
+        sin_codigo = re.sub(r'<div class="code-tabs">.*', "", t, flags=re.S)
+        for cifra in vedadas.get(k, []):
+            if re.search(rf"(?<![\d.]){re.escape(cifra)}(?!\d)", sin_codigo):
+                problemas.append(f"T5.2: el ejercicio {k} publica {cifra}, con la que su módulo ya lo contesta")
+        for leng, c in codigo.items():
+            n_anuncios = sum(l.lstrip().startswith("#>") for l in c.splitlines())
+            if n_anuncios != _ANUNCIOS[k][leng == "python"]:
+                problemas.append(f"T5.2: el código de {leng} del ejercicio {k} anuncia {n_anuncios} líneas de salida "
+                                 f"y son {_ANUNCIOS[k][leng == 'python']}")
+            if k == 5 and not all(re.search(patron, c) for patron in _E5_PIDE[leng]):
+                problemas.append(f"T5.2: el código de {leng} del ejercicio 5 no publica el mapa con la leyenda que pide")
+            if _RUTA_POR_TROZOS.search(c):
+                problemas.append(f"T5.2: el código de {leng} del ejercicio {k} arma rutas por trozos")
+        lee = {pathlib.PurePosixPath(f).name for c in codigo.values() for f in _LEE.findall(c)}
+        declara = set(re.findall(r'class="text-sm ejercicio-datos".*?</p>', t, re.S))
+        nombra = {a for d in declara for a in re.findall(r'href="\.\./entrega/datos/([^"]+)"', d)}
+        if lee != nombra:
+            problemas.append(f"T5.2: el ejercicio {k} lee {sorted(lee)} y declara {sorted(nombra)}")
+    return problemas
+
+
 def guardas_de_t33(doc: str) -> list[str]:
     """Ningún bloque lee lo que no viaja; cada archivo que lee un bloque o un ejercicio está en `entrega/datos/`,
     existe, no lo ignora git y lo enlaza la nota del módulo; una nota por módulo, antes de su primer bloque, con la
@@ -6591,8 +7414,9 @@ def main() -> int:
     problemas += guardas_del_quiz(doc)
     if mods != 12:
         problemas.append(f"módulos: {mods} (se esperan 12)")
-    if ejercicios != 4:
-        problemas.append(f"ejercicios: {ejercicios} (el molde son 4)")
+    problemas += guardas_de_t52(doc)
+    if ejercicios != 10 or N_EJERCICIOS != 10:
+        problemas.append(f"ejercicios: {ejercicios} (se esperan 10)")
     if quices != len(TEMAS_QUIZ):
         problemas.append(f"autoevaluaciones: {quices} (se esperan {len(TEMAS_QUIZ)})")
     if bl_r != bl_py:
