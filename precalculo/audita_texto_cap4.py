@@ -193,7 +193,7 @@ DEBE_CUBRIR = [
     ("por qué el estimador lleva n(n − 1)", "los otros"),
     ("la cuenta de K a mano a 1 km", "la cuenta a 1 km"),
     ("las ventajas y desventajas de K", "ventajas y desventajas de k"),
-    ("que K supone estacionariedad e isotropía", "isotropía"),
+    ("que K supone estacionariedad, y no isotropía", "isotropía"),
     ("el alcance de r que elige spatstat", "un cuarto del lado corto"),
     # Módulo 9 — la correlación de pares
     ("la correlación de pares g(r)", "correlación de pares"),
@@ -335,8 +335,55 @@ AFIRMACIONES = [
      "más regular de lo que es"),
     ("declara que lo caro de la isotrópica es el borde y no el número de puntos",
      "lo que se paga es el borde, no n"),
+    # R3: antes exigía «no es un atajo silencioso», frase editorial retirada (lec:C4-17); ahora exige lo que
+    # la frase decía, sin la justificación.
+    # R3 · T3.1 a T3.3 (2026-12-28).
+    ('presenta el proceso como mecanismo aleatorio y el patrón como su realización', 'proceso puntual es el mecanismo aleatorio que produce localizaciones'),
+    ('dice que del proceso solo se observa un patrón', 'del proceso no se ve nada más que el patrón'),
+    ('retoma lo que el capítulo 1 ya presentó', 'el capítulo 1 ya presentó el patrón puntual'),
+    ('define la estacionariedad por traslación', 'si trasladarlo no cambia su distribución'),
+    ('define la isotropía por giro', 'tampoco cambia al girarlo'),
+    ('estacionario implica λ constante', 'de la estacionariedad se sigue que λ es constante'),
+    ('y no al revés, con contraejemplo', 'lo contrario no se sigue'),
+    ('el contraejemplo agrupado de igual intensidad', 'un proceso agrupado de la misma intensidad'),
+    ('el módulo 1 enuncia las cuatro decisiones', 'hay que tomar cuatro decisiones que cambian el resultado'),
+    ('el módulo 4 marca la referencia como la segunda', 'la segunda de las cuatro decisiones: la referencia'),
+    ('el módulo 6 marca la escala como la tercera', 'la tercera de las cuatro decisiones: la escala'),
+    ('el módulo 10 marca el borde como la cuarta', 'la cuarta de las cuatro decisiones: la corrección del borde'),
+    ('el módulo 12 cierra las cuatro', 'el módulo 1 anunció cuatro decisiones'),
+    ('deduce que la varianza de Poisson es su media', 'la varianza binomial np(1 − p) tiende a np'),
+    ('la independencia se deduce de las dos propiedades', 'no es una tercera propiedad de csr, se deduce de las dos'),
+    ('el sesgo sin corregir es negativo en el intervalo', 'es negativo para todo r de ese intervalo'),
+    ('la media de la k sin corregir no depende de n', 'no depende de n porque se divide'),
+    ('G y F suponen estacionariedad', 'las dos se definen para un proceso estacionario'),
+    ('K supone estacionariedad', 'la definición supone un proceso estacionario'),
+    ('g hereda el supuesto de K', 'hereda de k el supuesto de estacionariedad'),
+    ('K no pide isotropía, la esconde', 'k no pide que el proceso sea isotrópico'),
+    # La verificación de la R3 sembró 15 errores y 13 pasaban (R3_verificacion.md, V2): desde aquí, uno por uno.
+    ('dice que en Bogotá la estacionariedad no se da por hecha', 'en bogotá ese supuesto no se puede dar por hecho'),
+    ('y por qué: si cambia λ no es estacionario', 'si lo que cambia es λ, el proceso no es estacionario'),
+    ('pero la dependencia sola no lo impide', 'si lo que falla es la independencia entre las sedes, podría serlo'),
+    ('D4: los conteos no dicen cuál de las dos falla', 'los conteos no dicen cuál de las dos es'),
+    ('el contraejemplo NO es estacionario', 'tiene λ constante en todas partes y no es estacionario'),
+    ('G y F se definen SOLO bajo estacionariedad', 'solo así la distribución de esas distancias es la misma'),
+    ('la varianza binomial es menor que la media', 'su varianza np(1 − p), menor que la media'),
+    ('el área de la unión es la suma', 'como |c| = |a| + |b|, la exponencial se parte en dos'),
+    ('y su intervalo de validez', 'y para r ≤ 1 la integral sobre el disco'),
+    ('la muestra reducida cuenta los de más adentro', 'los puntos, o los sitios, que quedan a más de r del borde'),
+    ('Kaplan-Meier usa la cota por debajo', 'su distancia verdadera es mayor que la del borde'),
+    ('la isotrópica supone además isotropía', 'pide algo más, que el proceso sea isotrópico (módulo 2)'),
+    ('de m² a km² se multiplica por un millón', 'multiplicar por un millón la pasa a sedes por km²'),
+    ('la licencia de las sedes es la suya', 'versión 12.25, cc by-sa 4.0)'),
+    ('la de las ventanas es la suya', 'de la secretaría distrital de planeación (cc by 4.0)'),
+    ('la de los patrones canónicos es la suya', 'canónicos salen del paquete 3.1-9 de r (gpl (>= 2))'),
+    ('presenta las correcciones de G y F en el módulo 10', 'las correcciones de g y de f'),
+    ('la g cruda tampoco corrige el borde', 'la cruda tampoco corrige el borde'),
+    ('la diferencia con pcf no es el borde', 'no la explica el borde'),
+    ('declara el tramo largo y una pausa', 'los módulos 7 a 9 son el tramo largo'),
+    ('dice que Python no añade nada al entorno', 'en python no importan nada que ese recuadro no instale'),
+    ('dice que las ventanas van transformadas', 'con cambios: cada capa se unió en un solo polígono'),
     ("declara la corrección elegida en vez de abaratarla en silencio",
-     "no es un atajo silencioso"),
+     "es una decisión del analista, que se declara"),
     ("dice que la banda de la envolvente es puntual, r por r",
      "para cada r por separado"),
     ("mide cuántas simulaciones nulas se salen de su propia banda",
@@ -395,6 +442,13 @@ AFIRMACIONES = [
 # Frases retiradas por falsas (R1b). Se buscan en el documento ENTERO
 # —prosa, cuestionarios y JavaScript—, sin etiquetas y en minúsculas.
 PROHIBIDAS = [
+    "un solo número solo",
+    "salen de el ", "sale de el ",
+    # R3 (2026-12-28): frases editoriales, de tuteo y de crónica retiradas.
+    # Y las de la verificación: la causa falsa de que Bogotá no se dé por estacionaria, y el tuteo que quedaba.
+    "ese supuesto no se da por bueno", "pero fíjate en los pinos", "el código no elige por ti",
+    "suponiendo lo mismo: que fuera", "son la versión para puntos de lo que",
+    'las tres decisiones que este capítulo', 'cuatro piezas —una ventana', 'una sola idea desde el módulo 1', 'esas cuatro cosas', 'guarda ese número', 'guarda esa palabra', 'guarda esta frase', 'anótalo, porque', 'léelo despacio', 'detente en esa media', 'míralos antes', 'recorre los cinco', 'recorre los tres patrones', 'recórrelos antes', 'pon ahora el simulador', 'sigue en las sedes y mira', 'llamaremos', 'llamemos', 'acabamos de comparar', 'ya lo vimos', 'podemos creernos', 'porque no es una nota de estilo', 'está por dos razones', 'por eso se escribe en las dos', 'a propósito: lo que se lee', 'decirlo cuesta menos', 'no es un atajo silencioso', 'sería anunciar una cifra', 'discute en serio', 'sus dos vecinas caen', 'va a costar dinero', 'las preguntas del capítulo la cobra', 'va a cobrarse', 'patrón colombiano', 'máquina del precálculo', 'no es necesariamente tu caso', 'antes de usarlas en la tuya', 'primer nodo del barrido', 'último nodo dibujado', 'primer nodo del simulador', 'que aquí se usa sin demostrar', 'lo primero es la estacionariedad', 'constante y que la dirección no',
     "le devuelve a cada una las vecinas", "le devuelve a cada sede",
     "faltan vecinos, nunca sobran", "faltan siempre, nunca sobran",
     "empuja siempre hacia", "es el tamaño de los grumos",
@@ -421,6 +475,23 @@ PROHIBIDAS = [
     "cada segmento es un escalón", "cerca del 5 % de las curvas", "el recorte casi no pesa",
     "las barras rojas", "las cifras no caben dentro de cada celda", "esa cifra no es del patrón colombiano",
 ]
+
+
+# El texto plano del núcleo no lleva las fórmulas, así que una fórmula cambiada no la veía ninguna afirmación (R3, V2).
+FORMULAS = [
+    ("la integral del sesgo de borde lleva UN |W|", r"\int_{\|h\|\leq r} \frac{|W \cap (W+h)|}{|W|}\,dh$$"),
+    ("los tres términos del sesgo en el cuadrado", r"= \pi r^2 - \frac{8r^3}{3} + \frac{r^4}{2}$$"),
+    ("λ(u) es el límite de E[N(du)]/|du|", r"\lambda(u) = \lim_{|du| \to 0} \frac{\mathbb{E}[N(du)]}{|du|}$$"),
+    ("E[N(A)] es la integral de λ(u)", r"\mathbb{E}[N(A)] = \int_A \lambda(u)\,du"),
+    ("el límite de la binomial es la Poisson de media λ|A|",
+     r"P(N(A) = k) \to \frac{(\lambda|A|)^k}{k!}\,e^{-\lambda|A|}$$"),
+]
+
+
+def formulas(a) -> None:
+    crudo = " ".join(a.ruta.read_text(encoding="utf-8").split()).replace("&amp;", "&")
+    for que, f in FORMULAS:
+        a.exige(crudo.count(f) == 1, que, f)
 
 
 def frases_retiradas(a) -> int:
@@ -476,6 +547,7 @@ def main() -> int:
     a.temario(DEBE_CUBRIR)
     a.fuentes(FUENTES)
     a.afirmaciones(AFIRMACIONES)
+    formulas(a)
     a.accesibilidad()
     a.geomapas()
     a.decimales_con_punto()

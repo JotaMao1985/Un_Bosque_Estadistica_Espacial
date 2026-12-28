@@ -18,8 +18,8 @@ Los enteros 0, 1 y 2 usados como constantes de definición («R < 1», «1 − G
 
 ## Resumen
 
-- 351 apariciones de cifras en 35 diapositivas; 192 cifras distintas.
-- CONTRASTADA · salida de R (JSON): 134
+- 352 apariciones de cifras en 35 diapositivas; 192 cifras distintas.
+- CONTRASTADA · salida de R (JSON): 135
 - VERIFICADA · recómputo independiente: 82
 - VERIFICADA · aritmética sobre el JSON: 59
 - REFERENCIA externa cotejada: 31
@@ -404,17 +404,17 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `3.27862` | cuerpo | …::: info Dato Secuoyas: g alcanza **3.27862** en r = **0.02250** y vue… | datos › m9.redwood.g_max = 3.27862 | CONTRASTADA · salida de R (JSON) |
 | `0.02250` | cuerpo | …uoyas: g alcanza **3.27862** en r = **0.02250** y vuelve a 1 en r = **… | datos › m9.redwood.r_g_max = 0.0225 | CONTRASTADA · salida de R (JSON) |
 | `0.1450` | cuerpo | …r = **0.02250** y vuelve a 1 en r = **0.1450**; K sigue por encima de … | datos › m9.redwood.r_vuelve_a_1 = 0.145 | CONTRASTADA · salida de R (JSON) |
-| `1.60833` | notas | …bas. En Bogotá, g no tiene pico: vale 1.60833 en el primer nodo, 59 m.… | datos › m9.bogota.g_max = 1.60833 | CONTRASTADA · salida de R (JSON) |
-| `59` | notas | …pico: vale 1.60833 en el primer nodo, 59 m. Ese máximo en el borde izq… | datos › m9.bogota.r_g_max = 58.6812 | CONTRASTADA · salida de R (JSON) |
-| `1.01105` | notas | …de empieza a mirarse. El último nodo, 1.01105, no dice nada solo; entr… | último nodo de m9.bogota.g_obs (r = 5868 m) = 1.01105 | VERIFICADA · aritmética sobre el JSON |
-| `4000` | notas | …do, 1.01105, no dice nada solo; entre 4000 m y el final la media de g … | datos › m9.bogota.tramo.desde = 4000 | CONTRASTADA · salida de R (JSON) |
+| `1.60833` | notas | …bas. En Bogotá, g no tiene pico: vale 1.60833 en la primera distancia … | datos › m9.bogota.g_max = 1.60833 | CONTRASTADA · salida de R (JSON) |
+| `59` | notas | …33 en la primera distancia calculada, 59 m. Ese máximo en el borde izq… | datos › m9.bogota.r_g_max = 58.6812 | CONTRASTADA · salida de R (JSON) |
+| `1.01105` | notas | …rse. El valor en la última distancia, 1.01105, no dice nada solo; entr… | último nodo de m9.bogota.g_obs (r = 5868 m) = 1.01105 | VERIFICADA · aritmética sobre el JSON |
+| `4000` | notas | …ia, 1.01105, no dice nada solo; entre 4000 m y el final la media de g … | datos › m9.bogota.tramo.desde = 4000 | CONTRASTADA · salida de R (JSON) |
 | `1.071` | notas | …re 4000 m y el final la media de g es 1.071 y ninguna de 199 simulacio… | datos › m9.bogota.tramo.media = 1.07055 | CONTRASTADA · salida de R (JSON) |
 | `199` | notas | …l la media de g es 1.071 y ninguna de 199 simulaciones de CSR llega (l… | datos › m9.bogota.tramo.nsim = 199 | CONTRASTADA · salida de R (JSON) |
 | `1.040` | notas | …simulaciones de CSR llega (la mayor, 1.040); el tramo se eligió mirand… | datos › m9.bogota.tramo.sim_media_max = 1.03974 | CONTRASTADA · salida de R (JSON) |
 | `0.02` | notas | …as secuoyas no hay parejas a menos de 0.02 y la g dibujada pasa de 3: … | datos › m9.redwood.sin_parejas.r_hasta = 0.02 | CONTRASTADA · salida de R (JSON) |
 | `3` | notas | …menos de 0.02 y la g dibujada pasa de 3: es el suavizado de . Que g… | parte entera de la g mínima donde no hay parejas = 3 | VERIFICADA · aritmética sobre el JSON |
 
-### Diapositiva 36 · K mira todas las escalas, pero acumula, supone λ constante y no mira lejos
+### Diapositiva 36 · K mira todas las escalas, pero acumula, supone estacionariedad y no mira lejos
 
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
@@ -448,7 +448,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `1.071` | cuerpo | …\| \| g(r) \| Parejas por anillo \| media 1.071 entre 4000 y 5868 m \|… | datos › m9.bogota.tramo.media = 1.07055 | CONTRASTADA · salida de R (JSON) |
 | `4000` | cuerpo | …arejas por anillo \| media 1.071 entre 4000 y 5868 m \| ::: ::: tip In… | datos › m9.bogota.tramo.desde = 4000 | CONTRASTADA · salida de R (JSON) |
 | `5868` | cuerpo | …por anillo \| media 1.071 entre 4000 y 5868 m \| ::: ::: tip Interpret… | datos › m10.r_sesgo_max = 5868.12 \| un cuarto del lado corto de la ventana = 5868.125 | VERIFICADA · aritmética sobre el JSON |
-| `4000` | notas | …de nada; lo que se lee es el tramo de 4000 a 5868 m, donde la media es… | datos › m9.bogota.tramo.desde = 4000 | CONTRASTADA · salida de R (JSON) |
+| `4000` | notas | …sí solo; lo que se lee es el tramo de 4000 a 5868 m, donde la media es… | datos › m9.bogota.tramo.desde = 4000 | CONTRASTADA · salida de R (JSON) |
 | `5868` | notas | …; lo que se lee es el tramo de 4000 a 5868 m, donde la media es 1.071 … | datos › m10.r_sesgo_max = 5868.12 \| un cuarto del lado corto de la ventana = 5868.125 | VERIFICADA · aritmética sobre el JSON |
 | `1.071` | notas | …o de 4000 a 5868 m, donde la media es 1.071 y ninguna de 199 simulacio… | datos › m9.bogota.tramo.media = 1.07055 | CONTRASTADA · salida de R (JSON) |
 | `199` | notas | …donde la media es 1.071 y ninguna de 199 simulaciones de CSR llega; se… | datos › m9.bogota.tramo.nsim = 199 | CONTRASTADA · salida de R (JSON) |
@@ -544,7 +544,8 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `0.05000` | cuerpo | …39 simulaciones el nivel puntual es **0.05000**; con 999, **0.00200**:… | nivel puntual por defecto = 2 / (nsim + 1) con nsim = 39 = 0.05 | VERIFICADA · aritmética sobre el JSON |
 | `999` | cuerpo | …el nivel puntual es **0.05000**; con 999, **0.00200**: son contrastes… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
 | `0.00200` | cuerpo | …el puntual es **0.05000**; con 999, **0.00200**: son contrastes distin… | nivel puntual por defecto = 2 / (nsim + 1) con nsim = 999 = 0.002 | VERIFICADA · aritmética sobre el JSON |
-| `19` | cuerpo | …istintos. En el barrido entero, desde 19 simulaciones, la banda se ens… | valores de nsim barridos en el módulo 11 = [19, 39, 99, 999] | VERIFICADA · aritmética sobre el JSON |
+| `19` | cuerpo | …son contrastes distintos. Al pasar de 19 a 999 simulaciones, la banda… | valores de nsim barridos en el módulo 11 = [19, 39, 99, 999] | VERIFICADA · aritmética sobre el JSON |
+| `999` | cuerpo | …ontrastes distintos. Al pasar de 19 a 999 simulaciones, la banda se en… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
 | `1.84853` | cuerpo | …simulaciones, la banda se ensancha ×**1.84853**. Con el nivel fijo al … | datos › m11.escala_resumen.veces_defecto = 1.84853 | CONTRASTADA · salida de R (JSON) |
 | `5` | cuerpo | …ha ×**1.84853**. Con el nivel fijo al 5 %, más simulaciones dan una b… | nivel de significancia del 5 % = 5 | PARÁMETRO de diseño |
 | `21` | cuerpo | …estable, no siempre más estrecha: con 21 semillas, su ancho va de 0.02… | datos › m11.semillas.n = 21 | CONTRASTADA · salida de R (JSON) |

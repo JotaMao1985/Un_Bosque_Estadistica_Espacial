@@ -73,6 +73,13 @@ MUTANTES = [
      ANTES_DE_LA_TABLA, "_cr.reverse()\n" + ANTES_DE_LA_TABLA, "los claros"),
     ("la rebaraja cambia las cuentas por celda",
      ANTES_DE_LA_TABLA, '_RB["vacios"] = 4\n' + ANTES_DE_LA_TABLA, "ceguera:"),
+    # R3: crónica de producción y duraciones.
+    ("R3 · vuelve la crónica de producción a una frase",
+     "Los pasos de la solución, calculados en R.", "Los pasos de la solución, verificados por el auditor.",
+     "crónica de producción"),
+    ("R3 · una duración declarada deja de ser la medida",
+     '"La ventana forma parte del estimador", "12 min"', '"La ventana forma parte del estimador", "31 min"',
+     "se sale de ±15 %"),
 ]
 
 # La copia vive en un directorio temporal: sus dos rutas relativas a

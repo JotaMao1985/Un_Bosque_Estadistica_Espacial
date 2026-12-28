@@ -1970,8 +1970,15 @@ def defectos_cap4() -> list[tuple[str, str, str]]:
         # en medio. Escribir aquí la forma del auditor da «el texto a
         # sustituir no aparece», que es un fallo de la prueba disfrazado
         # de fallo del capítulo.
-        ("desaparece que la corrección elegida no es un atajo silencioso",
-         "No es un atajo silencioso", "Es lo que se suele hacer", True),
+        # --- R3: cuatro de los errores que sembró su verificación ------
+        ("la integral del sesgo de borde gana un 1/|W|",
+         r"\frac{|W \cap (W+h)|}{|W|}\,dh", r"\frac{|W \cap (W+h)|}{|W|^2}\,dh", True),
+        ("el término del borde cambia de coeficiente", r"\frac{8r^3}{3}", r"\frac{4r^3}{3}", True),
+        ("la dependencia entre las sedes impide la estacionariedad (D4)",
+         "podría serlo", "tampoco lo es", True),
+        ("la isotrópica deja de pedir isotropía", "pide algo más, que", "pide lo mismo, que", True),
+        ("desaparece que la corrección elegida es una decisión declarada",
+         "Es una decisión del analista, que se declara", "Es lo que se suele hacer", True),
         # --- 25. LA ARITMÉTICA DEL P-VALOR MÍNIMO --------------------
         ("desaparece que el p-valor mínimo es aritmética y no convención",
          "aritmética.", "lo habitual.", True),

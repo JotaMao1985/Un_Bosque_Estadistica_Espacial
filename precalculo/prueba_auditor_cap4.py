@@ -582,6 +582,24 @@ def defectos():
     fig("la barra se sale del encuadre", ["patron_urbano", "escala"],
         lambda v: [[x - 700 if i % 2 == 0 else x for i, x in enumerate(t)] for t in v], "mapas")
 
+    # --- R3: sesgo de borde deducido, g cruda y extracto ---------------
+    obj("R3 · la media deducida sin corregir deja de ser la de la fórmula",
+        "datos", lambda d: d["m10"]["sesgo_teorico"]["esperada"].__setitem__(1, 0.1717171717))
+    obj("R3 · la pérdida por el borde cambia",
+        "datos", lambda d: d["m10"]["sesgo_teorico"]["perdida_pct"].__setitem__(1, 41.3131313131))
+    obj("R3 · la media simulada publicada se aleja de la fórmula",
+        "datos", lambda d: d["m10"]["sesgo_teorico"]["simulada"].__setitem__(1, 0.1517171717))
+    obj("R3 · el máximo de la g cruda cambia",
+        "datos", lambda d: d["m9"]["redwood_cruda"].__setitem__("g_max", 6.1717171717))
+    obj("R3 · el máximo de la g cruda corregida cambia",
+        "datos", lambda d: d["m9"]["redwood_cruda"].__setitem__("g_max_corregida", 7.3131313131))
+    obj("R3 · el tamaño publicado de un archivo del extracto cambia",
+        "datos", lambda d: d["extracto"]["urbana"].__setitem__("kb", 413))
+    obj("R3 · las filas del CSV de regímenes cambian",
+        "datos", lambda d: d["extracto"]["regimenes"].__setitem__("filas", 241))
+    obj("R3 · la licencia de las sedes deja de ser la de procedencia",
+        "datos", lambda d: d["extracto"]["procedencia"]["sedes"].__setitem__("licencia", "CC0"))
+
     return D
 
 
