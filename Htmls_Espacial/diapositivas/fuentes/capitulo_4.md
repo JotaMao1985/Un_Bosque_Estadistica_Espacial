@@ -53,7 +53,7 @@ Cuadrantes, G, F, K, g y envolventes son herramientas distintas, y todas obligan
 <small>Fuente: módulo 12 (texto del capítulo). Es una tesis del autor, no una cifra.</small>
 
 ???
-Es el hilo de toda la sesión. Cada bloque de la clase añade una de las cuatro: la ventana (módulos 1 y 2), la escala (módulos 5 y 6), el borde (módulo 10) y la referencia simulada (módulo 11). Anúncialo ahora y vuelve sobre él en el cierre.
+Es el hilo de toda la sesión. Cada bloque de la clase añade una de las cuatro: la ventana (módulo 1), la referencia (módulo 4 y, simulada, módulo 11), la escala (módulos 6, 9 y 11) y el borde (módulo 10). Anúncialo ahora y vuelve sobre él en el cierre.
 
 # La ventana forma parte del estimador {seccion=modulo-1}
 
@@ -391,7 +391,7 @@ $$\hat{G}(r) = \frac{1}{n}\sum_{i=1}^{n} \mathbf{1}\{d_i \leq r\}$$
 ### F(r) · espacio vacío
 Desde **sitios cualesquiera** de la ventana, hasta el punto más cercano. Ve el tamaño de los huecos.
 
-$$\hat{F}(r) = \frac{1}{m}\sum_{j=1}^{m} \mathbf{1}\{e_j \leq r\}$$
+$$\hat{F}(r) = \frac{1}{s}\sum_{j=1}^{s} \mathbf{1}\{e_j \leq r\}$$
 :::
 
 *d<sub>i</sub>* es la distancia del punto *i* a su vecino más próximo; *e<sub>j</sub>* es la del sitio *j* al punto más cercano.
@@ -420,7 +420,7 @@ Un patrón agregado tiene vecinos cerca (G sube pronto) y deja huecos grandes (F
 <small>Fuente: módulo 7 (teorema de Slivnyak, según el capítulo).</small>
 
 ???
-Por qué son la misma: que un sitio no tenga ningún punto a distancia r es que el disco de radio r esté vacío, y por la primera propiedad de CSR esa probabilidad es e a la menos λπr². Para G el argumento es el mismo por la segunda propiedad. La tabla dice «arranca» y no «queda por debajo» a propósito: lo que se lee es cuándo despega cada curva.
+Por qué son la misma: que un sitio no tenga ningún punto a distancia r es que el disco de radio r esté vacío, y por la primera propiedad de CSR esa probabilidad es e a la menos λπr². Para G el argumento es el mismo por la segunda propiedad. En la tabla, en la fila del patrón regular, lo que se lee es cuándo despega cada curva.
 
 ## En los patrones de libro las medianas de G y F se separan de la de CSR como dice la teoría
 
@@ -609,9 +609,9 @@ Esa distancia estima hasta dónde llega el exceso de parejas, no el diámetro de
 <small>Fuente: módulo 9 · `datos › m9.redwood`.</small>
 
 ???
-Bajo CSR g vale 1 en todo r. g es la derivada de K normalizada: mira solo el anillo, no el disco. La figura es el estado inicial del simulador del módulo 9 (secuoyas): las dos curvas comparten eje porque las dos son razones contra CSR, y la línea a trazos en 1 vale para ambas. En Bogotá, g no tiene pico: vale 1.60833 en el primer nodo, 59 m. Ese máximo en el borde izquierdo no es una escala característica: es donde empieza a mirarse. El último nodo, 1.01105, no dice nada solo; entre 4000 m y el final la media de g es 1.071 y ninguna de 199 simulaciones de CSR llega (la mayor, 1.040); el tramo se eligió mirando la curva, así que no es un contraste. En las secuoyas no hay parejas a menos de 0.02 y la g dibujada pasa de 3: es el suavizado de `pcf()`. Que g cruce 1 no es obligado: en un proceso de Thomas la teórica se acerca a 1 sin cruzarlo.
+Bajo CSR g vale 1 en todo r. g es la derivada de K normalizada: mira solo el anillo, no el disco. La figura es el estado inicial del simulador del módulo 9 (secuoyas): las dos curvas comparten eje porque las dos son razones contra CSR, y la línea a trazos en 1 vale para ambas. En Bogotá, g no tiene pico: vale 1.60833 en la primera distancia calculada, 59 m. Ese máximo en el borde izquierdo no es una escala característica: es donde empieza a mirarse. El valor en la última distancia, 1.01105, no dice nada solo; entre 4000 m y el final la media de g es 1.071 y ninguna de 199 simulaciones de CSR llega (la mayor, 1.040); el tramo se eligió mirando la curva, así que no es un contraste. En las secuoyas no hay parejas a menos de 0.02 y la g dibujada pasa de 3: es el suavizado de `pcf()`. Que g cruce 1 no es obligado: en un proceso de Thomas la teórica se acerca a 1 sin cruzarlo.
 
-## K mira todas las escalas, pero acumula, supone λ constante y no mira lejos {columnas=1:1}
+## K mira todas las escalas, pero acumula, supone estacionariedad y no mira lejos {columnas=1:1}
 
 ::: tip Lo que hace bien
 - Mira más allá del vecino más próximo: ninguna sede tiene el suyo a más de 2495 m; K sigue hasta 5868 m.
@@ -623,7 +623,7 @@ Bajo CSR g vale 1 en todo r. g es la derivada de K normalizada: mira solo el ani
 
 ::: warn Lo que no
 - Es acumulativa: no dice a qué distancia está la estructura.
-- Supone λ constante e isotropía: una λ que cambia deja la huella de la atracción.
+- Supone un proceso estacionario: una λ que cambia deja la huella de la atracción. Y solo mira distancias, no direcciones.
 - No mira lejos: `Kest()` llega a un cuarto del lado corto de la ventana (5868 m en Bogotá).
 - No identifica el proceso: Baddeley y Silverman (1984) construyeron uno que no es de Poisson y tiene K = πr².
 :::
@@ -675,7 +675,7 @@ Hasta el capítulo 5, «exceso de parejas», no «atracción»: tampoco dicen si
 <small>Fuente: módulos 8 y 9 · `datos › m8`, `m9`.</small>
 
 ???
-Cierra la síntesis de los módulos 3 a 9: los ocho resúmenes caen del mismo lado, el de la agregación. Las tres cosas que ninguno dice son el porqué, si el desvío es mayor que el del azar y cuánto les cambia el borde. Con un solo patrón, atracción y λ variable no se separan sin un supuesto; el capítulo 5 estima λ y lo declara: hasta entonces, «exceso de parejas». En g, el último nodo suelto no decide nada; lo que se lee es el tramo de 4000 a 5868 m, donde la media es 1.071 y ninguna de 199 simulaciones de CSR llega; se eligió mirando la curva, así que describe y no contrasta. El máximo, 1.60833 a 59 m, cae en el borde izquierdo, donde empieza a mirarse, así que no es una escala característica.
+Cierra la síntesis de los módulos 3 a 9: los ocho resúmenes caen del mismo lado, el de la agregación. Las tres cosas que ninguno dice son el porqué, si el desvío es mayor que el del azar y cuánto les cambia el borde. Con un solo patrón, atracción y λ variable no se separan sin un supuesto; el capítulo 5 estima λ y lo declara: hasta entonces, «exceso de parejas». En g, el valor en la última distancia no decide nada por sí solo; lo que se lee es el tramo de 4000 a 5868 m, donde la media es 1.071 y ninguna de 199 simulaciones de CSR llega; se eligió mirando la curva, así que describe y no contrasta. El máximo, 1.60833 a 59 m, cae en el borde izquierdo, donde empieza a mirarse, así que no es una escala característica.
 
 # ¿Podemos creer la curva? Borde y envolventes {seccion=modulo-10}
 
@@ -756,7 +756,7 @@ Contexto del ejemplo de las células. Qué ilustra: que el veredicto del test gl
 4. No cambia: la banda queda determinada por el patrón y su ventana.
 
 ::: respuesta La 2: se ensancha
-Con 39 simulaciones el nivel puntual es **0.05000**; con 999, **0.00200**: son contrastes distintos. En el barrido entero, desde 19 simulaciones, la banda se ensancha ×**1.84853**. Con el nivel fijo al 5 %, más simulaciones dan una banda más estable, no siempre más estrecha: con 21 semillas, su ancho va de 0.022 a 0.044 con 39 y de 0.024 a 0.026 con 999.
+Con 39 simulaciones el nivel puntual es **0.05000**; con 999, **0.00200**: son contrastes distintos. Al pasar de 19 a 999 simulaciones, la banda se ensancha ×**1.84853**. Con el nivel fijo al 5 %, más simulaciones dan una banda más estable, no siempre más estrecha: con 21 semillas, su ancho va de 0.022 a 0.044 con 39 y de 0.024 a 0.026 con 999.
 :::
 
 ::: warn Criterio

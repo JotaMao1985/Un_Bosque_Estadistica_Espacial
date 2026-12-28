@@ -221,3 +221,7 @@ precalculo/verifica_taller2.R
 !/entrega/datos/taller3_sedes_3857.geojson
 !/entrega/plantilla_taller3.pdf
 !/entrega/qgis/taller3_espacial.zip
+
+# R3 del capitulo 4 (T3.3): las dos ventanas de Bogota que leen sus bloques.
+!/entrega/datos/cap4_ventana_urbana.gpkg
+!/entrega/datos/cap4_ventana_dc.gpkg

@@ -56,6 +56,7 @@ from motores import lee_motor
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 from pon_boton_indice import aplica as aplica_boton
+import mide_duraciones_cap1  # noqa: E402
 PLANTILLA = RAIZ / "plantilla" / "plantilla-capitulo.html"
 SALIDAS = RAIZ / "precalculo" / "salidas"
 PUBLICADO = RAIZ / "Htmls_Espacial" / "capitulo-4-patrones-puntuales.html"
@@ -180,6 +181,103 @@ def tabs(etiqueta, r_code, py_code):
       </div>
 """
 
+
+# ---------------------------------------------------------------------
+# R3 · T3.3: CADA BLOQUE CORRE SOLO, copiado tal cual en una carpeta con
+# `entrega/datos/` (verifica_bloques.py --fuera). Por eso cada uno vuelve a
+# cargar sus paquetes y a leer sus datos; los prólogos comunes viven aquí
+# una vez y se repiten en la página. Las direcciones, versiones y licencias
+# de los archivos salen de `extracto` (genera_datos_cap4.R): aquí no se
+# escribe ninguna.
+# ---------------------------------------------------------------------
+EX = D["extracto"]
+PROC_EX = EX["procedencia"]
+
+
+def enlace_datos(clave):
+    f = EX[clave]
+    return (f'<a href="../{f["ruta"]}" download target="_blank" rel="noopener">'
+            f'<code>{f["archivo"]}</code></a> ({ent(f["kb"])}&nbsp;KB)')
+
+
+def _fuente(clave):
+    f = PROC_EX[clave]
+    return (f'<a href="{f["url"]}" target="_blank" rel="noopener"><code>{f["id"]}</code></a>')
+
+
+def nota_datos(*claves):
+    """La nota de descarga de un módulo: enlaces, atribución, licencia y la ruta que el código busca."""
+    enl = [enlace_datos(c) for c in claves]
+    lista = enl[0] if len(enl) == 1 else ", ".join(enl[:-1]) + " y " + enl[-1]
+    atr = []
+    if "sedes" in claves:
+        atr.append(f'Las sedes son de la <strong>{PROC_EX["sedes"]["fuente"]}</strong> ({_fuente("sedes")}, '
+                   f'versión {PROC_EX["sedes"]["version"]}, {PROC_EX["sedes"]["licencia"]}).')
+    if "urbana" in claves or "dc" in claves:
+        que = []
+        if "urbana" in claves:
+            que.append(f'del perímetro urbano ({_fuente("urbana")})')
+        if "dc" in claves:
+            que.append(f'de las localidades ({_fuente("localidades")})')
+        atr.append(("La ventana sale " if len(que) == 1 else "Las ventanas salen ") + " y ".join(que)
+                   + f', de la <strong>{PROC_EX["urbana"]["fuente"]}</strong> ({PROC_EX["urbana"]["licencia"]}), '
+                   + ('con cambios: ' + ('' if len(que) == 1 else 'cada capa ') + 'se unió en un solo polígono y se reproyectó a EPSG:')
+                   + f'{PROC_EX["epsg"]}.')
+    if "regimenes" in claves:
+        pq = PROC_EX["paquete"]
+        atr.append(f'Los patrones canónicos salen del paquete <code>{pq["nombre"]}</code> {pq["version"]} de R '
+                   f'({_html.escape(pq["licencia"], quote=False)}).')
+    ruta = "El código los busca" if len(claves) > 1 else "El código lo busca"
+    return (f'      <p class="text-sm nota-datos" style="margin:0 0 0.5rem;">Para correr los bloques de abajo hace '
+            f'falta {lista}. {" ".join(atr)} {ruta} en <code>entrega/datos/</code>.</p>\n\n')
+
+
+# Los prólogos comunes de los bloques (sin llaves: se interpolan en los f-strings).
+R_URB = """library(sf); library(spatstat)
+
+cole  &lt;- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+v_urb &lt;- st_read("entrega/datos/cap4_ventana_urbana.gpkg", quiet = TRUE)
+xy &lt;- st_coordinates(cole)
+# ppp() descarta las sedes de fuera del perimetro, y lo avisa
+p_urb &lt;- ppp(xy[, 1], xy[, 2], window = as.owin(st_union(v_urb)))
+"""
+
+PY_URB = """import geopandas as gpd, numpy as np
+
+cole  = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+v_urb = gpd.read_file("entrega/datos/cap4_ventana_urbana.gpkg").union_all()
+xy = np.c_[cole.geometry.x, cole.geometry.y]
+XU = xy[cole.geometry.covered_by(v_urb).to_numpy()]   # las sedes urbanas
+"""
+
+PY_REG = """import numpy as np, pandas as pd
+
+reg = pd.read_csv("entrega/datos/cap4_regimenes.csv")
+"""
+
+PY_CELDA = """# El binado de `quadratcount` es el de `cut()`: (a, b], con el mas
+# bajo cerrado por los dos lados. Reproducirlo importa.
+def celda(v, lo, hi, k):
+    b = np.linspace(lo, hi, k + 1)
+    return np.clip(np.searchsorted(b, v, side="left") - 1, 0, k - 1)
+"""
+
+PY_KTRAS = """# La formula del modulo 8, pieza a pieza, sobre una ventana RECTANGULAR
+# a x b. El peso de traslacion es |W| entre el area de solape de la
+# ventana con su copia desplazada por el vector que une los dos puntos, y
+# en un rectangulo ese solape es exactamente (a-|dx|)(b-|dy|): aqui es
+# exacto, sin la imagen que spatstat usa con los poligonos. El codigo suma
+# 1/solape, que es w_ij / |W|, y por eso divide al final por n(n-1)/|W|^2:
+# es el |W| que le falta a cada peso por el |W| / (n(n-1)) de delante.
+def K_traslacion(x, y, a, b, r):
+    n = len(x); W = a * b                                       # n y |W|
+    dx = np.abs(x[:, None] - x[None, :]); dy = np.abs(y[:, None] - y[None, :])
+    dist = np.hypot(dx, dy)                                     # d_ij
+    sol = np.clip(a - dx, 0, None) * np.clip(b - dy, 0, None)   # el solape
+    m = ~np.eye(n, dtype=bool)                                  # j distinto de i
+    return np.array([float((1 / sol[m])[dist[m] <= rr].sum())  # el indicador
+                     for rr in r]) / (n * (n - 1) / W ** 2)
+"""
 
 _CUADRADA = "max-width:420px;width:100%;margin:0 auto;"
 ANCHOS = {"cap4-csr": _CUADRADA, "cap4-pesos": "max-width:480px;width:100%;margin:0 auto;",
@@ -376,20 +474,23 @@ def mapa_html(ident, titulo, controles=False):
 """
 
 
+# LAS DURACIONES SE MIDEN (R3, con el método del capítulo 1): las mide `precalculo/mide_duraciones_cap1.py`
+# sobre el HTML ensamblado, y `guardas_de_r3()` para el ensamblado si una se sale de ±15 %. Son las del camino
+# principal (sin los paneles de deducción ni resolver los ejercicios).
 TITULOS = (
-    ("Qué es un proceso puntual", "La ventana forma parte del estimador"),
-    ("La intensidad λ", "Homogénea, inhomogénea y el estimador por conteo"),
-    ("Los tres regímenes", "Aleatorio, regular, agregado"),
-    ("CSR", "El proceso de Poisson homogéneo y sus dos propiedades"),
-    ("El test de cuadrantes", "Y su ceguera: dos patrones con el mismo χ²"),
-    ("El tamaño del cuadrante", "Esto es el MAUP otra vez"),
-    ("Las funciones G y F", "Distancias al vecino y al espacio vacío, y su cociente J"),
-    ("La función K de Ripley", "Sus piezas, la L de Besag, y qué ve y qué no"),
-    ("La correlación de pares g(r)", "Por qué g es más legible que K, y los ocho resúmenes lado a lado"),
-    ("Efectos de borde", "Tres correcciones, y lo que cuestan"),
-    ("Envolventes de simulación", "Qué NO es un p-valor de envolvente"),
-    ("Autoevaluación y ejercicios", "Doce preguntas y cinco ejercicios guiados"),
-    ("Simulacro del quiz", "Diez preguntas cronometradas, sin corrección"),
+    ("Qué es un proceso puntual", "La ventana forma parte del estimador", "12 min"),
+    ("La intensidad λ", "Homogénea, inhomogénea y el estimador por conteo", "16 min"),
+    ("Los tres regímenes", "Aleatorio, regular, agregado", "16 min"),
+    ("CSR", "El proceso de Poisson homogéneo y sus dos propiedades", "10 min"),
+    ("El test de cuadrantes", "Y su ceguera: dos patrones con el mismo χ²", "10 min"),
+    ("El tamaño del cuadrante", "Esto es el MAUP otra vez", "18 min"),
+    ("Las funciones G y F", "Distancias al vecino y al espacio vacío, y su cociente J", "27 min"),
+    ("La función K de Ripley", "Sus piezas, la L de Besag, y qué ve y qué no", "28 min"),
+    ("La correlación de pares g(r)", "Por qué g es más legible que K, y los ocho resúmenes lado a lado", "27 min"),
+    ("Efectos de borde", "Tres correcciones, y lo que cuestan", "19 min"),
+    ("Envolventes de simulación", "Qué NO es un p-valor de envolvente", "18 min"),
+    ("Autoevaluación y ejercicios", "Doce preguntas y cinco ejercicios guiados", "14 min"),
+    ("Simulacro del quiz", "Diez preguntas cronometradas, sin corrección", "2 min"),
 )
 
 
@@ -442,13 +543,45 @@ MOD1 = cabecera(
         puntual</strong> es un conjunto de localizaciones, y lo aleatorio es
         <em>dónde</em> están. No hay valor que mapear: el dato es la posición.</p>
 
-      <p>El objeto que lo representa en R es un <code>ppp</code>, y tiene dos partes que
+      <p>El capítulo 1 ya presentó el patrón puntual y su ventana (módulos 1 y 2), la intensidad λ
+        (módulo 2), el índice de Clark-Evans (módulo 3) y el objeto <code>ppp</code> de
+        <code>spatstat</code> (módulo 9). Aquí se retoman y se desarrollan.</p>
+
+      <div class="definition" id="proceso-y-patron">
+        <h3>Proceso puntual y patrón puntual</h3>
+        <p>Un <strong>proceso puntual</strong> es el mecanismo aleatorio que produce localizaciones en
+          el plano: cada vez que actúa sale un conjunto de puntos distinto y, en general, cuántos son
+          también es aleatorio. Un <strong>patrón puntual</strong> es una realización de ese proceso, es decir, un
+          conjunto concreto de localizaciones observadas dentro de una región W.</p>
+        <p style="margin-bottom:0;">Del proceso no se ve nada más que el patrón. Todo lo que se diga del
+          mecanismo —con cuánta densidad reparte los puntos, si se atraen o se apartan— se infiere de un
+          solo patrón, que es el problema de la única realización del módulo 6 del capítulo 1.</p>
+      </div>
+
+      <h3>Adónde va el capítulo</h3>
+
+      <p>Primero la intensidad (módulo 2) y las tres maneras en que puede comportarse un patrón
+        (módulo 3). Después, el modelo contra el que se compara, la aleatoriedad espacial completa o CSR
+        (módulo 4), y las herramientas para comparar: cuadrantes (módulos 5 y 6), distancias (módulo 7)
+        y las funciones K y g (módulos 8 y 9). Los módulos 10 y 11 enseñan a corregir el borde de la
+        ventana y a saber cuánto mueve el azar cada curva, y los módulos 12 y 13 son de práctica.
+        En ese recorrido hay que tomar <strong>cuatro decisiones</strong> que cambian el resultado y por
+        eso se declaran junto con él:</p>
+      <ol id="cuatro-decisiones">
+        <li>la <strong>ventana</strong>: dónde se miró (este módulo);</li>
+        <li>la <strong>referencia</strong>: contra qué se compara (módulo 4, y otra vez en el 11);</li>
+        <li>la <strong>escala</strong>: el tamaño de la celda, cuánto se suaviza y qué distancias se
+          miran (módulos 6, 9 y 11);</li>
+        <li>la <strong>corrección del borde</strong> (módulo 10).</li>
+      </ol>
+
+      <p>El objeto que representa un patrón puntual en R es un <code>ppp</code>, y tiene dos partes que
         conviene no separar nunca: las coordenadas y la <strong>ventana de
         observación</strong>. La ventana es la región donde se buscó. No es el marco del
         dibujo ni un adorno del mapa: es la afirmación de que en ese recinto, y solo en
         ese, se habría visto un punto de haberlo.</p>
 
-      <p>Tenemos {firma(ent(m1['sedes_total']))} sedes educativas de Bogotá georreferenciadas
+      <p>El archivo trae {firma(ent(m1['sedes_total']))} sedes educativas de Bogotá georreferenciadas
         —las mismas del capítulo 1, ahora usadas como lo que son—. La pregunta que abre el
         capítulo no es sobre ellas sino sobre el recinto: ¿dónde se buscó? Hay dos
         respuestas defendibles, y las dos están dibujadas abajo.</p>
@@ -468,7 +601,7 @@ MOD1 = cabecera(
         n cambia con la ventana igual que cambia el área. Los tres números son correctos y
         son tres cosas distintas: las georreferenciadas, las del D.C. y las urbanas.</p>
 
-      <p>Fíjate ahora en lo que pasa con esos dos pares de números. Al pasar de una ventana a
+      <p>Esos dos pares de números no cambian igual. Al pasar de una ventana a
         otra el numerador sube un {n(m1['aumento_n_pct'], 5)} %, porque el suelo rural del
         D.C. casi no tiene colegios; el denominador se multiplica por
         {n(m1['cociente_area'], 5)}.</p>
@@ -487,14 +620,35 @@ MOD1 = cabecera(
         sedes sin fallar, y solo <code>plot()</code> las sigue dibujando —{ent(m1['plot_rechazados'])}
         sobre el perímetro urbano, con otro aviso—, así que el dibujo no delata que el recuento ya
         es otro. <strong>Cambia n sin que nada falle.</strong> Ahí empieza a decidirse el
-        resultado, y es la primera de las tres decisiones que este capítulo obliga a declarar.</p>
+        resultado, y es la primera de las cuatro decisiones: la ventana.</p>
 
-{tabs('El objeto ppp y sus dos ventanas',
+      <div class="definition" id="entorno-cap4">
+        <h3>Lo que este capítulo añade al entorno</h3>
+        <p>El entorno es el del capítulo 1: el recuadro «Prepara tu entorno» de su
+          <a href="capitulo-1-datos-espaciales.html#modulo-8">módulo 8</a> instala R, Python y los paquetes
+          que usan sus bloques. Los de este capítulo cargan además @@LISTA_R@@ en R; en Python no importan nada que
+          ese recuadro no instale. <code>spatstat</code> se instala así:</p>
+        <pre><code class="language-r arranque"># Windows y macOS:
+@@ORDEN_R@@,
+  type = "binary")
+
+# Linux:
+@@ORDEN_R@@)</code></pre>
+      </div>
+
+      <p>Los bloques de R de este capítulo usan <code>spatstat</code>, un paquete para patrones
+        puntuales, y su objeto <code>ppp</code>. La función <code>ppp()</code> no recibe un polígono de
+        <code>sf</code> sino una ventana propia: <code>st_union()</code> junta las partes del polígono en una sola geometría y
+        <code>as.owin()</code> la convierte. Las coordenadas están en metros (EPSG:{PROC_EX['epsg']},
+        un sistema proyectado), así que las áreas salen en metros cuadrados y la intensidad en
+        sedes por metro cuadrado: multiplicar por un millón la pasa a sedes por km².</p>
+
+{nota_datos('sedes', 'urbana', 'dc')}{tabs('El objeto ppp y sus dos ventanas',
       '''library(sf); library(spatstat)
 
-cole  &lt;- st_read("datos/procesado/bogota_colegios.gpkg", quiet = TRUE)
-v_urb &lt;- st_read("datos/procesado/bogota_ventana_urbana.gpkg", quiet = TRUE)
-v_dc  &lt;- st_read("datos/procesado/bogota_ventana_dc.gpkg",     quiet = TRUE)
+cole  &lt;- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+v_urb &lt;- st_read("entrega/datos/cap4_ventana_urbana.gpkg", quiet = TRUE)
+v_dc  &lt;- st_read("entrega/datos/cap4_ventana_dc.gpkg",     quiet = TRUE)
 
 xy &lt;- st_coordinates(cole)
 p_urb &lt;- ppp(xy[, 1], xy[, 2], window = as.owin(st_union(v_urb)))
@@ -511,9 +665,9 @@ round(c(urbana = intensity(p_urb), dc = intensity(p_dc)) * 1e6, 4)
 #&gt; 5.6932 1.3520''',
       '''import geopandas as gpd, numpy as np
 
-cole  = gpd.read_file("datos/procesado/bogota_colegios.gpkg")
-v_urb = gpd.read_file("datos/procesado/bogota_ventana_urbana.gpkg").union_all()
-v_dc  = gpd.read_file("datos/procesado/bogota_ventana_dc.gpkg").union_all()
+cole  = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+v_urb = gpd.read_file("entrega/datos/cap4_ventana_urbana.gpkg").union_all()
+v_dc  = gpd.read_file("entrega/datos/cap4_ventana_dc.gpkg").union_all()
 
 xy = np.c_[cole.geometry.x, cole.geometry.y]
 # Python no tiene spatstat: aqui la "ventana" es el poligono, y
@@ -528,13 +682,13 @@ print([round(float(dentro_urb.sum() / (v_urb.area / 1e6)), 4),
        round(float(dentro_dc.sum()  / (v_dc.area  / 1e6)), 4)])
 #&gt; [5.6932, 1.352]''')}
 
-      <p>Una última cosa sobre esa ventana urbana, porque va a costar dinero en el módulo
+      <p>Una última cosa sobre esa ventana urbana, porque va a costar tiempo de cómputo en el módulo
         10: no es un polígono cualquiera. Son {firma(ent(m1['urbana']['piezas']))} piezas
         disjuntas con {firma(ent(m1['urbana']['agujeros']))} agujeros y
         {firma(ent(m1['urbana']['vertices']))} vértices, y un perímetro de
         {firma(n(m1['urbana']['perimetro_km'], 5), ' km')} para
-        {n(m1['urbana']['area_km2'], 5)} km² de superficie. Guarda ese número: la mitad de
-        lo que este capítulo cuesta de calcular sale de ahí.</p>
+        {n(m1['urbana']['area_km2'], 5)} km² de superficie. Buena parte del tiempo de cómputo de
+        este capítulo sale de esos vértices (módulo 10).</p>
 """ + CIERRE
 
 
@@ -577,19 +731,47 @@ if not (_cola['minimo'] > m2['urbana']['esperanza_max'] and _cola['maximo'] == m
              f"esperaría la celda más grande y llegan hasta la más poblada; el precálculo dice {_cola}")
 MOD2 = cabecera(
     2, "La intensidad λ", "Intensity",
-    "Estimar la intensidad por conteo, y ver que un solo número solo describe el "
+    "Estimar la intensidad por conteo, y ver que un único número solo describe el "
     "patrón si λ es constante — cosa que casi nunca es."
-) + f"""      <p>La intensidad λ es el número esperado de puntos por unidad de área: cuántas sedes
-        cabe esperar en cada kilómetro cuadrado de la ventana. Su estimador más simple es una
-        división —n entre el área de la ventana—, y sobre el perímetro urbano da
+) + f"""      <p>La intensidad dice cuántos puntos cabe esperar por unidad de área, y puede cambiar de un
+        sitio a otro, así que se define lugar por lugar. Se llama N(A) al número de puntos que el
+        proceso pone en una región A de área |A|, y se toma un trozo pequeño du, de área |du|,
+        alrededor de un lugar u. La <strong>intensidad en u</strong> es</p>
+
+      <div class="formula">
+        $$\\lambda(u) = \\lim_{{|du| \\to 0}} \\frac{{\\mathbb{{E}}[N(du)]}}{{|du|}}$$
+      </div>
+
+      <p>Sumada sobre una región da lo que se espera contar en ella,
+        \\(\\mathbb{{E}}[N(A)] = \\int_A \\lambda(u)\\,du\\). Si la intensidad es la misma en todas
+        partes, \\(\\lambda(u) = \\lambda\\), la integral vale \\(\\lambda|A|\\), y por eso la división de
+        n entre el área |W| de la ventana W —los puntos observados por unidad de área— estima λ: su
+        esperanza es λ.
+        Sobre el perímetro urbano da
         {firma(n(m2['lambda_urbana_km2'], 5), ' sedes/km²')}, que es la cifra que el módulo 1
         ya publicó.</p>
+
+      <div class="definition" id="estacionariedad">
+        <h3>Estacionariedad e isotropía</h3>
+        <p>Un proceso es <strong>estacionario</strong> si trasladarlo no cambia su distribución: las
+          configuraciones de puntos que pueden aparecer en una región A, y con qué probabilidad, son las
+          mismas que en A desplazada a cualquier otro sitio. Es <strong>isotrópico</strong> si tampoco
+          cambia al girarlo. Es la misma idea que el módulo 6 del capítulo 1 aplicó a un campo, pero
+          aquí se pide más. Allí bastaba con que la media fuera la misma en todo el espacio y que la
+          covarianza dependiera solo de la separación; aquí es todo el comportamiento del proceso el que
+          no puede depender de dónde se mire (ni, con isotropía, de hacia dónde).</p>
+        <p style="margin-bottom:0;">De la estacionariedad se sigue que λ es constante: una región y su
+          desplazada esperan el mismo número de puntos. Lo contrario no se sigue. Un plano cuya mitad
+          izquierda sea un Poisson homogéneo y la derecha un proceso agrupado de la misma intensidad
+          tiene λ constante en todas partes y no es estacionario, porque la manera de agruparse cambia
+          de un lado al otro. El Poisson homogéneo del módulo 4 es estacionario e isotrópico.</p>
+      </div>
 
       <p>Esa misma intensidad se puede escribir en otras unidades:
         {n(m2['lambda_urbana_ha'], 5)} por hectárea, o {n(m2['lambda_urbana_m2'], 10)} por
         metro cuadrado. No son tres resultados: es uno solo medido con tres varas distintas, y
-        conviene reconocerlo en las tres porque el código no elige por ti. Devuelve λ en la
-        unidad del CRS, y el CRS de este capítulo mide en metros, así que lo que aparece en
+        conviene reconocerlo en las tres porque el código devuelve λ en la unidad del CRS,
+        sin avisar de cuál es. El CRS de este capítulo mide en metros, así que lo que aparece en
         pantalla es la tercera —la que parece un cero—; el <code>* 1e6</code> del bloque del
         módulo 1 es justamente el paso a kilómetros cuadrados.</p>
 
@@ -610,7 +792,7 @@ MOD2 = cabecera(
 
       <p>Con una rejilla de {m2['urbana']['nx']}×{m2['urbana']['ny']} sobre el perímetro
         urbano quedan {firma(ent(m2['urbana']['celdas']))} celdas con algo de área dentro de
-        la ventana —las que de aquí en adelante llamaremos <em>celdas vivas</em>—, y el
+        la ventana —las que de aquí en adelante se llaman <em>celdas vivas</em>—, y el
         reparto no se parece a nada uniforme: salen {n(m2['urbana']['media'], 5)} sedes por
         celda de promedio, la celda más poblada tiene
         {firma(ent(m2['urbana']['maximo']))} y hay {firma(ent(m2['urbana']['vacios']))} con
@@ -624,7 +806,7 @@ MOD2 = cabecera(
 
       <p>Ese 1 sale de que en una distribución de Poisson la media y la varianza valen lo
         mismo, y solo se sostiene si todas las celdas son comparables entre sí: si en todas se
-        espera el mismo número de puntos. Llamemos <strong>esperanza de una celda</strong> a
+        espera el mismo número de puntos. Se llama <strong>esperanza de una celda</strong> a
         los puntos que caerían dentro de ella si λ fuera constante —la intensidad multiplicada
         por el área de la celda—. Sobre una rejilla dibujada en el aire, todas las celdas miden
         igual y todas tienen la misma esperanza. Sobre Bogotá no: el perímetro urbano es un
@@ -677,7 +859,7 @@ MOD2 = cabecera(
               <p>De un Poisson homogéneo se usan dos cosas. La primera es la primera propiedad del
                 módulo 4: el conteo de una celda es Poisson de media \\(E_j = \\lambda|A_j|\\) —y
                 en una Poisson la varianza vale lo mismo que la media—. La segunda es una
-                consecuencia de las dos propiedades de ese módulo, que aquí se usa sin demostrar:
+                consecuencia de las dos propiedades de ese módulo, que allí se demuestra:
                 los conteos de celdas disjuntas son independientes. Nada más entra en el
                 desarrollo.</p>
               $$O_j \\sim \\text{{Poisson}}(E_j), \\qquad \\sigma_j^2 = E_j$$
@@ -742,14 +924,14 @@ MOD2 = cabecera(
         conteo con la esperanza de su propia celda, λ|A<sub>j</sub>|, donde |A<sub>j</sub>| es
         el área de esa celda <em>ya recortada</em> contra la ventana. Vale
         {firma(n(m2['urbana']['chi2'], 2))} con {ent(m2['urbana']['gl'])} grados de libertad y
-        un p-valor del orden de 10<sup>{n(m2['urbana']['p_log10'], 1)}</sup>: el test
+        un p-valor de {sci(m2['urbana']['p_valor'])}: el test
         <strong>rechaza</strong>, y con un margen enorme. Ese p-valor, como todos los que este
         capítulo saca de <code>quadrat.test()</code>, es a <strong>dos colas</strong>, que es la
         opción por defecto: cuenta como raros tanto unos conteos demasiado desiguales como unos
         demasiado parejos. Qué es exactamente lo que queda
         rechazado —y por qué no basta con decir «λ no es constante»— lo precisa el módulo 5.</p>
 
-      <p>Antes de celebrar ese rechazo, una advertencia que el módulo 6 va a cobrarse. El χ²
+      <p>Antes de dar por bueno ese rechazo hay una advertencia, que el módulo 6 desarrolla. El χ²
         da por supuesto que ninguna celda tiene una esperanza minúscula —la regla de andar por
         casa pide al menos 5 puntos esperados en cada una—, y aquí
         {firma(ent(m2['urbana']['celdas_esperanza_baja']))} de las
@@ -759,9 +941,9 @@ MOD2 = cabecera(
         se apoya.</p>
 
       <p>El simulador de abajo usa esa misma rejilla y pone una junto a otra las dos cosas
-        que acabamos de comparar: en barras, cuántas celdas tienen cada conteo; en línea,
+        que se acaban de comparar: en barras, cuántas celdas tienen cada conteo; en línea,
         cuántas lo tendrían bajo un Poisson homogéneo, contando con que cada celda espera
-        según su área recortada. Fíjate en dónde se separan: sobre todo a la derecha, con
+        según su área recortada. Donde más se separan es a la derecha, con
         {firma(ent(_cola['celdas']))} celdas de {ent(_cola['minimo'])} a
         {ent(_cola['maximo'])} sedes, cuando la esperanza más alta de todas las celdas es de
         {n(m2['urbana']['esperanza_max'], 1)}. La línea gris punteada es la
@@ -773,7 +955,7 @@ MOD2 = cabecera(
      'La rejilla es fija —la que declara la lectura—: la barra es el reparto observado de sedes por celda; la línea oscura a rayas, el que daría un Poisson homogéneo —λ constante y puntos independientes— sobre estas mismas celdas recortadas, y la gris punteada, el de una sola Poisson de media común, como si midieran igual.', 300, mandos=False,
      aria=_ARIA_CUADRANTES)}
 
-      <p>Lo que acabas de ver no es que Bogotá tenga «mucha» o «poca» intensidad, sino que
+      <p>Lo que muestra ese simulador no es que Bogotá tenga «mucha» o «poca» intensidad, sino que
         <strong>sus conteos no son los de un Poisson homogéneo</strong>. Puede ser que λ
         cambie de un sitio a otro —una λ así se llama <strong>inhomogénea</strong>, y en una
         ciudad es el caso normal, no la excepción— o que las sedes se agrupen aunque λ no
@@ -782,8 +964,9 @@ MOD2 = cabecera(
         patrón con funciones: de eso se ocupan los módulos 7 a 9, y antes hace falta saber
         contra qué compararlas.</p>
 
-{tabs('Contar en cuadrantes y contrastar',
-      '''qc &lt;- quadratcount(p_urb, nx = 10, ny = 10)
+{nota_datos('sedes', 'urbana')}{tabs('Contar en cuadrantes y contrastar',
+      R_URB + '''
+qc &lt;- quadratcount(p_urb, nx = 10, ny = 10)
 te &lt;- quadrat.test(p_urb, nx = 10, ny = 10)
 # Avisa de que algunas esperanzas son pequenas: la ventana recorta celdas.
 
@@ -795,15 +978,9 @@ round(c(chi2 = unname(te$statistic), gl = unname(te$parameter["df"])), 2)
 # aqui las celdas estan recortadas y la referencia es 15.23, no 1.
 round(var(as.vector(qc)) / mean(as.vector(qc)), 4)
 #&gt; [1] 25.9097''',
-      '''from shapely.geometry import box
-XU = xy[dentro_urb]
+      PY_URB + '''from shapely.geometry import box
 
-# El binado de `quadratcount` es el de `cut()`: (a, b], con el mas
-# bajo cerrado por los dos lados. Reproducirlo importa (ver modulo 5).
-def celda(v, lo, hi, k):
-    b = np.linspace(lo, hi, k + 1)
-    return np.clip(np.searchsorted(b, v, side="left") - 1, 0, k - 1)
-
+''' + PY_CELDA + '''
 x0, y0, x1, y1 = v_urb.bounds
 ix, iy = celda(XU[:, 0], x0, x1, 10), celda(XU[:, 1], y0, y1, 10)
 obs = np.zeros((10, 10), int); np.add.at(obs, (ix, iy), 1)
@@ -821,7 +998,7 @@ print([round(chi2, 2), int(vivas.sum()) - 1])
 print(round(obs[vivas].var(ddof=1) / obs[vivas].mean(), 4))
 #&gt; 25.9097''')}
 
-      <p>Fíjate en el comentario del bloque de Python, porque no es una nota de estilo. Para
+      <p>El comentario sobre el binado del bloque de Python importa. Para
         reproducir el χ² hay que reproducir antes el <strong>binado</strong>: la regla que
         decide a qué celda va un punto que cae justo sobre una línea de la rejilla. El de
         <code>quadratcount</code> es el de <code>cut()</code> —cada celda abierta por la
@@ -852,8 +1029,8 @@ MOD3 = cabecera(
         comportarse de tres maneras —<strong>regular</strong>, <strong>aleatorio</strong> y
         <strong>agregado</strong>—, y esas tres palabras son las que el resto del capítulo va
         a usar para todo. Los tres conjuntos de abajo son los que la literatura emplea para
-        enseñarlas desde hace cincuenta años. Míralos antes de leer ninguna cifra: la
-        diferencia se ve.</p>
+        enseñarlas desde hace cincuenta años. La diferencia se ve antes de leer
+        cifra alguna.</p>
 
 {mapa_html('cap4-cells', 'Regular: células biológicas')}
 {mapa_html('cap4-japanesepines', 'Aleatorio: pinos japoneses')}
@@ -869,7 +1046,7 @@ MOD3 = cabecera(
 
       <p>La cifra que los ordena es el índice de Clark-Evans: la distancia media al vecino
         más próximo, dividida por la que daría el azar. Bajo aleatoriedad esa distancia
-        esperada vale 1/(2√λ), así que el cociente ronda 1; por debajo hay agregación y por
+        esperada vale 1/(2√λ), así que el cociente queda cerca de 1; por debajo hay agregación y por
         encima, regularidad.</p>
 
       <div class="formula">
@@ -892,9 +1069,8 @@ MOD3 = cabecera(
         todo en un número.</p>
 
       <p>La tabla de abajo lleva un cuarto canónico que no está dibujado arriba, los
-        <strong>pinos suecos</strong>, y está por dos razones. La primera es que son un segundo
-        patrón regular, para que «regular» no quede colgado de un solo ejemplo. La segunda es
-        que son el único de los cuatro cuya ventana <em>no</em> es el cuadrado unidad: su
+        <strong>pinos suecos</strong>. Son un segundo
+        patrón regular, y el único de los cuatro cuya ventana <em>no</em> es el cuadrado unidad: su
         superficie es de {ent(m3['swedishpines']['area'])} unidades cuadradas y no de 1, y por
         eso sus distancias se leen en otra escala —{n(m3['swedishpines']['nn_media'], 3)} frente a las
         centésimas de los demás— sin que su R deje de ser comparable. Ahí se ve de un vistazo
@@ -902,7 +1078,7 @@ MOD3 = cabecera(
         mientras que la d̄ sí las tiene. Vuelven a aparecer en el ejercicio 2 del módulo 12.</p>
 
       <table class="tabla-datos">
-        <caption>Los cuatro canónicos y el patrón colombiano, con su distancia media al vecino
+        <caption>Los cuatro canónicos y las sedes de Bogotá, con su distancia media al vecino
           más próximo, la que daría el azar y el cociente entre las dos.</caption>
         <thead><tr><th scope="col">Patrón</th><th scope="col">n</th>
           <th scope="col">d̄ observada</th><th scope="col">d̄ bajo azar</th>
@@ -934,7 +1110,7 @@ MOD3 = cabecera(
      'Elige el patrón: las barras son el porcentaje de puntos cuya vecina está a cada distancia, contada en veces la que daría el azar; la línea oscura a rayas, la de CSR sin borde.', 300,
      aria=_ARIA_REGIMENES)}
 
-      <p>Recorre los cinco. En las células no hay ningún punto por debajo de la distancia del azar: las
+      <p>En las células no hay ningún punto por debajo de la distancia del azar: las
         barras arrancan tarde y se concentran a la derecha de 1. En las secuoyas pasa lo contrario, más de la
         mitad de las plántulas tienen su vecina a menos de {n(FIG['regimenes']['bordes'][2], 2)} veces la
         distancia del azar. Los pinos japoneses siguen la línea de CSR más o menos de cerca. Las sedes de
@@ -944,22 +1120,21 @@ MOD3 = cabecera(
         los cinco puede enseñar, porque cada uno es una sola realización, es cuánto se mueve un patrón que NO
         cambia de naturaleza. Eso lo mide el módulo siguiente, y es el problema central del capítulo.</p>
 
-      <p>Fíjate en los pinos japoneses, que son los aleatorios: su R no da 1 exacto. Podría
+      <p>Los pinos japoneses, que son los aleatorios, no dan una R de 1 exacto. Podría
         ser que el patrón no sea del todo aleatorio, o podría ser que el azar, sin más, no
         entregue nunca un 1 clavado. Con una sola realización de cada proceso no hay manera
         de saber cuál de las dos. El módulo siguiente simula dos mil y lo zanja.</p>
 
-{tabs('El índice de Clark-Evans sobre los tres canónicos dibujados',
-      '''data(cells); data(japanesepines); data(redwood)
+{nota_datos('regimenes')}{tabs('El índice de Clark-Evans sobre los tres canónicos dibujados',
+      '''library(spatstat)
+
+data(cells); data(japanesepines); data(redwood)
 
 round(sapply(list(cells = cells, japanesepines = japanesepines, redwood = redwood),
              function(p) clarkevans(p)[["naive"]]), 4)
 #&gt;         cells japanesepines       redwood
 #&gt;        1.6717        1.0640        0.6187''',
-      '''import pandas as pd
-from scipy.spatial import cKDTree
-
-reg = pd.read_csv("precalculo/salidas/cap4_regimenes.csv")
+      PY_REG + '''from scipy.spatial import cKDTree
 
 def clark_evans(x, y, area):
     d, _ = cKDTree(np.c_[x, y]).query(np.c_[x, y], k=2)
@@ -974,9 +1149,9 @@ for nm in ("cells", "japanesepines", "redwood"):
 
       <p>Las dos pestañas calculan lo mismo por caminos distintos —spatstat en R, un árbol k-d
         en Python— y llegan a la misma cifra hasta el cuarto decimal. Eso es lo que hace
-        creíble una R, no que la imprima un paquete con buen nombre. Pero fíjate en cuál se
-        pide: <code>clarkevans(p)[["naive"]]</code>, la versión <em>sin corregir</em>. Guarda
-        esa palabra: el módulo siguiente va a enseñar que esa R no está centrada en 1, y el 10
+        creíble una R, no que la imprima un paquete con buen nombre. La que se
+        pide es <code>clarkevans(p)[["naive"]]</code>, la versión <em>sin corregir</em>: el
+        módulo siguiente enseña que esa R no está centrada en 1, y el 10
         va a decir por qué.</p>
 
 """ + CIERRE
@@ -1001,7 +1176,8 @@ MOD4 = cabecera(
 ) + f"""      <p>«Aleatorio» no es una impresión visual: es un modelo, y tiene nombre. El proceso
         de Poisson homogéneo —<em>Complete Spatial Randomness</em>, CSR— es la referencia
         contra la que se comparan todos los patrones, y se define por <strong>dos</strong>
-        cosas. La segunda se recuerda siempre; la primera se olvida siempre.</p>
+        cosas. La segunda se recuerda siempre; la primera se olvida siempre. Con este modelo se toma
+        la segunda de las cuatro decisiones: la referencia contra la que se compara.</p>
 
       <div class="key-insight">
         <p style="margin:0;"><strong>(1)</strong> El <em>número</em> de puntos en cualquier
@@ -1033,10 +1209,73 @@ MOD4 = cabecera(
         {firma(n(m4['conteo_media'], 3))} puntos y una varianza de
         {firma(n(m4['conteo_var'], 3))}. Que las dos valgan aproximadamente lo mismo, y que
         ese algo sea λ|W| —la intensidad por el área de la ventana, que es lo que abrevian
-        esas dos barras verticales—, es la <strong>firma de Poisson</strong>. Sus dos vecinas
-        caen cada una a un lado: la binomial tiene siempre la varianza <em>por debajo</em> de la media, y la
-        binomial negativa, <em>por encima</em>. El recorrido va de
+        esas dos barras verticales—, es la <strong>firma de Poisson</strong>. Otras dos distribuciones
+        de conteos se apartan de ella hacia lados opuestos: la binomial tiene siempre la varianza
+        <em>por debajo</em> de la media, y la binomial negativa, <em>por encima</em>. El recorrido va de
         {ent(m4['conteo_min'])} a {ent(m4['conteo_max'])} puntos.</p>
+
+      <div class="derivacion">
+        <button type="button" class="derivacion-boton" aria-expanded="false" aria-controls="der-binomial-poisson">
+          <i class="fas fa-square-root-variable" aria-hidden="true"></i>
+          <span class="derivacion-texto">Ver por qué un Poisson tiene la varianza igual a la media</span>
+          <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="derivacion-panel" id="der-binomial-poisson" hidden>
+          <ol class="derivacion-pasos">
+            <li>
+              <p>Se ponen n puntos, uniformes e independientes, en una ventana W. Una región A de dentro
+                recibe cada punto con probabilidad p = |A|/|W|, así que N(A) es binomial: su media es np y
+                su varianza np(1 − p), menor que la media.</p>
+            </li>
+            <li>
+              <p>Ahora se agranda la ventana y se ponen más puntos de modo que n/|W| = λ no cambie. La
+                probabilidad p = λ|A|/n se hace pequeña y la media np = λ|A| se queda quieta.</p>
+              $$\\begin{{aligned}} &P(N(A) = k) \\\\
+                &= \\binom{{n}}{{k}} p^k (1-p)^{{n-k}} \\\\
+                &= \\frac{{n(n-1)\\cdots(n-k+1)}}{{n^k}} \\\\
+                &\\quad\\times \\frac{{(\\lambda|A|)^k}}{{k!}}\\,
+                \\Bigl(1 - \\frac{{\\lambda|A|}}{{n}}\\Bigr)^{{n-k}} \\end{{aligned}}$$
+            </li>
+            <li>
+              <p>Al crecer n, el primer cociente tiende a 1 y el último factor a
+                \\(e^{{-\\lambda|A|}}\\). Queda la distribución de Poisson de media λ|A|.</p>
+              $$P(N(A) = k) \\to \\frac{{(\\lambda|A|)^k}}{{k!}}\\,e^{{-\\lambda|A|}}$$
+            </li>
+          </ol>
+          <p class="derivacion-resultado">La varianza binomial np(1 − p) tiende a np = λ|A|: la varianza se iguala a la media porque el factor 1 − p, que es el que la hacía menor, tiende a 1.</p>
+        </div>
+      </div>
+
+      <div class="derivacion">
+        <button type="button" class="derivacion-boton" aria-expanded="false" aria-controls="der-independencia">
+          <i class="fas fa-square-root-variable" aria-hidden="true"></i>
+          <span class="derivacion-texto">Ver por qué dos regiones disjuntas son independientes</span>
+          <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="derivacion-panel" id="der-independencia" hidden>
+          <ol class="derivacion-pasos">
+            <li>
+              <p>Se toman dos regiones disjuntas A y B y se llama C a su unión. Por la primera propiedad,
+                N(C) es Poisson de media λ|C|. Por la segunda, dado que N(C) = a + b, cada punto cae en A
+                con probabilidad p = |A|/|C| y en B con 1 − p = |B|/|C|, sin que importe dónde cayeron los
+                demás.</p>
+            </li>
+            <li>
+              <p>La probabilidad de ver <em>a</em> puntos en A y <em>b</em> en B es la de ver <em>a</em> + <em>b</em> en C por la de que se
+                repartan así:</p>
+              $$\\begin{{aligned}} P(&N(A)=a,\\, N(B)=b) \\\\
+                &= e^{{-\\lambda|C|}}\\frac{{(\\lambda|C|)^{{a+b}}}}{{(a+b)!}} \\\\
+                &\\quad\\times \\frac{{(a+b)!}}{{a!\\,b!}}\\Bigl(\\frac{{|A|}}{{|C|}}\\Bigr)^a\\Bigl(\\frac{{|B|}}{{|C|}}\\Bigr)^b \\end{{aligned}}$$
+            </li>
+            <li>
+              <p>Los factores |C| se cancelan y, como |C| = |A| + |B|, la exponencial se parte en dos:</p>
+              $$= \\Bigl[e^{{-\\lambda|A|}}\\frac{{(\\lambda|A|)^a}}{{a!}}\\Bigr]
+                \\Bigl[e^{{-\\lambda|B|}}\\frac{{(\\lambda|B|)^b}}{{b!}}\\Bigr]$$
+            </li>
+          </ol>
+          <p class="derivacion-resultado">La probabilidad conjunta es el producto de dos Poisson: los conteos de dos regiones disjuntas son independientes. No es una tercera propiedad de CSR, se deduce de las dos.</p>
+        </div>
+      </div>
 
       <p>La segunda mitad del módulo es la que engancha con el 11. Sobre esas mismas
         realizaciones —todas de azar puro, todas CSR por construcción— el índice de
@@ -1045,8 +1284,8 @@ MOD4 = cabecera(
         {n(m4['R_csr']['media'], 5)} y un intervalo central del 95 % entre
         {n(m4['R_csr']['q025'], 5)} y {n(m4['R_csr']['q975'], 5)}.</p>
 
-      <p>Detente en esa media, porque no es 1 y debería serlo. El módulo 3 enseñó que bajo
-        aleatoriedad R ronda 1, y aquí dos mil realizaciones de aleatoriedad pura la dejan en
+      <p>Esa media no es 1 y debería serlo. El módulo 3 enseñó que bajo
+        aleatoriedad R queda cerca de 1, y aquí dos mil realizaciones de aleatoriedad pura la dejan en
         {firma(n(m4['R_csr']['media'], 5))}. No es azar: es <strong>sesgo del
         estimador</strong>. R usa la distancia observada al vecino más próximo, y a un punto
         pegado al borde su vecino de verdad puede caer fuera de la ventana, donde nadie
@@ -1057,7 +1296,7 @@ MOD4 = cabecera(
         y no el 1 del libro. Corregido el borde, esa misma R baja a
         {n(m3['japanesepines']['clark_evans_donnelly'], 5)}.</p>
 
-      <p>Léelo despacio, porque tiene consecuencias. Si el criterio fuera «R menor que 1
+      <p>La consecuencia es seria. Si el criterio fuera «R menor que 1
         significa agregación», {firma(ent(m4['R_csr']['bajo_1']))} de las
         {ent(m4['R_csr']['n'])} realizaciones de azar puro darían veredicto de agregado. Una
         R sola, sin saber cuánto se mueve el azar, no dice nada.</p>
@@ -1067,18 +1306,21 @@ MOD4 = cabecera(
      aria=_ARIA_POISSON)}
 
       <p>Ese temblor es la razón de ser de las envolventes de simulación, que llegan en el
-        módulo 11. Anótalo, porque va a reaparecer con cada una de las funciones que vienen
+        módulo 11. Reaparece con cada una de las funciones que vienen
         ahora: ninguna se lee sola.</p>
 
 {tabs('Las dos propiedades, simuladas',
-      '''set.seed(4026)
+      '''library(spatstat)
+set.seed(4026)
 conteos &lt;- replicate(2000, npoints(rpoispp(65, win = owin())))
 
 # Propiedad (1): media y varianza valen las dos lambda|W|
 round(c(media = mean(conteos), varianza = var(conteos)), 3)
 #&gt;    media varianza
 #&gt;   64.979   67.673''',
-      '''rng = np.random.default_rng(4026)
+      '''import numpy as np
+
+rng = np.random.default_rng(4026)
 conteos = rng.poisson(65, size=2000)
 
 print([round(float(conteos.mean()), 3), round(float(conteos.var(ddof=1)), 3)])
@@ -1109,9 +1351,11 @@ print([round(float(conteos.mean()), 3), round(float(conteos.var(ddof=1)), 3)])
 # ya armado en una variable, el problema no existe. El intérprete del
 # proyecto es 3.10 (ver versiones_py.json).
 # ---------------------------------------------------------------------
-TABS_M5 = tabs(
+TABS_M5 = nota_datos('regimenes') + tabs(
     'Dos patrones con el mismo χ²',
-    '''set.seed(4027)
+    '''library(spatstat)
+data(redwood)
+set.seed(4027)
 w  &lt;- redwood$window
 bx &lt;- seq(w$xrange[1], w$xrange[2], length.out = 6)
 by &lt;- seq(w$yrange[1], w$yrange[2], length.out = 6)
@@ -1136,7 +1380,8 @@ round(c(original   = unname(quadrat.test(redwood, nx = 5, ny = 5)$statistic),
 round(c(nn_original = mean(nndist(redwood)), nn_rebarajado = mean(nndist(reb))), 4)
 #&gt;   nn_original nn_rebarajado
 #&gt;        0.0393        0.0575''',
-    '''d = reg[reg.patron == "redwood"]
+    PY_REG + PY_CELDA + '''
+d = reg[reg.patron == "redwood"]
 xr, yr = (0.0, 1.0), (-1.0, 0.0)   # la ventana de redwood
 ix5, iy5 = celda(d.x.values, *xr, 5), celda(d.y.values, *yr, 5)
 c1 = np.zeros((5, 5), int); np.add.at(c1, (ix5, iy5), 1)
@@ -1161,9 +1406,12 @@ chi = lambda c: float((((c - c.mean()) ** 2) / c.mean()).sum())
 print([round(chi(c1), 4), round(chi(c2), 4)])
 #&gt; [64.6129, 64.6129]''')
 
-TABS_M6 = tabs(
+TABS_M6 = nota_datos('regimenes') + tabs(
     'El mismo patrón, cuatro rejillas',
-    '''for (k in c(2, 5, 10, 20)) {
+    '''library(spatstat)
+data(redwood)
+
+for (k in c(2, 5, 10, 20)) {
   t &lt;- quadrat.test(redwood, nx = k, ny = k)
   cat(sprintf("nx=%2d  chi2=%8.2f  p=%.5f\\n", k, t$statistic, t$p.value))
 }
@@ -1171,7 +1419,12 @@ TABS_M6 = tabs(
 #&gt; nx= 5  chi2=   64.61  p=0.00003
 #&gt; nx=10  chi2=  202.52  p=0.00000
 #&gt; nx=20  chi2=  505.74  p=0.00045''',
-    '''for k in (2, 5, 10, 20):
+    PY_REG + PY_CELDA + '''
+d = reg[reg.patron == "redwood"]
+xr, yr = (0.0, 1.0), (-1.0, 0.0)   # la ventana de redwood
+chi = lambda c: float((((c - c.mean()) ** 2) / c.mean()).sum())
+
+for k in (2, 5, 10, 20):
     cc = np.zeros((k, k), int)
     np.add.at(cc, (celda(d.x.values, *xr, k), celda(d.y.values, *yr, k)), 1)
     print(k, round(chi(cc), 2))
@@ -1180,9 +1433,11 @@ TABS_M6 = tabs(
 #&gt; 10 202.52
 #&gt; 20 505.74''')
 
-TABS_M7 = tabs(
+TABS_M7 = nota_datos('sedes', 'urbana', 'regimenes') + tabs(
     'G, F, J y el átomo de los duplicados',
-    '''g &lt;- Gest(p_urb, correction = c("km", "none"))   # `none` da la columna `raw`
+    R_URB + '''data(redwood)
+
+g &lt;- Gest(p_urb, correction = c("km", "none"))   # `none` da la columna `raw`
 
 round(c(G_empirica_en_0 = g$raw[1], G_km_en_0 = g$km[1]), 6)
 #&gt; G_empirica_en_0       G_km_en_0
@@ -1206,7 +1461,9 @@ dG &lt;- nndist(redwood);                    bG &lt;- bdist.points(redwood)
 J &lt;- function(r) (1 - mean(dG[bG &gt; r] &lt;= r)) / (1 - mean(dF[bF &gt; r] &lt;= r))
 round(sapply(c(0.02, 0.05, 0.08), J), 4)
 #&gt; [1] 1.0457 0.1708 0.1147''',
-    '''dd, _ = cKDTree(XU).query(XU, k=2)
+    PY_URB + PY_REG.replace("import numpy as np, pandas as pd", "import pandas as pd") + '''from scipy.spatial import cKDTree
+
+dd, _ = cKDTree(XU).query(XU, k=2)
 nn = dd[:, 1]
 
 print([int((nn == 0).sum()), round(float((nn == 0).mean()), 6)])
@@ -1230,9 +1487,10 @@ J = lambda r: (1 - (dG[bG &gt; r] &lt;= r).mean()) / (1 - (dF[bF &gt; r] &lt;= r
 print([round(float(J(r)), 4) for r in (0.02, 0.05, 0.08)])
 #&gt; [1.0457, 0.1708, 0.1147]''')
 
-TABS_M8 = tabs(
+TABS_M8 = nota_datos('sedes', 'urbana', 'regimenes') + tabs(
     'K, L y el desvío máximo',
-    '''# LA TABLA DE LAS PIEZAS, HECHA CODIGO, a r = 1 km: las parejas
+    R_URB + '''
+# LA TABLA DE LAS PIEZAS, HECHA CODIGO, a r = 1 km: las parejas
 # ORDENADAS de sedes a esa distancia o menos, el peso de traslacion de
 # cada una y el factor |W| / (n (n - 1)). Con una ventana poligonal,
 # edge.Trans() mide el solape sobre una imagen de la ventana y no sobre
@@ -1256,28 +1514,13 @@ k &lt;- Kest(p_urb, correction = "translate")
 L &lt;- sqrt(k$trans / pi)
 i &lt;- which.max(abs(L - k$r))
 
-# OJO: esto sale sobre la rejilla nativa de spatstat (513 nodos). El
+# OJO: esto sale sobre la rejilla nativa de spatstat (513 distancias). El
 # capitulo publica sus curvas en una de 101, asi que el maximo cae en
 # una r vecina y el valor difiere en la cuarta cifra.
 round(c(r = k$r[i], L_menos_r = (L - k$r)[i]), 2)
 #&gt;         r L_menos_r
 #&gt;   5088.76    331.98''',
-    '''# La formula del modulo, pieza a pieza, sobre una ventana RECTANGULAR
-# a x b. El peso de traslacion es |W| entre el area de solape de la
-# ventana con su copia desplazada por el vector que une los dos puntos, y
-# en un rectangulo ese solape es exactamente (a-|dx|)(b-|dy|): aqui es
-# exacto, sin la imagen que spatstat usa con los poligonos. El codigo suma
-# 1/solape, que es w_ij / |W|, y por eso divide al final por n(n-1)/|W|^2:
-# es el |W| que le falta a cada peso por el |W| / (n(n-1)) de delante.
-def K_traslacion(x, y, a, b, r):
-    n = len(x); W = a * b                                       # n y |W|
-    dx = np.abs(x[:, None] - x[None, :]); dy = np.abs(y[:, None] - y[None, :])
-    dist = np.hypot(dx, dy)                                     # d_ij
-    sol = np.clip(a - dx, 0, None) * np.clip(b - dy, 0, None)   # el solape
-    m = ~np.eye(n, dtype=bool)                                  # j distinto de i
-    return np.array([float((1 / sol[m])[dist[m] &lt;= rr].sum())  # el indicador
-                     for rr in r]) / (n * (n - 1) / W ** 2)
-
+    PY_REG + PY_KTRAS + '''
 dc_ = reg[reg.patron == "cells"]
 r = np.linspace(0, 0.25, 101)
 K = K_traslacion(dc_.x.values, dc_.y.values, 1.0, 1.0, r)
@@ -1304,8 +1547,7 @@ MOD5 = cabecera(
         ese número las posiciones son uniformes e independientes—; en corto, λ constante
         <em>y</em> puntos que no se influyen. Un rechazo dice que algo de ese paquete falla, y
         <strong>no dice cuál de las dos cosas</strong>: un patrón con λ perfectamente constante
-        cuyos puntos se agrupen rechaza igual. Guarda esta frase: el módulo 6 va a apoyarse en
-        ella y una de las preguntas del capítulo la cobra.</p>
+        cuyos puntos se agrupen rechaza igual. El módulo 6 se apoya en esto.</p>
 
       <div class="formula">
         $$\\begin{{aligned}}
@@ -1329,7 +1571,7 @@ MOD5 = cabecera(
       <p>Se toma <code>redwood</code> —las plántulas de secuoya del módulo 3, el patrón
         agregado— y se rehace conservando exactamente cuántas caen en cada celda de una
         rejilla {m5['nx']}×{m5['nx']} pero repartiéndolas <em>al azar dentro de la suya</em>.
-        Los conteos por celda son los mismos, uno a uno. Luego el χ² es el mismo. Míralos.</p>
+        Los conteos por celda son los mismos, uno a uno. Luego el χ² es el mismo.</p>
 
 {mapa_html('cap4-ceguera-original', 'El patrón original, con sus grumos')}
 {mapa_html('cap4-ceguera-rebarajado', 'El mismo reparto por celda, sin grumos')}
@@ -1354,8 +1596,8 @@ MOD5 = cabecera(
         ella, que es bastante menos.</p>
 
 {TABS_M5}
-      <p>La rebaraja del código es la demostración entera, y por eso se escribe en las dos
-        pestañas en vez de citarse: se conservan los conteos por celda y se tira todo lo demás.
+      <p>La rebaraja del código es la demostración entera: se conservan los conteos por celda y
+        se tira todo lo demás.
         Que el χ² salga idéntico <strong>hasta el último decimal</strong> no es una coincidencia
         afortunada, es una consecuencia aritmética de que el estadístico solo lea esos conteos.
         Y deja una pregunta incómoda para el módulo siguiente: si el tamaño de la celda decide
@@ -1405,12 +1647,12 @@ MOD6 = cabecera(
     "Reconocer el MAUP del capítulo 3 dentro de un test de patrones puntuales: "
     "la misma pregunta, el mismo dato y un veredicto que depende de la celda."
 ) + f"""      <p>El módulo 5 dejó la pregunta abierta: si el χ² no ve lo que pasa dentro de cada
-        celda, ¿qué tamaño se elige? No hay una respuesta técnica, y eso ya lo vimos en
-        el capítulo 3 con otro nombre. Es el <strong>efecto de escala</strong> del MAUP,
+        celda, ¿qué tamaño se elige? No hay una respuesta técnica, y eso ya se vio en
+        el capítulo 3 con otro nombre. Es la tercera de las cuatro decisiones: la escala. Es el <strong>efecto de escala</strong> del MAUP,
         ahora sobre un patrón puntual.</p>
 
-      <p>Se barre el mismo patrón con rejillas de 2×2 a 20×20 y se anota el χ² y su
-        p-valor. Sobre <code>redwood</code>, {firma(ent(m6['redwood_rechazos']))} de los
+      <p>Se repite el test sobre el mismo patrón con rejillas de 2×2 a 20×20 y se anota el χ² y su
+        p-valor. Sobre las secuoyas (<code>redwood</code>), {firma(ent(m6['redwood_rechazos']))} de los
         {ent(_n_tam)} tamaños rechazan la hipótesis de Poisson homogéneo. El que no
         rechaza es el más grueso, y no porque el patrón sea distinto ni porque los grumos no
         se vean: con cuatro celdas el índice de dispersión ya vale
@@ -1445,7 +1687,7 @@ MOD6 = cabecera(
         analista, que se declara junto con las esperanzas.</p>
 
 {sim('cap4-barrido', 'El veredicto en función de la celda',
-     'Barre el tamaño de la rejilla sobre los tres patrones. Debajo de cada rejilla dice si rechaza al 5 %; las barras naranjas rechazan, las grises no, y las pálidas no cumplen la regla de las 5 esperadas. Las dos líneas a trazos son los valores críticos del test, que es a dos colas: se rechaza por encima de la superior o por debajo de la inferior. Mira en cuál de los tres cambia el veredicto, y en cuál una rejilla más fina vuelve a cumplir la regla.', 300,
+     'Cambia el tamaño de la rejilla sobre los tres patrones. Debajo de cada rejilla dice si rechaza al 5 %; las barras naranjas rechazan, las grises no, y las pálidas no cumplen la regla de las 5 esperadas. Las dos líneas a trazos son los valores críticos del test, que es a dos colas: se rechaza por encima de la superior o por debajo de la inferior. Mira en cuál de los tres cambia el veredicto, y en cuál una rejilla más fina vuelve a cumplir la regla.', 300,
      aria=_ARIA_BARRIDO)}
 
       <p>La rejilla del módulo 2 se puede mirar con cualquiera de esos tamaños. Las celdas y sus cifras salen
@@ -1466,7 +1708,7 @@ MOD6 = cabecera(
         regla del χ².</p>
 
       <p>Las sedes de Bogotá enseñan algo que las secuoyas no pueden enseñar. La ventana de
-        <code>redwood</code> es un cuadrado: todas sus celdas tienen la misma área, afinar la
+        las secuoyas es un cuadrado: todas sus celdas tienen la misma área, afinar la
         rejilla baja a la vez la esperanza de todas, y una vez incumplida la regla ya no se
         recupera. La ventana urbana no es un rectángulo, y recorta las celdas del borde. Bajo la
         nula, la esperanza de una celda es proporcional a su área <em>recortada</em>, y esa área
@@ -1582,15 +1824,23 @@ MOD7 = cabecera(
         Dicho de otra manera, es la fracción de la ventana que cubren los discos de radio r
         centrados en los puntos. Lo que le falta hasta 1 es el hueco.</p>
 
+      <p>Las dos se definen para un proceso estacionario: solo así la distribución de esas
+        distancias es la misma se mida donde se mida. En Bogotá ese supuesto no se puede dar por hecho.
+        Los conteos de las sedes no son los de un Poisson homogéneo (módulo 2), y eso admite dos
+        lecturas: si lo que cambia es λ, el proceso no es estacionario; si lo que falla es la
+        independencia entre las sedes, podría serlo. Los conteos no dicen cuál de las dos es, así que
+        las curvas de las sedes se leen como un resumen de lo que hay en la ventana, no como la G y la F
+        de un proceso.</p>
+
       <div class="formula">
         $$\\begin{{aligned}}
           \\hat{{G}}(r) &amp;= \\frac{{1}}{{n}} \\sum_{{i=1}}^{{n}} \\mathbf{{1}}\\{{d_i \\leq r\\}} \\\\[6pt]
-          \\hat{{F}}(r) &amp;= \\frac{{1}}{{m}} \\sum_{{j=1}}^{{m}} \\mathbf{{1}}\\{{e_j \\leq r\\}}
+          \\hat{{F}}(r) &amp;= \\frac{{1}}{{s}} \\sum_{{j=1}}^{{s}} \\mathbf{{1}}\\{{e_j \\leq r\\}}
         \\end{{aligned}}$$
       </div>
 
       <p>\\(d_i\\) es la distancia del punto \\(i\\) a su vecino más próximo, y \\(e_j\\) la del
-        sitio \\(j\\) al punto más cercano. El \\(\\mathbf{{1}}\\) en negrita vale 1 si se cumple
+        sitio \\(j\\), de los \\(s\\) que hay, al punto más cercano. El \\(\\mathbf{{1}}\\) en negrita vale 1 si se cumple
         lo que va entre llaves y 0 si no, así que cada suma cuenta. Son las versiones sin
         corregir el borde: las corregidas cambian qué casos se cuentan o cuánto pesa cada uno,
         no qué distancia se mide.</p>
@@ -1638,8 +1888,7 @@ MOD7 = cabecera(
 {fila('Desde dónde mide', 'Desde cada punto del patrón', 'Desde sitios de la ventana que no son puntos del patrón')}{fila('Hasta dónde', 'Hasta el <em>otro</em> punto más cercano', 'Hasta el punto más cercano')}{fila('Qué ve', 'Lo cerca que tiene cada punto a su vecino', 'El tamaño de los huecos')}{fila('Patrón agregado', 'Sube antes que la de CSR', 'Sube después que la de CSR')}{fila('Patrón regular', 'Arranca después, y sube más empinada', 'Sube antes que la de CSR')}{fila('Bajo CSR', '1 − e<sup>−λπr²</sup>', 'La misma')}        </tbody>
       </table>
 
-      <p>La fila del patrón regular dice «arranca», y no «queda por debajo», a propósito: lo
-        que se lee es cuándo despega cada curva, no si queda encima o debajo en todo r. Una
+      <p>En la fila del patrón regular, lo que se lee es cuándo despega cada curva, no si queda encima o debajo en todo r. Una
         cifra por curva lo resume: la r a la que llega a la mitad, que es su
         <strong>mediana</strong>. La mediana de G es la distancia a la que la mitad de los
         puntos ya tiene su vecino; la de F, la distancia a la que la mitad de los sitios ya
@@ -1649,31 +1898,24 @@ MOD7 = cabecera(
         borde, y por eso puede no caer justo donde la curva corregida cruza 0.5.</p>
 
       <p>Falta una palabra de la leyenda del simulador de abajo: <em>corregida</em>. La ventana corta el
-        patrón, y un punto cerca del borde puede tener su vecino de verdad al otro lado, donde
-        no se ha observado nada; medir hasta el más cercano de dentro le da una distancia más
-        larga que la real. A un sitio de F le pasa lo mismo. Hay dos maneras de corregirlo. La
-        primera descarta: para cada r cuenta solo los puntos, o los sitios, que quedan a más de
-        r del borde, porque su disco de radio r cabe entero en la ventana y la respuesta no
-        depende de lo que haya fuera. Se llama <strong>muestra reducida</strong>, y es la de la
-        F del simulador. La segunda no descarta ninguno: de un punto cuyo vecino queda más
-        lejos que el borde sabe al menos que su distancia verdadera es mayor que la del borde,
-        y aprovecha ese dato a medias igual que el análisis de supervivencia aprovecha a
-        un paciente que deja el estudio antes del desenlace. Es el estimador de
-        <strong>Kaplan-Meier</strong>, y es el de la G. En morado punteado va además la G sin
-        corregir, para que se vea cuánto mueve la corrección y porque en Bogotá enseña algo que
-        la corregida no. El módulo 10 vuelve sobre el borde con la función K.</p>
+        patrón, y a un punto junto al borde le faltan vecinos por observar: el de verdad puede estar al
+        otro lado, así que la distancia al más cercano de dentro sale más larga que la real. A un sitio de
+        F le pasa lo mismo. Las curvas corregidas lo compensan —la F por <strong>muestra reducida</strong>
+        y la G con el estimador de <strong>Kaplan-Meier</strong>, que se explican en el módulo 10 junto con
+        las correcciones de K—. En morado punteado va además la G sin corregir, para que se vea cuánto
+        mueve la corrección y porque en Bogotá enseña algo que la corregida no.</p>
 
 {sim('cap4-gf', 'G y F sobre los tres regímenes y sobre Bogotá',
      'Elige el patrón: se dibujan la G y la F corregidas contra la curva que las dos tendrían bajo CSR, y en morado punteado la G sin corregir. La lectura da la mediana de cada una y la de CSR, que es la misma para las dos.', 300,
      aria=_ARIA_GF)}
 
-      <p>Recorre los tres patrones de libro —células, pinos japoneses y secuoyas— con la
-        lectura a la vista, comparando cada mediana con la de CSR. En las células, la mitad tiene su vecina a menos de
+      <p>En los tres patrones de libro —células, pinos japoneses y secuoyas— cada mediana de la
+        lectura se compara con la de CSR. En las células, la mitad tiene su vecina a menos de
         {firma(n(m7['cells']['g_mediana'], 5))} y la mitad de los sitios tiene una célula a
         menos de {firma(n(m7['cells']['f_mediana'], 5))}, cuando bajo CSR las dos medianas
         valdrían {n(m7['cells']['csr_mediana'], 5)}. La de G queda por encima de la de CSR y la
         de F por debajo: G llega tarde y F pronto, que es lo que la tabla dice del patrón
-        regular. Fíjate además en que la G de las células arranca tarde pero, cuando arranca,
+        regular. Además, la G de las células arranca tarde pero, cuando arranca,
         sube tan empinada que acaba por encima de la de CSR, porque todas tienen su vecina a una
         distancia parecida: es la segunda mitad de la fila «arranca después, y sube más
         empinada». En las secuoyas el orden se invierte: la mediana de G es
@@ -1698,7 +1940,7 @@ MOD7 = cabecera(
         {n(m7['bogota']['r_f'][-1], 0)} m, la mayor distancia del simulador, sobreviven
         {ent(m7['bogota']['f_sitios_efectivos'])}.</p>
 
-      <p>Pon ahora el simulador en las sedes de Bogotá. Con los sitios bien contados, las sedes
+      <p>En las sedes de Bogotá, con los sitios bien contados, las sedes
         leen como un patrón agregado: la mitad de las sedes tiene otra a menos de
         {firma(n(m7['bogota']['g_mediana'], 2), ' m')} y la mitad de la ventana tiene una sede a
         menos de {firma(n(m7['bogota']['f_mediana'], 2), ' m')}, cuando bajo CSR las dos
@@ -1710,9 +1952,8 @@ MOD7 = cabecera(
         Lo honesto es leerlo como <strong>exceso de vecinos cercanos y de huecos</strong>
         respecto de CSR, no como la prueba de que las sedes se atraigan.</p>
 
-      <p>Sigue en las sedes y mira la última fila de la lectura, la G sin corregir en r = 0. En
-        los tres patrones de libro vale cero; en las sedes, no, y conviene mirarlo de frente en
-        vez de barrer debajo de la alfombra.</p>
+      <p>La última fila de la lectura del simulador es la G sin corregir en r = 0. En los tres
+        patrones de libro vale cero; en las sedes, no, y conviene mirarlo de frente.</p>
 
       <div class="key-insight">
         <p style="margin:0;">La G sin corregir de las sedes no arranca en cero: vale
@@ -1737,7 +1978,7 @@ MOD7 = cabecera(
       <p>Y aquí se ve para qué sirve la curva punteada. La G corregida, la verde, vale
         {n(m7['duplicados']['g_km_en_cero'], 6)} en r = 0 <em>por convenio</em> de spatstat, no
         por el dato. Las sedes coincidentes no se pierden: la verde las cuenta en cuanto r deja
-        de ser cero, y a {n(m7['bogota']['r_g'][1], 2)} m, el primer nodo del simulador, ya vale
+        de ser cero, y a {n(m7['bogota']['r_g'][1], 2)} m, la primera distancia del simulador, ya vale
         {n(m7['bogota']['g_obs'][1], 6)}. Pero las cuenta junto con las que tienen su vecina a
         unos pocos metros, así que con la verde sola no se distingue una sede que comparte
         coordenada con otra de una que la tiene al lado. La punteada sí: lo que vale en r = 0 son
@@ -1764,7 +2005,7 @@ MOD7 = cabecera(
      'Elige el patrón: se dibuja J(r) contra la recta J = 1 que da CSR. La lectura dice hacia dónde se aparta, no qué régimen es: eso necesita saber cuánto se aparta el azar.', 300,
      aria=_ARIA_J)}
 
-      <p>Recórrelos antes de creerle. En las células J queda por encima de 1 en todo su tramo
+      <p>Antes de creerle conviene recorrerlos. En las células J queda por encima de 1 en todo su tramo
         y llega a {firma(n(m7['cells']['j_max'], 5))}. En las secuoyas queda por debajo en
         {ent(m7['redwood']['j_bajo_1'])} de sus {ent(m7['redwood']['j_nodos'])} distancias y
         llega a {firma(ent(m7['redwood']['j_min']))}, cero exacto, en r = {n(m7['redwood']['r_j_min'], 5)}:
@@ -1776,8 +2017,8 @@ MOD7 = cabecera(
 
       <p>Es el aviso del módulo 4 otra vez —ninguna función se lee sola—, y con J pesa más,
         porque es un cociente. Cuando F se acerca a su tope el denominador es un resto pequeño y
-        cualquier temblor se agranda: el mínimo de los pinos está justo en el último nodo
-        dibujado, r = {n(m7['japanesepines']['r_j_min'], 5)}. Por eso el tramo se corta, y por
+        cualquier temblor se agranda: el mínimo de los pinos está justo en la última distancia
+        dibujada, r = {n(m7['japanesepines']['r_j_min'], 5)}. Por eso el tramo se corta, y por
         eso la manera de saber cuánto se aparta el azar —simular CSR y ver dónde cae la curva—
         es la del módulo 11.</p>
 
@@ -1805,10 +2046,10 @@ MOD7 = cabecera(
         dos lados del cociente, sin <code>Jest()</code>, que llama por dentro a
         <code>Fest()</code>, la función que en la instalación usada para calcular este capítulo
         (<code>spatstat.geom</code> {m7['control_distmap']['version']}) devuelve distancias
-        falsas. No es necesariamente tu caso, y se comprueba en una línea: con un solo punto en
+        falsas. No tiene por qué ocurrir en otra instalación, y se comprueba en una línea: con un solo punto en
         el centro del cuadrado unidad, <code>max(distmap(ppp(0.5, 0.5, window = owin())))</code>
         debe dar cerca de {n(m7['control_distmap']['exacto'], 3)}, la distancia a una esquina;
-        en esa instalación da {n(m7['control_distmap']['visto'], 3)}. Si en la tuya sale cerca
+        en esa instalación da {n(m7['control_distmap']['visto'], 3)}. Si en otra instalación sale cerca
         de {n(m7['control_distmap']['exacto'], 2)}, <code>Fest()</code> y <code>Jest()</code>
         se pueden usar.</p>
 
@@ -1906,10 +2147,10 @@ MOD8 = cabecera(
 
       <h3>Qué cuenta K</h3>
 
-      <p>Elige un punto del patrón sin mirar dónde está, lo que la teoría llama un
-        <strong>punto típico</strong>, y cuenta cuántos <em>otros</em> puntos quedan a
+      <p>Se toma un punto del patrón sin mirar dónde está, lo que la teoría llama un
+        <strong>punto típico</strong>, y se cuentan los <em>otros</em> puntos que quedan a
         distancia \\(r\\) o menos de él, es decir, dentro del disco de radio \\(r\\) centrado
-        en él. Llama \\(N(r)\\) a ese número: son sus <strong>vecinos</strong> a distancia
+        en él. Se llama \\(N(r)\\) a ese número: son sus <strong>vecinos</strong> a distancia
         \\(r\\). K es el promedio de \\(N(r)\\) dividido por la intensidad:</p>
 
       <div class="formula">
@@ -1921,6 +2162,10 @@ MOD8 = cabecera(
         puntos por unidad de área. En el numerador hay un número de vecinos; al dividirlo por
         una intensidad, K queda en unidades de <strong>área</strong>: metros cuadrados en las
         sedes de Bogotá.</p>
+
+      <p>La definición supone un proceso estacionario: solo entonces el número esperado de vecinos de un
+        punto típico es el mismo esté donde esté. En las sedes ese supuesto no se puede dar por hecho,
+        como dijo el módulo 7, y lo que se calcula sobre ellas es un resumen de los vecinos que hay en la ventana.</p>
 
       <p>La división por \\(\\lambda\\) es lo que hace útil a K, y se ve al calcular su valor
         bajo CSR. Alrededor de un punto de un patrón CSR los demás siguen repartidos al azar
@@ -2052,8 +2297,8 @@ MOD8 = cabecera(
       <p>En los tres canónicos va escrito el <strong>signo</strong>, porque dice hacia dónde
         se aparta la curva: {n_signo(m8['cells']['desvio_con_signo'])} en las células,
         {n_signo(m8['japanesepines']['desvio_con_signo'])} en los pinos y
-        {n_signo(m8['redwood']['desvio_con_signo'])} en las secuoyas. Pero fíjate en los
-        pinos, que son los aleatorios: su desvío es negativo, del mismo signo que el de las
+        {n_signo(m8['redwood']['desvio_con_signo'])} en las secuoyas. En los
+        pinos, que son los aleatorios, el desvío es negativo, del mismo signo que el de las
         células regulares. El signo dice la <em>dirección</em>, no si el apartamiento
         significa algo, y el tamaño solo tampoco lo dice — es la lección del módulo 4, «una R
         sola, sin saber cuánto se mueve el azar, no dice nada», aplicada a una curva entera.
@@ -2070,10 +2315,9 @@ MOD8 = cabecera(
         <code>closepairs()</code> da las parejas ordenadas a 1 km o menos,
         <code>edge.Trans()</code> el peso de traslación de cada una, y el factor de delante
         hace el resto. Sale exactamente lo que da <code>Kest()</code> evaluada en 1 km. La segunda parte tiene un comentario que conviene no pasar por alto: la curva
-        se calcula en la rejilla que elige spatstat y se <em>publica</em> en una de 101 nodos,
+        se calcula en las distancias que elige spatstat y se <em>publica</em> en 101 de ellas,
         así que el máximo cae en una \\(r\\) vecina y el valor difiere en la cuarta cifra. No
-        es un error de nadie: es que una curva y su resumen se miden en rejillas distintas, y
-        decirlo cuesta menos que dejar al lector comparando dos números que no cuadran. La
+        es un error: la curva y su resumen se miden sobre distancias distintas. La
         pestaña de Python escribe la misma fórmula sobre un rectángulo, donde el solape de la
         ventana con su copia desplazada tiene fórmula exacta.</p>
 
@@ -2114,13 +2358,14 @@ MOD8 = cabecera(
         <li><strong>Es acumulativa.</strong> Lo que pasa a distancias cortas sigue contado a
           distancias largas, así que K no dice <em>a qué distancia</em> está la estructura. El
           módulo 9 lo enseña con las secuoyas y trae la función que sí lo dice.</li>
-        <li><strong>Supone que \\(\\lambda\\) es constante y que la dirección no
-          importa.</strong> Lo primero es la <em>estacionariedad</em>: contra CSR, una
-          intensidad que cambia de una zona a otra deja la misma huella que la atracción, y
+        <li><strong>Supone un proceso estacionario.</strong> Con uno que no lo es, por ejemplo
+          porque \\(\\lambda\\) cambia de una zona a otra, la comparación con CSR no lo distingue:
+          esa intensidad deja la misma huella que la atracción, y
           que la de las sedes cambie es verosímil, aunque nada de este capítulo lo pruebe. La
           K inhomogénea del módulo 10 del
-          capítulo 5 compara contra una \\(\\lambda\\) que cambia. Lo segundo es la
-          <em>isotropía</em>: K solo mira distancias, así que un patrón alineado en una
+          capítulo 5 compara contra una \\(\\lambda\\) que cambia.</li>
+        <li><strong>Esconde la dirección.</strong> K no pide que el proceso sea
+          <em>isotrópico</em>, pero solo mira distancias, así que un patrón alineado en una
           dirección —uno que siguiera una avenida, por ejemplo— se promedia con todas las
           demás direcciones y la alineación no se ve.</li>
         <li><strong>El borde la sesga, y corregirlo cuesta.</strong> Sin los pesos
@@ -2170,18 +2415,28 @@ MOD8 = cabecera(
         identifica por sí sola el proceso que generó un patrón, así que un resultado se lee
         como compatible con un modelo, nunca como su prueba. La primera desventaja de la lista
         es la que más confunde al leer la curva, y por ella sigue el capítulo.</p>
+
+      <div class="tip-box">
+        <h4>Pausa</h4>
+        <p style="margin-bottom:0;">Los módulos 7 a 9 son el tramo largo del capítulo, y éste es un buen
+          punto para detenerse antes de la g.</p>
+      </div>
 """ + CIERRE
 
 
-TABS_M9 = tabs(
+TABS_M9 = nota_datos('regimenes') + tabs(
     'La correlación de pares, y dónde está la estructura',
-    '''gg &lt;- pcf(redwood, correction = "translate")
+    '''library(spatstat)
+data(redwood)
+
+gg &lt;- pcf(redwood, correction = "translate")
 
 round(c(g_max = max(gg$trans[-1]),
         r_en_el_max = gg$r[which.max(replace(gg$trans, 1, -Inf))]), 4)
 #&gt;       g_max r_en_el_max
 #&gt;      3.2802      0.0220''',
-    '''# spatstat suaviza g con un nucleo; aqui va la version cruda, que es
+    PY_REG + '''
+# spatstat suaviza g con un nucleo; aqui va la version cruda, que es
 # la definicion: cuantas parejas caen en cada anillo, contra las que
 # caerian bajo CSR. Sale MAS alta y mas ruidosa — y esa diferencia es
 # justo lo que el suavizado compra.
@@ -2200,9 +2455,11 @@ g = cuenta / (n * (n / 1.0) * anillo)
 print([round(float(g.max()), 3), round(float(centros[g.argmax()]), 4)])
 #&gt; [6.625, 0.025]''')
 
-TABS_M10 = tabs(
+TABS_M10 = nota_datos('sedes', 'urbana') + tabs(
     'Las tres correcciones, y lo que cuesta ignorarlas',
-    '''# La K sin corregir, contra la corregida por traslacion
+    R_URB + '''
+# La K sin corregir, contra la corregida por traslacion
+k  &lt;- Kest(p_urb, correction = "translate")
 kn &lt;- Kest(p_urb, correction = "none")
 
 round(100 * max((k$trans - kn$un) / pmax(k$trans, 1e-9)), 1)
@@ -2212,7 +2469,9 @@ round(100 * max((k$trans - kn$un) / pmax(k$trans, 1e-9)), 1)
 # maquina. Midelo tu mismo y compara el orden de magnitud.
 # system.time(Kest(p_urb, correction = "translate"))
 # system.time(Kest(p_urb, correction = "isotropic"))''',
-    '''# Sin correccion de borde, K es puro conteo de parejas: el arbol k-d
+    PY_URB + '''from scipy.spatial import cKDTree
+
+# Sin correccion de borde, K es puro conteo de parejas: el arbol k-d
 # las cuenta para todas las r de una vez, sin materializar la matriz de
 # distancias, que crece con el cuadrado del numero de puntos.
 arbol = cKDTree(XU)
@@ -2225,7 +2484,9 @@ print([int(pares[-1]), round(float(K_sin[-1]) / 1e6, 2)])
 
 TABS_M11 = tabs(
     'Una envolvente, y lo que su p-valor no dice',
-    '''set.seed(4028)
+    '''library(spatstat)
+data(japanesepines)
+set.seed(4028)
 e &lt;- envelope(japanesepines, Kest, nsim = 39, correction = "translate",
               savefuns = TRUE, verbose = FALSE)
 
@@ -2237,7 +2498,10 @@ round(c(nivel_puntual = 2 / (39 + 1), p_minimo = 1 / (39 + 1)), 4)
 # El test global reutiliza las MISMAS simulaciones: no hacen falta 39 mas
 round(dclf.test(e)$p.value, 4)
 #&gt; [1] 0.225''',
-    '''rng = np.random.default_rng(4028)
+    '''import numpy as np
+
+''' + PY_KTRAS + '''
+rng = np.random.default_rng(4028)
 r2 = np.linspace(0, 0.25, 51)
 sims = np.empty((999, len(r2)))
 for s in range(999):
@@ -2300,7 +2564,7 @@ def fila_fija(*celdas):
 FILAS_OCHO = "".join([
     fila_fija('Clark-Evans <em>R</em><br><small>módulo 3</small>',
               'La distancia media de cada punto a su vecino más próximo, dividida por la que daría el azar',
-              'Ronda 1', 'Por debajo de 1', 'Por encima de 1'),
+              'Cerca de 1', 'Por debajo de 1', 'Por encima de 1'),
     fila_fija('χ² de cuadrantes<br><small>módulos 5 y 6</small>',
               'Cuánto se apartan los conteos por celda de los que daría el azar',
               'Alrededor de sus grados de libertad, \\({m - 1}\\)',
@@ -2408,7 +2672,9 @@ MOD9 = cabecera(
 
       <p>La correlación de pares g(r) es su derivada normalizada: mira solo el anillo de
         radio r, no el disco. Bajo CSR vale 1 en todo r, y por encima o por debajo indica
-        más o menos parejas de las esperadas <em>a esa distancia concreta</em>.</p>
+        más o menos parejas de las esperadas <em>a esa distancia concreta</em>. Hereda de K el supuesto
+        de estacionariedad, y sobre las sedes de Bogotá, donde no se puede dar por hecho, se lee como un
+        resumen de las parejas que hay.</p>
 
       <div class="formula">
         $$\\begin{{aligned}}
@@ -2446,7 +2712,7 @@ MOD9 = cabecera(
         ha vuelto a 1: el disco sigue conteniendo a los vecinos de cerca, porque un disco grande
         contiene a todos los pequeños, y para todo el patrón \\(\\hat{{K}}\\) vale allí todavía
         {firma(n(KS['secuoyas_k_razon_g_vuelve']))} veces \\(\\pi r^2\\), y
-        {n(KS['secuoyas_k_razon_final'])} al final del barrido. Después cambia el disco por el
+        {n(KS['secuoyas_k_razon_final'])} al final del recorrido de r. Después cambia el disco por el
         anillo de esa distancia, que solo ve las parejas que están a ella, y dibuja las de todos los
         puntos, en uno y en otro.</p>
 
@@ -2462,15 +2728,15 @@ MOD9 = cabecera(
         Y ninguna de las dos curvas lleva su banda del azar: si una desviación es más que ruido lo dice la envolvente del
         módulo 11, no la animación.</p>
 
-      <p>Antes de mirar Bogotá, pasa el simulador de las dos curvas por las células y por los pinos, porque cada
+      <p>Antes de mirar Bogotá conviene pasar el simulador de las dos curvas por las células y por los pinos, porque cada
         uno enseña algo que las secuoyas no. En las <strong>células</strong> g se queda pegada
         a 0 en las distancias cortas y no despega de verdad hasta rondar
         {n(m3['cells']['nn_min'], 5)}, que es la distancia de la pareja de células más
         próxima; después sube a {firma(n(m9['cells']['g_max'], 5))} en
         {n(m9['cells']['r_g_max'], 5)}. Ese hueco y ese pico son la regularidad del módulo 3
         vista distancia a distancia, y el «por debajo» de 1 que la definición anunciaba. En los
-        <strong>pinos</strong>, que son aleatorios, g cruza el 1 una y otra vez y acaba el
-        barrido en {n(m9['japanesepines']['g_obs'][-1], 5)}: un patrón sin estructura ninguna
+        <strong>pinos</strong>, que son aleatorios, g cruza el 1 una y otra vez y acaba, en la
+        última distancia, en {n(m9['japanesepines']['g_obs'][-1], 5)}: un patrón sin estructura ninguna
         puede quedar lejos de 1 en una distancia suelta, y por eso un valor aislado de g, sin
         saber cuánto lo mueve el azar, no se lee. Las distancias más cortas piden el mismo
         cuidado por otra razón: en las secuoyas no hay ninguna pareja a menos de
@@ -2480,12 +2746,12 @@ MOD9 = cabecera(
         <code>pcf()</code>, que reparte a los lados lo que cuenta un poco más lejos.</p>
 
       <p>Sobre las sedes de Bogotá g no tiene pico: vale
-        {firma(n(m9['bogota']['g_max'], 5))} en el primer nodo del barrido
+        {firma(n(m9['bogota']['g_max'], 5))} en la primera distancia calculada
         —{n(m9['bogota']['r_g_max'], 0)} m— y de ahí en adelante baja, con vaivenes pequeños
         pero sin volver a acercarse a esa altura. Ese máximo en el borde
         izquierdo <strong>no es una escala característica</strong>: es donde empieza a
-        mirarse, y la estructura fina que habría debajo no se ve porque el barrido no llega.
-        Para saber hasta dónde llega el exceso tampoco sirve el otro extremo: en el último nodo,
+        mirarse, y la estructura fina que habría debajo no se ve porque no se calculó más cerca.
+        Para saber hasta dónde llega el exceso tampoco sirve el otro extremo: en la última distancia,
         {n(m9['bogota']['r'][-1], 0)} m, g vale {n(m9['bogota']['g_obs'][-1], 5)}, y los
         {ent(m9['bogota']['tramo']['nsim'])} patrones de CSR simulados en la misma ventana dan
         ahí entre {n(m9['bogota']['tramo']['sim_ultimo_min'], 3)} y
@@ -2520,7 +2786,11 @@ MOD9 = cabecera(
       <p>La pestaña de Python es aquí la interesante, porque no reproduce a spatstat: calcula la
         g <em>cruda</em>, contando parejas por anillo sin suavizar. Sale más alta y más
         dentada, y esa diferencia es lo que compra el suavizado —a cambio de un ancho de banda
-        que hay que elegir, y que el capítulo 5 discute en serio—.</p>
+        que hay que elegir, la misma clase de decisión que el capítulo 5 discute para λ—. La cruda
+        tampoco corrige el borde y divide por n² en vez de por n(n − 1); la de R sí lo corrige. Con la
+        corrección puesta y n(n − 1), el máximo de la cruda subiría de
+        {n(m9['redwood_cruda']['g_max'], 3)} a {n(m9['redwood_cruda']['g_max_corregida'], 3)}, así que la
+        distancia con <code>pcf()</code> no la explica el borde.</p>
 
       <h3>Los ocho resúmenes del capítulo, lado a lado</h3>
 
@@ -2563,7 +2833,7 @@ MOD9 = cabecera(
         todavía vecino, G vale 0 y el cociente solo ve los huecos. En las células, que son las
         regulares, g no se queda por debajo de 1: sube hasta {n(m9['cells']['g_max'], 5)} en
         r = {n(m9['cells']['r_g_max'], 5)}, que es el pico que este módulo ya comentó. Una curva se
-        lee entera, no en un nodo.</p>
+        lee entera, no en una sola distancia.</p>
 
       <p>Lo tercero está en la columna de CSR: solo la referencia de G y F lleva λ dentro. Para
         dibujarla hay que estimar antes la intensidad, y con ella, como enseñó el módulo 1, la
@@ -2584,14 +2854,14 @@ MOD9 = cabecera(
              ['G(r) · vecino más próximo', 'F(r) · espacio vacío', 'J(r) = (1 − G) / (1 − F)',
               'K(r) / πr² · el disco', 'L(r) − r · K en la escala de r', 'g(r) · el anillo'],
              aria=_ARIA_SEIS)}
-      <p>Empieza por las secuoyas y pasa después a las células, con la tabla al lado: en cada
-        recuadro busca el tramo en que la curva se separa de la de rayas, y hacia qué lado. Las dos
+      <p>Conviene empezar por las secuoyas y pasar después a las células, con la tabla al lado, y buscar
+        en cada recuadro el tramo en que la curva se separa de la de rayas, y hacia qué lado. Las dos
         salvedades que se comentaron bajo la tabla se ven ahí: la J de las secuoyas arranca por encima de
-        1, y la g de las células pasa por encima de 1 en su pico. Después pasa a las sedes de
+        1, y la g de las células pasa por encima de 1 en su pico. Después vienen las sedes de
         Bogotá. La mediana de G es {n(_b7['g_mediana'], 2)} m, frente a
         los {n(_b7['csr_mediana'], 2)} de CSR, y la de F, {n(_b7['f_mediana'], 2)}; J queda por
         debajo de 1 en las {ent(_b7['j_nodos'])} distancias dibujadas; L − r llega a
-        {n_signo(_b8['desvio_con_signo'], 2)} m, y g no baja de 1 en todo el barrido. Las dos
+        {n_signo(_b8['desvio_con_signo'], 2)} m, y g no baja de 1 en ninguna distancia calculada. Las dos
         filas de arriba de la tabla dicen lo mismo: R vale
         {n(m3['bogota']['clark_evans'], 5)}, y el χ² rechaza con las {ent(_n_tam)} rejillas del
         módulo 6. Los ocho resúmenes caen del mismo lado, el de la agregación.</p>
@@ -2609,9 +2879,9 @@ MOD9 = cabecera(
 
       <p>La última columna lleva un aviso que viene del módulo 7: en la instalación usada para
         este capítulo <code>Fest()</code> devuelve distancias falsas, y <code>Jest()</code> la
-        llama por dentro, así que el capítulo rehace las dos a mano. Antes de usarlas en la tuya,
-        haz la comprobación de una línea de ese módulo o compáralas con la cuenta directa, como
-        hace su código.</p>
+        llama por dentro, así que el capítulo rehace las dos a mano. Antes de usarlas en otra instalación
+        conviene hacer la comprobación de una línea de ese módulo o compararlas con la cuenta directa,
+        como hace su código.</p>
 
       <p>Y hay tres cosas que ninguna de las ocho dice. La primera es <strong>por qué</strong>
         se aparta el patrón: sobre Bogotá lo explicó este mismo módulo más arriba, porque una
@@ -2622,8 +2892,8 @@ MOD9 = cabecera(
         aparta hacia el lado regular, como enseñó el módulo 8, y la manera de medir cuánto se
         mueve el azar es la envolvente del módulo 11. La tercera es cuánto les cambia el borde:
         las seis curvas se estiman dentro de una ventana que corta el patrón. Con los ocho
-        resúmenes el patrón ya está descrito; lo que sigue es si podemos creernos las curvas, y
-        la respuesta empieza por el borde de la ventana.</p>
+        resúmenes el patrón ya está descrito; lo que sigue es saber si las curvas son creíbles,
+        y la respuesta empieza por el borde de la ventana.</p>
 """ + CIERRE
 
 
@@ -2642,7 +2912,8 @@ MOD10 = cabecera(
     10, "Efectos de borde", "Edge effects",
     "Ver por qué ignorar el borde no añade ruido sino SESGO, en qué dirección y qué "
     "supone corregirlo; y cuánto cuesta sobre una ventana de verdad."
-) + f"""      <p>Todo lo anterior tiene una grieta. Un punto pegado al borde de la ventana puede tener
+) + f"""      <p>Es la cuarta de las cuatro decisiones: la corrección del borde. Todo lo anterior tiene una
+        grieta. Un punto pegado al borde de la ventana puede tener
         vecinos <em>fuera</em>, y lo que no entra en la ventana no se cuenta. Sin corregir, el
         estimador de K solo puede contar de menos: los vecinos que cuenta están, pero le faltan
         los de fuera.</p>
@@ -2655,6 +2926,36 @@ MOD10 = cabecera(
         hasta un {firma(n(m10['sesgo_max_pct'], 5), ' %')} por debajo de la corregida por
         traslación, y el máximo se alcanza en r = {firma(n(m10['r_sesgo_max'], 0), ' m')},
         porque a r grande casi todos los discos tocan el borde.</p>
+      </div>
+
+      <div class="derivacion">
+        <button type="button" class="derivacion-boton" aria-expanded="false" aria-controls="der-sesgo-borde">
+          <i class="fas fa-square-root-variable" aria-hidden="true"></i>
+          <span class="derivacion-texto">Ver cuánto pierde la K sin corregir en un cuadrado</span>
+          <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="derivacion-panel" id="der-sesgo-borde" hidden>
+          <ol class="derivacion-pasos">
+            <li>
+              <p>Si hay n puntos uniformes en una ventana rectangular W, la media de la K sin corregir,
+                \\(|W| \\sum_{{i\\neq j}}\\mathbf{{1}}\\{{d_{{ij}}\\leq r\\}} / [n(n-1)]\\), es |W| por la
+                probabilidad de que dos puntos uniformes queden a r o menos. No depende de n porque se
+                divide por las n(n − 1) parejas; con \\((n/|W|)^2\\) en el denominador sí dependería.</p>
+            </li>
+            <li>
+              <p>Para calcular esa probabilidad se suma sobre el vector h que separa los dos puntos, y para
+                cada h cuenta el área de la ventana que se solapa con su copia desplazada. Multiplicada por
+                |W|, queda:</p>
+              $$\\mathbb{{E}}[\\hat{{K}}(r)] = \\int_{{\\|h\\|\\leq r}} \\frac{{|W \\cap (W+h)|}}{{|W|}}\\,dh$$
+            </li>
+            <li>
+              <p>En el cuadrado de lado 1 el solape es \\((1-|h_1|)(1-|h_2|)\\), y para r ≤ 1 la integral
+                sobre el disco sale en tres términos:</p>
+              $$\\mathbb{{E}}[\\hat{{K}}(r)] = \\pi r^2 - \\frac{{8r^3}}{{3}} + \\frac{{r^4}}{{2}}$$
+            </li>
+          </ol>
+          <p class="derivacion-resultado">El primer término es la K de CSR; lo demás es lo que se pierde por el borde. Es negativo para todo r de ese intervalo y su parte relativa, (8r/3 − r²/2)/π, crece con r: a r = {n(m10['sesgo_teorico']['r'][1], 2)} la media es {n(m10['sesgo_teorico']['esperada'][1], 5)} contra πr² = {n(m10['sesgo_teorico']['teorica'][1], 5)}, un {n(m10['sesgo_teorico']['perdida_pct'][1], 1)} % menos. Se comprobó con {ent(m10['sesgo_teorico']['nsim'])} simulaciones de {ent(m10['sesgo_teorico']['n'])} puntos: su media es {n(m10['sesgo_teorico']['simulada'][1], 5)}.</p>
+        </div>
       </div>
 
       <p>En lo que mide huecos el empujón no va hacia el mismo lado. Sobre
@@ -2678,13 +2979,14 @@ MOD10 = cabecera(
         radio r cabe entero en la ventana, y divide por cuántos son.</p>
 
       <div class="formula">
-        $$\\hat{{K}}_{{\\text{{borde}}}}(r) = \\frac{{|W|}}{{n\\,m(r)}} \\sum_{{i\\,:\\,b_i > r}}
-          \\sum_{{j \\neq i}} \\mathbf{{1}}\\{{d_{{ij}} \\leq r\\}}$$
+        $$\\begin{{aligned}} \\hat{{K}}_{{\\text{{borde}}}}(r) &amp;= \\frac{{|W|}}{{n\\,c(r)}} \\\\
+          &amp;\\quad\\times \\sum_{{i\\,:\\,b_i > r}}
+          \\sum_{{j \\neq i}} \\mathbf{{1}}\\{{d_{{ij}} \\leq r\\}} \\end{{aligned}}$$
       </div>
 
-      <p>Aquí \\(b_i\\) es la distancia del punto \\(i\\) al borde y \\(m(r)\\) cuántos puntos
+      <p>Aquí \\(b_i\\) es la distancia del punto \\(i\\) al borde y \\(c(r)\\) cuántos puntos
         cumplen \\({{b_i > r}}\\). Escrita como la del módulo 8, equivale a dar a las parejas de
-        esos centros un peso \\({{(n-1)/m(r)}}\\) —en las secuoyas a r =
+        esos centros un peso \\({{(n-1)/c(r)}}\\) —en las secuoyas a r =
         {n(m10['borde_formula']['r'], 1)}, con {ent(m10['borde_formula']['centros'])} centros de
         {ent(m10['borde_formula']['n'])}, ese peso es {n(m10['borde_formula']['peso_equivalente'], 2)}—
         y a las demás cero; el peso cambia con r. Es lo que calcula
@@ -2708,13 +3010,13 @@ MOD10 = cabecera(
         y por la isotrópica {n(FIG['pesos']['desde_i']['iso']['peso'], 3)} con el centro en A —parte de la
         circunferencia se sale— y {n(FIG['pesos']['desde_j']['iso']['peso'], 3)} con el centro en B, cuya
         circunferencia cabe entera. La de borde, a r = d, no toma a A como centro, porque su disco se sale, y
-        a B le da {n(FIG['pesos']['desde_j']['peso_borde'], 3)} = (n − 1)/m(r), con
-        m(r) = {ent(FIG['pesos']['m_r'])} de {ent(FIG['pesos']['n'])} centros. Ninguna de las tres dibuja un
+        a B le da {n(FIG['pesos']['desde_j']['peso_borde'], 3)} = (n − 1)/c(r), con
+        c(r) = {ent(FIG['pesos']['m_r'])} de {ent(FIG['pesos']['n'])} centros. Ninguna de las tres dibuja un
         vecino nuevo: suben el peso de las parejas que sí se vieron, suponiendo que fuera de la ventana el
         patrón sigue como dentro.</p>
 
 {sim('cap4-bordes', 'Las tres correcciones, y la que no corrige',
-     'Se dibuja L(r) − r, la K pasada a metros y medida desde CSR, con el cero de CSR a rayas. Activa y desactiva cada corrección sobre el patrón colombiano y mira cuánto se mueve la curva.', 300,
+     'Se dibuja L(r) − r, la K pasada a metros y medida desde CSR, con el cero de CSR a rayas. Activa y desactiva cada corrección sobre las sedes y mira cuánto se mueve la curva.', 300,
      aria=_ARIA_BORDES)}
 
       <p>Enciende a la vez las tres corregidas y la que no corrige. Las tres corregidas no
@@ -2726,10 +3028,23 @@ MOD10 = cabecera(
         {ent(m10['borde_formula']['centros_bogota'])} y a más de
         {n(m10['borde_formula']['r_sin_centros'], 0)} m no queda ninguna.</p>
 
+      <h3>Las correcciones de G y de F</h3>
+
+      <p>G y F, que miden una distancia por punto o por sitio, se corrigen de dos maneras. La primera
+        descarta: para cada r cuenta solo los puntos, o los sitios, que quedan a más de r del borde,
+        porque su disco de radio r cabe entero en la ventana y la respuesta no depende de lo que haya
+        fuera. Es la <strong>muestra reducida</strong>, la de la F del módulo 7. La segunda no descarta
+        ninguno: de un punto cuyo vecino queda más lejos que el borde sabe al menos que su distancia
+        verdadera es mayor que la del borde, y aprovecha ese dato a medias, como el análisis de
+        supervivencia aprovecha a un paciente que deja el estudio antes del desenlace. Es el estimador
+        de <strong>Kaplan-Meier</strong>, el de la G del módulo 7.</p>
+
       <h3>Qué supone la corrección: marco de muestreo o frontera real</h3>
 
-      <p>Las tres correcciones reparan lo mismo suponiendo lo mismo: que fuera de la ventana el
-        patrón sigue como dentro, con la misma intensidad y la misma manera de agruparse. No
+      <p>Las tres correcciones de K reparan lo mismo con el mismo supuesto de fondo: que fuera de la
+        ventana el patrón sigue como dentro, con la misma intensidad y la misma manera de agruparse. La
+        isotrópica pide algo más, que el proceso sea isotrópico (módulo 2), porque da por hecho que en la
+        parte del círculo que se sale hay lo mismo que en la que se ve, mire hacia donde mire. No
         recuperan ninguna vecina concreta: estiman la K de un proceso que seguiría igual más
         allá del borde. Eso tiene sentido cuando la ventana es un <strong>marco de
         muestreo</strong>, como una parcela de bosque: se dejó de mirar en una línea que trazó
@@ -2775,8 +3090,8 @@ MOD10 = cabecera(
         K cuesta esto:</p>
 
       <table class="tabla-datos">
-        <caption>Segundos por estimación de K sobre el patrón colombiano, en la máquina del
-          precálculo ({m10['coste']['medido_en']}). Los tiempos absolutos dependen de la
+        <caption>Segundos por estimación de K sobre las sedes, en el computador con que se calculó
+          el capítulo ({m10['coste']['medido_en']}). Los tiempos absolutos dependen de la
           máquina; lo que no depende es el orden de magnitud entre ellos.</caption>
         <thead><tr><th scope="col">Corrección</th><th scope="col">Segundos</th>
           <th scope="col">Una envolvente de {ent(m11['nsim'])} simulaciones</th></tr></thead>
@@ -2795,29 +3110,29 @@ MOD10 = cabecera(
 
       <p>Por eso este capítulo <strong>precalcula sus envolventes con la corrección de
         traslación</strong> y calcula la isotrópica una sola vez por patrón, para poder
-        publicar la diferencia. No es un atajo silencioso: es una decisión declarada, y la
-        tabla de arriba es su justificación.</p>
+        publicar la diferencia. Es una decisión del analista, que se declara; la tabla de arriba da su
+        coste.</p>
 
       <p>Un último aviso que enlaza con el módulo 7, sobre lo que pasa en r = 0. La fórmula del
         módulo 8 cuenta ahí las parejas a distancia exactamente cero, las sedes coincidentes,
-        porque su indicador es \\({{d_{{ij}} \\leq r}}\\). Pero lo que <code>spatstat</code>
-        entrega en ese primer punto de la curva depende de qué corrección se pida y de si se pide
-        sola o con otras. Pedida sola, la K sin corregir vale
-        {firma(n(m10['k_cero_sin_corregir'], 2), ' m²')} en r = 0, y la de borde sola,
-        {n(m10['k_cero_borde'], 2)} m²; la de traslación sola, la que publica el módulo 8, vale
-        {ent(m10['k_cero_traslacion'])}; y si se piden juntas la sin corregir y la de
-        traslación, las dos valen {ent(m10['k_cero_juntas'])}. En el punto siguiente de la curva
-        las coincidentes ya están contadas. Por eso el átomo conviene contarlo directamente, con
-        las distancias al vecino como en el módulo 7, y no fiarse del primer valor de una curva.
-        El caso de la G de Kaplan-Meier en aquel módulo es distinto: su cero en r = 0 es un
-        convenio que <code>spatstat</code> aplica se pida como se pida. Y la F no ve el átomo
-        nunca: que dos sedes compartan coordenada no cambia la distancia de un lugar vacío a la
-        sede más cercana.</p>
+        porque su indicador es \\({{d_{{ij}} \\leq r}}\\). Lo que <code>spatstat</code> entrega en ese
+        primer punto de la curva depende de qué corrección se pida y de si se pide sola o con otras:</p>
+      <ul>
+        <li>la K sin corregir, pedida sola: {firma(n(m10['k_cero_sin_corregir'], 2), ' m²')};</li>
+        <li>la de borde, pedida sola: {n(m10['k_cero_borde'], 2)} m²;</li>
+        <li>la de traslación, pedida sola, que es la que publica el módulo 8: {ent(m10['k_cero_traslacion'])};</li>
+        <li>la sin corregir y la de traslación, pedidas juntas: las dos valen {ent(m10['k_cero_juntas'])}.</li>
+      </ul>
+      <p>En el punto siguiente de la curva las coincidentes ya están contadas. Por eso el átomo conviene
+        contarlo directamente, con las distancias al vecino como en el módulo 7, y no fiarse del primer
+        valor de una curva. La G de Kaplan-Meier de aquel módulo es un caso distinto: su cero en r = 0
+        es un convenio que <code>spatstat</code> aplica se pida como se pida. Y la F no ve el átomo
+        nunca: que dos sedes compartan coordenada no cambia la distancia de un lugar vacío a la sede
+        más cercana.</p>
 
 {TABS_M10}
       <p>El bloque de R deja fuera, a propósito, los segundos que tarda cada corrección: no son
-        reproducibles —dependen de la máquina— y publicarlos como salida esperada sería anunciar
-        una cifra que nadie puede comprobar. Se anuncia la <em>relación</em>, que es lo que el
+        reproducibles: dependen de la máquina. Se anuncia la <em>relación</em>, que es lo que el
         módulo afirma, y se invita a medir los tiempos en la máquina de cada cual. Con el borde
         corregido, las curvas ya son creíbles.</p>
 """ + CIERRE
@@ -2882,7 +3197,7 @@ MOD11 = cabecera(
         p &lt; 0.05» es hacer {ent(m11['tasa_salida_bogota']['nodos_r'])} contrastes relacionados
         entre sí, uno por cada r evaluado, y quedarse con el peor. ¿Cuánto
         importa? Se mide: de las {ent(m11['tasa_salida_bogota']['nsim'])} simulaciones de CSR
-        <em>puro</em> usadas para construir la banda del patrón colombiano,
+        <em>puro</em> usadas para construir la banda de las sedes,
         {firma(ent(m11['tasa_salida_bogota']['fuera']))} —el
         {firma(n(m11['tasa_salida_bogota']['pct'], 5), ' %')}— se salen de ella en algún r.
         Todas eran nulas por construcción.</p>
@@ -2929,7 +3244,7 @@ MOD11 = cabecera(
         (DCLF) integra a lo largo de r el cuadrado de la separación entre la curva observada
         y la de referencia —contra CSR, <code>dclf.test()</code> usa la teórica
         \\(\\pi r^2\\) y no la media de las simuladas—; el MAD —máxima desviación absoluta— se queda con la
-        mayor de esas separaciones. Sobre el patrón colombiano, el DCLF da
+        mayor de esas separaciones. Sobre las sedes, el DCLF da
         p = {firma(n(m11['test_global']['dclf_bogota_p'], 5))} y el MAD, {n(m11['test_global']['mad_bogota_p'], 5)}; sobre los pinos japoneses,
         {n(m11['test_global']['dclf_japanesepines_p'], 5)} y
         {n(m11['test_global']['mad_japanesepines_p'], 5)}.</p>
@@ -2965,7 +3280,7 @@ MOD11 = cabecera(
         {n(_e39['nivel_defecto'], 5)}; con {ent(_e999['nsim'])}, al
         {n(_e999['nivel_defecto'], 5)}. <strong>Subir nsim sin tocar nada más no afina la
         misma banda: cambia de contraste</strong>, y por eso la banda se ENSANCHA
-        —{n(m11['escala_resumen']['veces_defecto'], 5)} veces a lo largo del barrido— en vez
+        —{n(m11['escala_resumen']['veces_defecto'], 5)} veces de {ent(ESC[19]['nsim'])} a {ent(_e999['nsim'])} simulaciones— en vez
         de estrecharse.</p>
 
       <p>Si se mantiene el nivel en el 5 %, que exige subir el rango con nsim, lo que se gana
@@ -2992,18 +3307,18 @@ MOD11 = cabecera(
      'Con la K de los pinos japoneses y una sola semilla. Cada pareja de barras es un número de simulaciones; el mando resalta una y la lee. En naranja, la banda por defecto; en verde, la del rango más próximo al 5 %, cuyo nivel real va bajo cada pareja.', 300,
      aria=_ARIA_NSIM)}
 
-      <p>Recorre los cuatro valores: la naranja se ensancha de punta a punta. La verde no es
+      <p>Con los cuatro valores, la naranja se ensancha de punta a punta. La verde no es
         comparable en las cuatro parejas, porque solo en dos está al 5 %, y es una sola semilla:
         su ancho suelto no prueba que más simulaciones estrechen la banda. Elegir nsim no es
         solo elegir precisión, es elegir qué contrastes existen.</p>
 
 {TABS_M11}
-      <p>Fíjate en la última línea del bloque de R: el test global <strong>reutiliza las mismas
+      <p>La última línea del bloque de R muestra que el test global <strong>reutiliza las mismas
         simulaciones</strong> que la banda —el bloque lo hace con {ent(_e39['nsim'])} y no hacen falta otras
         tantas—, y esa es la razón práctica de que no haya excusa para leer la banda entera
-        como si fuera un contraste: el contraste correcto ya está pagado. Mira también qué p da
+        como si fuera un contraste: el contraste correcto ya está pagado. También se ve qué p da
         para los pinos: no es el {n(m11['test_global']['dclf_japanesepines_p'], 5)} de arriba,
-        porque el bloque usa {ent(_e39['nsim'])} simulaciones y el precálculo
+        porque el bloque usa {ent(_e39['nsim'])} simulaciones y las cifras de arriba,
         {ent(_e999['nsim'])}. Con {ent(_e39['nsim'])}, el p solo puede valer múltiplos de
         {n(_e39['p_minimo'], 5)}; es la aritmética del p mínimo, aplicada a todos los demás
         valores.</p>
@@ -3011,9 +3326,8 @@ MOD11 = cabecera(
       <p>La pestaña de Python repite a mano la medición del recuadro —cuántas simulaciones de
         CSR puro se salen de su propia banda— sobre el cuadrado unidad y con muchas menos
         distancias. Sale una fracción menor —mira menos distancias y otro patrón—, pero ni de
-        lejos el 5 %. Con esto el capítulo tiene sus cuatro
-        piezas —una ventana declarada, una escala elegida, una curva corregida y una referencia
-        simulada—, y lo que queda es usarlas.</p>
+        lejos el 5 %. Con esto están las cuatro decisiones del
+        módulo 1 —ventana, referencia, escala y corrección del borde—, y lo que queda es usarlas.</p>
 """ + CIERRE
 
 
@@ -3088,7 +3402,7 @@ def ejercicio(k, e):
           </div>
           <div class="ejercicio-panel solucion" id="cap4-e{k}-sol" hidden>
             <table>
-              <caption>Los pasos de la solución, calculados en R por <code>precalculo/genera_soluciones.R</code>.</caption>
+              <caption>Los pasos de la solución, calculados en R.</caption>
               <thead><tr><th scope="col">Paso</th><th scope="col">Valor</th></tr></thead>
               <tbody>
 {pasos}
@@ -3109,11 +3423,21 @@ MOD12 = cabecera(
     12, "Autoevaluación y ejercicios guiados", "Self-assessment and guided exercises",
     "Comprobar lo aprendido y practicar sobre datos reales las decisiones que este "
     "capítulo obliga a tomar y a declarar."
-) + f"""      <p>El capítulo ha defendido una sola idea desde el módulo 1: en un patrón puntual, la
-        pregunta «¿está agrupado?» no tiene respuesta hasta que se fijan la ventana, la
-        escala, la corrección de borde y la referencia contra la que se compara. Cuadrantes,
-        G, F, K, g y envolventes son herramientas distintas, y todas obligan a fijar esas
-        cuatro cosas y a declararlas.</p>
+) + f"""      <p>El módulo 1 anunció cuatro decisiones, y cada una tiene su cifra:</p>
+      <ul>
+        <li><strong>La ventana</strong> (módulo 1): la intensidad de las sedes cambia en un factor de
+          {n(m1['factor_lambda'], 5)} según se tome el perímetro urbano o el Distrito Capital.</li>
+        <li><strong>La referencia</strong> (módulos 4 y 11): se compara contra CSR simulada, e importa cómo
+          se lee. Si la banda de las sedes, hecha para mirar una sola distancia, se usa entera como un
+          contraste, el {n(m11['tasa_salida_bogota']['pct'], 5)} % de las propias simulaciones de CSR
+          «se sale» en algún r.</li>
+        <li><strong>La escala</strong> (módulo 6): con rejillas de distinto tamaño, el χ² de las secuoyas
+          rechaza CSR en {ent(m6['redwood_rechazos'])} de {ent(_n_tam)}.</li>
+        <li><strong>La corrección del borde</strong> (módulo 10): sin ella, la K de las sedes se queda
+          hasta un {n(m10['sesgo_max_pct'], 5)} % por debajo.</li>
+      </ul>
+      <p>Cuadrantes, G, F, K, g y envolventes son herramientas distintas, y todas obligan a fijar esas
+        decisiones y a declararlas: sin ellas, la pregunta «¿está agrupado?» no tiene respuesta.</p>
 
       <p>Ocho preguntas, sin nota, que se suman a las cuatro del módulo 6. Cada opción trae
         su explicación, así que equivocarse aquí vale tanto como acertar.</p>
@@ -3219,8 +3543,8 @@ SIMULACRO_JS = (
 COURSE_DATA = (
     "    const courseData = {\n      modules: [\n"
     + "".join(f"        {{ id: {i + 1}, title: {json.dumps(t, ensure_ascii=False)}, "
-              f"subtitle: {json.dumps(s, ensure_ascii=False)} }},\n"
-              for i, (t, s) in enumerate(TITULOS))
+              f"subtitle: {json.dumps(s, ensure_ascii=False)}, duration: {json.dumps(d)} }},\n"
+              for i, (t, s, d) in enumerate(TITULOS))
     + "      ]\n    };\n\n"
     + "    // Todas las cifras del capítulo, tal como salieron del precálculo.\n"
     + "    // El JavaScript no lleva ninguna escrita: las saca de aquí.\n"
@@ -4409,7 +4733,7 @@ SIMULADORES_JS = r"""
           // 1.21 y 0.76. El regreso a 1 es `r_vuelve_a_1`, que es la que
           // usa la prosa y la que vale «hasta dónde llega el exceso»; y es
           // nula cuando g no vuelve dentro del rango medido.
-          ['g vuelve a 1 en r', gg.r_vuelve_a_1 == null ? 'no vuelve en el barrido'
+          ['g vuelve a 1 en r', gg.r_vuelve_a_1 == null ? 'no vuelve en las distancias calculadas'
              : n5(gg.r_vuelve_a_1, gg.r_vuelve_a_1 > 10 ? 0 : 4)],
           ['último r con g lejos de 1', n5(gg.r_ultimo_cruce, gg.r_ultimo_cruce > 10 ? 0 : 4)],
           ['máx |L − r| de K', n5(kk.max_desvio, kk.max_desvio > 10 ? 2 : 5)]
@@ -4486,7 +4810,7 @@ SIMULADORES_JS = r"""
           ['mayor desvío de L − r', (b.desvio_con_signo > 0 ? '+' : '−')
             + dec(Math.abs(b.desvio_con_signo)) + ' en r = ' + dr(b.r_max_desvio)],
           ['g máxima', n5(c.g_max, 3) + ' en r = ' + dr(c.r_g_max)],
-          ['g vuelve a 1 en r', c.r_vuelve_a_1 == null ? 'no vuelve en el barrido'
+          ['g vuelve a 1 en r', c.r_vuelve_a_1 == null ? 'no vuelve en las distancias calculadas'
              : dr(c.r_vuelve_a_1)]
         ]);
       };
@@ -4747,7 +5071,7 @@ QUIZ_JS = r"""
         pregunta: 'Sobre las secuoyas, el test de cuadrantes rechaza con rejilla 3×3 y NO rechaza con 2×2. ¿Qué se hace con eso?',
         opciones: [
           { texto: 'Declarar el tamaño de celda, que es parte del resultado y no del método', correcta: true,
-            retro: 'Eso es. De los ' + D4.m6.nxs.length + ' tamaños barridos rechazan ' + D4.m6.redwood_rechazos + '; el que no lo hace es el más grueso, y no porque el patrón cambie sino porque con cuatro celdas al test le falta potencia. Es el efecto de escala del MAUP, con otro nombre.' },
+            retro: 'Eso es. De los ' + D4.m6.nxs.length + ' tamaños probados rechazan ' + D4.m6.redwood_rechazos + '; el que no lo hace es el más grueso, y no porque el patrón cambie sino porque con cuatro celdas al test le falta potencia. Es el efecto de escala del MAUP, con otro nombre.' },
           { texto: 'Quedarse con la rejilla fina, porque es la que mejor resuelve los grumos',
             retro: 'Es la que más resuelve y también la que incumple la regla de las 5 esperadas: desde nx = ' + D4.m6.redwood_nx_esperanza_baja + ' aparecen celdas con esperanza menor que 5, y el p-valor de la aproximación deja de ser de fiar. Además, elegir la rejilla por el resultado que da no es declararla.' },
           { texto: 'Fiarse de la rejilla gruesa, que es la que respeta la aproximación del χ²',
@@ -4848,7 +5172,7 @@ QUIZ_JS = r"""
         pregunta: 'Se pasa de 39 a 999 simulaciones sin tocar nada más. ¿Qué le ocurre a la banda por defecto de envelope()?',
         opciones: [
           { texto: 'Se ensancha, porque su nivel puntual es 2/(nsim+1) y ha cambiado', correcta: true,
-            retro: 'Eso es, y es contraintuitivo: la banda por defecto es el mínimo-máximo de las simulaciones. De 39 a 999 su ancho medio pasa de ' + n5(D4.m11.escala_nsim[1].ancho_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].ancho_defecto, 3) + ', y en el barrido entero, desde 19, se ensancha ×' + n5(D4.m11.escala_resumen.veces_defecto, 2) + '. No es cosa de la semilla: con ' + D4.m11.semillas.n + ' semillas distintas la banda por defecto se ensancha en todas. A nivel fijo del 5 % lo que se gana es otra cosa: la banda deja de cambiar tanto de una semilla a otra.' },
+            retro: 'Eso es, y es contraintuitivo: la banda por defecto es el mínimo-máximo de las simulaciones. De 39 a 999 su ancho medio pasa de ' + n5(D4.m11.escala_nsim[1].ancho_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].ancho_defecto, 3) + ', y en todo el recorrido de nsim, desde 19, se ensancha ×' + n5(D4.m11.escala_resumen.veces_defecto, 2) + '. No es cosa de la semilla: con ' + D4.m11.semillas.n + ' semillas distintas la banda por defecto se ensancha en todas. A nivel fijo del 5 % lo que se gana es otra cosa: la banda deja de cambiar tanto de una semilla a otra.' },
           { texto: 'Se estrecha, porque con más simulaciones hay más información sobre CSR',
             retro: 'Es lo que uno espera y no es lo que pasa: con nrank = 1 el nivel pasa de ' + n5(D4.m11.escala_nsim[1].nivel_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].nivel_defecto, 3) + ', o sea que son contrastes distintos.' },
           { texto: 'No cambia: la banda queda determinada por el patrón y su ventana',
@@ -4891,6 +5215,169 @@ def sustituye(texto, ancla, nuevo, que):
     if texto.count(ancla) != 1:
         sys.exit(f"PARADO: el ancla de {que} aparece {texto.count(ancla)} veces")
     return texto.replace(ancla, nuevo)
+
+
+# ---------------------------------------------------------------------
+# R3 · T3.3 · «Lo que este capítulo añade al entorno»
+#
+# LAS LISTAS NO SE ESCRIBEN (el capítulo 3 se olvidó de matplotlib): salen de los `library()`, `::` e `import` de los
+# bloques ya ensamblados, menos lo que el recuadro «Prepara tu entorno» del capítulo 1 PUBLICADO ya instala.
+# ---------------------------------------------------------------------
+CAP1_HTML = RAIZ / "Htmls_Espacial" / "capitulo-1-datos-espaciales.html"
+_PIP = {"geopandas", "shapely", "pandas", "numpy", "scipy", "libpysal", "mapclassify", "matplotlib"}
+_R_BASE = {"base", "stats", "utils", "graphics", "grDevices", "methods", "datasets", "tools", "grid", "parallel"}
+
+
+def paquetes_de_los_bloques(doc: str) -> tuple[list[str], list[str]]:
+    r, py = [], []
+    for lang, cuerpo in re.findall(r'<pre><code class="language-(r|python)">(.*?)</code></pre>', doc, re.S):
+        c = "\n".join(l for l in _html.unescape(cuerpo).splitlines() if not l.lstrip().startswith("#"))
+        if lang == "r":
+            for m in re.finditer(r'\b(?:library|require|requireNamespace)\(\s*["\']?([A-Za-z][\w.]*)|\b([A-Za-z][\w.]*)::', c):
+                pq = m.group(1) or m.group(2)
+                if pq not in _R_BASE and pq not in r:
+                    r.append(pq)
+            continue
+        if re.search(r"\.plot\(|\bplt\.|\bmatplotlib\b", c) and "matplotlib" not in py:
+            py.append("matplotlib")
+        for l in c.splitlines():
+            de, im = re.match(r"\s*from\s+([\w.]+)\s+import\b", l), re.match(r"\s*import\s+(.+)", l)
+            nombres = [de.group(1)] if de else ([x.strip().split(" as ")[0] for x in im.group(1).split(",")] if im else [])
+            for x in nombres:
+                top = x.split(".")[0].strip()
+                if top and top not in sys.stdlib_module_names and top not in py:
+                    py.append(top)
+    return r, py
+
+
+def entorno_nuevo(doc: str) -> tuple[list[str], list[str]]:
+    """Lo que los bloques cargan y el capítulo 1 no instala."""
+    r, py = paquetes_de_los_bloques(doc)
+    if not CAP1_HTML.is_file():
+        sys.exit("PARADO: no está el capítulo 1 publicado, y el recuadro del entorno se mide contra él")
+    t = CAP1_HTML.read_text(encoding="utf-8")
+    i = t.find('id="prepara-tu-entorno"')
+    caja = t[i:t.find("</div>", i)] if i >= 0 else ""
+    v = re.search(r"paq &lt;- c\((.*?)\)", caja, re.S)
+    r1 = re.findall(r'"([^"]+)"', v.group(1)) if v else []
+    pip1 = [x for l in re.findall(r"^pip install (.*)$", _html.unescape(caja), re.M) for x in l.split()]
+    if not r1 or not pip1:
+        sys.exit("PARADO: no se pudo leer del capítulo 1 lo que instala su recuadro «Prepara tu entorno»")
+    raros = [m for m in py if m not in _PIP]
+    if raros:
+        sys.exit(f"PARADO: los bloques importan {raros}, sin nombre de pip declarado")
+    return [x for x in r if x not in r1], [m for m in py if m not in pip1]
+
+
+def completa_entorno(doc: str) -> str:
+    r, py = entorno_nuevo(doc)
+    # El texto del recuadro dice que en Python no hace falta nada más: si algún día sí, hay que reescribirlo.
+    if py or not r:
+        sys.exit(f"PARADO: el recuadro del entorno está escrito para paquetes de R nuevos y ninguno de Python; "
+                 f"ahora son R {r} y Python {py}")
+    cs = [f"<code>{x}</code>" for x in r]
+    lista = cs[0] if len(cs) == 1 else ", ".join(cs[:-1]) + " y " + cs[-1]
+    vector = "install.packages(" + (f'"{r[0]}"' if len(r) == 1 else "c(" + ", ".join(f'"{x}"' for x in r) + ")")
+    for marca, valor in (("@@LISTA_R@@", lista), ("@@ORDEN_R@@", vector)):
+        if doc.count(marca) != (1 if marca != "@@ORDEN_R@@" else 2):
+            sys.exit(f"PARADO: la marca {marca} aparece {doc.count(marca)} veces")
+        doc = doc.replace(marca, valor)
+    return doc
+
+
+# ---------------------------------------------------------------------
+# R3 · T3.2: la crónica de producción (auditores, generadores, rondas) no se lee. La guarda es la del
+# capítulo 3 (cronica_visible), con la misma lista.
+# ---------------------------------------------------------------------
+_CRONICA = re.compile(r"\bauditor(?:es|ía|ías)?\b|\bensamblad(?:or|ores|o)\b"
+                      r"|\bgenerador(?:es)?\b(?!\s+de\s+números\s+(?:pseudo)?aleatorios)"
+                      r"|(?<![\w./-])json\b"
+                      r"|\b(?:primera|anterior)\s+versión\b|\bversión\s+anterior\b"
+                      r"|\bfase\s+0\b|\bplan\s+del\s+curso\b|\bsyllabus\b|\bmodelos?\s+de\s+lenguaje\b"
+                      r"|\bgenera_\w+|\bprecalculo/(?!FUENTES\.md)|\bel\s+curso\s+descartó\b"
+                      r"|\bno\s+publica\s+impresiones\b|\bverificad[oa]s?\s+contra\s+el\s+paquete\s+instalado\b"
+                      r"|\bcalculad[oa]s?\s+en\s+R\s+por\b|\bes\s+el\s+aviso,\s+no\s+el\s+ejemplo\b"
+                      r"|\bUn\s+caso\s+de\s+aviso\b|\banexo\s+del\s+módulo\b"
+                      r"|\bronda\s+\d\b|\bse\s+añadi[óo]\s+en\s+la\b", re.I)
+_ATRIBUTOS_LEIDOS = re.compile(r'\b(?:aria-label|title|alt|placeholder)="([^"]*)"')
+_AVISOS_JS = ("console.", "mal.push(", "throw new Error(")
+_COMENTARIO_JS = re.compile(r"(^|[\s;,{}()\]])//.*$", re.M)
+
+
+def _sin_avisos(js: str) -> str:
+    """El JavaScript sin las llamadas cuyos textos solo ve quien depura."""
+    trozos, i = [], 0
+    while True:
+        cand = [(js.find(pf, i), pf) for pf in _AVISOS_JS]
+        cand = [(j, pf) for j, pf in cand if j >= 0]
+        if not cand:
+            trozos.append(js[i:])
+            return "".join(trozos)
+        j, _ = min(cand)
+        trozos.append(js[i:j])
+        k = js.find("(", j)
+        prof, comilla, m = 0, None, k
+        while 0 <= m < len(js):
+            c = js[m]
+            if comilla:
+                if c == "\\":
+                    m += 2
+                    continue
+                if c == comilla:
+                    comilla = None
+            elif c in "'\"`":
+                comilla = c
+            elif c == "(":
+                prof += 1
+            elif c == ")":
+                prof -= 1
+                if prof == 0:
+                    break
+            m += 1
+        i = m + 1 if m > 0 else len(js)
+
+
+def _plano(x: str) -> str:
+    return " ".join(_html.unescape(re.sub(r"<[^>]+>", " ", x)).split())
+
+
+def cronica_visible(doc: str) -> list[str]:
+    """Cada aparición de la crónica de producción en lo que el estudiante lee."""
+    fin = doc.rfind("\n  <script>")
+    ini = doc.find('<template id="module-1">')
+    marcado = doc[ini:fin] if 0 <= ini < fin else ""
+    t = re.sub(r"<!--.*?-->", " ", marcado, flags=re.S)
+    t = re.sub(r"<pre\b.*?</pre>", " ", t, flags=re.S)
+    t = re.sub(r"<(script|style)\b.*?</\1>", " ", t, flags=re.S)
+    piezas = [("la prosa", _plano(t))]
+    piezas += [("un atributo leído", _plano(v)) for v in _ATRIBUTOS_LEIDOS.findall(t)]
+    js = re.sub(r"/\*.*?\*/", " ", doc[fin:], flags=re.S)
+    js = _COMENTARIO_JS.sub(r"\1", js)
+    js = _sin_avisos(js)
+    for lit in re.findall(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\.)*`", js):
+        piezas.append(("el JavaScript", _plano(lit[1:-1])))
+    return [f"{donde}: «…{texto[max(0, m.start() - 50):m.end() + 30]}…»"
+            for donde, texto in piezas for m in _CRONICA.finditer(texto)]
+
+
+def guardas_de_r3(doc: str) -> list[str]:
+    """R3: la crónica de producción fuera de lo que se lee, y las duraciones medidas."""
+    problemas = [f"R3: crónica de producción en lo que lee el estudiante, {h}" for h in cronica_visible(doc)]
+    try:
+        medidas = mide_duraciones_cap1.mide(doc)
+        decl = mide_duraciones_cap1.declaradas(doc)
+    except (SystemExit, Exception) as ex:   # noqa: BLE001
+        return problemas + [f"R3: no se pueden medir las duraciones del documento: {ex}"]
+    if len(decl) != len(medidas):
+        problemas.append(f"R3: la barra declara {len(decl)} duraciones para {len(medidas)} módulos")
+    for e, d in zip(medidas, decl):
+        med = e["min_principal"]
+        # La barra declara minutos enteros: en un módulo de menos de tres minutos el redondeo solo ya pasa del
+        # 15 % (el 13 mide 1.7), así que el margen nunca baja de medio minuto.
+        if abs(d - med) > max(mide_duraciones_cap1.TOLERANCIA * med, 0.5):
+            problemas.append(f"R3: la duración declarada del módulo {e['modulo']} ({d} min) se sale de "
+                             f"±15 % de la medida ({med:.1f} min, mide_duraciones_cap1.py)")
+    return problemas
 
 
 def main() -> int:
@@ -4959,6 +5446,7 @@ def main() -> int:
     doc = baraja_documento(doc, "cap4")
 
     doc = aplica_boton(doc, PUBLICADO, RAIZ, "franja")
+    doc = completa_entorno(doc)
     DESTINO.write_text(doc, encoding="utf-8")
 
     # --- El recuento, contado y no recordado --------------------------
@@ -4985,7 +5473,7 @@ def main() -> int:
     preguntas_sim = len(SIM["preguntas"])
     print(f"  {simulacros} simulacro con {preguntas_sim} preguntas (variante {SIM['variante']}, sin clave)")
 
-    problemas = []
+    problemas = guardas_de_r3(doc)
     if mods != 13:
         problemas.append(f"módulos: {mods} (se esperan 13)")
     if simulacros != 1:

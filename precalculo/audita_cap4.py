@@ -98,6 +98,7 @@ import numpy as np
 import pandas as pd
 import geopandas as gpd
 from scipy.spatial import cKDTree
+from scipy.spatial.distance import pdist
 from scipy.stats import chi2 as chi2_dist, poisson
 from shapely.geometry import Point, box
 from shapely.prepared import prep
@@ -240,6 +241,83 @@ def clark_evans_ingenuo(x, y, area):
 # =====================================================================
 # LAS FIGURAS (R2). Todo lo que las figuras nuevas y corregidas pintan o
 # leen, rehecho por otro camino.
+def audita_r3(a, D, XY):
+    """R3: el sesgo sin corregir deducido, la g cruda de Python y el extracto publicado."""
+    a.titulo("15 · R3: sesgo de borde, g cruda y el extracto")
+    st = D["m10"]["sesgo_teorico"]
+    r = np.array(st["r"])
+    formula = math.pi * r ** 2 - 8 * r ** 3 / 3 + r ** 4 / 2
+    for k, rr in enumerate(st["r"]):
+        a.cerca(formula[k], st["esperada"][k], f"sesgo: la fórmula del cuadrado a r={rr}", 1e-5)
+        a.cerca(math.pi * rr ** 2, st["teorica"][k], f"sesgo: πr² a r={rr}", 1e-5)
+        a.cerca(100 * (1 - formula[k] / (math.pi * rr ** 2)), st["perdida_pct"][k],
+                f"sesgo: la pérdida en % a r={rr}", 1e-4)
+        # La fórmula, contra una simulación con OTRO generador (numpy) y otra semilla.
+        rng = np.random.default_rng(12345)
+        v = []
+        for _ in range(1500):
+            P = rng.random((st["n"], 2))
+            d = pdist(P)
+            v.append(2 * (d <= rr).sum() / (st["n"] * (st["n"] - 1)))
+        med, ee = float(np.mean(v)), float(np.std(v, ddof=1) / math.sqrt(len(v)))
+        a.cierto(abs(med - formula[k]) < 4 * ee, f"sesgo: numpy simula la media deducida a r={rr}",
+                 f"{med:.6f} frente a {formula[k]:.6f}")
+        a.cierto(abs(st["simulada"][k] - formula[k]) < 4 * st["ee"][k],
+                 f"sesgo: la simulada publicada cuadra a r={rr}", f"{st['simulada'][k]}")
+
+    reg = pd.read_csv(SALIDAS / "cap4_regimenes.csv")
+    P = reg[reg.patron == "redwood"][["x", "y"]].to_numpy()
+    n = len(P)
+    dx = np.abs(P[:, None, 0] - P[None, :, 0]); dy = np.abs(P[:, None, 1] - P[None, :, 1])
+    m = ~np.eye(n, dtype=bool)
+    d2 = np.hypot(dx, dy)[m]
+    bordes = np.linspace(0, 0.25, 26)
+    anillo = math.pi * np.diff(bordes ** 2)
+    cruda = np.histogram(d2, bins=bordes)[0] / (n * n * anillo)
+    peso = 1 / ((1 - dx[m]) * (1 - dy[m]))
+    corr = np.histogram(d2, bins=bordes, weights=peso)[0] / (n * (n - 1) * anillo)
+    gc = D["m9"]["redwood_cruda"]
+    a.cerca(cruda.max(), gc["g_max"], "g cruda: su máximo sin corregir", 1e-5)
+    a.cerca(corr.max(), gc["g_max_corregida"], "g cruda: su máximo con borde y n(n-1)", 1e-5)
+    a.cerca((bordes[cruda.argmax()] + bordes[cruda.argmax() + 1]) / 2, gc["r_g_max"],
+            "g cruda: dónde cae el máximo", 1e-6)
+    a.cierto(gc["g_max_corregida"] > gc["g_max"] > D["m9"]["redwood"]["g_max"],
+             "corregir el borde aleja la cruda de pcf()", f"{gc['g_max_corregida']}")
+
+    ex = D["extracto"]
+    destino = RAIZ / "entrega" / "datos"
+    for clave in ("sedes", "urbana", "dc", "regimenes"):
+        f = destino / ex[clave]["archivo"]
+        a.cierto(f.is_file() and ex[clave]["ruta"] == f"entrega/datos/{ex[clave]['archivo']}",
+                 f"extracto: está {clave} donde se enlaza", ex[clave]["archivo"])
+        if not f.is_file():
+            continue
+        a.igual(round(f.stat().st_size / 1024), ex[clave]["kb"], f"extracto: el tamaño de {clave} en KB", 0.5)
+    for nm, fuente in (("urbana", "urbana"), ("dc", "dc")):
+        a.cierto((destino / f"cap4_ventana_{nm}.gpkg").read_bytes()
+                 == (PROCESADO / f"bogota_ventana_{nm}.gpkg").read_bytes(),
+                 f"extracto: la ventana {nm} es copia exacta")
+    reg2 = pd.read_csv(destino / "cap4_regimenes.csv")
+    a.cierto(reg2.equals(reg), "extracto: el CSV de regímenes es el auditado")
+    a.igual(len(reg2), ex["regimenes"]["filas"], "extracto: filas del CSV de regímenes")
+    sed = gpd.read_file(destino / "taller2_sedes.gpkg")
+    a.cierto(len(sed) == len(XY) and np.array_equal(np.c_[sed.geometry.x.values, sed.geometry.y.values], XY),
+             "extracto: las sedes del Taller 2 son las mismas")
+    a.igual(len(sed), ex["sedes"]["filas"], "extracto: filas de las sedes")
+
+    pr = json.loads((PROCESADO / "procedencia.json").read_text(encoding="utf-8"))
+    pe = ex["procedencia"]
+    for clave, origen in (("sedes", "BOGOTA_COLEGIOS"), ("urbana", "BOGOTA_VENTANA_URBANA"),
+                          ("localidades", "BOGOTA_VENTANA_DC")):
+        a.cierto(pe[clave]["licencia"] == pr[origen]["licencia"], f"licencia de {clave}: la de procedencia",
+                 pe[clave]["licencia"])
+    a.cierto(pe["sedes"]["version"] == pr["BOGOTA_COLEGIOS"]["version"], "la versión de las sedes",
+             pe["sedes"]["version"])
+    a.cierto(all(pr[k]["geometrias_reparadas"] == 0 for k in ("BOGOTA_VENTANA_URBANA", "BOGOTA_VENTANA_DC")),
+             "las ventanas no tuvieron geometrías reparadas")
+    a.cierto(pe["epsg"] == 9377 and sed.crs.to_epsg() == 9377, "el EPSG publicado es el de las sedes")
+
+
 # =====================================================================
 def audita_figuras(a, D, M, XU, XY, dentro_urb, w_urb, w_dc):
     F = D["fig"]
@@ -1868,6 +1946,8 @@ def main() -> int:
     a.titulo("15 · Los datos de las figuras (R2), rehechos con numpy, scipy y shapely")
     # -----------------------------------------------------------------
     audita_figuras(a, D, M, XU, XY, dentro_urb, w_urb, w_dc)
+
+    audita_r3(a, D, XY)
 
     # -----------------------------------------------------------------
     a.titulo("14 · Formato")

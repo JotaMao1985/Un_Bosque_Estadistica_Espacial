@@ -2309,17 +2309,6 @@ local({
 # =====================================================================
 message("salidas")
 
-# El conteo de anclas se sella AQUÍ, con todas ya comprobadas.
-D$meta$n_anclas <- N_ANCLAS
-
-txt_datos <- jsonlite::toJSON(D, auto_unbox = TRUE, digits = 10,
-                              null = "null", na = "null")
-if (grepl('"NA"', txt_datos, fixed = TRUE))
-  stop("cap4_datos.json: hay NA escritos como la cadena \"NA\"")
-writeLines(txt_datos, file.path(SALIDAS, "cap4_datos.json"), useBytes = TRUE)
-message(sprintf("  cap4_datos.json: %.1f KB",
-                file.size(file.path(SALIDAS, "cap4_datos.json")) / 1024))
-
 # EL PRESUPUESTO DE ESTE CAPÍTULO ES 150 KB, y la desviación sobre los
 # ~120 del §4 está medida, no supuesta: 2 107 + 2 208 puntos son 8 630
 # enteros solo de coordenadas, y son EL DATO del capítulo —no geometría
@@ -2356,5 +2345,71 @@ data.table::fwrite(data.table(
   L_menos_r = D$m8$bogota$l_menos_r),
   file.path(SALIDAS, "cap4_bogota_K.csv"))
 data.table::fwrite(as.data.table(D$m6$bogota), file.path(SALIDAS, "cap4_cuadrantes.csv"))
+
+# =====================================================================
+# R3 (2026-12-28). Dos cifras nuevas: el sesgo de la K sin corregir, deducido y comprobado, y la g cruda de la
+# pestaña de Python con el borde corregido. Van al final y con su propia semilla en local(): no mueven ninguna
+# cifra anterior (el capítulo 5 y el preparcial 2 leen este JSON).
+# =====================================================================
+local({
+  # SESGO DE BORDE SIN CORREGIR. Con n puntos uniformes en W, E[K sin corregir] = |W| P(|U - V| <= r) =
+  # integral sobre el disco de radio r de |W ∩ (W + h)| / |W| dh. En el cuadrado unidad el solape es
+  # (1 - |h1|)(1 - |h2|), y la integral, para r <= 1, da pi r^2 - 8 r^3 / 3 + r^4 / 2.
+  # La media no depende de n, porque el estimador divide por n (n - 1) y no por (n / |W|)^2.
+  nsim <- 4000L; n <- 100L; rs <- c(0.1, 0.25)
+  set.seed(4030)
+  s <- t(vapply(seq_len(nsim), function(i) {
+    d <- as.vector(dist(cbind(runif(n), runif(n))))
+    vapply(rs, function(r) 2 * sum(d <= r) / (n * (n - 1)), numeric(1))
+  }, numeric(length(rs))))
+  med <- colMeans(s); ee <- apply(s, 2, sd) / sqrt(nsim)
+  formula <- pi * rs^2 - 8 * rs^3 / 3 + rs^4 / 2
+  # La fórmula contra la integral numérica del solape (regla del punto medio en coordenadas polares).
+  integral <- vapply(rs, function(r) {
+    m <- 2000L
+    rho <- (seq_len(m) - 0.5) * r / m; th <- (seq_len(m) - 0.5) * (pi / 2) / m
+    4 * sum(outer(rho, th, function(a, b) a * (1 - a * cos(b)) * (1 - a * sin(b)))) * (r / m) * (pi / 2 / m)
+  }, numeric(1))
+  exige(all(abs(integral - formula) < 1e-6), "la integral del solape en el cuadrado unidad no da la fórmula cerrada")
+  exige(all(abs(med - formula) < 4 * ee), "la simulación de la K sin corregir no da la esperanza deducida")
+  exige(all(formula < pi * rs^2) && diff((pi * rs^2 - formula) / (pi * rs^2)) > 0,
+        "el sesgo sin corregir ya no es negativo y creciente en r")
+  D$m10$sesgo_teorico <<- list(nsim = nsim, n = n, r = rs, teorica = r6(pi * rs^2), esperada = r6(formula),
+                               simulada = r6(med), ee = r6(ee), perdida_pct = r6(100 * (1 - formula / (pi * rs^2))))
+
+  # LA g CRUDA DE LA PESTAÑA DE PYTHON (anillos de ancho 0.01 sobre las secuoyas): como la escribe el bloque, y con
+  # el borde corregido por traslación y n (n - 1) en vez de n^2.
+  x <- redwood$x; y <- redwood$y; n <- npoints(redwood)
+  W <- Window(redwood)
+  exige(abs(diff(W$xrange) - 1) < 1e-12 && abs(diff(W$yrange) - 1) < 1e-12, "la ventana de redwood ya no es un cuadrado de lado 1")
+  fuera <- !diag(n)
+  dx <- abs(outer(x, x, "-"))[fuera]; dy <- abs(outer(y, y, "-"))[fuera]
+  d <- sqrt(dx^2 + dy^2)
+  bordes <- seq(0, 0.25, length.out = 26)
+  anillo <- pi * diff(bordes^2)
+  caja <- findInterval(d, bordes, rightmost.closed = TRUE)
+  suma <- function(w) vapply(seq_len(25), function(k) sum(w[caja == k]), numeric(1))
+  cruda <- suma(rep(1, length(d))) / (n * n * anillo)
+  corregida <- suma(1 / ((1 - dx) * (1 - dy))) / (n * (n - 1) * anillo)
+  exige(max(corregida) > max(cruda), "corregir el borde ya no sube el máximo de la g cruda")
+  D$m9$redwood_cruda <<- list(g_max = r6(max(cruda)), g_max_corregida = r6(max(corregida)),
+                              r_g_max = r6((bordes[which.max(cruda)] + bordes[which.max(cruda) + 1]) / 2))
+})
+
+# R3 · T3.3: lo que los bloques del capítulo necesitan, publicado en entrega/datos/. Va después de los CSV,
+# porque comprueba que el de regímenes sea el de precalculo/salidas.
+source(file.path(AQUI, "genera_datos_cap4.R"))
+D$extracto <- extracto_cap4(salidas = SALIDAS)
+
+# El conteo de anclas se sella AQUÍ, con todas ya comprobadas.
+D$meta$n_anclas <- N_ANCLAS
+
+txt_datos <- jsonlite::toJSON(D, auto_unbox = TRUE, digits = 10,
+                              null = "null", na = "null")
+if (grepl('"NA"', txt_datos, fixed = TRUE))
+  stop("cap4_datos.json: hay NA escritos como la cadena \"NA\"")
+writeLines(txt_datos, file.path(SALIDAS, "cap4_datos.json"), useBytes = TRUE)
+message(sprintf("  cap4_datos.json: %.1f KB",
+                file.size(file.path(SALIDAS, "cap4_datos.json")) / 1024))
 
 message(sprintf("\nLISTO. %d anclas comprobadas, ninguna rota.", N_ANCLAS))
