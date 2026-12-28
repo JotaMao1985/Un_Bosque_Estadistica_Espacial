@@ -164,6 +164,10 @@ def aparece(e, salida, vistos):
     return e in vistos or e in salida
 
 
+# Un bloque que termina en `plt.show()` no puede abrir una ventana aquí: se corre sin pantalla.
+os.environ.setdefault("MPLBACKEND", "Agg")
+
+
 def limpia(codigo):
     """El código sin sus líneas `#>`, que es lo que de verdad se ejecuta."""
     return "\n".join(l for l in codigo.splitlines()

@@ -395,6 +395,8 @@ dist_esq <- vapply(ESQUEMAS, function(e) length(unique(unlist(firmas[esq_rej == 
 respetan <- setdiff(ESQUEMAS, vapply(k_no, `[[`, "", "esquema"))
 exige(all(dist_esq[respetan] == length(KS)) && sum(dist_esq) == n_mapas_distintos,
       "los esquemas que respetan k dan un mapa distinto por cada k, y nadie mas repite")
+# R5 · T5.1 (2026-12-27): una pregunta del quiz dice que Head/tails da el MISMO mapa se pida la k que se pida.
+exige(dist_esq[["headtails"]] == 1L, "Head/tails da una sola particion con todas las k que se piden")
 
 D$m1 <- list(
   n_con_dato = sum(ok_des),
@@ -1151,6 +1153,33 @@ exige(isTRUE(tm_v3$valor) && is.na(tm_v3$error), "el codigo de tmap 3 corre en t
 exige(any(grepl("tmap v3 code detected", tm_v3$mensajes, fixed = TRUE)) &&
         any(grepl("instead of `style = \"quantile\"`", tm_v3$mensajes, fixed = TRUE)),
       "y tmap 4 avisa de que es codigo de la 3 y dice como migrarlo")
+# R5 · T5.1 (2026-12-27): dos claves del quiz dependen de lo que tmap DIBUJA, no de lo que avisa: el codigo de la 3
+# clasifica por cuantiles (no ignora `style`), y la paleta cambia los colores sin mover a nadie de clase. Se leen los
+# rellenos de los poligonos del mapa ya construido y se compara que unidades comparten color.
+rellenos_tm <- function(m) {
+  f <- tempfile(fileext = ".png"); grDevices::png(f, 500, 500)
+  on.exit({ grDevices::dev.off(); unlink(f) })
+  g <- suppressMessages(suppressWarnings(tmap::tmap_grob(m)))
+  salida <- list()
+  baja <- function(x) {
+    if (inherits(x, "pathgrob") && length(x$gp$fill) >= nrow(mun)) salida[[length(salida) + 1L]] <<- as.character(x$gp$fill)
+    for (h in x$children) baja(h)
+    if (inherits(x, "gtable")) for (h in x$grobs) baja(h)
+  }
+  baja(g)
+  if (length(salida) != 1L) stop("no encuentro los rellenos de los poligonos del mapa de tmap")
+  salida[[1L]]
+}
+q_tm4 <- function(paleta) rellenos_tm(tm_shape(mun) + tm_polygons(
+  fill = "desercion", fill.scale = tm_scale_intervals(style = "quantile", n = 5, values = paleta)))
+r_v3 <- rellenos_tm(tm_shape(mun) + tm_polygons(col = "desercion", style = "quantile", n = 5, palette = "YlOrRd"))
+r_v4 <- q_tm4("brewer.yl_or_rd")
+exige(identical(r_v3, r_v4) && !identical(r_v3, rellenos_tm(tm_shape(mun) + tm_polygons(
+        fill = "desercion", fill.scale = tm_scale_intervals(values = "brewer.yl_or_rd")))),
+      "el codigo de tmap 3 pinta los cuantiles que se le piden, y no las clases por omision")
+r_otra <- q_tm4("brewer.rd_yl_gn")
+exige(!identical(r_v4, r_otra) && identical(match(r_v4, unique(r_v4)), match(r_otra, unique(r_otra))),
+      "en tmap, cambiar la paleta cambia los colores y no que unidades comparten clase")
 
 # ggplot2: sin cortes, los elige él; con los cortes de classInt, el mapa es el
 # de los cuantiles, cerrados por la derecha.
@@ -1321,6 +1350,14 @@ ancla(p_dorl$corr,  1, "Dorling: corr(area, valor) exacta", tol = 1e-9)
 # propiedad del método, no un descuido.
 POR_PUNTO <- 2000L
 n_pts <- pmax(1L, round(dep$n_est / POR_PUNTO))
+# R5 · T5.2 (verificación): el mínimo de un punto cambia lo que el mapa cuenta, así que se publica: cuántos
+# departamentos no llegan a POR_PUNTO, a cuántos el redondeo no les daría ninguno y el menor de ellos.
+menor_dd <- which.min(dep$n_est)
+minimo_dd <- list(n_bajo_valor = sum(dep$n_est < POR_PUNTO), n_anadidos = sum(round(dep$n_est / POR_PUNTO) == 0),
+                  menor = as.character(dep$nombre[menor_dd]), menor_n = as.integer(dep$n_est[menor_dd]))
+exige(minimo_dd$n_anadidos > 0 && minimo_dd$n_bajo_valor >= minimo_dd$n_anadidos &&
+        minimo_dd$menor_n < POR_PUNTO / 2 && sum(n_pts) == sum(round(dep$n_est / POR_PUNTO)) + minimo_dd$n_anadidos,
+      "el dot density pone al menos un punto por departamento, y sin ese minimo alguno quedaria sin ninguno")
 muestrea <- function(semilla) {
   set.seed(semilla)
   pts <- lapply(seq_len(nrow(dep)), function(i)
@@ -1409,7 +1446,7 @@ D$m7 <- list(
                           adjust = prep$adjust, none = prep$none),
   contraste_olson = list(cv_razon = r10(cv_rz), factor = r10(mean(rz))),
   dot_density = list(
-    por_punto = POR_PUNTO, n_puntos = nrow(dd1),
+    por_punto = POR_PUNTO, n_puntos = nrow(dd1), minimo = minimo_dd,
     # Al punto más próximo del otro sorteo, en N_DD parejas de sorteos: la
     # media de las medias y entre qué valores va.
     n_parejas = N_DD, proximo_media_km = r10(mean(dd_medias)),
@@ -2842,7 +2879,7 @@ MAPAS$dep_coropleto <- geo_poligonos(
     list(id = "simbolos", modo = "simbolo", xy = ctr_dep0, valor = dep$n_est,
          etiqueta = "Símbolos proporcionales"),
     list(id = "densidad", modo = "densidad", xy = dd1,
-         etiqueta = sprintf("Dot density · 1 punto = %d estudiantes", POR_PUNTO))))
+         etiqueta = sprintf("Dot density · 1 punto = %d estudiantes · al menos uno por departamento", POR_PUNTO))))
 # El Olson se dibuja en SU PROPIO ENCUADRE (la caja de su dibujo, con un margen del 6 %): con la
 # caja común, aun con el factor, ocupa el 3 % del área del país y no se lee. La proporcionalidad
 # no depende del encuadre —es la de un departamento con otro—; lo que deja de poder compararse es
