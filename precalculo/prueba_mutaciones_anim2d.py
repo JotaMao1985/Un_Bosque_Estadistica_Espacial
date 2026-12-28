@@ -225,7 +225,7 @@ MUTACIONES = [
     ("«arrastra» vuelve a pedir |g − 1| ≤ 0.1 (parpadeaba y faltaba en r = 0.20)", KANILLO,
      "return iv != null && E.ir >= iv && cu.q > 1.1 && cu.g < 1.1;", "return iv != null && E.ir >= iv && cu.q > 1.1 && Math.abs(cu.g - 1) <= 0.1;"),
     ("la lectura vuelve a decir «más parejas de las que daría el azar»", KANILLO,
-     ": (g > 1 ? 'por encima' : g < 1 ? 'por debajo' : 'justo encima') + ' de 1, lo que daría el azar en promedio; ' + BANDA;",
+     ": (casiUno(g) ? 'prácticamente el valor' : g > 1 ? 'por encima' : 'por debajo') + ' de 1, lo que daría el azar en promedio; ' + BANDA;",
      ": g > 1.1 ? 'a esa distancia hay más parejas de las que daría el azar' : g < 0.9 ? 'a esa distancia hay menos parejas de las que daría el azar' : 'a esa distancia hay casi las parejas que daría el azar';"),
     ("la lectura pierde la fila «¿es significativo?»", KANILLO,
      "l.push(['¿es significativo?', 'hace falta la envolvente del módulo 11']);", ""),

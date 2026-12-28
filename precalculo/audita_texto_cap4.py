@@ -90,6 +90,11 @@ que se había quedado sin fusionar): la banda del 95 % de `cap4-envolvente` en l
 Monte Carlo del módulo 6 (V05) y la prosa. El mínimo y el máximo siguen en el JSON porque los lee el
 abanico del módulo 8. De 926.5 a **939.8 KB**; el tope no se mueve.
 
+SUBIÓ A 1 260 KB el 2026-12-28, con la ronda de gráficas (R2, T2.1 y T2.2): las figuras nuevas
+—las realizaciones de CSR, la rejilla sobre Bogotá, las distancias de G y F, los pesos de una
+pareja y la envolvente formándose— y sus datos, que salen de R y viajan en el JSON. El documento
+pesa **1105 KB**. Es explicación mostrada, y el peso cede ante ella; el tope se sube de una vez.
+
 Uso:  python3 precalculo/audita_texto_cap4.py
 Devuelve 1 si algo falla.
 """
@@ -101,7 +106,7 @@ import sys
 from audita_texto_base import Auditor
 
 # El tope de peso de ESTE capítulo. La aritmética, en el encabezado.
-TOPE_CAP4_KB = 960.0
+TOPE_CAP4_KB = 1260.0
 
 # Cifras que NO son resultados: identificadores, años, códigos y versiones.
 ESTRUCTURALES = {
@@ -367,6 +372,16 @@ AFIRMACIONES = [
      "corrige el borde con el mismo peso de traslación"),
     ("dice que la animación no juzga si una desviación es ruido: eso es la envolvente",
      "lo dice la envolvente del módulo 11, no la animación"),
+    # R2 (gráficas): las lecturas de las figuras nuevas
+    ("dice que dibujar la banda en L − r no cambia el veredicto", "el veredicto es exactamente el mismo"),
+    ("dice que en G cada punto aporta un escalón", "cada punto aporta un escalón a g"),
+    ("dice que el recorte pesa desde la rejilla más gruesa", "el recorte pesa desde la rejilla más gruesa"),
+    ("dice que con 19 los cuantiles no llegan al 5 %", "los cuantiles dejan fuera la más alta y la más baja"),
+    ("dice que el azar puro tiene grumos y huecos", "el azar puro tiene grumos y huecos"),
+    ("dice que las correcciones no dibujan vecinos nuevos", "ninguna de las tres dibuja un vecino nuevo"),
+    ("distingue el nivel puntual del global en la envolvente", "el global, no lo controla la banda"),
+    ("ata los residuos de la rejilla al χ²", "la suma de los residuos al cuadrado"),
+    ("dice cuántas sedes no caben en el eje de los regímenes", "no caben en el eje"),
 ]
 
 # Si la codificación se rompe, las tildes no desaparecen: se convierten en
@@ -396,6 +411,15 @@ PROHIBIDAS = [
     "donde se acaba la estructura", "no de la corrección de borde",
     "este archivo no trae sedes", "no es una banda más estrecha",
     "en ese r la de borde da",
+    # R2 (gráficas): textos que describían las figuras de antes
+    "rojo si baja de 0.95", "en gris discontinuo", "naranja discontinua",
+    "no hay leyenda: el color lo explica", "en gris punteado su referencia", "la gris, más fina",
+    "en rojo los tamaños que rechazan al 5 % y en gris los que no", "el color de las barras",
+    "la línea gris del 1", "para qué sirve la curva gris", "a la escala de k no se ve",
+    "la barra es su distribución", "y la k de csr en gris", "se separa de la gris",
+    "la k teórica de csr en naranja",
+    "cada segmento es un escalón", "cerca del 5 % de las curvas", "el recorte casi no pesa",
+    "las barras rojas", "las cifras no caben dentro de cada celda", "esa cifra no es del patrón colombiano",
 ]
 
 
@@ -443,6 +467,8 @@ def main() -> int:
         # JSON de cifras. Va por su propio parámetro para que sus decenas de
         # miles de coordenadas no entren en el índice de la prosa.
         json_mapas="cap4_mapas.json",
+        # Las curvas, celdas y puntos de las figuras se dibujan, no se citan.
+        clave_dibujo="fig",
     )
     print(f"\n=== audita_texto_cap4.py · {a.ruta.name} ===")
     a.cifras()

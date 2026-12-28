@@ -521,7 +521,7 @@ D$m3 <- list(
   redwood = regimen(redwood, "Plántulas de secuoya", "Strauss (1975) / Ripley (1977)", "agregado"),
   swedishpines = regimen(swedishpines, "Pinos suecos", "Strand (1972)", "regular"),
   bogota = regimen(p_urb, "Sedes educativas de Bogotá",
-                   "SED Bogotá 12.25, ventana urbana", "por decidir"))
+                   "SED Bogotá 12.25, ventana urbana", "hacia agregado"))
 
 # Las anclas contra la implementación de referencia. `clarkevans()`
 # devuelve el ingenuo y el de Donnelly; si spatstat cambiara de convenio,
@@ -2024,6 +2024,284 @@ local({
   exige(min(vd) > 1, "con la banda por defecto, pasar de 19 a 999 la ensancha en todas las semillas")
   exige(sd(res["fijo999", ]) < sd(res["fijo39", ]) / 3,
         "a nivel fijo, con 999 simulaciones el ancho cambia mucho menos de una semilla a otra")
+})
+
+
+# =====================================================================
+# R2 (gráficas) · LOS DATOS DE LAS FIGURAS
+# =====================================================================
+# Todo lo que las figuras nuevas y corregidas pintan o leen sale de aquí.
+# Va al final, con semillas propias, y bajo `D$fig`: nada de lo de arriba
+# se mueve.
+message("R2: datos de las figuras")
+D$fig <- list()
+r4 <- function(x) round(as.numeric(x), 4)
+
+# --- M3 · los cinco patrones en un eje común: d / distancia esperada ---
+# Bajo CSR, e ignorando el borde, la distancia al vecino más próximo tiene
+# F(d) = 1 - exp(-lambda pi d^2). Con u = d / E[d] y E[d] = 1/(2 sqrt(lambda))
+# queda F(u) = 1 - exp(-pi u^2 / 4): la misma curva para los cinco.
+local({
+  br <- seq(0, 3, by = 0.25)
+  Fu <- function(u) 1 - exp(-pi * u^2 / 4)
+  uno <- function(p) {
+    esp <- 0.5 / sqrt(npoints(p) / area.owin(p$window))
+    u <- nndist(p) / esp
+    k <- as.integer(table(cut(u[u <= max(br)], br, include.lowest = TRUE)))
+    list(pct = r6(100 * k / npoints(p)), conteo = k, fuera = sum(u > max(br)),
+         u_max = r6(max(u)), d_max = r6(max(nndist(p))))
+  }
+  us <- seq(0, max(br), by = 0.05)
+  D$fig$regimenes <<- list(
+    ancho = 0.25, bordes = br,
+    csr_pct = r6(100 * diff(Fu(br))), csr_fuera_pct = r6(100 * (1 - Fu(max(br)))),
+    curva_u = us, curva_pct = r6(100 * 0.25 * (pi / 2) * us * exp(-pi * us^2 / 4)),
+    cells = uno(cells), swedishpines = uno(swedishpines),
+    japanesepines = uno(japanesepines), redwood = uno(redwood), bogota = uno(p_urb))
+})
+
+# --- M4 · seis realizaciones de CSR, para verlas -----------------------
+local({
+  set.seed(SEM_CSR + 300L)
+  D$fig$csr <<- list(lambda = LAM_DEMO, semilla = SEM_CSR + 300L,
+    realizaciones = lapply(1:6, function(i) {
+      z <- rpoispp(LAM_DEMO, win = owin())
+      list(n = npoints(z), x = r4(z$x), y = r4(z$y),
+           clark_evans = r6(mean(nndist(z)) / (0.5 / sqrt(npoints(z) / area.owin(z$window)))))
+    }))
+})
+
+# --- M2 y M6 · la rejilla sobre Bogotá, celda a celda ------------------
+# Las celdas son las de `quadratcount()`: cada tesela es un trozo de la
+# ventana; su fila y su columna salen del punto medio de su caja.
+local({
+  celdas_de <- function(k) {
+    qc <- quadratcount(p_urb, nx = k, ny = k)
+    te <- suppressWarnings(quadrat.test(p_urb, nx = k, ny = k))
+    obs <- as.integer(as.vector(te$observed)); esp <- as.numeric(te$expected)
+    exige(sum(obs) == npoints(p_urb) && identical(sort(obs), sort(as.integer(as.vector(qc)))),
+          "observed, expected y las teselas de quadrat.test van en el mismo orden")
+    tt <- tiles(as.tess(qc))
+    w <- p_urb$window
+    xb <- seq(w$xrange[1], w$xrange[2], length.out = k + 1)
+    yb <- seq(w$yrange[1], w$yrange[2], length.out = k + 1)
+    ij <- t(vapply(tt, function(t) c(findInterval(mean(t$xrange), xb, all.inside = TRUE),
+                                     findInterval(mean(t$yrange), yb, all.inside = TRUE)), integer(2)))
+    res <- (obs - esp) / sqrt(esp)
+    q <- cuadrantes(p_urb, k)
+    exige(length(obs) == q$celdas && sum(obs) == npoints(p_urb) && !anyDuplicated(paste(ij[, 1], ij[, 2])),
+          "las teselas de quadratcount son una por celda viva")
+    exige(abs(sum(res^2) - q$chi2) < 1e-6, "la suma de los residuos de Pearson al cuadrado es el chi2")
+    area_celda <- diff(xb)[1] * diff(yb)[1]
+    # Dónde se escribe la cifra de cada celda: dentro de su trozo, en el
+    # centro del mayor círculo que cabe en él (o en el centro de la celda, si
+    # allí cabe casi lo mismo), y con ese radio, que dice si la cifra cabe.
+    rot <- t(vapply(seq_along(tt), function(m) {
+      sfc <- sf::st_as_sfc(as.polygonal(tt[[m]]))
+      partes <- suppressWarnings(sf::st_cast(sfc, "POLYGON"))
+      partes <- partes[which.max(as.numeric(sf::st_area(partes)))]
+      borde <- sf::st_boundary(partes)
+      # Con nQuadSegs = 0 devuelve el centro y un punto del borde.
+      c1 <- sf::st_sfc(sf::st_point(sf::st_coordinates(sf::st_inscribed_circle(partes, nQuadSegs = 0))[1, 1:2]),
+                       crs = sf::st_crs(partes))
+      r1 <- as.numeric(sf::st_distance(c1, borde))
+      c0 <- sf::st_sfc(sf::st_point(c(mean(xb[ij[m, 1] + 0:1]), mean(yb[ij[m, 2] + 0:1]))), crs = sf::st_crs(partes))
+      r0 <- if (lengths(sf::st_intersects(c0, partes)) > 0) as.numeric(sf::st_distance(c0, borde)) else 0
+      if (r0 >= 0.85 * r1) c(sf::st_coordinates(c0)[1, 1:2], r0) else c(sf::st_coordinates(c1)[1, 1:2], r1)
+    }, numeric(3)))
+    list(nx = k, xb = round(xb, 1), yb = round(yb, 1),
+         i = as.integer(ij[, 1]), j = as.integer(ij[, 2]),
+         obs = obs, esp = r6(esp), res = r6(res),
+         rx = round(rot[, 1]), ry = round(rot[, 2]), rr = round(rot[, 3]),
+         dentro_pct = round(100 * vapply(tt, area.owin, 0) / area_celda, 1),
+         chi2 = q$chi2, celdas = q$celdas)
+  }
+  D$fig$rejilla <<- list(nxs = NXS, por_nx = lapply(NXS, celdas_de))
+})
+
+# --- M6 · el valor crítico de cada rejilla, a dos colas ----------------
+local({
+  uno <- function(b) {
+    lo <- qchisq(0.025, b$gl); hi <- qchisq(0.975, b$gl)
+    exige(all((b$chi2 < lo | b$chi2 > hi) == (b$rechaza == 1)),
+          "quadrat.test a dos colas rechaza al 5 % fuera de los cuantiles 2.5 y 97.5")
+    list(crit_inf = r6(lo), crit_sup = r6(hi))
+  }
+  D$fig$critico <<- list(redwood = uno(b_red), japanesepines = uno(b_jap), bogota = uno(b_urb))
+})
+
+# --- M7 · G y F, segmento a segmento -----------------------------------
+# Sin corregir el borde: cada segmento es un escalón de la curva empírica de
+# los segmentos dibujados. Los sitios de F son una rejilla de 7 x 7.
+local({
+  uno <- function(p) {
+    W <- Window(p)
+    sx <- W$xrange[1] + diff(W$xrange) * ((1:7) - 0.5) / 7
+    sy <- W$yrange[1] + diff(W$yrange) * ((1:7) - 0.5) / 7
+    g <- expand.grid(x = sx, y = sy)
+    S <- ppp(g$x, g$y, window = W)
+    vg <- nnwhich(p); dg <- nndist(p)
+    f <- nncross(S, p)
+    exige(isTRUE(all.equal(dg, sqrt((p$x - p$x[vg])^2 + (p$y - p$y[vg])^2))) &&
+          isTRUE(all.equal(f$dist, sqrt((S$x - p$x[f$which])^2 + (S$y - p$y[f$which])^2))),
+          "nndist y nncross devuelven la distancia al punto que nombran")
+    rmax <- ceiling(max(dg, f$dist) * 200) / 200
+    rs <- seq(0, rmax, length.out = 61)
+    lam <- intensity(p)
+    # Dos puntos que son vecinos el uno del otro comparten un solo trazo.
+    recip <- sum(vg[vg] == seq_along(vg)) / 2
+    list(n = npoints(p), recip = recip, trazos = npoints(p) - recip,
+         ventana = r10(c(W$xrange[1], W$yrange[1], W$xrange[2], W$yrange[2])),
+         x = r6(p$x), y = r6(p$y), vecino = as.integer(vg), d_g = r6(dg),
+         sx = r6(S$x), sy = r6(S$y), cercano = as.integer(f$which), d_f = r6(f$dist),
+         r = r6(rs),
+         g_k = vapply(rs, function(r) sum(dg <= r), 0L),
+         f_k = vapply(rs, function(r) sum(f$dist <= r), 0L),
+         csr = r6(1 - exp(-lam * pi * rs^2)))
+  }
+  D$fig$gf <<- list(cells = uno(cells), redwood = uno(redwood))
+})
+
+# --- M10 y M11 · L - r, y qué le pasa a la banda al transformarla ------
+# L(r) - r = sqrt(K/pi) - r es creciente en K: una curva está por debajo de
+# otra en K si y solo si lo está en L. La banda que se dibuja en L - r es la
+# de K transformada, así que el veredicto en cada r es el mismo. Aquí se
+# mide cuánto se apartaría la banda de cuantiles calculada directamente en
+# L - r (interpola entre otros valores) y en cuántos r cambiaría algo.
+en_l <- function(k, r) sqrt(pmax(k, 0) / pi) - r
+local({
+  uno <- function(env) {
+    b <- banda95(env)
+    rg <- rejilla_r(env)
+    en_rg <- function(y) approx(b$r, y, xout = rg, rule = 2)$y
+    obs <- ppp_curva(env, "obs", rg)
+    L <- sqrt(b$M / pi) - b$r
+    q <- apply(L, 1, quantile, probs = c(0.025, 0.975))
+    lo_t <- en_l(b$lo, b$r); hi_t <- en_l(b$hi, b$r); lo_obs <- en_l(b$obs, b$r)
+    fuera_k <- b$obs > b$hi | b$obs < b$lo
+    fuera_t <- lo_obs > hi_t | lo_obs < lo_t
+    exige(all(fuera_k == fuera_t), "transformar la banda de K a L no cambia el veredicto en ningún r")
+    sims_k <- apply(b$M, 2, function(z) any(z < b$lo | z > b$hi))
+    sims_l <- apply(L, 2, function(z) any(z < q[1, ] | z > q[2, ]))
+    exceso <- pmax(lo_obs - hi_t, lo_t - lo_obs)
+    list(obs = r6(en_l(obs, rg)), lo95 = r6(en_l(en_rg(b$lo), rg)), hi95 = r6(en_l(en_rg(b$hi), rg)),
+         dif_cuantil_max = r6(max(abs(c(q[1, ] - lo_t, q[2, ] - hi_t)))),
+         ancho_medio = r6(mean(hi_t - lo_t)),
+         nodos_cambian = sum((lo_obs > q[2, ] | lo_obs < q[1, ]) != fuera_k),
+         sims_cambian = sum(sims_k != sims_l),
+         exceso_max = r6(max(exceso, 0)))
+  }
+  D$fig$lmr <<- list(japanesepines = uno(env_jap), redwood = uno(env_red), bogota = uno(env_bog))
+})
+local({
+  j <- which.min(abs(rg_b - D$m10$r_sesgo_max))
+  D$fig$borde_l <<- list(r = r6(rg_b[j]),
+    sin = D$m10$correcciones[[1]]$l_menos_r[j], traslacion = D$m10$correcciones[[3]]$l_menos_r[j])
+})
+
+# --- M11 · la envolvente formándose ------------------------------------
+# Las primeras k de las 999 simulaciones de los pinos (las mismas del
+# simulador). La banda de cada k es el 95 % central de esas k. Los nodos que
+# se publican son uno de cada dieciséis de la rejilla fina, así que la banda
+# en ellos es exactamente la de la rejilla fina.
+local({
+  b <- banda95(env_jap)
+  nodos <- seq(1L, length(b$r), by = 16L)
+  if (tail(nodos, 1) != length(b$r)) nodos <- c(nodos, length(b$r))
+  L <- sqrt(b$M / pi) - b$r
+  ks <- c(19L, 39L, 99L, 999L)
+  bandas <- lapply(ks, function(k) {
+    q <- apply(b$M[, seq_len(k)], 1, quantile, probs = c(0.025, 0.975))
+    fuera <- apply(b$M[, seq_len(k)], 2, function(z) any(z < q[1, ] | z > q[2, ]))
+    # En un r suelto: cuántas de las k deja fuera la banda, en el r en que más.
+    en_un_r <- max(rowSums(b$M[, seq_len(k)] < q[1, ] | b$M[, seq_len(k)] > q[2, ]))
+    list(k = k, en_un_r = en_un_r, en_un_r_pct = r6(100 * en_un_r / k), lo = r6(en_l(q[1, ], b$r)[nodos]), hi = r6(en_l(q[2, ], b$r)[nodos]),
+         lo_k = q[1, ], hi_k = q[2, ], fuera = sum(fuera), pct = r6(100 * mean(fuera)))
+  })
+  # La resaltada: de las 19 primeras, la que más se sale en los nodos
+  # publicados de las CUATRO bandas (se elige porque se sale, y se dice).
+  exceso <- sapply(seq_len(19), function(i) min(vapply(bandas, function(z)
+    max((b$M[nodos, i] - z$hi_k[nodos]), (z$lo_k[nodos] - b$M[nodos, i])) , 0)))
+  h <- which.max(exceso)
+  exige(exceso[h] > 0, "alguna de las 19 primeras simulaciones se sale de las cuatro bandas")
+  bh <- bandas[[4]]
+  sale_en <- which(b$M[nodos, h] > bh$hi_k[nodos] | b$M[nodos, h] < bh$lo_k[nodos])
+  i0 <- sale_en[which.max(pmax(b$M[nodos, h] - bh$hi_k[nodos], bh$lo_k[nodos] - b$M[nodos, h])[sale_en])]
+  exige(bandas[[4]]$fuera == D$m11$japanesepines$tasa_salida$fuera,
+        "las 999 de la figura son las del simulador de la envolvente")
+  D$fig$envolvente <<- list(
+    r = r6(b$r[nodos]), obs = r6(en_l(b$obs, b$r)[nodos]),
+    sims = lapply(seq_len(99), function(i) r4(L[nodos, i])),
+    resaltada = h, r_sale = r6(b$r[nodos][i0]), nodos_resaltada = length(sale_en),
+    bandas = lapply(bandas, function(z) z[c("k", "lo", "hi", "fuera", "pct", "en_un_r", "en_un_r_pct")]))
+})
+
+# --- M10 · los pesos de una pareja junto al borde ----------------------
+# De los pinos japoneses (ventana unidad): la pareja en la que un punto está
+# más cerca del borde que de su compañero y el otro no, con d en torno a
+# 0.15, que es donde las cuatro correcciones se ven distintas.
+local({
+  p <- japanesepines; n <- npoints(p); bd <- bdist.points(p); W <- Window(p)
+  cp <- closepairs(p, 0.2, what = "ijd")
+  ok <- which(cp$d > 0.12 & bd[cp$i] < 0.6 * cp$d & bd[cp$j] > 1.15 * cp$d)
+  exige(length(ok) > 0, "hay una pareja con un punto junto al borde y el otro dentro")
+  dx <- abs(p$x[cp$j] - p$x[cp$i]); dy <- abs(p$y[cp$j] - p$y[cp$i])
+  k <- ok[which.max((1 / ((1 - dx) * (1 - dy)))[ok])]
+  i <- cp$i[k]; j <- cp$j[k]; d <- cp$d[k]
+  # Traslación: |W| / |W ∩ (W + h)|. A mano y con edge.Trans.
+  wt <- 1 / ((1 - dx[k]) * (1 - dy[k]))
+  wt_s <- as.numeric(edge.Trans(p[i], p[j], paired = TRUE))
+  exige(abs(wt - wt_s) < 1e-8, "edge.Trans da |W| sobre el área del solape en un rectángulo")
+  # Isótropa: 1 / fracción de la circunferencia centrada en el primero que
+  # queda dentro. A mano (360 000 ángulos) y con edge.Ripley.
+  iso <- function(c0) {
+    th <- (seq_len(360000) - 0.5) * 2 * pi / 360000
+    xx <- p$x[c0] + d * cos(th); yy <- p$y[c0] + d * sin(th)
+    frac <- mean(xx >= W$xrange[1] & xx <= W$xrange[2] & yy >= W$yrange[1] & yy <= W$yrange[2])
+    w <- as.numeric(edge.Ripley(p[c0], matrix(d, 1, 1)))
+    exige(abs(w - 1 / frac) < 1e-4, "edge.Ripley da el inverso de la fracción de circunferencia dentro")
+    list(fraccion = r6(frac), peso = r6(w))
+  }
+  m_r <- sum(bd > d)
+  lado <- function(a, b_) list(
+    centro = a, b = r6(bd[a]), dentro_de_borde = bd[a] > d,
+    peso_borde = if (bd[a] > d) r6((n - 1) / m_r) else 0, iso = iso(a))
+  ov <- c(max(0, p$x[j] - p$x[i]), max(0, p$y[j] - p$y[i]),
+          min(1, 1 + p$x[j] - p$x[i]), min(1, 1 + p$y[j] - p$y[i]))
+  D$fig$pesos <<- list(
+    n = n, x = r6(p$x), y = r6(p$y), i = i, j = j, xi = r6(p$x[i]), yi = r6(p$y[i]),
+    xj = r6(p$x[j]), yj = r6(p$y[j]), d = r6(d), m_r = m_r,
+    peso_traslacion = r6(wt), area_solape = r6((1 - dx[k]) * (1 - dy[k])),
+    solape = r6(ov), desde_i = lado(i, j), desde_j = lado(j, i))
+})
+
+# --- M1 · los mapas: ventana de los canónicos, escala y contorno -------
+local({
+  for (nm in c("cells", "japanesepines", "redwood")) {
+    p <- get(nm); W <- Window(p)
+    v <- c(W$xrange[1], W$yrange[1], W$xrange[2], W$yrange[2])
+    MAPAS[[nm]] <<- geo_puntos(cbind(p$x, p$y), ventana = v,
+                              titulo = MAPAS[[nm]]$titulo, leyenda = MAPAS[[nm]]$leyenda)
+  }
+  cuantiza <- function(m, caja) {
+    rx <- caja[3] - caja[1]; ry <- caja[4] - caja[2]; r <- max(rx, ry)
+    cx <- caja[1] + rx / 2; cy <- caja[2] + ry / 2
+    as.integer(rbind(round((m[, 1] - (cx - r / 2)) / r * QMAX),
+                     round((m[, 2] - (cy - r / 2)) / r * QMAX)))
+  }
+  # Barra de 5 km, abajo: a la izquierda en el mapa urbano y a la derecha en el
+  # del Distrito, cuya punta sur ocupa la esquina izquierda.
+  barra <- function(caja, derecha = FALSE) {
+    r <- max(caja[3] - caja[1], caja[4] - caja[2])
+    # La pantalla encuadra la CAJA del dato, no el cuadrado cuantizado: la barra va dentro de la caja.
+    x0 <- if (derecha) caja[3] - 0.01 * r - 5000 else caja[1] + 0.01 * r; y0 <- caja[2] + 0.02 * r
+    t <- 0.012 * r
+    lapply(list(rbind(c(x0, y0), c(x0 + 5000, y0)), rbind(c(x0, y0 - t), c(x0, y0 + t)),
+                rbind(c(x0 + 5000, y0 - t), c(x0 + 5000, y0 + t))), cuantiza, caja = caja)
+  }
+  MAPAS$patron_urbano$escala <<- barra(MAPAS$patron_urbano$caja)
+  MAPAS$patron_dc$escala <<- barra(MAPAS$patron_dc$caja, derecha = TRUE)
+  MAPAS$patron_dc$urbano <<- unname(lapply(lineas_urb, cuantiza, caja = MAPAS$patron_dc$caja))
 })
 
 # =====================================================================

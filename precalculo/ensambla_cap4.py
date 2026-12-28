@@ -181,6 +181,12 @@ def tabs(etiqueta, r_code, py_code):
 """
 
 
+_CUADRADA = "max-width:420px;width:100%;margin:0 auto;"
+ANCHOS = {"cap4-csr": _CUADRADA, "cap4-pesos": "max-width:480px;width:100%;margin:0 auto;",
+          "cap4-rejilla": "max-width:440px;width:100%;margin:0 auto;",
+          "cap4-rejilla-nx": "max-width:440px;width:100%;margin:0 auto;"}
+
+
 def sim(ident, titulo, pie="", alto=260, mandos=True, *, aria):
     """Un simulador con su lienzo de Chart.js —o una figura fija, si no lleva mandos.
 
@@ -209,7 +215,7 @@ def sim(ident, titulo, pie="", alto=260, mandos=True, *, aria):
         <h4><i class="fas {icono}" aria-hidden="true"></i> {titulo}</h4>
         {f'<p class="simulador-intro">{pie}</p>' if pie else ''}
 {'        <div class="simulador-controles"></div>' + chr(10) if mandos else ''}\
-        <div class="grafico-wrapper" style="height:{alto}px;">
+        <div class="grafico-wrapper" style="height:{alto}px;{ANCHOS.get(ident, '')}">
           <canvas role="img" aria-label="{_html.escape(aria)}" aria-describedby="lectura-{ident}"></canvas>
         </div>
         <div class="simulador-lectura" id="lectura-{ident}" aria-live="polite"></div>
@@ -242,6 +248,31 @@ def anim2d_html(ident, titulo, pie, escena):
         <div class="a2d-montaje" data-escena="{escena}"><p class="a2d-cargando">{ANIM_RESERVA[escena]}</p></div>
       </div>
 """
+
+
+def sim_distancias():
+    """Dos lienzos con los mismos mandos: el plano de los segmentos y la curva que suben."""
+    return f"""      <div class="simulador" data-simulador="cap4-distancias">
+        <h4><i class="fas fa-sliders" aria-hidden="true"></i> Las distancias que miden G y F</h4>
+        <p class="simulador-intro">Elige patrón y función, y mueve r con el deslizador (o las flechas del teclado).</p>
+        <div class="simulador-controles"></div>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="grafico-wrapper" style="min-width:0;height:300px;max-width:420px;width:100%;margin:0 auto;">
+            <canvas role="img" aria-label="{_html.escape(_ARIA_DIST_P)}" aria-describedby="lectura-cap4-distancias"></canvas>
+          </div>
+          <div class="grafico-wrapper" style="min-width:0;height:300px;">
+            <canvas role="img" aria-label="{_html.escape(_ARIA_DIST_C)}" aria-describedby="lectura-cap4-distancias"></canvas>
+          </div>
+        </div>
+        <div class="simulador-lectura" id="lectura-cap4-distancias" aria-live="polite"></div>
+      </div>
+"""
+
+
+def sci(x, unidad=""):
+    """Una cifra muy pequeña en notación de potencia de diez, sin KaTeX."""
+    m, e = f"{float(x):.1e}".split("e")
+    return f"{m} × 10<sup>{int(e)}</sup> {unidad}".strip()
 
 
 def sim_paneles(ident, titulo, pie, paneles, alto=200, *, aria):
@@ -365,6 +396,42 @@ TITULOS = (
 # =====================================================================
 # MÓDULO 1 · Qué es un proceso puntual
 # =====================================================================
+FIG = D["fig"]
+_ARIA_CSR = (
+    "Plano cuadrado con la ventana unidad marcada por un recuadro y los puntos de un patrón dentro. Los "
+    "botones eligen una de las "
+    f"{ent(len(FIG['csr']['realizaciones']))} realizaciones de un proceso de Poisson homogéneo, puntos negros, "
+    "o las células del módulo 3, puntos azules, que son un patrón regular. La lectura da el número de puntos "
+    "y la R de Clark-Evans del dibujo que se ve.")
+_ARIA_REJILLA = (
+    "Mapa de la ventana urbana de Bogotá con su contorno y una rejilla de diez por diez: cada celda se "
+    "rellena solo en la parte que cae dentro del perímetro y lleva, si cabe, una cifra, que el primer grupo "
+    "de botones cambia entre sedes observadas, sedes esperadas y residuo de Pearson, con su signo. La celda "
+    "elegida con el deslizador va con un borde grueso y la lectura da sus cifras.")
+_ARIA_REJILLA_NX = (
+    "Mapa de la ventana urbana de Bogotá con su contorno y una rejilla cuyo lado se elige con los botones, "
+    f"de {FIG['rejilla']['nxs'][0]} a {FIG['rejilla']['nxs'][-1]} celdas: cada celda se rellena solo en la parte "
+    "que cae dentro del perímetro y lleva, si cabe, las sedes observadas, las esperadas o el residuo de "
+    "Pearson. El deslizador marca una celda con un borde grueso y la lectura da sus cifras y el χ² de la rejilla.")
+_ARIA_DIST_P = (
+    "Plano cuadrado con la ventana y los puntos del patrón elegido. Segmentos unen, según el botón, cada "
+    "punto con su vecino más próximo o cada sitio de una rejilla, marcado con una cruz, con el punto más "
+    "cercano: continuos los de longitud r o menos y a trazos los demás, con r elegida en el deslizador.")
+_ARIA_DIST_C = (
+    "Gráfico de escalera contra la distancia r: la proporción de segmentos de longitud r o menos, que sube un "
+    "escalón por cada punto o cada cruz, la curva de CSR en oscuro a rayas y una línea punteada vertical en la r elegida. "
+    "La lectura da cuántos segmentos cuentan y la proporción.")
+_ARIA_PESOS = (
+    "Plano de la ventana unidad, con sus pinos en gris y una pareja A y B junto al borde derecho: el centro "
+    "en negro y su vecina en blanco, unidos por un segmento. Según el botón se añade la ventana desplazada y "
+    "su solape, la circunferencia centrada en el primero con su parte de fuera a trazos, o la zona donde un "
+    "disco de radio d cabe entero. La lectura da el peso de la pareja.")
+_ARIA_FORMACION = (
+    "Gráfico de línea contra la distancia r, en L(r) − r, de los pinos japoneses: las curvas simuladas de "
+    "CSR como líneas tenues, la banda entre los cuantiles 2.5 y 97.5 de las acumuladas sombreada en gris, la observada en verde "
+    "grueso, el cero de CSR en oscuro a rayas y una simulación resaltada en morado de raya y punto. Los botones "
+    "eligen cuántas simulaciones se acumulan.")
+
 MOD1 = cabecera(
     1, "Qué es un proceso puntual", "What is a point process",
     "Entender que en un patrón puntual lo aleatorio es la LOCALIZACIÓN, y que "
@@ -492,9 +559,9 @@ _ARIA_CUADRANTES = (
     f"Gráfico combinado sobre la rejilla de {_q['nx']} × {_q['ny']} que cubre la ventana urbana de "
     f"Bogotá. Las barras verdes cuentan cuántas de sus {_q['celdas']} celdas vivas tienen cada número de "
     f"sedes, agrupado en {len(_qh['conteo'])} tramos de {ent(_qh['bordes'][0])} a "
-    f"{ent(_qh['bordes'][-1])}; la línea naranja discontinua es el reparto que daría un Poisson "
-    "homogéneo sobre esas mismas celdas, cada una con la esperanza de su área recortada; la gris, más "
-    "fina, el de una sola Poisson de media común, como si todas midieran igual. El eje vertical, en "
+    f"{ent(_qh['bordes'][-1])}, y cada rótulo del eje es un tramo; la línea oscura a rayas es el reparto que daría un Poisson "
+    "homogéneo sobre esas mismas celdas, cada una con la esperanza de su área recortada; la gris "
+    "punteada, el de una sola Poisson de media común, como si todas midieran igual. El eje vertical, en "
     "celdas, empieza en cero, y no hay mandos. La lectura "
     "da la rejilla, las celdas vivas, el índice de dispersión y lo que valdría bajo Poisson con celdas "
     "recortadas, el χ², la celda más poblada y cuántas celdas esperan menos de 5 sedes.")
@@ -566,6 +633,24 @@ MOD2 = cabecera(
         {n(m2['urbana']['esperanza_min'], 2)} a {n(m2['urbana']['esperanza_max'], 1)} sedes.
         Con celdas tan desiguales, un Poisson <em>homogéneo</em> no daría 1: daría
         {firma(n(m2['urbana']['dispersion_nula'], 5))}.</p>
+
+      <p>Las esperanzas desiguales se ven. En el mapa de abajo, cada cuadrado de la rejilla está recortado
+        contra el perímetro urbano, y solo se rellena el trozo que queda dentro: las celdas del centro están
+        enteras y las del borde son astillas. La cifra de cada celda es la que diga el primer mando —las sedes
+        observadas, las esperadas λ|A<sub>j</sub>| o el residuo de Pearson (O − E)/√E, que es cuánto se aparta
+        la celda en desviaciones típicas de Poisson—; el deslizador recorre las celdas y la marca con un borde
+        grueso, y también se puede pulsar sobre el mapa. La cifra se escribe solo donde cabe dentro del trozo;
+        la de las astillas se lee debajo, al marcarlas.</p>
+
+{sim('cap4-rejilla', 'La rejilla 10×10 sobre Bogotá',
+     'Elige qué cifra lleva cada celda y recorre las celdas con el deslizador. En «residuo», el signo dice si hay más sedes (+) o menos (−) de las esperadas.',
+     300, aria=_ARIA_REJILLA)}
+
+      <p>La celda más llena tiene {ent(m2['urbana']['maximo'])} sedes, cuando la esperanza más alta de
+        cualquier celda es {n(m2['urbana']['esperanza_max'], 1)}; y la que menos espera,
+        {n(m2['urbana']['esperanza_min'], 2)} sedes, es una esquina de cuadrado que apenas entra en la
+        ventana. Sobre esta misma figura se calcula el χ² de más abajo: es la suma de los residuos al
+        cuadrado.</p>
 
       <div class="key-insight">
         <p style="margin:0;">Buena parte del exceso sobre 1 no lo pone el patrón: lo pone la
@@ -679,13 +764,13 @@ MOD2 = cabecera(
         según su área recortada. Fíjate en dónde se separan: sobre todo a la derecha, con
         {firma(ent(_cola['celdas']))} celdas de {ent(_cola['minimo'])} a
         {ent(_cola['maximo'])} sedes, cuando la esperanza más alta de todas las celdas es de
-        {n(m2['urbana']['esperanza_max'], 1)}. La línea gris, más fina, es la
+        {n(m2['urbana']['esperanza_max'], 1)}. La línea gris punteada es la
         referencia que el recuadro descartó: una sola Poisson de media común, como si todas
         las celdas midieran igual. La diferencia entre las dos líneas la pone entera el
         recorte de las celdas, no el patrón.</p>
 
 {sim('cap4-cuadrantes', 'Contar en cuadrantes',
-     'La rejilla es fija —la que declara la lectura—: la barra es el reparto observado de sedes por celda; la línea naranja, el que daría un Poisson homogéneo —λ constante y puntos independientes— sobre estas mismas celdas recortadas, y la gris, el de una sola Poisson de media común, como si midieran igual.', 300, mandos=False,
+     'La rejilla es fija —la que declara la lectura—: la barra es el reparto observado de sedes por celda; la línea oscura a rayas, el que daría un Poisson homogéneo —λ constante y puntos independientes— sobre estas mismas celdas recortadas, y la gris punteada, el de una sola Poisson de media común, como si midieran igual.', 300, mandos=False,
      aria=_ARIA_CUADRANTES)}
 
       <p>Lo que acabas de ver no es que Bogotá tenga «mucha» o «poca» intensidad, sino que
@@ -752,12 +837,13 @@ print(round(obs[vivas].var(ddof=1) / obs[vivas].mean(), 4))
 # MÓDULO 3 · Los tres regímenes
 # =====================================================================
 _ARIA_REGIMENES = (
-    "Histograma de la distancia de cada punto a su vecino más próximo, en la unidad de su ventana "
-    "—metros en Bogotá—, con el eje vertical en puntos desde cero, para el patrón que elijan los botones: "
-    f"{_botones(['cells', 'swedishpines', 'japanesepines', 'redwood', 'bogota'], 'cells')}. El color de "
-    "las barras dice el régimen por el índice R de Clark-Evans: azul si R pasa de 1, rojo si baja de 0.95 "
-    "y verde entre los dos. La lectura da el patrón, n, la distancia media observada y la que daría el "
-    "azar, R y el régimen.")
+    "Gráfico de barras con la distancia de cada punto a su vecino más próximo, medida en veces la distancia "
+    "media que daría el azar, en tramos de 0.25 entre 0 y 3, el mismo eje para todos los patrones; el eje "
+    "vertical, de 0 a 60, es el porcentaje de puntos de cada tramo. Una línea oscura a rayas da el porcentaje "
+    "que daría CSR sin contar el borde. Los botones eligen el patrón: "
+    f"{_botones(['cells', 'swedishpines', 'japanesepines', 'redwood', 'bogota'], 'cells')}. La leyenda dice "
+    "con palabras el régimen y la lectura da n, la distancia media observada y la del azar, R, el régimen y "
+    "cuántos puntos quedan fuera del eje.")
 MOD3 = cabecera(
     3, "Los tres regímenes", "The three regimes",
     "Reconocer a ojo y con una cifra los tres comportamientos básicos —aleatorio, "
@@ -827,7 +913,7 @@ MOD3 = cabecera(
       n(m3['swedishpines']['nn_esperada'], 3), firma(n(m3['swedishpines']['clark_evans'], 5)), 'regular')}{fila('Pinos japoneses', ent(m3['japanesepines']['n']), n(m3['japanesepines']['nn_media'], 5),
       n(m3['japanesepines']['nn_esperada'], 5), firma(n(m3['japanesepines']['clark_evans'], 5)), 'aleatorio')}{fila('Secuoyas', ent(m3['redwood']['n']), n(m3['redwood']['nn_media'], 5),
       n(m3['redwood']['nn_esperada'], 5), firma(n(m3['redwood']['clark_evans'], 5)), 'agregado')}{fila('Sedes de Bogotá', ent(m3['bogota']['n']), n(m3['bogota']['nn_media'], 2),
-      n(m3['bogota']['nn_esperada'], 2), firma(n(m3['bogota']['clark_evans'], 5)), 'R &lt; 1: hacia agregado')}        </tbody>
+      n(m3['bogota']['nn_esperada'], 2), firma(n(m3['bogota']['clark_evans'], 5)), 'R &lt; 1: ' + m3['bogota']['regimen'])}        </tbody>
       </table>
 
       <p>La última fila es la que importa para el resto del capítulo: las sedes educativas
@@ -837,16 +923,26 @@ MOD3 = cabecera(
         las dos cosas la contesta esta cifra. A qué escala se aparta el patrón, y cuánto, son
         los módulos 7 a 9.</p>
 
-      <p>El simulador de abajo recorre los cinco patrones de la tabla —los cuatro canónicos
-        y el colombiano— y enseña la R de cada uno junto a su distribución de distancias al
-        vecino. Recórrelos: son cinco patrones distintos, y su R los ordena. Lo que ninguno
-        de los cinco puede enseñar, porque cada uno es una sola realización, es cuánto se
-        mueve la R de un patrón que NO cambia de naturaleza. Eso lo mide el módulo
-        siguiente, y es el problema central del capítulo.</p>
+      <p>Cinco distancias medias no dejan ver de qué están hechas. El simulador de abajo pone la
+        distribución entera de cada patrón en un mismo eje: cada distancia al vecino, dividida por la media
+        que daría el azar con la n y la ventana de ese patrón, de modo que 1 significa «lo que daría el
+        azar» en los cinco. Las barras son el porcentaje de puntos en cada tramo, y la línea oscura a
+        rayas, lo que daría CSR si no existiera el borde. La leyenda dice con palabras el régimen que lleva
+        cada patrón en la tabla.</p>
 
 {sim('cap4-regimenes', 'Los tres regímenes, patrón por patrón',
-     'Elige el patrón: la barra es su distribución de distancias al vecino más próximo, y la lectura, su R.', 300,
+     'Elige el patrón: las barras son el porcentaje de puntos cuya vecina está a cada distancia, contada en veces la que daría el azar; la línea oscura a rayas, la de CSR sin borde.', 300,
      aria=_ARIA_REGIMENES)}
+
+      <p>Recorre los cinco. En las células no hay ningún punto por debajo de la distancia del azar: las
+        barras arrancan tarde y se concentran a la derecha de 1. En las secuoyas pasa lo contrario, más de la
+        mitad de las plántulas tienen su vecina a menos de {n(FIG['regimenes']['bordes'][2], 2)} veces la
+        distancia del azar. Los pinos japoneses siguen la línea de CSR más o menos de cerca. Las sedes de
+        Bogotá tienen muchas en los primeros tramos y una cola larga: {ent(FIG['regimenes']['bogota']['fuera'])}
+        de ellas tienen su vecina a más de {n(FIG['regimenes']['bordes'][-1], 0)} veces la distancia del azar y
+        no caben en el eje; la mayor, a {n(FIG['regimenes']['bogota']['u_max'], 1)} veces. Lo que ninguno de
+        los cinco puede enseñar, porque cada uno es una sola realización, es cuánto se mueve un patrón que NO
+        cambia de naturaleza. Eso lo mide el módulo siguiente, y es el problema central del capítulo.</p>
 
       <p>Fíjate en los pinos japoneses, que son los aleatorios: su R no da 1 exacto. Podría
         ser que el patrón no sea del todo aleatorio, o podría ser que el azar, sin más, no
@@ -893,9 +989,9 @@ _ARIA_POISSON = (
     "Gráfico con dos vistas, una por botón, sobre las "
     f"{ent(m4['n_realizaciones'])} realizaciones de CSR con λ|W| = {ent(m4['lambda'])}, y el eje vertical, "
     "en realizaciones, desde cero. En «(1) el número de puntos», la de partida, las barras verdes cuentan "
-    f"en cuántas salen k puntos, de {ent(m4['hist_k'][0])} a {ent(m4['hist_k'][-1])}, y la línea naranja "
-    "discontinua es la Poisson teórica; en «(2) cuánto se mueve R», un histograma morado del índice R de "
-    "Clark-Evans de cada una. La lectura da, en la primera, la media, la varianza y el recorrido del "
+    f"en cuántas salen k puntos, de {ent(m4['hist_k'][0])} a {ent(m4['hist_k'][-1])}, y la línea oscura "
+    "a rayas es la Poisson teórica; en «(2) cuánto se mueve R», un histograma morado del índice R de "
+    "Clark-Evans de cada una, con una raya continua en R = 1 y otra a trazos en la R de los pinos japoneses. La lectura da, en la primera, la media, la varianza y el recorrido del "
     "conteo; en la segunda, la media de R, su recorrido, su intervalo central del 95 % y cuántas "
     "realizaciones darían «agregado» leyendo R < 1.")
 MOD4 = cabecera(
@@ -916,7 +1012,23 @@ MOD4 = cabecera(
         puntos, y se sorprende de lo que ve.</p>
       </div>
 
-      <p>Se comprueba simulando. {firma(ent(m4['n_realizaciones']))} realizaciones de CSR con
+      <p>Antes de contarlo conviene verlo. El mando de abajo pasa por
+        {ent(len(FIG['csr']['realizaciones']))} realizaciones de un mismo proceso de Poisson homogéneo, con
+        λ = {ent(FIG['csr']['lambda'])} en el cuadrado unidad: cada punto negro es un punto del patrón y el
+        marco es la ventana. El último botón pone al lado, en azul, las células del módulo 3, un patrón
+        regular, que no es CSR.</p>
+
+{sim('cap4-csr', 'El azar puro, dibujado',
+     'Elige una realización y compárala con las demás y con las células: la lectura da cuántos puntos salieron y su R.',
+     300, aria=_ARIA_CSR)}
+
+      <p>El azar puro tiene grumos y huecos: hay parejas casi encimadas y zonas sin ningún punto, y nada
+        de eso es un mecanismo, es lo que hace una colocación que no mira a las demás. El número de puntos
+        también cambia de un dibujo a otro, entre {ent(min(z['n'] for z in FIG['csr']['realizaciones']))} y
+        {ent(max(z['n'] for z in FIG['csr']['realizaciones']))} en estas seis, con el mismo λ. Las células, en
+        cambio, no dejan parejas pegadas ni claros grandes: su R es {n(m3['cells']['clark_evans'], 5)}.</p>
+
+      <p>Ahora se comprueba con muchas más. {firma(ent(m4['n_realizaciones']))} realizaciones de CSR con
         λ = {ent(m4['lambda'])} en el cuadrado unidad dan una media de
         {firma(n(m4['conteo_media'], 3))} puntos y una varianza de
         {firma(n(m4['conteo_var'], 3))}. Que las dos valgan aproximadamente lo mismo, y que
@@ -951,7 +1063,7 @@ MOD4 = cabecera(
         R sola, sin saber cuánto se mueve el azar, no dice nada.</p>
 
 {sim('cap4-poisson', 'Las dos propiedades de CSR',
-     'Conmuta entre las dos propiedades: la primera enseña el reparto de conteos contra la Poisson teórica y la segunda, cuánto se mueve la R del azar.', 300,
+     'Conmuta entre las dos propiedades: la primera enseña el reparto de conteos contra la Poisson teórica y la segunda, cuánto se mueve la R del azar. En la segunda, la raya continua marca R = 1 y la raya a trazos, la R de los pinos japoneses, que tienen la misma n y la misma ventana.', 300,
      aria=_ARIA_POISSON)}
 
       <p>Ese temblor es la razón de ser de las envolventes de simulación, que llegan en el
@@ -1282,9 +1394,11 @@ _ARIA_BARRIDO = (
     "Gráfico de barras en escala logarítmica: el χ² del test de cuadrantes según el lado de la rejilla, "
     f"en {len(_nxs)} rejillas de {_nxs[0]} × {_nxs[0]} a {_nxs[-1]} × {_nxs[-1]} celdas, para el patrón "
     "que elijan los botones: Secuoyas (agregado), que es el de partida, Pinos japoneses (aleatorio) o "
-    "Sedes de Bogotá. En rojo las rejillas que rechazan CSR al 5 % y en gris las que no; la barra va pálida y con "
-    "borde si alguna celda viva espera menos de 5 puntos, y llena si ninguna. No hay leyenda: el color lo "
-    "explica el párrafo de arriba. La lectura da cuántas rechazan, qué rejillas respetan el supuesto y "
+    "Sedes de Bogotá. Bajo cada rejilla dice «sí» o «no» según rechace CSR al 5 %, con la barra en naranja si "
+    "rechaza y en gris si no; la barra va pálida y con borde si alguna celda viva espera menos de 5 puntos. "
+    "Dos líneas a trazos con marcas son los valores críticos superior e inferior del χ² con los grados de "
+    "libertad de cada rejilla: rechaza la barra que queda por encima de la superior o por debajo de la "
+    "inferior. La lectura da cuántas rechazan, qué rejillas respetan el supuesto y "
     "cuáles de ellas rechazan, y el χ² con la rejilla más gruesa y con la más fina.")
 MOD6 = cabecera(
     6, "El tamaño del cuadrante", "Quadrat size",
@@ -1331,8 +1445,25 @@ MOD6 = cabecera(
         analista, que se declara junto con las esperanzas.</p>
 
 {sim('cap4-barrido', 'El veredicto en función de la celda',
-     'Barre el tamaño de la rejilla sobre los tres patrones: en rojo los tamaños que rechazan al 5 % y en gris los que no, y en pálido los que no cumplen la regla de las 5 esperadas, porque alguna celda espera menos. Mira en cuál de los tres cambia el veredicto, y en cuál una rejilla más fina vuelve a cumplir la regla.', 300,
+     'Barre el tamaño de la rejilla sobre los tres patrones. Debajo de cada rejilla dice si rechaza al 5 %; las barras naranjas rechazan, las grises no, y las pálidas no cumplen la regla de las 5 esperadas. Las dos líneas a trazos son los valores críticos del test, que es a dos colas: se rechaza por encima de la superior o por debajo de la inferior. Mira en cuál de los tres cambia el veredicto, y en cuál una rejilla más fina vuelve a cumplir la regla.', 300,
      aria=_ARIA_BARRIDO)}
+
+      <p>La rejilla del módulo 2 se puede mirar con cualquiera de esos tamaños. Las celdas y sus cifras salen
+        del mismo cálculo que alimenta la tabla y el gráfico de arriba. Igual que allí, la cifra se escribe
+        donde cabe dentro del trozo; la de las demás celdas se lee debajo, recorriéndolas con el deslizador.</p>
+
+{sim('cap4-rejilla-nx', 'La rejilla sobre Bogotá, de 2×2 a 20×20',
+     'Elige el lado de la rejilla y qué cifra mostrar; el deslizador recorre sus celdas vivas. Al cambiar de rejilla queda marcada la celda con más sedes.',
+     300, aria=_ARIA_REJILLA_NX)}
+
+      <p>El recorte pesa desde la rejilla más gruesa: en la de
+        {ent(FIG['rejilla']['nxs'][0])}×{ent(FIG['rejilla']['nxs'][0])}, las esperanzas van de
+        {n(min(FIG['rejilla']['por_nx'][0]['esp']), 0)} a {n(max(FIG['rejilla']['por_nx'][0]['esp']), 0)} sedes,
+        aunque ninguna baja de 5. Al afinar, la rejilla deja en el borde celdas de las que
+        casi nada entra en la ventana: con {ent(FIG['rejilla']['nxs'][-1])}×{ent(FIG['rejilla']['nxs'][-1])}
+        hay {ent(m6['bogota']['celdas_esperanza_baja'][-1])} celdas vivas, de
+        {ent(m6['bogota']['celdas'][-1])}, que esperan menos de 5 sedes. Es la misma geometría que rompe la
+        regla del χ².</p>
 
       <p>Las sedes de Bogotá enseñan algo que las secuoyas no pueden enseñar. La ventana de
         <code>redwood</code> es un cuadrado: todas sus celdas tienen la misma área, afinar la
@@ -1423,13 +1554,13 @@ _CUATRO = ["cells", "japanesepines", "redwood", "bogota"]
 _ARIA_GF = (
     "Gráfico de línea contra la distancia r, en la unidad de cada ventana —metros en Bogotá—, con el eje "
     "vertical de probabilidad: la G corregida en verde, la F corregida en naranja, la curva que las dos "
-    "tendrían bajo CSR en azul discontinuo y la G sin corregir en gris punteado. Los botones eligen el "
+    "tendrían bajo CSR en oscuro a rayas y la G sin corregir en morado punteado. Los botones eligen el "
     f"patrón: {_botones(_CUATRO, 'redwood')}. La lectura da n, la mediana de G, la de F y la de CSR, "
     "cuántos sitios de F caen dentro de la ventana, los puntos coincidentes y lo que vale la G sin "
     "corregir en r = 0.")
 _ARIA_J = (
-    "Gráfico de línea contra la distancia r: la J observada en morado y la recta J = 1 de CSR en gris "
-    f"discontinuo, solo en el tramo en que F no pasa de {n(m7['j_umbral_f'], 1)}. Los botones eligen el "
+    "Gráfico de línea contra la distancia r: la J observada en morado y la recta J = 1 de CSR en oscuro "
+    f"a rayas, solo en el tramo en que F no pasa de {n(m7['j_umbral_f'], 1)}. Los botones eligen el "
     f"patrón: {_botones(_CUATRO, 'japanesepines')}. Por debajo de 1 la J apunta a agregación y por encima "
     "a regularidad, pero sin banda del azar no da régimen. La lectura da el tramo dibujado, J en r = 0, "
     "su mínimo y su máximo con la distancia a la que caen y en cuántas distancias queda por debajo de 1.")
@@ -1463,6 +1594,22 @@ MOD7 = cabecera(
         lo que va entre llaves y 0 si no, así que cada suma cuenta. Son las versiones sin
         corregir el borde: las corregidas cambian qué casos se cuentan o cuánto pesa cada uno,
         no qué distancia se mide.</p>
+
+      <p>La diferencia se ve dibujando los segmentos. En el panel de abajo, los puntos negros son el patrón; con
+        «G» cada segmento va de un punto a su vecino más próximo, y con «F», de una cruz —un sitio de una
+        rejilla de {ent(len(FIG['gf']['cells']['sx']))}— al punto más cercano. El deslizador elige r: los
+        segmentos de longitud r o menos se dibujan continuos y los demás a trazos, y la curva de al lado sube
+        un escalón por cada punto, o por cada cruz, que ya tiene el suyo. Para no complicar la figura, aquí no se corrige el borde y F usa solo esos
+        sitios; las curvas del simulador de más abajo corrigen el borde y usan una rejilla mucho más fina.</p>
+
+{sim_distancias()}
+
+      <p>Cada punto aporta un escalón a G. Los trazos que se ven son menos, porque dos puntos que son vecinos el
+        uno del otro comparten el suyo y los dos escalones suben a la vez: en las secuoyas hay
+        {ent(FIG['gf']['redwood']['trazos'])} trazos para {ent(FIG['gf']['redwood']['n'])} puntos. Con las células, G no se mueve hasta que r alcanza la menor distancia
+        entre dos células, {n(m3['cells']['nn_min'], 3)}, y después sube de golpe; con las secuoyas empieza a
+        subir mucho antes. F hace lo contrario en las secuoyas: muchas cruces caen en los claros y quedan lejos
+        de cualquier punto, así que sus segmentos largos tardan en contar.</p>
 
       <p>Las dos tienen una curva de referencia, y es <strong>la misma</strong>. Bajo CSR, que
         un sitio no tenga ningún punto a distancia r o menos es que el disco de radio r a su
@@ -1498,7 +1645,8 @@ MOD7 = cabecera(
         puntos ya tiene su vecino; la de F, la distancia a la que la mitad de los sitios ya
         tiene un punto. Bajo CSR las dos curvas son la misma, así que sus medianas también, y
         esa mediana común es la vara de medir. El simulador de abajo da las tres en su
-        lectura.</p>
+        lectura; la de G sale de las distancias al vecino tal como se miden, sin corregir el
+        borde, y por eso puede no caer justo donde la curva corregida cruza 0.5.</p>
 
       <p>Falta una palabra de la leyenda del simulador de abajo: <em>corregida</em>. La ventana corta el
         patrón, y un punto cerca del borde puede tener su vecino de verdad al otro lado, donde
@@ -1511,12 +1659,12 @@ MOD7 = cabecera(
         lejos que el borde sabe al menos que su distancia verdadera es mayor que la del borde,
         y aprovecha ese dato a medias igual que el análisis de supervivencia aprovecha a
         un paciente que deja el estudio antes del desenlace. Es el estimador de
-        <strong>Kaplan-Meier</strong>, y es el de la G. En gris punteado va además la G sin
+        <strong>Kaplan-Meier</strong>, y es el de la G. En morado punteado va además la G sin
         corregir, para que se vea cuánto mueve la corrección y porque en Bogotá enseña algo que
         la corregida no. El módulo 10 vuelve sobre el borde con la función K.</p>
 
 {sim('cap4-gf', 'G y F sobre los tres regímenes y sobre Bogotá',
-     'Elige el patrón: se dibujan la G y la F corregidas contra la curva que las dos tendrían bajo CSR, y en gris punteado la G sin corregir. La lectura da la mediana de cada una y la de CSR, que es la misma para las dos.', 300,
+     'Elige el patrón: se dibujan la G y la F corregidas contra la curva que las dos tendrían bajo CSR, y en morado punteado la G sin corregir. La lectura da la mediana de cada una y la de CSR, que es la misma para las dos.', 300,
      aria=_ARIA_GF)}
 
       <p>Recorre los tres patrones de libro —células, pinos japoneses y secuoyas— con la
@@ -1586,13 +1734,13 @@ MOD7 = cabecera(
         corregido —colapsarlos cambiaría n y con él la λ que el módulo 1 publicó— y por tanto
         se declara.</p>
 
-      <p>Y aquí se ve para qué sirve la curva gris. La G corregida, la verde, vale
+      <p>Y aquí se ve para qué sirve la curva punteada. La G corregida, la verde, vale
         {n(m7['duplicados']['g_km_en_cero'], 6)} en r = 0 <em>por convenio</em> de spatstat, no
         por el dato. Las sedes coincidentes no se pierden: la verde las cuenta en cuanto r deja
         de ser cero, y a {n(m7['bogota']['r_g'][1], 2)} m, el primer nodo del simulador, ya vale
         {n(m7['bogota']['g_obs'][1], 6)}. Pero las cuenta junto con las que tienen su vecina a
         unos pocos metros, así que con la verde sola no se distingue una sede que comparte
-        coordenada con otra de una que la tiene al lado. La gris sí: lo que vale en r = 0 son
+        coordenada con otra de una que la tiene al lado. La punteada sí: lo que vale en r = 0 son
         exactamente las coincidentes. Por eso el simulador dibuja las dos.</p>
 
       <p>G y F se leen mejor juntas que por separado, y hay una función que las junta en una
@@ -1741,8 +1889,8 @@ PIEZAS_K = (
 _ARIA_KL = (
     "Gráfico de línea contra la distancia r, con dos grupos de botones. El primero elige el patrón: "
     f"{_botones(_CUATRO, 'bogota')}. El segundo, la vista: con «Ver K», la K observada en verde contra la "
-    "de CSR, π r², en gris discontinuo; con «Ver L − r», la de partida, L(r) − r en naranja contra el cero "
-    "de CSR en gris discontinuo. La lectura da la corrección de borde, el mayor desvío de L − r con su "
+    "de CSR, π r², en oscuro a rayas; con «Ver L − r», la de partida, L(r) − r en naranja contra el cero "
+    "de CSR en oscuro a rayas. La lectura da la corrección de borde, el mayor desvío de L − r con su "
     "signo y la distancia a la que ocurre, y si va por encima de la recta, hacia la agregación, o por "
     "debajo, hacia la regularidad; si es significativo lo dice la envolvente del módulo 11.")
 MOD8 = cabecera(
@@ -2228,7 +2376,7 @@ if _rotas:
 
 _ARIA_KG = (
     "Gráfico de línea contra la distancia r, con un solo eje vertical, la razón contra lo que valdría bajo "
-    "CSR: g(r) en morado, la K observada entre la teórica en verde y, en gris discontinuo, la recta del 1, "
+    "CSR: g(r) en morado, la K observada entre la teórica en verde y, en oscuro a rayas, la recta del 1, "
     f"que vale para las dos. Los botones eligen el patrón: {_botones(_CUATRO, 'redwood')}. La g mira solo el anillo de "
     "radio r y en las secuoyas vuelve a 1 hacia donde deja de haber exceso de parejas; la razón de K sigue separada más lejos, porque "
     "arrastra lo que contó cerca. La lectura da la g máxima y su distancia, dónde vuelve g a 1, el último r "
@@ -2236,17 +2384,17 @@ _ARIA_KG = (
 _SEIS = " en función de la distancia r, para el patrón que elijan los botones; la lectura es la de los seis."
 _ARIA_SEIS = [
     "Gráfico de línea, el primero de seis: la G(r), la distribución de la distancia de cada punto a su "
-    "vecino más próximo, en verde, contra su curva bajo CSR en gris discontinuo," + _SEIS,
+    "vecino más próximo, en verde, contra su curva bajo CSR en oscuro a rayas," + _SEIS,
     "Gráfico de línea, el segundo de seis: la F(r), la de la distancia de un sitio cualquiera al punto "
-    "más cercano, en naranja, contra su curva bajo CSR en gris discontinuo," + _SEIS,
+    "más cercano, en naranja, contra su curva bajo CSR en oscuro a rayas," + _SEIS,
     "Gráfico de línea, el tercero de seis: la J(r), el cociente (1 − G) / (1 − F), en morado, contra la "
-    "recta J = 1 de CSR en gris discontinuo," + _SEIS,
+    "recta J = 1 de CSR en oscuro a rayas," + _SEIS,
     "Gráfico de línea, el cuarto de seis: la K(r), los vecinos que caben en un disco de radio r divididos "
-    "por la intensidad, en verde, contra π r², la de CSR, en gris discontinuo," + _SEIS,
+    "por la intensidad, dividida a su vez por π r², en verde, contra el 1 de CSR en oscuro a rayas," + _SEIS,
     "Gráfico de línea, el quinto de seis: L(r) − r, la K en la escala de r, en naranja, contra el cero de "
-    "CSR en gris discontinuo," + _SEIS,
+    "CSR en oscuro a rayas," + _SEIS,
     "Gráfico de línea, el sexto de seis: la g(r), que mira solo el anillo de radio r, en morado, contra "
-    "su valor bajo CSR en gris discontinuo," + _SEIS,
+    "su valor bajo CSR en oscuro a rayas," + _SEIS,
 ]
 MOD9 = cabecera(
     9, "La correlación de pares g(r)", "Pair correlation function",
@@ -2276,7 +2424,7 @@ MOD9 = cabecera(
         cociente vale 1 en todo r.</p>
 
 {sim('cap4-kg', 'K contra g sobre el mismo patrón',
-     'Las dos curvas del mismo dato, cada una dividida por lo que valdría bajo CSR, así que la línea gris del 1 vale para las dos: mira hasta dónde sigue K separada de su teórica y dónde vuelve g a 1. A distancias más cortas que la pareja más próxima, g puede salir alta sin que haya ninguna pareja: es el suavizado.', 300,
+     'Las dos curvas del mismo dato, cada una dividida por lo que valdría bajo CSR, así que la línea oscura del 1 vale para las dos: mira hasta dónde sigue K separada de su teórica y dónde vuelve g a 1. A distancias más cortas que la pareja más próxima, g puede salir alta sin que haya ninguna pareja: es el suavizado.', 300,
      aria=_ARIA_KG)}
 
       <p>Sobre las secuoyas, g alcanza {firma(n(m9['redwood']['g_max'], 5))} a una distancia
@@ -2425,19 +2573,19 @@ MOD9 = cabecera(
         G y F se estiman sin λ —solo su referencia la usa—, y su cociente se compara con 1.</p>
 
       <p>El panel de abajo pone las seis curvas —G, F, J, K, L − r y g— sobre el mismo patrón,
-        cada una en su recuadro: en color la observada y en gris punteado su referencia bajo
+        cada una en su recuadro —K dividida por π r², porque en sus unidades no se distingue nada a r pequeño—: en color la observada y en oscuro a rayas su referencia bajo
         CSR. Son las curvas de los simuladores de los módulos 7, 8 y 9, juntas. La lectura da
         para cada una la cifra que usaba su módulo: la mediana de G y la de F frente a la de
         CSR, en cuántas distancias queda J por debajo de 1, el mayor desvío de L − r, que
         resume también a K, y el máximo de g con el r en que vuelve a 1.</p>
 
 {sim_paneles('cap4-seis', 'Las seis funciones sobre el mismo patrón',
-             'Elige el patrón: cada recuadro dibuja una función en color contra su referencia bajo CSR, en gris punteado.',
+             'Elige el patrón: cada recuadro dibuja una función en color contra su referencia bajo CSR, en oscuro a rayas.',
              ['G(r) · vecino más próximo', 'F(r) · espacio vacío', 'J(r) = (1 − G) / (1 − F)',
-              'K(r) · el disco', 'L(r) − r · K en la escala de r', 'g(r) · el anillo'],
+              'K(r) / πr² · el disco', 'L(r) − r · K en la escala de r', 'g(r) · el anillo'],
              aria=_ARIA_SEIS)}
       <p>Empieza por las secuoyas y pasa después a las células, con la tabla al lado: en cada
-        recuadro busca el tramo en que la curva se separa de la gris, y hacia qué lado. Las dos
+        recuadro busca el tramo en que la curva se separa de la de rayas, y hacia qué lado. Las dos
         salvedades que se comentaron bajo la tabla se ven ahí: la J de las secuoyas arranca por encima de
         1, y la g de las células pasa por encima de 1 en su pico. Después pasa a las sedes de
         Bogotá. La mediana de G es {n(_b7['g_mediana'], 2)} m, frente a
@@ -2483,9 +2631,10 @@ MOD9 = cabecera(
 # MÓDULO 10 · Efectos de borde
 # =====================================================================
 _ARIA_BORDES = (
-    "Gráfico de línea contra la distancia r, en metros, sobre las sedes de Bogotá: la K estimada con cada "
-    "corrección de borde que esté encendida —sin corregir en rojo, de borde en gris, de traslación en "
-    "verde e isotrópica en azul— y la K de CSR en gris discontinuo. Cada botón enciende o apaga una "
+    "Gráfico de línea contra la distancia r, en metros, sobre las sedes de Bogotá: L(r) − r, también en "
+    "metros, con cada corrección de borde que esté encendida —sin corregir en naranja continuo, de borde en "
+    "morado punteado, de traslación en verde continuo e isotrópica en azul de raya y punto— y el cero de CSR en "
+    "oscuro a rayas. Cada botón enciende o apaga una "
     "corrección; de partida van encendidas sin corregir y la de traslación. La lectura da el sesgo máximo "
     "sin corregir y a qué distancia, cuántas piezas y vértices tiene la ventana, cuántas veces más tarda "
     "la isotrópica que la de traslación y las horas que costaría su envolvente.")
@@ -2542,13 +2691,37 @@ MOD10 = cabecera(
         <code>Kest(correction = "border")</code>. Las tres corrigen; no las tres cuestan lo
         mismo.</p>
 
+      <p>Las tres correcciones se entienden mejor con una sola pareja. Abajo, dos de los pinos japoneses, A
+        y B, separados {n(FIG['pesos']['d'], 3)} lados de la ventana: A está a
+        {n(FIG['pesos']['desde_i']['b'], 2)} del borde derecho y B, a {n(FIG['pesos']['desde_j']['b'], 2)}. El
+        primer mando elige la corrección y el segundo, cuál de los dos es el centro, el punto desde el que se
+        cuenta. El disco negro es el centro, el blanco su vecina, y lo que cada corrección necesita para pesar
+        la pareja se dibuja encima: la ventana desplazada y el solape (traslación), la circunferencia que pasa
+        por la vecina, gruesa por dentro de la ventana (isotrópica), o el disco de radio d y la zona desde la
+        que cabe entero (de borde).</p>
+
+{sim('cap4-pesos', 'El peso de una pareja junto al borde',
+     'Elige la corrección y el centro. La lectura da el peso de la pareja y lo que se usa para calcularlo.',
+     300, aria=_ARIA_PESOS)}
+
+      <p>La misma pareja pesa {n(1, 0)} sin corregir, {n(FIG['pesos']['peso_traslacion'], 3)} por traslación,
+        y por la isotrópica {n(FIG['pesos']['desde_i']['iso']['peso'], 3)} con el centro en A —parte de la
+        circunferencia se sale— y {n(FIG['pesos']['desde_j']['iso']['peso'], 3)} con el centro en B, cuya
+        circunferencia cabe entera. La de borde, a r = d, no toma a A como centro, porque su disco se sale, y
+        a B le da {n(FIG['pesos']['desde_j']['peso_borde'], 3)} = (n − 1)/m(r), con
+        m(r) = {ent(FIG['pesos']['m_r'])} de {ent(FIG['pesos']['n'])} centros. Ninguna de las tres dibuja un
+        vecino nuevo: suben el peso de las parejas que sí se vieron, suponiendo que fuera de la ventana el
+        patrón sigue como dentro.</p>
+
 {sim('cap4-bordes', 'Las tres correcciones, y la que no corrige',
-     'Activa y desactiva cada corrección sobre el patrón colombiano y mira cuánto se mueve la curva.', 300,
+     'Se dibuja L(r) − r, la K pasada a metros y medida desde CSR, con el cero de CSR a rayas. Activa y desactiva cada corrección sobre el patrón colombiano y mira cuánto se mueve la curva.', 300,
      aria=_ARIA_BORDES)}
 
       <p>Enciende a la vez las tres corregidas y la que no corrige. Las tres corregidas no
         coinciden del todo entre sí, pero las tres se despegan de la que no corrige, y cada
-        vez más a medida que crece r. La de borde se acaba antes que las otras: solo cuenta
+        vez más a medida que crece r. En L − r la distancia vertical se lee en metros: a
+        {n(FIG['borde_l']['r'], 0)} m, la de traslación marca {n(FIG['borde_l']['traslacion'], 0)} m y la
+        sin corregir, {n(FIG['borde_l']['sin'], 0)} m. La de borde se acaba antes que las otras: solo cuenta
         desde sedes que estén a más de r del borde, a 5000 m quedan
         {ent(m10['borde_formula']['centros_bogota'])} y a más de
         {n(m10['borde_formula']['r_sin_centros'], 0)} m no queda ninguna.</p>
@@ -2655,17 +2828,17 @@ MOD10 = cabecera(
 # =====================================================================
 _e39, _e999 = ESC[39], ESC[999]
 _ARIA_ENVOLVENTE = (
-    "Gráfico de línea contra la distancia r: el 95 % central, en cada r, de las "
+    "Gráfico de línea contra la distancia r, en L(r) − r: el 95 % central, en cada r, de las "
     f"{enumera(sorted({ent(m11[k]['nsim']) for k in ('japanesepines', 'redwood', 'bogota')}), 'o')} "
-    "simulaciones de CSR, sombreado en gris entre su techo y su suelo, la K observada en verde grueso y la "
-    "K teórica de CSR en naranja discontinuo. Los botones eligen el patrón: "
+    "simulaciones de CSR, sombreado en gris entre su techo y su suelo, el L(r) − r observado en verde grueso y "
+    "el cero de CSR en oscuro a rayas. Los botones eligen el patrón: "
     f"{_botones(['japanesepines', 'redwood', 'bogota'], 'japanesepines')}. La lectura da las "
     "simulaciones, la corrección, si la observada se sale de la banda, el p mínimo posible y qué parte de "
     "las simulaciones de CSR se sale también.")
 _ARIA_NSIM = (
     "Gráfico de barras agrupadas, una pareja por número de simulaciones "
     f"—nsim = {enumera(z['nsim'] for z in m11['escala_nsim'])}—: el ancho medio de la banda por defecto, "
-    "con nrank = 1, en rojo, y el de la banda con el rango más próximo al 5 %, en verde, con su nivel real "
+    "con nrank = 1, en naranja, y el de la banda con el rango más próximo al 5 %, en verde, con su nivel real "
     "bajo cada pareja y el eje desde cero. Los "
     "botones no cambian el gráfico: resaltan una pareja y apagan las demás. La lectura da, para la "
     "resaltada, el nivel de la banda por defecto, el nrank que daría el 5 %, si lo alcanza y el p mínimo.")
@@ -2692,8 +2865,15 @@ MOD11 = cabecera(
       <p>Es la herramienta estándar, y esa lectura, tal cual, está mal. Este módulo existe
         sobre todo para decir por qué, y el recuadro de más abajo mide cuánto.</p>
 
+      <p>La figura se dibuja en L(r) − r y no en K, porque en K la curva y la banda se confunden a r pequeño.
+        L crece con K, así que una curva que está por debajo de otra en K también lo está en L: la banda que
+        se dibuja es la de K transformada, y en cada r el veredicto es exactamente el mismo. (Recalcular los
+        cuantiles sobre L − r en vez de transformarlos, que interpola entre otros valores, apartaría la banda
+        como mucho {sci(FIG['lmr']['bogota']['dif_cuantil_max'], 'm')} en Bogotá y no cambiaría el veredicto
+        en ningún r.) El test global del final del módulo sigue calculándose sobre K.</p>
+
 {sim('cap4-envolvente', 'La envolvente y la curva observada',
-     'Elige el patrón: la banda es, en cada r, el 95 % central de las simulaciones de CSR, y la línea gruesa, el dato.', 300,
+     'Elige el patrón: la banda es, en cada r, el 95 % central de las simulaciones de CSR; la línea verde gruesa, el dato, y la de rayas, el cero de CSR.', 300,
      aria=_ARIA_ENVOLVENTE)}
 
       <div class="key-insight">
@@ -2708,7 +2888,29 @@ MOD11 = cabecera(
         Todas eran nulas por construcción.</p>
       </div>
 
-      <p>Y esa cifra no es del patrón colombiano. Las simulaciones de las secuoyas se salen
+      <p>La trampa se ve armando la banda. Abajo, las simulaciones de CSR de los pinos japoneses se van
+        acumulando: cada línea tenue es un patrón de azar puro, la zona gris va, en cada r, del cuantil 2.5 al
+        97.5 de las simulaciones acumuladas, la verde es la observada y la morada, de raya y punto, una simulación de
+        CSR escogida porque se sale de la banda en algún r. El mando elige cuántas se acumulan.</p>
+
+{sim('cap4-formacion', 'La envolvente se forma',
+     'Elige cuántas simulaciones se acumulan. La lectura da cuántas de ellas, todas de CSR, se salen de su propia banda en algún r.',
+     320, aria=_ARIA_FORMACION)}
+
+      <p>En un r suelto, la banda deja fuera muy pocas curvas: con
+        {ent(FIG['envolvente']['bandas'][3]['k'])} simulaciones, como mucho
+        {ent(FIG['envolvente']['bandas'][3]['en_un_r'])}, el
+        {n(FIG['envolvente']['bandas'][3]['en_un_r_pct'], 1)} %. Con
+        {ent(FIG['envolvente']['bandas'][0]['k'])} no se puede afinar tanto: los cuantiles dejan fuera la más alta
+        y la más baja, que ya son el {n(FIG['envolvente']['bandas'][0]['en_un_r_pct'], 1)} %. Pero en cada r se salen
+        curvas distintas, y una curva entera tiene muchas oportunidades: con
+        {ent(FIG['envolvente']['bandas'][0]['k'])} simulaciones, {ent(FIG['envolvente']['bandas'][0]['fuera'])} se
+        salen en algún r; con {ent(FIG['envolvente']['bandas'][3]['k'])},
+        {ent(FIG['envolvente']['bandas'][3]['fuera'])}
+        ({n(FIG['envolvente']['bandas'][3]['pct'], 1)} %). La morada es una de ellas, y es azar puro. El 95 % es
+        un nivel para cada r, el puntual; el nivel de la curva entera, el global, no lo controla la banda.</p>
+
+      <p>El {n(m11['tasa_salida_bogota']['pct'], 1)} % de Bogotá tampoco es cosa de Bogotá. Las simulaciones de las secuoyas se salen
         de su banda un {n(m11['redwood']['tasa_salida']['pct'], 5)} % de las veces, y las de
         los pinos, un {n(m11['japanesepines']['tasa_salida']['pct'], 5)} %. Tres patrones sin
         nada en común —{ent(m3['redwood']['n'])} plántulas y {ent(m3['japanesepines']['n'])}
@@ -2718,8 +2920,8 @@ MOD11 = cabecera(
         distancias con una banda al 95 % en cada una. En los pinos, que el test global de abajo
         no rechaza (p = {n(m11['test_global']['dclf_japanesepines_p'], 5)}), la curva observada
         se sale de esa misma banda del 95 % en un tramo corto, cerca de
-        r = {n(_jp_sale, 2)} —por tan poco que a la escala de K no se ve: lo dice la fila
-        «¿se sale la observada?» del simulador—, igual que la mitad de sus propias
+        r = {n(_jp_sale, 2)} —por tan poco que en la figura casi no se distingue: lo dice la
+        fila «¿se sale la observada?» del simulador—, igual que la mitad de sus propias
         simulaciones nulas se sale en algún r.</p>
 
       <p>La salida correcta es un <strong>test de desviación global</strong>, que resume la
@@ -2787,10 +2989,10 @@ MOD11 = cabecera(
         {n(ESC[99]['nivel_real'], 5)}.</p>
 
 {sim('cap4-nsim', 'Cuántas simulaciones, y a qué nivel',
-     'Con la K de los pinos japoneses y una sola semilla. Cada pareja de barras es un número de simulaciones; el mando resalta una y la lee. En rojo, la banda por defecto; en verde, la del rango más próximo al 5 %, cuyo nivel real va bajo cada pareja.', 300,
+     'Con la K de los pinos japoneses y una sola semilla. Cada pareja de barras es un número de simulaciones; el mando resalta una y la lee. En naranja, la banda por defecto; en verde, la del rango más próximo al 5 %, cuyo nivel real va bajo cada pareja.', 300,
      aria=_ARIA_NSIM)}
 
-      <p>Recorre los cuatro valores: la roja se ensancha de punta a punta. La verde no es
+      <p>Recorre los cuatro valores: la naranja se ensancha de punta a punta. La verde no es
         comparable en las cuatro parejas, porque solo en dos está al 5 %, y es una sola semilla:
         su ancho suelto no prueba que más simulaciones estrechen la banda. Elegir nsim no es
         solo elegir precisión, es elegir qué contrastes existen.</p>
@@ -3035,6 +3237,15 @@ COURSE_DATA = (
 # =====================================================================
 def geomapa(ident, clave, extra=""):
     fuente = json.dumps(M[clave], ensure_ascii=False)
+    capas = []
+    if "urbano" in M[clave]:
+        capas.append({"lineas": M[clave]["urbano"], "color": "#012820", "ancho": 1.4, "cierra": True,
+                      "muestra": "linea", "etiqueta": "perímetro urbano"})
+    if "escala" in M[clave]:
+        capas.append({"lineas": M[clave]["escala"], "color": "#7B3FA0", "ancho": 2.4,
+                      "muestra": "linea", "etiqueta": "barra de escala: 5 km"})
+    if capas:
+        extra += ", capasLineas: " + json.dumps(capas, ensure_ascii=False)
     return f"    GEOMAPAS['{ident}'] = {{ fuente: {fuente}{extra} }};\n"
 
 
@@ -3240,7 +3451,7 @@ SIMULADORES_JS = r"""
 
     // CONTRATO DEL MOTOR: un simulador DEVUELVE sus gráficos. No existe
     // `registrarGrafico`.
-    const C4 = { verde: '#1a7358', naranja: '#FF6600', gris: '#8a8a8a',
+    const C4 = { verde: '#1a7358', naranja: '#c2500a', gris: '#8a8a8a',
                  azul: '#0072B2', rojo: '#D55E00', morado: '#7B3FA0' };
 
     function lectura4(raiz, pares) {
@@ -3290,18 +3501,460 @@ SIMULADORES_JS = r"""
       y: { title: { display: true, text: ty } }
     });
 
+    // ================================================================
+    // R2 · las convenciones comunes de las figuras y las figuras nuevas
+    // ================================================================
+    // CSR se dibuja SIEMPRE igual: trazo oscuro a rayas. Ninguna otra serie usa ese color con ese trazo.
+    const CSR4 = { borderColor: '#3f4a55', backgroundColor: '#3f4a55', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, pointStyle: 'line' };
+    const TRAZO4 = { pointRadius: 0, tension: 0.2, pointStyle: 'line' };
+    // La leyenda dibuja cada serie con SU trazo, no una caja.
+    const LEYENDA4 = { labels: { usePointStyle: true, pointStyleWidth: 30, boxHeight: 8 } };
+    // Las barras y las bandas, en la leyenda, como caja; las líneas, con su trazo.
+    // La muestra de la leyenda es un dibujo del trazo: Chart.js no pinta las rayas de `pointStyle: 'line'`.
+    const muestra4 = (color, rayas, ancho) => {
+      const c = document.createElement('canvas'); c.width = 30; c.height = 8;
+      const x = c.getContext('2d'); x.strokeStyle = color; x.lineWidth = Math.min(ancho, 3); x.setLineDash(rayas || []);
+      x.beginPath(); x.moveTo(0, 4); x.lineTo(30, 4); x.stroke();
+      return c;
+    };
+    const serie4 = d => {
+      const o = Object.assign({}, TRAZO4, d, { backgroundColor: d.backgroundColor || d.borderColor });
+      if (o.pointStyle === 'line' && !o.pointRadius && o.borderColor) o.pointStyle = muestra4(o.borderColor, o.borderDash, o.borderWidth || 3);
+      return o;
+    };
+    const ejeR4 = k => k === 'bogota' ? 'r (metros)' : 'r (lados de la ventana)';
+    const CORR4 = { translate: 'de traslación', isotropic: 'isotrópica', border: 'de borde', none: 'sin corregir' };
+
+    function deslizador4(raiz, rotuloTxt, max, ini, texto, alCambiar) {
+      const prim = raiz.querySelector('.simulador-controles');
+      const cont = document.createElement('div');
+      cont.className = 'simulador-controles deslizador4';
+      prim.insertAdjacentElement('afterend', cont);
+      raiz.querySelectorAll('.deslizador4').forEach(x => { if (x !== cont) x.remove(); });
+      const caja = document.createElement('div');
+      caja.className = 'control-slider';
+      caja.style.gridColumn = '1 / -1';
+      const id = 'des4-' + raiz.dataset.simulador;
+      const lab = document.createElement('label');
+      lab.setAttribute('for', id);
+      lab.append(rotuloTxt + ' ');
+      const out = document.createElement('output');
+      lab.appendChild(out);
+      const inp = document.createElement('input');
+      inp.type = 'range'; inp.id = id; inp.min = 0; inp.max = max; inp.step = 1; inp.value = ini;
+      const escribe = () => {
+        const t = texto(+inp.value);
+        out.textContent = t;
+        inp.setAttribute('aria-valuetext', rotuloTxt + ': ' + t);
+      };
+      inp.addEventListener('input', () => { escribe(); alCambiar(+inp.value); });
+      caja.append(lab, inp);
+      cont.appendChild(caja);
+      escribe();
+      return { input: inp, pon(v, m) { if (m != null) inp.max = m; inp.value = v; escribe(); } };
+    }
+
+    // Una botonera más en el mismo contenedor, con su propio grupo.
+    function grupo4(raiz, grupo, ops, activo, alPulsar) {
+      const cont = raiz.querySelector('.simulador-controles');
+      const sep = document.createElement('span');
+      sep.className = 'sim-sep';
+      cont.appendChild(sep);
+      ops.forEach(([etq, v]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sim-btn' + (v === activo ? ' active' : '');
+        b.dataset.grupo = grupo;
+        b.setAttribute('aria-pressed', String(v === activo));
+        b.textContent = etq;
+        b.onclick = () => {
+          cont.querySelectorAll(`.sim-btn[data-grupo="${grupo}"]`).forEach(x => {
+            x.classList.remove('active'); x.setAttribute('aria-pressed', 'false');
+          });
+          b.classList.add('active'); b.setAttribute('aria-pressed', 'true');
+          alPulsar(v);
+        };
+        cont.appendChild(b);
+      });
+    }
+
+    // Un plano con las mismas unidades en los dos ejes: Chart.js pone el lienzo, el tamaño y el repintado,
+    // y `dibuja(ctx, X, Y, s, ch)` pinta en las coordenadas del dato.
+    function plano4(canvas, caja, dibuja, alClic) {
+      const c = caja();
+      const envoltorio = canvas.parentElement;
+      envoltorio.style.height = 'auto';
+      envoltorio.style.aspectRatio = String((c[2] - c[0]) / (c[3] - c[1]));
+      envoltorio.style.overflow = 'hidden';
+      const transforma = ch => {
+        const k = caja(), m = 6;
+        const s = Math.min((ch.width - 2 * m) / (k[2] - k[0]), (ch.height - 2 * m) / (k[3] - k[1]));
+        const ox = (ch.width - s * (k[2] - k[0])) / 2, oy = (ch.height - s * (k[3] - k[1])) / 2;
+        return { s, X: x => ox + (x - k[0]) * s, Y: y => oy + (k[3] - y) * s,
+                 ix: px => k[0] + (px - ox) / s, iy: py => k[3] - (py - oy) / s };
+      };
+      const g = new Chart(canvas.getContext('2d'), {
+        type: 'scatter', data: { datasets: [] },
+        options: { responsive: true, maintainAspectRatio: false, animation: false,
+          events: alClic ? ['click'] : [],
+          onClick: (ev, el, ch) => { if (alClic) { const t = transforma(ch); alClic(t.ix(ev.x), t.iy(ev.y)); } },
+          plugins: { legend: { display: false }, tooltip: { enabled: false } },
+          scales: { x: { display: false }, y: { display: false } } },
+        plugins: [{ id: 'plano4', afterDraw(ch) {
+          const t = transforma(ch);
+          ch.ctx.save();
+          dibuja(ch.ctx, t.X, t.Y, t.s, ch);
+          ch.ctx.restore();
+        } }]
+      });
+      return g;
+    }
+    const linea4 = (ctx, pts) => {
+      ctx.beginPath();
+      pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      ctx.stroke();
+    };
+    const punto4 = (ctx, x, y, r, color) => {
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+    };
+    const rotulo4 = (ctx, t, x, y, color, tam) => {
+      ctx.font = 'bold ' + (tam || 13) + 'px Montserrat, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.setLineDash([]); ctx.strokeText(t, x, y);
+      ctx.fillStyle = color || '#012820'; ctx.fillText(t, x, y);
+    };
+
+    // --- Módulo 4 · realizaciones de CSR -----------------------------
+    SIMULADORES['cap4-csr'] = function (raiz) {
+      const f = D4.fig.csr, P = KANILLO_PATRONES.cells;
+      let i = 0;                                  // 0..5: realizaciones; 6: las células
+      const g = plano4(raiz.querySelector('canvas'), () => [0, 0, 1, 1], (ctx, X, Y) => {
+        ctx.strokeStyle = 'rgba(1,40,32,.6)'; ctx.lineWidth = 1.2;
+        ctx.strokeRect(X(0), Y(1), X(1) - X(0), Y(0) - Y(1));
+        const d = i < 6 ? f.realizaciones[i] : P;
+        d.x.forEach((x, k) => punto4(ctx, X(x), Y(d.y[k]), 3.6, i < 6 ? '#012820' : C4.azul));
+      });
+      const pinta = () => {
+        g.draw();
+        const d = i < 6 ? f.realizaciones[i] : null;
+        lectura4(raiz, d ? [
+          ['dibujo', 'realización ' + (i + 1) + ' de ' + f.realizaciones.length + ' de CSR'],
+          ['puntos (n)', d.n], ['λ del proceso', f.lambda],
+          ['R de Clark-Evans', n5(d.clark_evans)],
+          ['en las ' + f.realizaciones.length + ' realizaciones', 'n de ' + Math.min(...f.realizaciones.map(z => z.n)) + ' a ' + Math.max(...f.realizaciones.map(z => z.n))]
+        ] : [
+          ['dibujo', 'las células del módulo 3, un patrón regular (no es CSR)'],
+          ['puntos (n)', D4.m3.cells.n],
+          ['R de Clark-Evans', n5(D4.m3.cells.clark_evans)]
+        ]);
+      };
+      botones4(raiz, [1, 2, 3, 4, 5, 6].map(k => ({ etiqueta: 'realización ' + k, valor: k - 1 }))
+        .concat([{ etiqueta: 'comparar: células (regular)', valor: 6 }]), k => { i = k; pinta(); }, 0);
+      pinta();
+      return [g];
+    };
+
+    // --- Módulos 2 y 6 · la rejilla sobre Bogotá ----------------------
+    // El contorno es el mismo que dibuja el mapa del módulo 1 (`GEOMAPAS['cap4-urbano']`); las celdas, sus
+    // conteos, sus esperanzas y sus residuos los calculó R con `quadratcount()` y `quadrat.test()`.
+    function contorno4() {
+      const f = GEOMAPAS['cap4-urbano'].fuente;
+      const c = f.caja, r = Math.max(c[2] - c[0], c[3] - c[1]);
+      const cx = (c[0] + c[2]) / 2 - r / 2, cy = (c[1] + c[3]) / 2 - r / 2;
+      return f.lineas.map(s => {
+        const p = [];
+        for (let k = 0; k < s.length; k += 2) p.push([s[k] / f.q * r + cx, s[k + 1] / f.q * r + cy]);
+        return p;
+      });
+    }
+    function montaRejilla(raiz, conSelector) {
+      const R = D4.fig.rejilla, anillos = contorno4();
+      let k = R.nxs.indexOf(10), vista = 'obs', sel = 0;
+      const hoja = () => R.por_nx[k];
+      const caja = () => { const h = R.por_nx[R.nxs.indexOf(10)]; return [h.xb[0], h.yb[0], h.xb[h.xb.length - 1], h.yb[h.yb.length - 1]]; };
+      // De partida, la celda con más sedes.
+      const masLlena = () => hoja().obs.indexOf(Math.max(...hoja().obs));
+      const valor = (h, c) => vista === 'obs' ? h.obs[c] : (vista === 'esp' ? h.esp[c] : h.res[c]);
+      const texto = (h, c) => vista === 'obs' ? String(h.obs[c]) : (vista === 'esp' ? n5(h.esp[c], h.esp[c] < 10 ? 1 : 0)
+        : (h.res[c] < 0 ? '−' : '+') + n5(Math.abs(h.res[c]), Math.abs(h.res[c]) < 10 ? 1 : 0));
+      const color = (h, c) => {
+        if (vista === 'res') {
+          const a = Math.min(1, Math.abs(h.res[c]) / 8) * 0.6 + 0.06;
+          return h.res[c] < 0 ? `rgba(0,114,178,${a})` : `rgba(213,94,0,${a})`;
+        }
+        const tope = Math.max(...h.obs, ...h.esp);
+        return `rgba(26,115,88,${0.06 + 0.55 * valor(h, c) / tope})`;
+      };
+      const g = plano4(raiz.querySelector('canvas'), caja, (ctx, X, Y) => {
+        const h = hoja();
+        const rect = c => [X(h.xb[h.i[c] - 1]), Y(h.yb[h.j[c]]), X(h.xb[h.i[c]]) - X(h.xb[h.i[c] - 1]), Y(h.yb[h.j[c] - 1]) - Y(h.yb[h.j[c]])];
+        const contorno = () => {
+          ctx.beginPath();
+          anillos.forEach(a => { a.forEach((p, m) => m ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); });
+        };
+        // La rejilla entera, tenue: las celdas miden todas lo mismo sobre el papel.
+        ctx.strokeStyle = 'rgba(1,40,32,.18)'; ctx.lineWidth = 1;
+        h.xb.forEach(x => linea4(ctx, [[X(x), Y(h.yb[0])], [X(x), Y(h.yb[h.yb.length - 1])]]));
+        h.yb.forEach(y => linea4(ctx, [[X(h.xb[0]), Y(y)], [X(h.xb[h.xb.length - 1]), Y(y)]]));
+        // Cada celda, recortada contra la ventana: solo se rellena lo que cuenta.
+        ctx.save(); contorno(); ctx.clip('evenodd');
+        h.obs.forEach((v, c) => {
+          const q = rect(c);
+          ctx.fillStyle = color(h, c); ctx.fillRect(...q);
+          ctx.strokeStyle = 'rgba(1,40,32,.55)'; ctx.strokeRect(...q);
+        });
+        ctx.restore();
+        ctx.strokeStyle = '#012820'; ctx.lineWidth = 1; contorno(); ctx.stroke();
+        // La cifra de cada celda, dentro de su trozo de ventana y solo si cabe: R da el centro y el radio
+        // del mayor círculo que entra en él.
+        const tam = rect(0)[2] >= 34 ? 11 : 9;
+        ctx.font = 'bold ' + tam + 'px Montserrat, sans-serif';
+        h.obs.forEach((v, c) => {
+          const t = texto(h, c), hueco = 2 * h.rr[c] * (X(1) - X(0));
+          if (Math.hypot(ctx.measureText(t).width, tam * 0.75) <= hueco + 3) rotulo4(ctx, t, X(h.rx[c]), Y(h.ry[c]), '#012820', tam);
+        });
+        const q = rect(sel);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.strokeRect(...q);
+        ctx.strokeStyle = '#012820'; ctx.lineWidth = 2; ctx.strokeRect(...q);
+      }, (x, y) => {
+        const h = hoja();
+        const c = h.obs.findIndex((v, m) => x >= h.xb[h.i[m] - 1] && x < h.xb[h.i[m]] && y >= h.yb[h.j[m] - 1] && y < h.yb[h.j[m]]);
+        if (c >= 0) { sel = c; des.pon(sel); pinta(); }
+      });
+      // Las filas se cuentan de arriba abajo, como se ven.
+      const nombre = c => { const h = hoja(); return 'fila ' + (h.nx - h.j[c] + 1) + ', columna ' + h.i[c]; };
+      const pinta = () => {
+        const h = hoja();
+        g.draw();
+        lectura4(raiz, [
+          ['rejilla', h.nx + ' × ' + h.nx + ' · ' + h.celdas + ' celdas vivas'],
+          ['en cada celda', vista === 'obs' ? 'sedes observadas' : (vista === 'esp' ? 'sedes esperadas, λ|A|' : 'residuo de Pearson')],
+          ['celda marcada', nombre(sel)],
+          ['dentro de la ventana', n5(h.dentro_pct[sel], 1) + ' % de la celda'],
+          ['observadas', h.obs[sel]],
+          ['esperadas', n5(h.esp[sel], 2)],
+          ['residuo (O − E) / √E', (h.res[sel] < 0 ? '−' : '+') + n5(Math.abs(h.res[sel]), 2)],
+          ['χ², la suma de los residuos al cuadrado', n5(h.chi2, 2)]
+        ]);
+      };
+      const cont = raiz.querySelector('.simulador-controles');
+      botones4(raiz, [{ etiqueta: 'observadas', valor: 'obs' }, { etiqueta: 'esperadas', valor: 'esp' },
+                      { etiqueta: 'residuo de Pearson', valor: 'res' }], v => { vista = v; pinta(); }, 0);
+      if (conSelector) {
+        grupo4(raiz, 'nx', R.nxs.map((v, m) => [v + '×' + v, m]), k, v => {
+          k = v; sel = masLlena(); des.pon(sel, hoja().obs.length - 1); pinta();
+        });
+      }
+      sel = masLlena();
+      const des = deslizador4(raiz, 'celda (flechas del teclado)', hoja().obs.length - 1, sel,
+        c => nombre(c), c => { sel = c; pinta(); });
+      pinta();
+      return [g];
+    }
+    SIMULADORES['cap4-rejilla'] = function (raiz) { return montaRejilla(raiz, false); };
+    SIMULADORES['cap4-rejilla-nx'] = function (raiz) { return montaRejilla(raiz, true); };
+
+    // --- Módulo 7 · las distancias de G y de F ------------------------
+    SIMULADORES['cap4-distancias'] = function (raiz) {
+      const F = D4.fig.gf;
+      let pat = 'redwood', fun = 'G', ir = 20;
+      const lienzos = raiz.querySelectorAll('canvas');
+      const d = () => F[pat];
+      const plano = plano4(lienzos[0], () => { const v = d().ventana; return [v[0], v[1], v[2], v[3]]; }, (ctx, X, Y) => {
+        const P = d(), r = P.r[ir], v = P.ventana;
+        ctx.strokeStyle = 'rgba(1,40,32,.6)'; ctx.lineWidth = 1.2;
+        ctx.strokeRect(X(v[0]), Y(v[3]), X(v[2]) - X(v[0]), Y(v[1]) - Y(v[3]));
+        const desde = fun === 'G' ? [P.x, P.y] : [P.sx, P.sy];
+        const hasta = fun === 'G' ? P.vecino : P.cercano;
+        const dist = fun === 'G' ? P.d_g : P.d_f;
+        dist.forEach((dd, k) => {
+          const cuenta = dd <= r;
+          const a = [X(desde[0][k]), Y(desde[1][k])], b = [X(P.x[hasta[k] - 1]), Y(P.y[hasta[k] - 1])];
+          ctx.setLineDash(cuenta ? [] : [3, 4]);
+          ctx.strokeStyle = cuenta ? (fun === 'G' ? '#1a7358' : '#c2500a') : 'rgba(90,100,110,.55)';
+          ctx.lineWidth = cuenta ? 2.4 : 1;
+          linea4(ctx, [a, b]);
+        });
+        ctx.setLineDash([]);
+        P.x.forEach((x, k) => punto4(ctx, X(x), Y(P.y[k]), 3.4, '#012820'));
+        if (fun === 'F') {
+          P.sx.forEach((x, k) => {
+            const a = X(x), b = Y(P.sy[k]), dentro = P.d_f[k] <= r;
+            ctx.strokeStyle = dentro ? '#c2500a' : '#6b7280'; ctx.lineWidth = dentro ? 2.4 : 1.4;
+            linea4(ctx, [[a - 4, b], [a + 4, b]]); linea4(ctx, [[a, b - 4], [a, b + 4]]);
+          });
+        }
+      });
+      const curva = new Chart(lienzos[1].getContext('2d'), {
+        type: 'line', data: { datasets: [] },
+        options: { responsive: true, maintainAspectRatio: false, parsing: false, animation: false,
+          plugins: { legend: LEYENDA4 },
+          scales: { x: { type: 'linear', title: { display: true, text: 'r (lados de la ventana)' } },
+                    y: { min: 0, max: 1, title: { display: true, text: 'proporción' } } } }
+      });
+      const pinta = () => {
+        const P = d(), r = P.r[ir];
+        const total = fun === 'G' ? P.n : P.sx.length;
+        const dist = (fun === 'G' ? P.d_g : P.d_f).slice().sort((a, b) => a - b);
+        const escal = [{ x: 0, y: 0 }].concat(dist.map((dd, k) => ({ x: dd, y: (k + 1) / total })));
+        escal.push({ x: P.r[P.r.length - 1], y: 1 });
+        const cuenta = (fun === 'G' ? P.g_k : P.f_k)[ir];
+        curva.data.datasets = [
+          serie4({ label: fun + ' empírica de los segmentos', data: escal, stepped: true, tension: 0,
+                   borderColor: fun === 'G' ? '#1a7358' : '#c2500a', borderWidth: 2.5 }),
+          serie4(Object.assign({ label: 'CSR', data: curva4(P.r, P.csr) }, CSR4)),
+          serie4({ label: 'r elegida', data: [{ x: r, y: 0 }, { x: r, y: 1 }], borderColor: '#7B3FA0', borderDash: [2, 3], tension: 0 })
+        ];
+        curva.options.scales.x.max = P.r[P.r.length - 1];
+        curva.update();
+        plano.draw();
+        lectura4(raiz, [
+          ['patrón', pat === 'cells' ? 'células (regular)' : 'secuoyas (agregado)'],
+          ['se mide desde', fun === 'G' ? 'cada punto del patrón hasta su vecino' : 'cada sitio de la rejilla (cruces) hasta el punto más cercano'],
+          ['r', n5(r, 4)],
+          [fun === 'G' ? 'puntos con su vecino a r o menos' : 'cruces con un punto a r o menos', cuenta + ' de ' + total],
+          [fun + '(r) sin corregir el borde', n5(cuenta / total, 3)],
+          ['CSR a esa r', n5(P.csr[ir], 3)]
+        ]);
+      };
+      botones4(raiz, [{ etiqueta: 'secuoyas', valor: 'redwood' }, { etiqueta: 'células', valor: 'cells' }], v => {
+        pat = v; des.pon(ir); pinta();
+      }, 0);
+      grupo4(raiz, 'fun', [['G: punto → vecino', 'G'], ['F: sitio → punto', 'F']], 'G', v => { fun = v; pinta(); });
+      const des = deslizador4(raiz, 'distancia r', d().r.length - 1, ir, k => n5(d().r[k], 4), k => { ir = k; pinta(); });
+      pinta();
+      return [plano, curva];
+    };
+
+    // --- Módulo 10 · los pesos de una pareja junto al borde -----------
+    SIMULADORES['cap4-pesos'] = function (raiz) {
+      const P = D4.fig.pesos;
+      let corr = 'none', centro = 'i';
+      const datos = () => centro === 'i'
+        ? { c: [P.xi, P.yi], o: [P.xj, P.yj], lado: P.desde_i, nc: 'A', no: 'B' }
+        : { c: [P.xj, P.yj], o: [P.xi, P.yi], lado: P.desde_j, nc: 'B', no: 'A' };
+      const g = plano4(raiz.querySelector('canvas'), () => [-0.2, -0.2, 1.2, 1.2], (ctx, X, Y, s) => {
+        const q = datos();
+        const marco = (x0, y0, x1, y1) => ctx.strokeRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
+        ctx.fillStyle = 'rgba(26,115,88,.05)'; ctx.fillRect(X(0), Y(1), s, s);
+        ctx.strokeStyle = '#012820'; ctx.lineWidth = 1.6; marco(0, 0, 1, 1);
+        P.x.forEach((x, k) => punto4(ctx, X(x), Y(P.y[k]), 2.2, 'rgba(100,116,139,.55)'));
+        if (corr === 'translate') {
+          // La ventana desplazada por el vector de A a B, y el solape de las dos.
+          const hx = q.o[0] - q.c[0], hy = q.o[1] - q.c[1];
+          const sx0 = Math.max(0, hx), sy0 = Math.max(0, hy), sx1 = Math.min(1, 1 + hx), sy1 = Math.min(1, 1 + hy);
+          ctx.fillStyle = 'rgba(194,80,10,.16)'; ctx.fillRect(X(sx0), Y(sy1), (sx1 - sx0) * s, (sy1 - sy0) * s);
+          ctx.setLineDash([6, 4]); ctx.strokeStyle = '#c2500a'; marco(hx, hy, 1 + hx, 1 + hy); ctx.setLineDash([]);
+          rotulo4(ctx, 'solape', X((sx0 + sx1) / 2), Y(sy0) - 12, '#8a3a07', 12);
+        }
+        if (corr === 'isotropic') {
+          const arco = (dentro) => {
+            const N = 720;
+            for (let m = 0; m < N; m++) {
+              const a = m / N * 2 * Math.PI, b = (m + 1) / N * 2 * Math.PI;
+              const x = q.c[0] + P.d * Math.cos((a + b) / 2), y = q.c[1] + P.d * Math.sin((a + b) / 2);
+              const esta = x >= 0 && x <= 1 && y >= 0 && y <= 1;
+              if (esta !== dentro || (!dentro && m % 8 > 3)) continue;
+              linea4(ctx, [[X(q.c[0] + P.d * Math.cos(a)), Y(q.c[1] + P.d * Math.sin(a))],
+                           [X(q.c[0] + P.d * Math.cos(b)), Y(q.c[1] + P.d * Math.sin(b))]]);
+            }
+          };
+          ctx.strokeStyle = '#0072B2'; ctx.lineWidth = 4; arco(true);
+          ctx.lineWidth = 1.5; arco(false);
+        }
+        if (corr === 'border') {
+          ctx.setLineDash([6, 4]); ctx.strokeStyle = '#7B3FA0'; ctx.lineWidth = 1.6;
+          marco(P.d, P.d, 1 - P.d, 1 - P.d);
+          ctx.beginPath(); ctx.arc(X(q.c[0]), Y(q.c[1]), P.d * s, 0, 2 * Math.PI); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.strokeStyle = '#012820'; ctx.lineWidth = 2; linea4(ctx, [[X(q.c[0]), Y(q.c[1])], [X(q.o[0]), Y(q.o[1])]]);
+        punto4(ctx, X(q.c[0]), Y(q.c[1]), 6, '#012820');
+        ctx.strokeStyle = '#012820'; ctx.lineWidth = 2; ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(X(q.o[0]), Y(q.o[1]), 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+        rotulo4(ctx, 'A', X(P.xi) + 14, Y(P.yi) - 4);
+        rotulo4(ctx, 'B', X(P.xj) - 14, Y(P.yj) - 4);
+      });
+      const pinta = () => {
+        const q = datos(), L = q.lado;
+        g.draw();
+        const peso = corr === 'none' ? 1 : corr === 'translate' ? P.peso_traslacion : corr === 'isotropic' ? L.iso.peso : L.peso_borde;
+        const comun = [
+          ['corrección', CORR4[corr]], ['pareja', 'centro en ' + q.nc + ', vecina ' + q.no],
+          ['distancia entre A y B', n5(P.d, 4)],
+          ['distancia de ' + q.nc + ' al borde', n5(L.b, 4)]
+        ];
+        const propio = corr === 'none' ? [['qué mira', 'nada: la pareja se cuenta una vez']]
+          : corr === 'translate' ? [['área del solape', n5(P.area_solape, 4) + ' de la ventana']]
+          : corr === 'isotropic' ? [['circunferencia dentro de la ventana', n5(100 * L.iso.fraccion, 1) + ' %']]
+          : [['¿sirve ' + q.nc + ' de centro a r = d?', L.dentro_de_borde ? 'sí: su disco cabe entero' : 'no: su disco se sale'],
+             ['centros que quedan a esa r', P.m_r + ' de ' + P.n]];
+        lectura4(raiz, comun.concat(propio, [['peso de la pareja', n5(peso, 3)]]));
+      };
+      botones4(raiz, ['none', 'translate', 'isotropic', 'border'].map(c => ({ etiqueta: CORR4[c], valor: c })),
+               c => { corr = c; pinta(); }, 0);
+      grupo4(raiz, 'centro', [['centro en A', 'i'], ['centro en B', 'j']], 'i', v => { centro = v; pinta(); });
+      pinta();
+      return [g];
+    };
+
+    // --- Módulo 11 · la envolvente se forma ---------------------------
+    SIMULADORES['cap4-formacion'] = function (raiz) {
+      const E = D4.fig.envolvente;
+      let b = 0;
+      const g = new Chart(raiz.querySelector('canvas').getContext('2d'), {
+        type: 'line', data: { datasets: [] },
+        options: { responsive: true, maintainAspectRatio: false, parsing: false, animation: false,
+          plugins: { legend: { labels: Object.assign({}, LEYENDA4.labels,
+                       { filter: it => !!it.text && it.text.charAt(0) !== ' ' }) },
+                     tooltip: { enabled: false } },
+          scales: ejesXY('r (lados de la ventana)', 'L(r) − r') }
+      });
+      const pinta = () => {
+        const B = E.bandas[b], dib = Math.min(B.k, E.sims.length);
+        const series = [
+          serie4({ label: 'banda: cuantiles 2.5 a 97.5 de las ' + B.k, data: curva4(E.r, B.hi), borderColor: '#8a8a8a', borderWidth: 1,
+                   fill: '+1', backgroundColor: 'rgba(138,138,138,0.28)', pointStyle: 'rect', tension: 0 }),
+          serie4({ label: ' suelo', data: curva4(E.r, B.lo), borderColor: '#8a8a8a', borderWidth: 1, tension: 0 }),
+          serie4({ label: 'observada (pinos)', data: curva4(E.r, E.obs), borderColor: '#1a7358', borderWidth: 3, tension: 0 }),
+          serie4({ label: 'simulación nº ' + E.resaltada, data: curva4(E.r, E.sims[E.resaltada - 1]), borderColor: '#7B3FA0',
+                   borderWidth: 3, borderDash: [9, 3, 2, 3], tension: 0 }),
+          serie4(Object.assign({ label: 'CSR (teórica)', data: curva4(E.r, E.r.map(() => 0)) }, CSR4))
+        ];
+        for (let k = 0; k < dib; k++) {
+          if (k === E.resaltada - 1) continue;
+          series.push({ label: k === (E.resaltada === 1 ? 1 : 0) ? 'simulaciones de CSR' : ' ' + k,
+            data: curva4(E.r, E.sims[k]), borderColor: 'rgba(63,74,85,' + (dib > 40 ? 0.16 : 0.34) + ')',
+            backgroundColor: 'rgba(63,74,85,.34)', borderWidth: 1, pointRadius: 0, pointStyle: 'line', tension: 0 });
+        }
+        g.data.datasets = series;
+        g.update();
+        lectura4(raiz, [
+          ['simulaciones acumuladas', miles4(B.k)],
+          ['curvas dibujadas', dib + (B.k > dib ? ' (las demás no se dibujan: serían una mancha)' : '')],
+          ['se salen de su banda en algún r', B.fuera + ' de ' + miles4(B.k) + ' (' + n5(B.pct, 1) + ' %)'],
+          ['la banda deja fuera, en un mismo r', 'como mucho ' + B.en_un_r + ' de ' + miles4(B.k) + ' (' + n5(B.en_un_r_pct, 1) + ' %)'],
+          ['la simulación nº ' + E.resaltada, 'es CSR y se sale; en r = ' + n5(E.r_sale, 3) + ' es donde más']
+        ]);
+      };
+      botones4(raiz, E.bandas.map((z, k) => ({ etiqueta: z.k + ' simulaciones', valor: k })), k => { b = k; pinta(); }, 0);
+      pinta();
+      return [g];
+    };
+
     // --- Módulo 2 · contar en cuadrantes -----------------------------
     SIMULADORES['cap4-cuadrantes'] = function (raiz) {
       const q = D4.m2.urbana, h = D4.m2.urbana_hist;
       const ctx = raiz.querySelector('canvas').getContext('2d');
       const g = new Chart(ctx, {
         data: {
-          labels: h.centros.map(c => n5(c, 0)),
+          // Cada rótulo es el TRAMO que cuenta la barra, no su punto medio.
+          labels: h.centros.map((c, k) => n5(h.bordes[k], 0) + '–' + n5(h.bordes[k + 1], 0)),
           datasets: [
             // Las barras DETRÁS de las líneas (`order` mayor se pinta antes):
             // la primera clase espera 13 celdas y tiene 17, y con la barra
             // delante el arranque de la línea quedaba tapado.
-            { type: 'bar', label: 'celdas observadas', data: h.conteo,
+            { type: 'bar', label: 'celdas observadas', pointStyle: 'rect', data: h.conteo,
               backgroundColor: C4.verde, order: 1 },
             // LA REFERENCIA DEL POISSON HOMOGÉNEO DE VERDAD: cada celda, una
             // Poisson de media su propia esperanza, la del área recortada
@@ -3310,19 +3963,19 @@ SIMULADORES_JS = r"""
             // como lo que es: la referencia que el recuadro del módulo descarta.
             // Rótulos cortos: a 375 px los largos se cortaban, y el pie y la
             // prosa ya dicen qué es cada línea.
-            { type: 'line', label: 'Poisson homogéneo, celda a celda',
-              data: h.teorico, borderColor: C4.naranja, borderDash: [6, 4],
-              pointRadius: 0, tension: 0.3, order: 0 },
-            { type: 'line', label: 'media común, que aquí no vale',
-              data: h.teorico_media_comun, borderColor: C4.gris, borderWidth: 1.5,
-              borderDash: [2, 3], pointRadius: 0, tension: 0.3, order: 0 }
+            serie4(Object.assign({ type: 'line', label: 'Poisson homogéneo, celda a celda',
+              data: h.teorico, tension: 0.3, order: 0 }, CSR4)),
+            serie4({ type: 'line', label: 'media común, que aquí no vale',
+              data: h.teorico_media_comun, borderColor: '#8a8a8a', borderWidth: 2,
+              borderDash: [2, 3], tension: 0.3, order: 0 })
           ]
         },
         options: { responsive: true, maintainAspectRatio: false,
           // La leyenda en el orden del pie, no en el de `order`.
-          plugins: { legend: { labels: { sort: (a, b) => a.datasetIndex - b.datasetIndex } } },
+          plugins: { legend: { labels: Object.assign({ sort: (a, b) => a.datasetIndex - b.datasetIndex }, LEYENDA4.labels) } },
           scales: { y: { beginAtZero: true, title: { display: true, text: 'celdas' } },
-                    x: { title: { display: true, text: 'sedes en la celda' } } } }
+                    x: { title: { display: true, text: 'sedes en la celda (tramo)' },
+                         ticks: { callback: function (v) { return this.getLabelForValue(v); } } } } }
       });
       lectura4(raiz, [
         ['rejilla', q.nx + ' × ' + q.ny],
@@ -3343,31 +3996,41 @@ SIMULADORES_JS = r"""
     };
 
     // --- Módulo 3 · los tres regímenes -------------------------------
+    // Los cinco en el MISMO eje: la distancia al vecino en veces la que daría el azar (u = d / d̄ de CSR),
+    // en porcentaje de los puntos y con el eje vertical fijo. El color y el veredicto salen del campo
+    // `regimen` que escribe R, y la leyenda lo dice con palabras.
     SIMULADORES['cap4-regimenes'] = function (raiz) {
       const CLAVES = ['cells', 'swedishpines', 'japanesepines', 'redwood', 'bogota'];
       const ETQ = ['Células', 'Pinos suecos', 'Pinos japoneses', 'Secuoyas', 'Sedes de Bogotá'];
+      const COLOR = { regular: '#0072B2', aleatorio: '#1a7358', agregado: '#D55E00', 'hacia agregado': '#D55E00' };
+      const F = D4.fig.regimenes, br = F.bordes;
+      const num = x => String(x);
       let i = 0;
       const ctx = raiz.querySelector('canvas').getContext('2d');
       const g = new Chart(ctx, {
-        type: 'bar',
-        data: { labels: [], datasets: [{ label: 'puntos', data: [], backgroundColor: C4.verde }] },
+        data: { labels: F.csr_pct.map((c, k) => num(br[k]) + '–' + num(br[k + 1])), datasets: [] },
         options: { responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, title: { display: true, text: 'puntos' } },
-                    x: { title: { display: true, text: 'distancia al vecino más próximo' } } } }
+          plugins: { legend: { labels: LEYENDA4.labels } },
+          scales: { y: { beginAtZero: true, max: 60, title: { display: true, text: '% de los puntos' } },
+                    x: { offset: true, title: { display: true, text: 'distancia al vecino ÷ la media del azar' },
+                         ticks: { maxRotation: 90, callback: function (v) { return this.getLabelForValue(v); } } } } }
       });
       const pinta = () => {
-        const d = D4.m3[CLAVES[i]], h = d.histograma_nn;
-        g.data.labels = h.centros.map(c => n5(c, c > 10 ? 0 : 3));
-        g.data.datasets[0].data = h.conteo;
-        g.data.datasets[0].backgroundColor =
-          d.clark_evans > 1 ? C4.azul : (d.clark_evans < 0.95 ? C4.rojo : C4.verde);
+        const d = D4.m3[CLAVES[i]], h = F[CLAVES[i]];
+        g.data.datasets = [
+          { type: 'bar', label: 'patrón: ' + d.regimen, data: h.pct, backgroundColor: COLOR[d.regimen], pointStyle: 'rect', order: 1 },
+          serie4(Object.assign({ type: 'line', label: 'CSR, sin contar el borde', data: F.csr_pct, order: 0, tension: 0.3 }, CSR4))
+        ];
         g.update();
+        const dec = x => n5(x, x > 10 ? 1 : 4);
         lectura4(raiz, [
           ['patrón', d.nombre], ['n', miles4(d.n)],
-          ['d̄ observada', n5(d.nn_media, d.nn_media > 10 ? 1 : 4)],
-          ['d̄ bajo azar', n5(d.nn_esperada, d.nn_esperada > 10 ? 1 : 4)],
+          ['d̄ observada', dec(d.nn_media) + (CLAVES[i] === 'bogota' ? ' m' : '')],
+          ['d̄ bajo azar', dec(d.nn_esperada) + (CLAVES[i] === 'bogota' ? ' m' : '')],
           ['R de Clark-Evans', n5(d.clark_evans)],
-          ['régimen', d.regimen]
+          ['régimen', d.regimen],
+          ['fuera del eje (más de ' + num(br[br.length - 1]) + ' veces)', h.fuera + ' de ' + miles4(d.n) +
+            (h.fuera ? '; la mayor, ' + n5(h.u_max, 1) + ' veces (' + miles4(h.d_max) + ' m)' : '')]
         ]);
       };
       botones4(raiz, CLAVES.map((c, k) => ({ etiqueta: ETQ[k], valor: k })),
@@ -3381,19 +4044,39 @@ SIMULADORES_JS = r"""
       const m = D4.m4;
       let vista = 'conteo';
       const ctx = raiz.querySelector('canvas').getContext('2d');
+      // En la vista de R, dos rayas verticales: R = 1 y la R de los pinos japoneses, que son los de la
+      // misma n que λ y la misma ventana. Se colocan interpolando entre los centros de las barras.
+      const MARCAS = [{ v: 1, t: 'R = 1', trazo: [], color: '#012820' },
+                      { v: D4.m3.japanesepines.clark_evans, t: 'pinos japoneses', trazo: [6, 4], color: '#c2500a' }];
+      const rayas = { id: 'rayas4', afterDatasetsDraw(ch) {
+        if (vista !== 'R') return;
+        const c = m.R_csr.hist_centros, x = ch.scales.x, a = ch.chartArea;
+        MARCAS.forEach((q, k) => {
+          const i = c.findIndex(z => z >= q.v);
+          if (i < 1) return;
+          const px = x.getPixelForValue(i - 1) + (q.v - c[i - 1]) / (c[i] - c[i - 1]) * (x.getPixelForValue(i) - x.getPixelForValue(i - 1));
+          const t = ch.ctx;
+          t.save(); t.strokeStyle = q.color; t.lineWidth = 2; t.setLineDash(q.trazo);
+          t.beginPath(); t.moveTo(px, a.top); t.lineTo(px, a.bottom); t.stroke();
+          t.font = 'bold 11px Montserrat, sans-serif'; t.textAlign = k ? 'left' : 'right';
+          rotulo4(t, q.t, px + (k ? 1 : -1) * (t.measureText(q.t).width / 2 + 5), a.top + 9 + 16 * k, q.color, 11);
+          t.restore();
+        });
+      } };
       const g = new Chart(ctx, {
         data: { labels: [], datasets: [] },
+        plugins: [rayas],
         options: { responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: LEYENDA4.labels } },
           scales: { y: { beginAtZero: true, title: { display: true, text: 'realizaciones' } },
-                    x: { type: 'category', ticks: { callback: function (v) { return this.getLabelForValue(v); } }, title: { display: true, text: '' } } } }
+                    x: { type: 'category', offset: true, ticks: { callback: function (v) { return this.getLabelForValue(v); } }, title: { display: true, text: '' } } } }
       });
       const pinta = () => {
         if (vista === 'conteo') {
           g.data.labels = m.hist_k;
           g.data.datasets = [
-            { type: 'bar', label: 'realizaciones', data: m.hist_obs, backgroundColor: C4.verde },
-            { type: 'line', label: 'Poisson teórica', data: m.hist_teorico,
-              borderColor: C4.naranja, borderDash: [6, 4], pointRadius: 0, tension: 0.3 }
+            { type: 'bar', label: 'realizaciones', data: m.hist_obs, backgroundColor: C4.verde, pointStyle: 'rect' },
+            serie4(Object.assign({ type: 'line', label: 'Poisson teórica', data: m.hist_teorico, tension: 0.3 }, CSR4))
           ];
           g.options.scales.x.title.text = 'puntos en la realización';
           lectura4(raiz, [
@@ -3407,14 +4090,16 @@ SIMULADORES_JS = r"""
           g.data.labels = m.R_csr.hist_centros.map(c => n5(c, 3));
           g.data.datasets = [
             { type: 'bar', label: 'R de realizaciones de azar puro',
-              data: m.R_csr.hist_conteo, backgroundColor: C4.morado }
+              data: m.R_csr.hist_conteo, backgroundColor: C4.morado, pointStyle: 'rect' }
           ];
           g.options.scales.x.title.text = 'índice de Clark-Evans';
           lectura4(raiz, [
             ['media de R', n5(m.R_csr.media)],
             ['recorrido', n5(m.R_csr.min, 3) + ' – ' + n5(m.R_csr.max, 3)],
             ['intervalo central 95 %', n5(m.R_csr.q025, 3) + ' – ' + n5(m.R_csr.q975, 3)],
-            ['darían «agregado» leyendo R &lt; 1', miles4(m.R_csr.bajo_1) + ' de ' + miles4(m.R_csr.n)]
+            ['darían «agregado» leyendo R &lt; 1', miles4(m.R_csr.bajo_1) + ' de ' + miles4(m.R_csr.n)],
+            ['raya continua', 'R = 1'],
+            ['raya a trazos', 'pinos japoneses (n = ' + D4.m3.japanesepines.n + ', misma ventana): ' + n5(D4.m3.japanesepines.clark_evans)]
           ]);
         }
         g.update();
@@ -3442,19 +4127,27 @@ SIMULADORES_JS = r"""
             // El tooltip dice el porqué de la barra pálida: cuántas de las
             // celdas vivas de ESA rejilla esperan menos de 5 puntos.
             tooltip: { callbacks: {
-              title: its => 'rejilla ' + its[0].label + '×' + its[0].label,
-              label: it => 'χ² = ' + n5(it.raw, 2),
+              // El rótulo del eje lleva dos líneas (lado y sí/no): el lado sale del dato.
+              title: its => { const v = D4.m6[CLAVES[i]].nx[its[0].dataIndex]; return 'rejilla ' + v + '×' + v; },
+              label: it => it.dataset.label + ' = ' + n5(it.raw, 2),
               afterLabel: it => {
+                if (it.dataset.type !== 'bar') return [];
                 const b = D4.m6[CLAVES[i]], k = it.dataIndex;
-                return b.celdas_esperanza_baja[k] + ' de ' + b.celdas[k] +
-                       ' celdas vivas con esperanza < 5';
+                const c = D4.fig.critico[CLAVES[i]];
+                return [b.celdas_esperanza_baja[k] + ' de ' + b.celdas[k] + ' celdas vivas con esperanza < 5',
+                        'rechaza si χ² < ' + n5(c.crit_inf[k], 2) + ' o > ' + n5(c.crit_sup[k], 2)];
               } } } },
           scales: { y: { type: 'logarithmic', title: { display: true, text: 'χ² (escala log)' } },
-                    x: { type: 'category', ticks: { callback: function (v) { return this.getLabelForValue(v); } }, title: { display: true, text: 'lado de la rejilla (nx)' } } } }
+                    // `offset`: sin él, las barras de los extremos se dibujan a la mitad.
+                    x: { type: 'category', offset: true, ticks: { maxRotation: 0, autoSkip: false,
+                      // En el teléfono, diez «no» a tamaño normal se tocan.
+                      font: c => ({ size: c.chart.width < 420 ? 9.5 : 12 }),
+                      callback: function (v) { return this.getLabelForValue(v); } }, title: { display: true, text: 'lado de la rejilla (nx) · ¿rechaza?' } } } }
       });
       const pinta = () => {
         const b = D4.m6[CLAVES[i]];
-        g.data.labels = b.nx;
+        // El rótulo dice «sí» o «no» debajo de cada rejilla: el rechazo no se sabe solo por el color.
+        g.data.labels = b.nx.map((v, k) => [String(v), b.rechaza[k] ? 'sí' : 'no']);
         // DOS CODIFICACIONES, una por cada pregunta del módulo. El color dice
         // si esa rejilla rechaza al 5 %; el relleno, si respeta el supuesto
         // del χ²: llena si ninguna celda viva espera menos de 5 puntos,
@@ -3465,10 +4158,14 @@ SIMULADORES_JS = r"""
         // lectura enumera las rejillas en vez de dar un umbral.
         const rompe = b.celdas_esperanza_baja.map(v => v > 0);
         const base = b.rechaza.map(r => r ? C4.rojo : C4.gris);
-        g.data.datasets = [{ type: 'bar', label: 'χ²', data: b.chi2,
+        const cr = D4.fig.critico[CLAVES[i]];
+        const raya = (label, data) => ({ type: 'line', label: label, data: data, borderColor: '#012820', borderWidth: 1.5,
+          borderDash: [6, 3], pointStyle: 'line', pointRadius: 6, pointBorderWidth: 2.5, pointBorderColor: '#012820', tension: 0, order: 0 });
+        g.data.datasets = [{ type: 'bar', label: 'χ²', data: b.chi2, order: 1,
           backgroundColor: base.map((c, k) => rompe[k] ? c + '40' : c),
-          borderColor: base, borderWidth: rompe.map(r => r ? 1.5 : 0) }];
-        g.options.scales.y.min = Math.min.apply(null, b.chi2) / 2;
+          borderColor: base, borderWidth: rompe.map(r => r ? 1.5 : 0) },
+          raya('valor crítico superior', cr.crit_sup), raya('valor crítico inferior', cr.crit_inf)];
+        g.options.scales.y.min = Math.min.apply(null, b.chi2.concat(cr.crit_inf)) / 2;
         g.update();
         const rech = b.rechaza.reduce((a, v) => a + v, 0);
         const rejillas = pred => {
@@ -3478,6 +4175,7 @@ SIMULADORES_JS = r"""
         lectura4(raiz, [
           ['patrón', ETQ[i]],
           ['rechazan al 5 %', rech + ' de ' + b.nx.length],
+          ['las que no', rejillas(k => !b.rechaza[k])],
           ['respetan el supuesto', rejillas(k => !rompe[k])],
           ['lo respetan y rechazan', rejillas(k => !rompe[k] && b.rechaza[k])],
           ['χ² con nx = 2', n5(b.chi2[0], 2)],
@@ -3499,7 +4197,7 @@ SIMULADORES_JS = r"""
       const g = new Chart(ctx, {
         type: 'line', data: { datasets: [] },
         options: { responsive: true, maintainAspectRatio: false, parsing: false,
-          scales: ejesXY('r', 'probabilidad') }
+          plugins: { legend: LEYENDA4 }, scales: ejesXY('r', 'probabilidad') }
       });
       const pinta = () => {
         const d = D4.m7[CLAVES[i]];
@@ -3515,15 +4213,13 @@ SIMULADORES_JS = r"""
         // Va la ÚLTIMA y punteada: Chart.js pinta en orden, y debajo de la
         // verde no se veía ni el salto que justifica dibujarla.
         g.data.datasets = [
-          { label: 'G corregida', data: curva4(d.r_g, d.g_obs), borderColor: C4.verde,
-            pointRadius: 0, tension: 0.2 },
-          { label: 'F corregida', data: curva4(d.r_f, d.f_obs), borderColor: C4.naranja,
-            pointRadius: 0, tension: 0.2 },
-          { label: 'CSR, la de las dos', data: curva4(d.r_f, d.f_teo), borderColor: C4.azul,
-            borderDash: [5, 4], pointRadius: 0, tension: 0.2 },
-          { label: 'G sin corregir', data: curva4(d.r_g, d.g_emp), borderColor: C4.gris,
-            borderWidth: 1.5, borderDash: [2, 3], pointRadius: 0, tension: 0 }
+          serie4({ label: 'G corregida', data: curva4(d.r_g, d.g_obs), borderColor: C4.verde }),
+          serie4({ label: 'F corregida', data: curva4(d.r_f, d.f_obs), borderColor: C4.naranja }),
+          serie4(Object.assign({ label: 'CSR, la de las dos', data: curva4(d.r_f, d.f_teo) }, CSR4)),
+          serie4({ label: 'G sin corregir', data: curva4(d.r_g, d.g_emp), borderColor: C4.morado,
+            borderWidth: 2.5, borderDash: [2, 3], tension: 0 })
         ];
+        g.options.scales.x.title.text = ejeR4(CLAVES[i]);
         g.update();
         // LAS FILAS VAN EN EL ORDEN EN QUE LAS LEE LA PROSA —las tres
         // medianas, los sitios de F, el átomo— y se llaman como ella. Antes
@@ -3532,7 +4228,7 @@ SIMULADORES_JS = r"""
         const dec = x => n5(x, x > 10 ? 2 : 5);
         lectura4(raiz, [
           ['patrón', d.nombre], ['n', miles4(d.n)],
-          ['mediana de G', dec(d.g_mediana)],
+          ['mediana de G, sin corregir', dec(d.g_mediana)],
           ['mediana de F', dec(d.f_mediana)],
           ['mediana de las dos bajo CSR', dec(d.csr_mediana)],
           ['sitios de F dentro de la ventana', miles4(d.f_sitios) + ' de ' + miles4(d.f_rejilla)],
@@ -3565,16 +4261,15 @@ SIMULADORES_JS = r"""
       const g = new Chart(ctx, {
         type: 'line', data: { datasets: [] },
         options: { responsive: true, maintainAspectRatio: false, parsing: false,
-          scales: ejesXY('r', 'J(r)') }
+          plugins: { legend: LEYENDA4 }, scales: ejesXY('r', 'J(r)') }
       });
       const pinta = () => {
         const d = D4.m7[CLAVES[i]];
         g.data.datasets = [
-          { label: 'J observada', data: curva4(d.r_j, d.j_obs), borderColor: C4.morado,
-            pointRadius: 0, tension: 0.2 },
-          { label: 'CSR (J = 1)', data: curva4(d.r_j, d.r_j.map(() => 1)), borderColor: C4.gris,
-            borderDash: [5, 4], pointRadius: 0 }
+          serie4({ label: 'J observada', data: curva4(d.r_j, d.j_obs), borderColor: C4.morado }),
+          serie4(Object.assign({ label: 'CSR (J = 1)', data: curva4(d.r_j, d.r_j.map(() => 1)) }, CSR4))
         ];
+        g.options.scales.x.title.text = ejeR4(CLAVES[i]);
         g.update();
         const dec = x => n5(x, x > 10 ? 1 : 4);
         lectura4(raiz, [
@@ -3601,27 +4296,24 @@ SIMULADORES_JS = r"""
       const g = new Chart(ctx, {
         type: 'line', data: { datasets: [] },
         options: { responsive: true, maintainAspectRatio: false, parsing: false,
-          scales: ejesXY('r', '') }
+          plugins: { legend: LEYENDA4 }, scales: ejesXY('r', '') }
       });
       const pinta = () => {
         const d = D4.m8[CLAVES[i]];
         if (vista === 'K') {
           g.data.datasets = [
-            { label: 'K observada', data: curva4(d.r, d.k_obs), borderColor: C4.verde,
-              pointRadius: 0, tension: 0.2 },
-            { label: 'K bajo CSR (π r²)', data: curva4(d.r, d.k_teo), borderColor: C4.gris,
-              borderDash: [5, 4], pointRadius: 0, tension: 0.2 }
+            serie4({ label: 'K observada', data: curva4(d.r, d.k_obs), borderColor: C4.verde }),
+            serie4(Object.assign({ label: 'K bajo CSR (π r²)', data: curva4(d.r, d.k_teo) }, CSR4))
           ];
-          g.options.scales.y.title.text = 'K(r)';
+          g.options.scales.y.title.text = CLAVES[i] === 'bogota' ? 'K(r) (m²)' : 'K(r) (lados²)';
         } else {
           g.data.datasets = [
-            { label: 'L(r) − r', data: curva4(d.r, d.l_menos_r), borderColor: C4.naranja,
-              pointRadius: 0, tension: 0.2 },
-            { label: 'CSR', data: curva4(d.r, d.r.map(() => 0)), borderColor: C4.gris,
-              borderDash: [5, 4], pointRadius: 0 }
+            serie4({ label: 'L(r) − r', data: curva4(d.r, d.l_menos_r), borderColor: C4.naranja }),
+            serie4(Object.assign({ label: 'CSR', data: curva4(d.r, d.r.map(() => 0)) }, CSR4))
           ];
-          g.options.scales.y.title.text = 'L(r) − r';
+          g.options.scales.y.title.text = CLAVES[i] === 'bogota' ? 'L(r) − r (metros)' : 'L(r) − r (lados)';
         }
+        g.options.scales.x.title.text = ejeR4(CLAVES[i]);
         g.update();
         // LO QUE ESTA LECTURA PUEDE DECIR Y LO QUE NO. Antes ponía
         // «regular» en cuanto L − r salía negativa, así que a los pinos
@@ -3632,7 +4324,7 @@ SIMULADORES_JS = r"""
         // dice hacia dónde se va la curva, con su signo, y deja el
         // veredicto para la envolvente del módulo 11.
         lectura4(raiz, [
-          ['patrón', d.nombre], ['corrección', d.correccion],
+          ['patrón', d.nombre], ['corrección', CORR4[d.correccion]],
           ['L − r en el máximo', (d.desvio_con_signo > 0 ? '+' : '−')
             + n5(Math.abs(d.desvio_con_signo), Math.abs(d.desvio_con_signo) > 10 ? 2 : 5)],
           ['a distancia r', n5(d.r_max_desvio, d.r_max_desvio > 10 ? 0 : 4)],
@@ -3688,10 +4380,11 @@ SIMULADORES_JS = r"""
         options: { responsive: true, maintainAspectRatio: false, parsing: false,
           scales: {
             x: { type: 'linear', title: { display: true, text: 'r' } },
+            // (la unidad de r cambia con el patrón; la pone `pinta`)
             // `suggestedMin`: en Bogotá las dos razones no bajan de 1, y sin
             // esto la gris caía justo en el borde inferior del gráfico.
             y: { suggestedMin: 0.9, title: { display: true, text: 'razón contra CSR' } }
-          } }
+          }, plugins: { legend: LEYENDA4 } }
       });
       const pinta = () => {
         const gg = D4.m9[CLAVES[i]], kk = D4.m8[CLAVES[i]];
@@ -3699,13 +4392,11 @@ SIMULADORES_JS = r"""
         const r0 = Math.min(gg.r[0], kk.r[0]);
         const r1 = Math.max(gg.r[gg.r.length - 1], kk.r[kk.r.length - 1]);
         g.data.datasets = [
-          { label: 'g(r): mira solo el anillo', data: curva4(gg.r, gg.g_obs),
-            borderColor: C4.morado, pointRadius: 0, tension: 0.2 },
-          { label: 'K observada / K teórica', data: curva4(kk.r, razon),
-            borderColor: C4.verde, pointRadius: 0, tension: 0.2 },
-          { label: 'CSR: 1 (para las dos)', data: [{ x: r0, y: 1 }, { x: r1, y: 1 }],
-            borderColor: C4.gris, borderDash: [5, 4], pointRadius: 0 }
+          serie4({ label: 'g(r): mira solo el anillo', data: curva4(gg.r, gg.g_obs), borderColor: C4.morado }),
+          serie4({ label: 'K observada / K teórica', data: curva4(kk.r, razon), borderColor: C4.verde }),
+          serie4(Object.assign({ label: 'CSR: 1 (para las dos)', data: [{ x: r0, y: 1 }, { x: r1, y: 1 }] }, CSR4))
         ];
+        g.options.scales.x.title.text = ejeR4(CLAVES[i]);
         g.update();
         lectura4(raiz, [
           ['patrón', gg.nombre],
@@ -3753,8 +4444,10 @@ SIMULADORES_JS = r"""
           obs: k => curva4(D4.m7[k].r_f, D4.m7[k].f_obs), csr: k => curva4(D4.m7[k].r_f, D4.m7[k].f_teo) },
         { eje: 'J(r)', color: C4.morado,
           obs: k => curva4(D4.m7[k].r_j, D4.m7[k].j_obs), csr: k => curva4(D4.m7[k].r_j, plana(D4.m7[k].r_j, 1)) },
-        { eje: 'K(r)', color: C4.verde,
-          obs: k => curva4(D4.m8[k].r, D4.m8[k].k_obs), csr: k => curva4(D4.m8[k].r, D4.m8[k].k_teo) },
+        // K contra πr², no en m²: contra la parábola no se distinguía nada a r pequeño.
+        { eje: 'K(r) / πr²', color: C4.verde,
+          obs: k => curva4(D4.m8[k].r, D4.m8[k].k_obs.map((v, j) => D4.m8[k].k_teo[j] > 0 ? v / D4.m8[k].k_teo[j] : null)),
+          csr: k => curva4(D4.m8[k].r, plana(D4.m8[k].r, 1)) },
         { eje: 'L(r) − r', color: C4.naranja,
           obs: k => curva4(D4.m8[k].r, D4.m8[k].l_menos_r), csr: k => curva4(D4.m8[k].r, plana(D4.m8[k].r, 0)) },
         { eje: 'g(r)', color: C4.morado,
@@ -3771,11 +4464,11 @@ SIMULADORES_JS = r"""
         const k = CLAVES[i];
         PANELES.forEach((p, j) => {
           graficos[j].data.datasets = [
-            { label: p.eje + ' observada', data: p.obs(k), borderColor: p.color,
-              pointRadius: 0, tension: 0.2 },
-            { label: p.eje + ' bajo CSR', data: p.csr(k), borderColor: C4.gris,
-              borderDash: [5, 4], pointRadius: 0, tension: 0.2 }
+            serie4({ label: p.eje + ' observada', data: p.obs(k), borderColor: p.color }),
+            serie4(Object.assign({ label: p.eje + ' bajo CSR', data: p.csr(k) }, CSR4))
           ];
+          graficos[j].options.scales.x.title.text = ejeR4(k);
+          graficos[j].options.scales.y.title.text = p.eje + (p.eje === 'L(r) − r' ? (k === 'bogota' ? ' (m)' : ' (lados)') : '');
           graficos[j].update();
         });
         const a = D4.m7[k], b = D4.m8[k], c = D4.m9[k];
@@ -3786,7 +4479,7 @@ SIMULADORES_JS = r"""
         // es K en la escala de r, y así lo dice el párrafo de antes.
         lectura4(raiz, [
           ['patrón', a.nombre],
-          ['mediana de G', dec(a.g_mediana)],
+          ['mediana de G, sin corregir', dec(a.g_mediana)],
           ['mediana de F', dec(a.f_mediana)],
           ['mediana de las dos bajo CSR', dec(a.csr_mediana)],
           ['distancias con J &lt; 1', a.j_bajo_1 + ' de ' + a.j_nodos],
@@ -3806,7 +4499,8 @@ SIMULADORES_JS = r"""
     // --- Módulo 10 · las correcciones de borde -----------------------
     SIMULADORES['cap4-bordes'] = function (raiz) {
       const m = D4.m10;
-      const COL = { none: C4.rojo, border: C4.gris, translate: C4.verde, isotropic: C4.azul };
+      const COL = { none: C4.rojo, border: C4.morado, translate: C4.verde, isotropic: C4.azul };
+      const PUNTEADO = { none: [], border: [2, 3], translate: [], isotropic: [10, 3, 2, 3] };
       const ETQ = { none: 'sin corregir', border: 'de borde', translate: 'de traslación',
                     isotropic: 'isotrópica' };
       const activos = { none: true, border: false, translate: true, isotropic: false };
@@ -3814,21 +4508,21 @@ SIMULADORES_JS = r"""
       const g = new Chart(ctx, {
         type: 'line', data: { datasets: [] },
         options: { responsive: true, maintainAspectRatio: false, parsing: false,
-          scales: ejesXY('r (metros)', 'K(r)') }
+          plugins: { legend: LEYENDA4 }, scales: ejesXY('r (metros)', 'L(r) − r (metros)') }
       });
       const pinta = () => {
-        g.data.datasets = m.correcciones.filter(c => activos[c.correccion]).map(c => ({
-          label: 'K, ' + ETQ[c.correccion], data: curva4(m.r, c.k),
-          borderColor: COL[c.correccion], pointRadius: 0, tension: 0.2
+        g.data.datasets = m.correcciones.filter(c => activos[c.correccion]).map(c => serie4({
+          label: ETQ[c.correccion], data: curva4(m.r, c.l_menos_r),
+          borderColor: COL[c.correccion], borderDash: PUNTEADO[c.correccion]
         }));
-        g.data.datasets.push({ label: 'K bajo CSR', data: curva4(m.r, m.k_teo),
-          borderColor: C4.gris, borderDash: [5, 4], pointRadius: 0 });
+        g.data.datasets.push(serie4(Object.assign({ label: 'CSR', data: curva4(m.r, m.r.map(() => 0)) }, CSR4)));
         g.update();
-        const iso = m.correcciones.find(c => c.correccion === 'isotropic');
-        const tra = m.correcciones.find(c => c.correccion === 'translate');
+        const bl = D4.fig.borde_l;
         lectura4(raiz, [
-          ['sesgo máximo sin corregir', n5(m.sesgo_max_pct, 2) + ' %'],
+          ['encendidas', m.correcciones.filter(c => activos[c.correccion]).map(c => ETQ[c.correccion]).join(', ') || 'ninguna'],
+          ['sesgo máximo de K sin corregir', n5(m.sesgo_max_pct, 2) + ' %'],
           ['a distancia r', n5(m.r_sesgo_max, 0) + ' m'],
+          ['allí, L − r de traslación y sin corregir', n5(bl.traslacion, 0) + ' m y ' + n5(bl.sin, 0) + ' m'],
           ['piezas de la ventana', m.ventana.piezas],
           ['vértices', miles4(m.ventana.vertices)],
           ['isotrópica / traslación', '×' + n5(m.coste.veces_isotropica_sobre_traslacion, 0)],
@@ -3866,31 +4560,31 @@ SIMULADORES_JS = r"""
       const g = new Chart(ctx, {
         type: 'line', data: { datasets: [] },
         options: { responsive: true, maintainAspectRatio: false, parsing: false,
-          scales: ejesXY('r', 'K(r)') }
+          plugins: { legend: { labels: Object.assign({ filter: it => it.text.charAt(0) !== ' ' }, LEYENDA4.labels) } },
+          scales: ejesXY('r', 'L(r) − r') }
       });
       const pinta = () => {
-        const e = D4.m11[CLAVES[i]];
+        const e = D4.m11[CLAVES[i]], l = D4.fig.lmr[CLAVES[i]];
         // LA BANDA DEL 95 %, la misma contra la que se mide la tasa de salida
         // de la última fila (auditoría R2, V01). Antes se dibujaba el mínimo y
         // el máximo de las 999 —un contraste puntual al 0,2 %, del que no se
         // sale ninguna simulación— con la tasa del 95 % debajo.
         const pct = n5(100 * D4.m11.nivel_puntual, 0) + ' %';
         g.data.datasets = [
-          { label: 'techo de la banda del ' + pct, data: curva4(e.r, e.hi95), borderColor: C4.gris,
-            pointRadius: 0, fill: '+1', backgroundColor: 'rgba(138,138,138,0.18)' },
-          { label: 'suelo de la banda del ' + pct, data: curva4(e.r, e.lo95), borderColor: C4.gris,
-            pointRadius: 0 },
-          { label: 'K observada', data: curva4(e.r, e.obs), borderColor: C4.verde,
-            borderWidth: 3, pointRadius: 0, tension: 0.2 },
-          { label: 'K bajo CSR', data: curva4(e.r, e.teo), borderColor: C4.naranja,
-            borderDash: [5, 4], pointRadius: 0 }
+          serie4({ label: 'banda del ' + pct + ' de CSR', data: curva4(e.r, l.hi95), borderColor: '#8a8a8a',
+            pointStyle: 'rect', fill: '+1', backgroundColor: 'rgba(138,138,138,0.28)', tension: 0 }),
+          serie4({ label: ' suelo', data: curva4(e.r, l.lo95), borderColor: '#8a8a8a', tension: 0 }),
+          serie4({ label: 'observada', data: curva4(e.r, l.obs), borderColor: C4.verde, borderWidth: 3, tension: 0 }),
+          serie4(Object.assign({ label: 'CSR', data: curva4(e.r, e.r.map(() => 0)) }, CSR4))
         ];
+        g.options.scales.x.title.text = ejeR4(CLAVES[i]);
+        g.options.scales.y.title.text = CLAVES[i] === 'bogota' ? 'L(r) − r (metros)' : 'L(r) − r (lados)';
         g.update();
         const ts = e.tasa_salida;   // la del patrón elegido, no una cableada
         lectura4(raiz, [
           ['patrón', e.nombre],
           ['simulaciones', miles4(e.nsim)],
-          ['corrección', e.correccion],
+          ['corrección', CORR4[e.correccion]],
           ['¿se sale la observada?', e.sale ? 'sí' : 'no'],
           ['p mínimo posible', n5(D4.m11.p_minimo)],
           ['simulaciones de CSR que se salen', n5(ts.pct, 1) + ' %']
@@ -3917,8 +4611,10 @@ SIMULADORES_JS = r"""
           ]
         },
         options: { responsive: true, maintainAspectRatio: false,
+          // El rótulo del eje lleva dos líneas; en la ventana emergente se leería «39,5 %».
+          plugins: { tooltip: { callbacks: { title: its => 'nsim = ' + esc[its[0].dataIndex].nsim } } },
           scales: { x: { ticks: { maxRotation: 0 }, title: { display: true, text: 'nsim, y nivel de la verde' } },
-                    y: { beginAtZero: true, title: { display: true, text: 'ancho medio de la banda' } } } }
+                    y: { beginAtZero: true, title: { display: true, text: 'ancho medio de la banda de K (lados²)' } } } }
       });
       let i = 0;
       // El barrido entero ya está en el eje x, así que el mando no puede

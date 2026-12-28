@@ -604,6 +604,7 @@ R("10^-59.5", J("m2.urbana.p_log10"), en=(C1,))
 R("456.12", J("m2.urbana.chi2"), en=(C1,))
 R("64", J("m2.urbana.gl"), en=(C1,))
 R("12", J("m2.urbana.celdas_esperanza_baja"), en=(C1,))
+R("5", T("barra de escala: 5 km", desc="leyenda de los dos mapas del módulo 1"), en=(A2,), cx=r"barra")
 R("5", T("al menos 5 puntos esperados", desc="regla del capítulo: al menos 5 puntos esperados por celda"), en=(C1, C3, C4), cx=r"puntos")
 R("5", P("nivel de significancia del 5 %", fn=lambda: 5), en=(C3, F4), cx=r"5 %")
 R("0.05", P("umbral convencional de significancia (p < 0.05)", fn=lambda: 0.05), en=(F2,))
@@ -764,6 +765,16 @@ R("0.02", J("m9.redwood.sin_parejas.r_hasta"), en=(E5,))
 R("3", A(lambda: math.floor(D["m9"]["redwood"]["sin_parejas"]["g_min"]), "parte entera de la g mínima donde no hay parejas"), en=(E5,))
 R("426674", J("m10.frontera.a_rmax.anadidas"), en=(F1,))
 R("12372", J("m10.frontera.a_rmax.reales"), en=(F1,))
+
+
+def _lr_max(corr: str) -> float:
+    """L(r) − r en la última distancia, desde la K publicada: √(K/π) − r."""
+    c = next(c for c in D["m10"]["correcciones"] if c["correccion"] == corr)
+    return math.sqrt(c["k"][-1] / math.pi) - D["m10"]["r"][-1]
+
+
+R("317", A(lambda: _lr_max("translate"), "√(K/π) − r en la última distancia, K de traslación (m10)"), en=(F1,))
+R("-678", A(lambda: _lr_max("none"), "√(K/π) − r en la última distancia, K sin corregir (m10)"), en=(F1,))
 R("21", J("m11.semillas.n"), en=(F4,))
 R("0.022", J("m11.semillas.fijo39_min"), en=(F4,))
 R("0.044", J("m11.semillas.fijo39_max"), en=(F4,))

@@ -70,6 +70,7 @@ def node(codigo: str, entrada: dict | None = None) -> dict:
             f"const ENTRADA = {json.dumps(entrada)};\n"
             "const T = [];\n"
             "const t = (nombre, cond) => T.push([nombre, !!cond]);\n"
+            "const frz = q => q !== 1 && q.toFixed(2) === '1.00' ? q.toFixed(3) : q.toFixed(2);\n"
             "const DATOS = { patrones: ENTRADA.ref.patrones, g: ENTRADA.g };\n"
             "const nueva = (escena, ganchos) => A.maquina(KA.creaDef(DATOS, { escena }), ganchos || {});\n" + codigo)
     r = subprocess.run(["node", "-"], input=prog, capture_output=True, text=True)
@@ -370,6 +371,8 @@ def main() -> int:
           // el pie nombra los empates (la causa medida de la diferencia con la curva publicada), no «r pequeño»
           t(escena + ': el pie atribuye la diferencia con Kest a los empates', /<strong>empates<\/strong>/.test(def.pie) && !/r pequeño/.test(def.pie));
           // la descripción no da coordenadas negativas en «un cuadrado de lado 1» (la ventana de las secuoyas es [0, 1] × [−1, 0])
+          // la escritura de una razón contra el azar: tres decimales si a dos daría «1.00» sin serlo (C4-08)
+          t(escena + ': una razón que redondea a 1.00 sin ser 1 se escribe con tres decimales', frz(0.997) === '0.997' && frz(1.004) === '1.004' && frz(1) === '1.00' && frz(0.99) === '0.99');
           let negativas = 0;
           for (let foco = 0; foco < I.P.redwood.n; foco++) if (/\(-|, -/.test(def.alt(est({ patron: 'redwood', foco })))) negativas++;
           t(escena + ': la descripción no escribe coordenadas negativas (' + negativas + ' puntos)', negativas === 0);
@@ -378,10 +381,10 @@ def main() -> int:
           t(escena + ': el anuncio calla si solo se pasa el ratón', def.anuncio(Object.assign({}, E0, { hover: 3 }), E0) === null);
           t(escena + ': dice el punto nuevo con su cuenta y la del azar', /^Punto \d+ de 62: \d+ vecinos? en su (disco|anillo); el azar daría \d+\.\d\d\.$/.test(def.anuncio(est({ patron: 'redwood', ir: 40, foco: 3, hueco: E0.hueco }), E0)));
           const an = def.anuncio(est({ patron: 'redwood', ir: 58, foco: E0.foco, hueco: E0.hueco }), E0);
-          t(escena + ': y el r nuevo con K' + (escena === 'anillo' ? ' y g' : '') + ', las del cálculo', an.indexOf('r = 0.1450') === 0 && an.indexOf(I.cuenta(est({ patron: 'redwood', ir: 58, foco: E0.foco })).q.toFixed(2)) > 0 &&
-            (escena !== 'anillo' || an.indexOf('g vale ' + ENTRADA.g.redwood.g_obs[58].toFixed(2)) > 0));
+          t(escena + ': y el r nuevo con K' + (escena === 'anillo' ? ' y g' : '') + ', las del cálculo', an.indexOf('r = 0.1450') === 0 && an.indexOf(frz(I.cuenta(est({ patron: 'redwood', ir: 58, foco: E0.foco })).q)) > 0 &&
+            (escena !== 'anillo' || an.indexOf('g vale ' + frz(ENTRADA.g.redwood.g_obs[58])) > 0));
           const vt = def.mandos.find(mm => mm.id === 'ir').valorTexto;
-          t(escena + ': el deslizador dice a un lector r y K, no solo r', /^r = 0\.1450: K vale \d+\.\d\d veces π r²/.test(vt(58, E0)));
+          t(escena + ': el deslizador dice a un lector r y K, no solo r', /^r = 0\.1450: K vale \d+\.\d{2,3} veces π r²/.test(vt(58, E0)));
         }
         if (escena === 'disco') {
           // en el paso 4, cambiar el peso es lo que el paso pide: no se va al paso 2
@@ -397,10 +400,10 @@ def main() -> int:
         const E = est({ patron: 'redwood', ir: 58, foco: I.C.redwood.grupo, hueco: escena === 'anillo' ? 1 : 0 });
         const cu = I.cuenta(E), lec = def.lectura(E).map(l => l[0] + ' = ' + l[1].replace(/<[^>]+>/g, '')).join(' | ');
         // contra las cifras de R, no contra la propia cuenta del motor (que se daría la razón a sí misma)
-        const kR = ENTRADA.ref.patrones.redwood.k_traslacion[58], qR = (kR / (Math.PI * M.rDe(58) ** 2)).toFixed(2);
+        const kR = ENTRADA.ref.patrones.redwood.k_traslacion[58], qR = frz(kR / (Math.PI * M.rDe(58) ** 2));
         t(escena + ': la lectura escribe K/πr² con la K de traslación de R (' + qR + ')', lec.indexOf(qR) >= 0);
         if (escena === 'anillo') {
-          t('anillo: y g con la publicada en ese nodo (' + ENTRADA.g.redwood.g_obs[58].toFixed(2) + ')', lec.indexOf('g, todo el patrón = ' + ENTRADA.g.redwood.g_obs[58].toFixed(2)) >= 0);
+          t('anillo: y g con la publicada en ese nodo (' + frz(ENTRADA.g.redwood.g_obs[58]) + ')', lec.indexOf('g, todo el patrón = ' + frz(ENTRADA.g.redwood.g_obs[58])) >= 0);
           t('anillo: con el anillo puesto, los vecinos de la lectura son los del anillo (' + cu.nAnillo + '), no los del disco (' + cu.nDisco + ')',
             lec.indexOf('vecinos de este punto = ' + cu.nAnillo + ' en el anillo') >= 0);
           const Ed = est({ patron: 'redwood', ir: 58, foco: I.C.redwood.grupo, hueco: 0 });

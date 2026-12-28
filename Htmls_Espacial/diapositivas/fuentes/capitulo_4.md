@@ -79,11 +79,11 @@ Las sedes son las mismas del capítulo 1, ahora usadas como lo que son: un patr�
 
 ## Misma ciudad, mismo dato, dos ventanas: 5.69321 sedes/km² contra 1.35200 {columnas=1:1:2}
 
-![Sedes dentro del perímetro urbano](recursos/cap4/m1-1.png){alto=440}
+![Sedes dentro del perímetro urbano; barra, 5 km](recursos/cap4/m1-1.png){alto=440}
 
 |||
 
-![Las mismas sedes en el Distrito Capital completo](recursos/cap4/m1-2.png){alto=440}
+![Las mismas sedes en el Distrito Capital; en oscuro, el perímetro urbano; barra, 5 km](recursos/cap4/m1-2.png){alto=440}
 
 |||
 
@@ -236,7 +236,7 @@ Media y varianza casi iguales a λ|W|: es la firma de Poisson (la binomial tiene
 <small>Fuente: módulo 4 · `datos › m4`.</small>
 
 ???
-Contexto del ejemplo. Qué ilustra: la propiedad (1) de CSR, que el número de puntos varía de una realización a otra. De dónde sale: 2 000 realizaciones simuladas con `rpoispp` de spatstat en R, semilla 4026, no es un dato observado. Por qué importa: es la base para saber cuánto se mueve el azar, que se cobra con las envolventes del módulo 11. La barra verde son las realizaciones y la línea naranja, la Poisson teórica. Con solo una realización no habría manera de ver que n cambia. Detalle en el módulo 4.
+Contexto del ejemplo. Qué ilustra: la propiedad (1) de CSR, que el número de puntos varía de una realización a otra. De dónde sale: 2 000 realizaciones simuladas con `rpoispp` de spatstat en R, semilla 4026, no es un dato observado. Por qué importa: es la base para saber cuánto se mueve el azar, que se cobra con las envolventes del módulo 11. La barra verde son las realizaciones y la línea a trazos, la Poisson teórica. Con solo una realización no habría manera de ver que n cambia. Detalle en el módulo 4.
 
 ## Una R de 0.95 en una realización de CSR: ¿qué se concluye? {.pregunta}
 
@@ -317,7 +317,7 @@ Contexto del ejemplo. Qué ilustra: que el χ² no ve cómo se colocan los punto
 
 ## El veredicto cambia con el tamaño de la celda cuando al test le falta potencia en alguna rejilla
 
-![Secuoyas: χ² por lado de rejilla, de 2×2 a 20×20. Gris: no rechaza al 5 %. Naranja: rechaza. Pálido: alguna celda espera menos de 5 puntos](recursos/cap4/m6-1.png){alto=250}
+![Secuoyas: χ² por lado de rejilla, de 2×2 a 20×20. Gris: no rechaza al 5 %. Naranja: rechaza. Pálido: alguna celda espera menos de 5 puntos. A trazos: los dos valores críticos](recursos/cap4/m6-1.png){alto=250}
 
 ::: info Dato
 Rejillas que rechazan, de 10 tamaños: secuoyas **9**, pinos japoneses **0**, sedes de Bogotá **10**.
@@ -596,7 +596,7 @@ Las distancias son hipotéticas: el enunciado del cuestionario las pone para dar
 
 ## g mira solo el anillo: vuelve a 1 en r = 0.1450 mientras K sigue por encima
 
-![Secuoyas: g(r) y K observada sobre K teórica, las dos como razón contra CSR; la gris, el 1 de las dos](recursos/cap4/m9-1.png){alto=250}
+![Secuoyas: g(r) y K observada sobre K teórica, las dos como razón contra CSR; a trazos, el 1 de las dos](recursos/cap4/m9-1.png){alto=250}
 
 ::: info Dato
 Secuoyas: g alcanza **3.27862** en r = **0.02250** y vuelve a 1 en r = **0.1450**; K sigue por encima de su teórica y no vuelve.
@@ -609,7 +609,7 @@ Esa distancia estima hasta dónde llega el exceso de parejas, no el diámetro de
 <small>Fuente: módulo 9 · `datos › m9.redwood`.</small>
 
 ???
-Bajo CSR g vale 1 en todo r. g es la derivada de K normalizada: mira solo el anillo, no el disco. La figura es el estado inicial del simulador del módulo 9 (secuoyas): las dos curvas comparten eje porque las dos son razones contra CSR, y la gris en 1 vale para ambas. En Bogotá, g no tiene pico: vale 1.60833 en el primer nodo, 59 m. Ese máximo en el borde izquierdo no es una escala característica: es donde empieza a mirarse. El último nodo, 1.01105, no dice nada solo; entre 4000 m y el final la media de g es 1.071 y ninguna de 199 simulaciones de CSR llega (la mayor, 1.040); el tramo se eligió mirando la curva, así que no es un contraste. En las secuoyas no hay parejas a menos de 0.02 y la g dibujada pasa de 3: es el suavizado de `pcf()`. Que g cruce 1 no es obligado: en un proceso de Thomas la teórica se acerca a 1 sin cruzarlo.
+Bajo CSR g vale 1 en todo r. g es la derivada de K normalizada: mira solo el anillo, no el disco. La figura es el estado inicial del simulador del módulo 9 (secuoyas): las dos curvas comparten eje porque las dos son razones contra CSR, y la línea a trazos en 1 vale para ambas. En Bogotá, g no tiene pico: vale 1.60833 en el primer nodo, 59 m. Ese máximo en el borde izquierdo no es una escala característica: es donde empieza a mirarse. El último nodo, 1.01105, no dice nada solo; entre 4000 m y el final la media de g es 1.071 y ninguna de 199 simulaciones de CSR llega (la mayor, 1.040); el tramo se eligió mirando la curva, así que no es un contraste. En las secuoyas no hay parejas a menos de 0.02 y la g dibujada pasa de 3: es el suavizado de `pcf()`. Que g cruce 1 no es obligado: en un proceso de Thomas la teórica se acerca a 1 sin cruzarlo.
 
 ## K mira todas las escalas, pero acumula, supone λ constante y no mira lejos {columnas=1:1}
 
@@ -640,7 +640,7 @@ Referencia de la última desventaja: Baddeley y Silverman (1984), Biometrics 40,
 |---|---|---|
 | Clark-Evans R | Distancia al vecino, sobre la del azar | R = 0.82371 |
 | χ² de cuadrantes | Conteos por celda frente a los del azar | rechaza en las 10 rejillas |
-| G(r) | Puntos con vecino a r o menos | mediana 145.52 m (CSR: 196.86 m) |
+| G(r) | Puntos con vecino a r o menos | mediana 145.52 m, sin corregir el borde (CSR: 196.86 m) |
 | F(r) | Sitios con un punto a r o menos: los huecos | mediana 222.83 m |
 | J(r) | (1 − G) / (1 − F) | por debajo de 1 en 67 distancias |
 :::
@@ -686,7 +686,7 @@ Cierra la síntesis de los módulos 3 a 9: los ocho resúmenes caen del mismo la
 
 ## Ignorar el borde añade dirección: K, hacia «más regular»
 
-![Sedes de Bogotá: K sin corregir, K de traslación y K bajo CSR](recursos/cap4/m10-1.png){alto=210}
+![Sedes de Bogotá en L(r) − r, la K en la escala de r: sin corregir, de traslación y CSR, que es el 0](recursos/cap4/m10-1.png){alto=210}
 
 ::: info Dato
 La K sin corregir queda hasta un **29.6 %** por debajo de la corregida; el máximo, en r = **5868** m. En el Mac del autor (R 4.4.1, 12 núcleos), la isotrópica tardó **555** veces más que la de traslación.
@@ -699,14 +699,14 @@ Sin corregir, K solo puede contar de menos. Corregir supone que fuera el patrón
 <small>Fuente: módulo 10 · `datos › m10`. Las envolventes usan la corrección de traslación, y se declara.</small>
 
 ???
-Hay tres correcciones clásicas —de borde, de traslación e isotrópica—. Las de traslación e isotrópica eligen el peso w_ij; la de borde toma como centros solo los puntos a más de r del borde. En F, que mide huecos, ignorar el borde empuja al revés, hacia «más agregado»; J casi no se mueve. Sobre la ventana de Bogotá (22 piezas, 5 agujeros, 13 767 vértices) la isotrópica tiene que cortar, pareja a pareja, un círculo contra un contorno de 13 767 vértices: lo que se paga es el borde, no n. Los tiempos (0.22 s la de traslación y 122.66 s la isotrópica por estimación de K) salen del JSON del precálculo, medidos en R 4.4.1 sobre un Mac de 12 núcleos: en otra máquina serán otros, y por eso la diapositiva dice dónde se midieron. El 29.6 % se mide respecto de la K corregida por traslación.
+Hay tres correcciones clásicas —de borde, de traslación e isotrópica—. Las de traslación e isotrópica eligen el peso w_ij; la de borde toma como centros solo los puntos a más de r del borde. En F, que mide huecos, ignorar el borde empuja al revés, hacia «más agregado»; J casi no se mueve. Sobre la ventana de Bogotá (22 piezas, 5 agujeros, 13 767 vértices) la isotrópica tiene que cortar, pareja a pareja, un círculo contra un contorno de 13 767 vértices: lo que se paga es el borde, no n. Los tiempos (0.22 s la de traslación y 122.66 s la isotrópica por estimación de K) salen del JSON del precálculo, medidos en R 4.4.1 sobre un Mac de 12 núcleos: en otra máquina serán otros, y por eso la diapositiva dice dónde se midieron. El 29.6 % se mide en K, respecto de la corregida por traslación; la figura va en L(r) − r, donde la diferencia se ve: a 5868 m, 317 m la de traslación y −678 m la sin corregir.
 
 ## Una banda al 95 % por punto no contrasta la curva: la mitad del azar puro se sale
 
-![Pinos japoneses (aleatorios): banda del 95 % en cada r, de 999 simulaciones de CSR, y K observada](recursos/cap4/m11-1.png){alto=200}
+![Pinos japoneses (aleatorios): banda del 95 % en cada r, de 999 simulaciones de CSR, y la observada, en L(r) − r](recursos/cap4/m11-1.png){alto=230}
 
 ::: info Dato
-De 999 simulaciones de CSR puro, se salen de su banda en algún r: **52.2523 %** en las sedes, **52.1522 %** en las secuoyas y **51.0511 %** en los pinos. La observada de los pinos se sale cerca de r = **0.15**, tan poco que no se ve, y el test global no rechaza (p = **0.30000**).
+De 999 simulaciones de CSR puro, se salen de su banda en algún r: **52.2523 %** en las sedes, **52.1522 %** en las secuoyas y **51.0511 %** en los pinos. La observada de los pinos se sale por muy poco cerca de r = **0.15**, y el test global no rechaza (p = **0.30000**).
 :::
 
 ::: tip Interpretación
