@@ -84,6 +84,12 @@ El 2026-12-07 entró el formato de los números de los gráficos (el bloque `num
 la plantilla, PR #47): de 903.0 a **905.6 KB**; la cota con el arnés, 905.6 < 960 < 1217.6, y
 quedan 54 KB de margen. El tope no se mueve.
 
+El 2026-12-27 entraron por fin los siete rojos de la auditoría R2 de octubre (la rama del PR #31,
+que se había quedado sin fusionar): la banda del 95 % de `cap4-envolvente` en los tres patrones
+(V01), que es casi todo el peso, la segunda línea de `cap4-cuadrantes` (V02), las parejas y el p de
+Monte Carlo del módulo 6 (V05) y la prosa. El mínimo y el máximo siguen en el JSON porque los lee el
+abanico del módulo 8. De 926.5 a **939.8 KB**; el tope no se mueve.
+
 Uso:  python3 precalculo/audita_texto_cap4.py
 Devuelve 1 si algo falla.
 """
@@ -134,7 +140,10 @@ DEBE_CUBRIR = [
     # Módulo 2 — la intensidad
     ("la intensidad λ", "intensidad"),
     ("el estimador por conteo", "n entre el área"),
-    ("que λ puede no ser constante", "no tiene una sola"),
+    # Y que los conteos no deciden si lo es (auditoría R2, V03): el marcador
+    # era «no tiene una sola», la conclusión que el módulo 5 dice que el χ²
+    # no puede sacar y que la trampa 3 marca incorrecta.
+    ("que λ puede no ser constante, y los conteos no lo deciden", "los conteos no lo dicen"),
     # Módulo 3 — los tres regímenes
     ("el régimen aleatorio", "aleatorio"),
     ("el régimen regular", "regular"),
@@ -240,8 +249,12 @@ AFIRMACIONES = [
      "no dice nada"),
     ("dice exactamente qué es lo que el χ² no mira",
      "dentro de su celda"),
-    ("declara la ceguera del χ² por debajo del tamaño de celda",
-     "menor que el cuadrante"),
+    # Lo que de la escala menor que la celda le llega al χ² y lo que no
+    # (auditoría R2, V06). Exigía «ciego a toda estructura de escala menor
+    # que el cuadrante», que es falso para el agrupamiento: unos grumos
+    # pequeños vuelven desiguales los conteos y el χ² los detecta.
+    ("dice que los grumos pequeños le llegan por los conteos y una regularidad suave no",
+     "una regularidad suave a esa escala apenas los mueve"),
     ("dice que pasar el test de cuadrantes no certifica aleatoriedad",
      "no certifica aleatoriedad"),
     ("repite la lección del capítulo 3: la escala es parte del resultado",
