@@ -4327,6 +4327,9 @@ solucion_cap4 <- function() {
       list(paso = "Área urbana (km²)", valor = v1$area_km2),
       list(paso = "Área del D.C. (km²)", valor = v2$area_km2),
       list(paso = "Área de la envolvente convexa (km²)", valor = v3$area_km2),
+      list(paso = "Lambda, perímetro urbano (sedes por km²)", valor = v1$lambda_km2),
+      list(paso = "Lambda, D.C. (sedes por km²)", valor = v2$lambda_km2),
+      list(paso = "Lambda, envolvente convexa (sedes por km²)", valor = v3$lambda_km2),
       list(paso = "Cociente entre la lambda mayor y la menor",
            valor = r10(max(lams) / min(lams)))),
     solucion = list(
@@ -4383,6 +4386,16 @@ solucion_cap4 <- function() {
   k1 <- l_de(swedishpines);   k2 <- l_de(sw_reb)
   ce1 <- r10(clarkevans(swedishpines)[["naive"]])
   ce2 <- r10(clarkevans(sw_reb)[["naive"]])
+  # La 5×5 sobre 71 árboles rompe la regla de las 5 esperanzas: se declara
+  # y se mide qué cambia con el p de Monte Carlo, que no usa la
+  # aproximación (semilla propia; no mueve nada de lo que sigue, que fija
+  # la suya).
+  esp2 <- npoints(swedishpines) / NXE^2
+  p_mc2 <- local({
+    set.seed(4129L)
+    suppressWarnings(quadrat.test(swedishpines, nx = NXE, ny = NXE,
+      method = "MonteCarlo", nsim = 19999L, verbose = FALSE))$p.value
+  })
 
   E$e2 <- list(
     titulo = "El χ² que no ve",
@@ -4392,11 +4405,15 @@ solucion_cap4 <- function() {
       "pero repartiéndolos al azar dentro de la suya. Calcula para los dos",
       "el χ² del test de cuadrantes, el índice de Clark-Evans y el",
       "máximo de |L(r) − r|. ¿Cuáles de las tres cifras los distinguen y",
-      "cuál no? Di en una frase qué es exactamente lo que el χ² no mira."),
+      "cuál no? Di en una frase qué es exactamente lo que el χ² no mira.",
+      "Antes de leer ningún p-valor, mira cuántos árboles espera cada celda."),
     pasos = list(
       list(paso = "χ² del patrón original", valor = c1$chi2),
       list(paso = "χ² del patrón rebarajado", valor = c2$chi2),
       list(paso = "Diferencia entre los dos χ²", valor = r10(c2$chi2 - c1$chi2)),
+      list(paso = "Árboles esperados en cada una de las 25 celdas", valor = r10(esp2)),
+      list(paso = "p del χ² con la aproximación (dos colas)", valor = c1$p_valor),
+      list(paso = "p del χ² por Monte Carlo (19 999 simulaciones)", valor = signif(p_mc2, 6)),
       list(paso = "R de Clark-Evans, original", valor = ce1),
       list(paso = "R de Clark-Evans, rebarajado", valor = ce2),
       list(paso = "max |L(r) − r|, original", valor = k1$max_desvio),
@@ -4417,8 +4434,17 @@ solucion_cap4 <- function() {
       "conteos, es ciego a cómo se colocan los puntos dentro de cada una.",
       "Por eso pasar el test de cuadrantes no es un certificado de",
       "aleatoriedad: es un certificado de que los CONTEOS son compatibles",
-      "con la aleatoriedad, que es mucho menos.")
+      "con la aleatoriedad, que es mucho menos.",
+      sprintf(paste("Un aviso sobre el p-valor: cada celda espera %.2f árboles,",
+        "menos de los 5 que pide la regla, así que R avisa de que la",
+        "aproximación puede ser mala. Aquí se comprueba: por Monte Carlo,",
+        "que no la usa, sale %.3f frente a %.3f, y en los dos casos el test",
+        "no rechaza. Eso tampoco prueba que los pinos sean aleatorios:",
+        "Clark-Evans ve en el patrón original una regularidad que esta",
+        "rejilla no recoge."), esp2, p_mc2, c1$p_valor))
   )
+  exige2 <- c1$p_valor > 0.05 && p_mc2 > 0.05 && ce1 > 1
+  if (!exige2) stop("E2: la lectura dice que el test no rechaza y que R ve regularidad")
 
   # -------------------------------------------------------------------
   # E3 · El cuadrante que rechaza por el motivo equivocado
@@ -4437,6 +4463,12 @@ solucion_cap4 <- function() {
                vacias = sum(qc == 0), pct_vacias = r10(100 * mean(qc == 0)),
                chi2 = r10(te$statistic), gl = as.integer(te$parameter["df"]),
                p_valor = signif(te$p.value, 6),
+               # Por el logaritmo: el p del D.C. es menor que el menor número
+               # que cabe en la máquina, y log10(0) no es una respuesta. Es el
+               # de dos colas, como `te$p.value` (las dos colas suman el doble
+               # de la menor, y aquí la menor es la de arriba).
+               log10_p = r10(pmin(0, (log(2) + pchisq(te$statistic, te$parameter["df"],
+                                          lower.tail = FALSE, log.p = TRUE)) / log(10))),
                esperanza_min = r10(min(esp)),
                celdas_esperanza_baja = sum(esp < 5),
                rechaza = as.integer(te$p.value < 0.05))
@@ -4473,6 +4505,12 @@ solucion_cap4 <- function() {
   baja10_urb <- b_urb$celdas_esperanza_baja[b_urb$nx == 10L]
   baja10_dc  <- b_dc$celdas_esperanza_baja[b_dc$nx == 10L]
 
+  # Fuera del perímetro SÍ hay sedes: el reparto por localidad, del dato.
+  fuera_u <- !inside.owin(XY[, 1], XY[, 2], p_urb$window)
+  n_fuera <- as.integer(sum(fuera_u))
+  por_loc <- sort(table(cole$localidad[fuera_u]), decreasing = TRUE)
+  n_sumapaz <- as.integer(por_loc[["Sumapaz"]])
+
   E$e3 <- list(
     titulo = "El cuadrante que rechaza por el motivo equivocado",
     enunciado = paste(
@@ -4481,8 +4519,9 @@ solucion_cap4 <- function() {
       "el Distrito Capital completo. Anota en cada caso el χ², el",
       "p-valor, cuántas celdas quedan vacías y cuántas tienen esperanza",
       "menor que 5. Los dos rechazan la hipótesis de Poisson homogéneo.",
-      "Explica por qué NO están diciendo lo mismo, y cuál de los dos",
-      "rechazos no dice nada sobre cómo se distribuyen los colegios."),
+      "Explica por qué NO están diciendo lo mismo, y cuál de los dos mide",
+      "sobre todo dónde hay suelo urbano y no cómo se reparten los colegios",
+      "dentro de él."),
     pasos = list(
       list(paso = "Tamaños de rejilla barridos", valor = length(NXS)),
       list(paso = "Rechazos al 5 %, ventana urbana", valor = as.integer(sum(b_urb$rechaza))),
@@ -4493,6 +4532,10 @@ solucion_cap4 <- function() {
            valor = b_dc$pct_vacias[b_dc$nx == 10L]),
       list(paso = "χ² con 10×10, urbana", valor = b_urb$chi2[b_urb$nx == 10L]),
       list(paso = "χ² con 10×10, D.C.", valor = b_dc$chi2[b_dc$nx == 10L]),
+      list(paso = "log₁₀ del p-valor con 10×10, urbana", valor = b_urb$log10_p[b_urb$nx == 10L]),
+      list(paso = "log₁₀ del p-valor con 10×10, D.C.", valor = b_dc$log10_p[b_dc$nx == 10L]),
+      list(paso = "Sedes fuera del perímetro urbano", valor = n_fuera),
+      list(paso = "De ellas, en Sumapaz", valor = n_sumapaz),
       list(paso = sprintf("Celdas con esperanza < 5 con 10×10, urbana (de %d vivas)",
                           b_urb$celdas[b_urb$nx == 10L]), valor = baja10_urb),
       list(paso = sprintf("Celdas con esperanza < 5 con 10×10, D.C. (de %d vivas)",
@@ -4503,6 +4546,8 @@ solucion_cap4 <- function() {
            valor = length(respetan(b_dc)))),
     solucion = list(
       nxs = NXS, urbana = as.list(b_urb), dc = as.list(b_dc),
+      sedes_fuera = n_fuera, sumapaz = n_sumapaz,
+      fuera_por_localidad = as.list(setNames(as.integer(por_loc), names(por_loc))),
       rechazos_urbana = as.integer(sum(b_urb$rechaza)),
       rechazos_dc = as.integer(sum(b_dc$rechaza)),
       chi2_veces = r10(b_dc$chi2[b_dc$nx == 10L] / b_urb$chi2[b_urb$nx == 10L]),
@@ -4514,11 +4559,13 @@ solucion_cap4 <- function() {
       rejillas_supuesto_dc = I(respetan(b_dc))),
     lectura = paste(
       "Los dos rechazan, y el del D.C. rechaza mucho más fuerte. Pero el",
-      "D.C. incluye Sumapaz, los cerros orientales y el suelo rural: celdas",
-      "enteras con cero sedes porque allí no vive nadie, no porque los",
-      "colegios se eviten. Ese χ² mide que la CIUDAD no ocupa todo el",
-      "Distrito, que es cierto y no es una propiedad del patrón puntual.",
-      "El rechazo sobre la ventana urbana sí habla de los colegios. La",
+      "D.C. incluye Sumapaz, los cerros orientales y el suelo rural, donde",
+      sprintf("hay muy pocas sedes: fuera del perímetro urbano quedan %d, y %d", n_fuera, n_sumapaz),
+      "están en Sumapaz. De ahí las celdas enteras con cero sedes, no de que",
+      "los colegios se eviten. Ese χ² mide sobre todo que la ciudad y el",
+      "campo no tienen la misma intensidad. El de la ventana urbana habla de",
+      "cómo se reparten las sedes dentro de la ciudad, sin decir si se debe a",
+      "una intensidad que cambia o a que se agrupan. La",
       "regla que queda: antes de interpretar un test sobre un patrón,",
       "hay que poder defender que la ventana es el sitio donde los puntos",
       "PODRÍAN haber estado. Si no, el test contesta a una pregunta sobre",
@@ -4526,8 +4573,8 @@ solucion_cap4 <- function() {
       sprintf(paste(
         "Queda el supuesto, que el enunciado pide anotar y que se mira antes",
         "que ningún p-valor: con 10×10 ya hay %d celdas urbanas y %d del D.C.",
-        "con esperanza menor que 5, así que los dos χ² de esa rejilla se",
-        "apoyan en una aproximación que no vale. De las %d rejillas, la",
+        "con esperanza menor que 5, así que los p-valores de esa rejilla se",
+        "apoyan en una aproximación de la que no conviene fiarse. De las %d rejillas, la",
         "urbana solo lo respeta con %s, y el D.C. solo con %s. En ninguna de",
         "las dos se rompe de una vez al afinar: las dos ventanas recortan las",
         "celdas del borde, y la esperanza mínima sube y baja con la rejilla en",
@@ -4605,10 +4652,10 @@ solucion_cap4 <- function() {
       "Las dos cosas son ciertas y no se contradicen: la banda puntual y",
       "el test global no contestan a la misma pregunta. Pero el giro del",
       "ejercicio está en los otros tres p-valores. El estadístico de dclf",
-      "integra (K observada − K media)² sobre r, y K crece como r², así",
-      "que las desviaciones a r grande pesan cientos de veces más que las",
-      "de r pequeño. En `cells` toda la señal está a r pequeño —las",
-      "células se estorban a corta distancia— y el rango largo la ahoga.",
+      "integra (K observada − K teórica)² sobre r, y lo que K se mueve de una",
+      "simulación a otra crece con r, así que el azar de las r grandes pesa",
+      "mucho más que el de las pequeñas. En `cells` la señal está a r",
+      "pequeño —no hay ninguna pareja muy cercana— y el rango largo la diluye.",
       "Restringir r, o usar L, que está estabilizada en varianza, la",
       "devuelve. Conclusión incómoda y necesaria: el test global no es una",
       "máquina objetiva; el estadístico y el rango de r son decisiones del",
@@ -4629,6 +4676,17 @@ solucion_cap4 <- function() {
   names(cur) <- names(ks)
   dif <- (cur$translate - cur$none) / pmax(cur$translate, 1e-9)
   i_max <- which.max(dif)
+  # LA DE BORDE SE COMPARA DONDE EXISTE. Solo usa de centro las sedes que
+  # están a más de r del borde, y en el r del sesgo máximo no queda
+  # ninguna: `ppp_curva()` repetiría ahí el último valor calculado. Se
+  # compara en 3 km, donde quedan muchas, y sin interpolar.
+  b_i <- bdist.points(p_urb)
+  R_BORDE <- 3000
+  k3 <- Kest(p_urb, correction = c("border", "translate"), r = seq(0, R_BORDE, length.out = 513))
+  borde3_pct <- r10(100 * (k3$border[513] / k3$trans[513] - 1))
+  centros3 <- as.integer(sum(b_i > R_BORDE))
+  if (sum(b_i > rg[i_max]) != 0L || centros3 < 300L)
+    stop("E5: la lectura dice que en el r del sesgo máximo no queda ningún centro, y que a 3 km sí hay muchos")
   # LA CORRECCIÓN DEL LIBRO NO EXISTE PARA ESTA VENTANA, y eso es parte
   # del ejercicio. `clarkevans()` devuelve la de Donnelly solo si la
   # ventana es un RECTÁNGULO —su fórmula lleva el perímetro de uno—, y la
@@ -4652,20 +4710,25 @@ solucion_cap4 <- function() {
   ce_cells <- clarkevans(cells)
 
   E$e5 <- list(
-    titulo = "El borde empuja siempre hacia el mismo lado",
+    titulo = "El borde empuja a K siempre hacia el mismo lado",
     enunciado = paste(
       "Sobre las sedes del perímetro urbano, estima K(r) sin corrección de",
       "borde, con corrección de borde simple y con corrección de",
       "traslación. Calcula en qué porcentaje se queda la versión sin",
-      "corregir por debajo de la corregida, y a qué distancia r es máxima",
+      "corregir por debajo de la corregida por traslación, que es la de",
+      "referencia aquí, y a qué distancia r es máxima",
       "esa diferencia. Después compara el índice de Clark-Evans sin",
       "corregir con el de Donnelly. Responde: al ignorar el efecto de",
       "borde, ¿el patrón parece más agregado o más regular de lo que es?",
-      "¿Por qué el sesgo tiene siempre el mismo signo?"),
+      "¿Por qué el sesgo de K sin corregir tiene siempre el mismo signo?"),
     pasos = list(
       list(paso = "Sedes en la ventana", valor = npoints(p_urb)),
       list(paso = "Sesgo máximo de K sin corregir (%)", valor = r10(100 * dif[i_max])),
       list(paso = "r en que el sesgo es máximo (m)", valor = r10(rg[i_max])),
+      list(paso = "Mayor distancia de una sede al borde (m)", valor = r10(max(b_i))),
+      list(paso = "Sedes a más de 3000 m del borde", valor = centros3),
+      list(paso = "A 3000 m, K con corrección de borde respecto de la de traslación (%)",
+           valor = borde3_pct),
       list(paso = "R de Clark-Evans sin corregir", valor = ce_naive),
       list(paso = "R de Clark-Evans corregida por cdf", valor = ce_cdf),
       list(paso = "Diferencia entre las dos R", valor = r10(ce_cdf - ce_naive)),
@@ -4676,7 +4739,8 @@ solucion_cap4 <- function() {
       perimetro_km = r10(perimeter(p_urb$window) / 1000),
       sesgo_max_pct = r10(100 * dif[i_max]), r_sesgo_max = r10(rg[i_max]),
       k_sin_corregir = r10(cur$none[i_max]), k_traslacion = r10(cur$translate[i_max]),
-      k_borde = r10(cur$border[i_max]),
+      r_borde = R_BORDE, centros_borde = centros3, borde_respecto_traslacion_pct = borde3_pct,
+      distancia_max_al_borde = r10(max(b_i)),
       clark_evans_naive = ce_naive, clark_evans_cdf = ce_cdf,
       donnelly_disponible = ce_donnelly_disponible,
       donnelly_en_cells = r10(unname(ce_cells[["Donnelly"]])),
@@ -4687,19 +4751,27 @@ solucion_cap4 <- function() {
     lectura = paste(
       "Sin corregir, K se queda hasta un",
       sprintf("%.1f %%", 100 * dif[i_max]),
-      "por debajo, y el signo no es casualidad: un punto cerca del borde",
-      "tiene vecinos fuera de la ventana que nadie observó, así que el",
-      "estimador cuenta menos vecinos de los que hay. Faltan siempre",
-      "vecinos, nunca sobran. Por eso ignorar el borde empuja SIEMPRE",
-      "hacia «más regular de lo que es», y por eso el error es peligroso:",
-      "no añade ruido, añade una dirección. Con una ventana como la de",
+      "por debajo de la de traslación, y el signo no es casualidad: sin",
+      "corregir, de un punto cerca del borde solo se cuentan los vecinos de",
+      "dentro, nunca más de los que hay. Por eso en lo que cuenta vecinos (K,",
+      "L, g, G y la R de Clark-Evans) ignorar el borde empuja hacia «más",
+      "regular», y no añade ruido sino una dirección. La F, que mide huecos,",
+      "se va al lado contrario (módulo 10). Las dos correcciones tampoco",
+      sprintf("coinciden entre sí: a 3000 m la de borde da un %.1f %% %s que la de",
+              abs(borde3_pct), if (borde3_pct > 0) "más" else "menos"),
+      "traslación. No se comparan en el r del sesgo máximo porque allí la de",
+      "borde no existe: solo toma como centros las sedes que están a más de r",
+      sprintf("del borde, y ninguna está a más de %.0f m.", max(b_i)),
+      "Y en Bogotá la corrección supone que el patrón sigue igual",
+      "fuera del perímetro, donde la ciudad en realidad se acaba: el módulo",
+      "10 lo mide. Con una ventana como la de",
       "Bogotá —22 piezas, 5 agujeros y un perímetro larguísimo para su área—",
       "hay mucho",
       "más borde que en el cuadrado de un libro de texto, y el sesgo crece",
       "con r porque a r grande casi todos los discos tocan el borde.",
-      "Clark-Evans lo confirma por su lado: R pasa de", sprintf("%.4f", ce_naive),
+      "Clark-Evans va en el mismo sentido: R pasa de", sprintf("%.4f", ce_naive),
       "sin corregir a", sprintf("%.4f", ce_cdf), "con la corrección, o sea",
-      "que sin corregir el patrón parecía MENOS agregado de lo que es.",
+      "que sin corregir el patrón parecía MENOS agregado.",
       "Y hay una lección de más, que solo aparece con datos reales: la",
       "corrección de Donnelly, la que traen los libros, NO está disponible",
       "aquí. Su fórmula lleva el perímetro de un rectángulo, y la ventana",

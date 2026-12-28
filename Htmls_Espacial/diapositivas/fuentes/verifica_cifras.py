@@ -660,9 +660,8 @@ R("0.037494", I("m7.bogota.g_emp_en_cero", "g0:bogota", "G sin corregir en r = 0
 R("79", I("m7.bogota.coincidentes", "dup:sedes"), en=(D5,))
 R("3.74941", I("m7.bogota.coincidentes_pct", "dup:pct"), en=(D5,))
 R("3", I("m7.duplicados.maximo_por_sitio", "dup:max"), en=(D5,))
-R("39", IO("dup:sitios", "sitios con coordenadas repetidas, contados en el CSV (el capítulo dice 40: ver hallazgos)"), en=(D5,))
+R("39", IO("dup:sitios", "sitios con coordenadas repetidas, contados en el CSV (m7.duplicados.sitios)"), en=(D5,))
 R("38", IO("dup:sitios2", "sitios con exactamente dos sedes (CSV)"), en=(D5,))
-R("40", [J("m7.duplicados.repetidos"), IO("dup:sobrantes", "n − sitios distintos = 40 sedes «sobrantes» (no 40 sitios)")], en=(D5,))
 R("2067", [J("m7.duplicados.distintos"), IO("dup:distintos", "coordenadas distintas (CSV)")], en=(D5,))
 R("0.29192", J("m7.japanesepines.j_min"), en=(D6,))
 R("1.50037", J("m7.japanesepines.j_max"), en=(D6,))
@@ -699,8 +698,6 @@ R("2495", [J("m3.bogota.nn_max"), IO("nnmax:bogota", "mayor distancia al vecino 
 R("10", JS("e3.solucion.rechazos_urbana"), en=(E7,))
 # ---- F · borde y envolventes -------------------------------------------------------------
 R("29.6", [J("m10.sesgo_max_pct"), JS("e5.solucion.sesgo_max_pct")], en=(F1,))
-R("29.60530", J("m10.sesgo_max_pct"), en=(F1,))
-R("29.60510", JS("e5.solucion.sesgo_max_pct"), en=(F1,))
 # Los tiempos los escribió R en el JSON (medidos en el Mac del autor): se cotejan como cualquier
 # salida. Que en otra máquina sean otros lo dice la diapositiva con palabras, no una marca.
 def _seg(corr):
@@ -750,27 +747,38 @@ R(["39", "19"], A(lambda: D["meta"]["nsim_escala"], "valores de nsim barridos en
 R("0.05000", A(lambda: 2 / (39 + 1), "nivel puntual por defecto = 2 / (nsim + 1) con nsim = 39"), en=(F4,))
 R("0.00200", A(lambda: 2 / (999 + 1), "nivel puntual por defecto = 2 / (nsim + 1) con nsim = 999"), en=(F4,))
 R("1.84853", J("m11.escala_resumen.veces_defecto"), en=(F4,))
-R("1.29989", J("m11.escala_resumen.veces_5pct_alcanzable"), en=(F4,))
 R("3x3", A(lambda: [nx for nx, eb, rz in zip(D["m6"]["nxs"], D["m6"]["redwood"]["celdas_esperanza_baja"], D["m6"]["redwood"]["rechaza"])
                     if eb == 0 and rz][0], "única rejilla que respeta el supuesto y rechaza"), en=(C4,))
+
+
+# ---- G · R1b (2026-12-27) ----------------------------------------------------------------
+R("65", J("m4.lambda"), en=("Una R de 0.95",))
+R("5", P("regla práctica del χ²: al menos 5 puntos esperados por celda", fn=lambda: 5), en=(C4, "Sobre las secuoyas"))
+R("9", J("m6.redwood.rechazos_mc"), en=(C4,))
+R("10", A(lambda: len(D["m6"]["nxs"]), "rejillas barridas en el módulo 6"), en=(C4,))
+R("4000", J("m9.bogota.tramo.desde"), en=(E5, E8))
+R("1.071", J("m9.bogota.tramo.media"), en=(E5, E8))
+R("199", J("m9.bogota.tramo.nsim"), en=(E5, E8))
+R("1.040", J("m9.bogota.tramo.sim_media_max"), en=(E5,))
+R("0.02", J("m9.redwood.sin_parejas.r_hasta"), en=(E5,))
+R("3", A(lambda: math.floor(D["m9"]["redwood"]["sin_parejas"]["g_min"]), "parte entera de la g mínima donde no hay parejas"), en=(E5,))
+R("426674", J("m10.frontera.a_rmax.anadidas"), en=(F1,))
+R("12372", J("m10.frontera.a_rmax.reales"), en=(F1,))
+R("21", J("m11.semillas.n"), en=(F4,))
+R("0.022", J("m11.semillas.fijo39_min"), en=(F4,))
+R("0.044", J("m11.semillas.fijo39_max"), en=(F4,))
+R("0.024", J("m11.semillas.fijo999_min"), en=(F4,))
+R("0.026", J("m11.semillas.fijo999_max"), en=(F4,))
 
 
 # ----------------------------------------------------------------------------------------
 # 6 · Hallazgos en el material (no son errores de la presentación: son del capítulo)
 # ----------------------------------------------------------------------------------------
 HALLAZGOS = [
-    ("Sitios con sedes coincidentes",
-     "El módulo 7 dice que las 79 sedes coincidentes están «repartidas en 40 sitios». Recomputado con las coordenadas "
-     "de `cap4_bogota_urbana.csv`: son **39** sitios (38 con dos sedes y 1 con tres). El 40 es `n − distintos` = "
-     "2 107 − 2 067, el número de sedes «sobrantes» (`m7.duplicados.repetidos`), no el de sitios. "
-     "La diapositiva no cita el número de sitios."),
     ("«Tres decisiones» frente a «cuatro»",
      "El módulo 1 llama a la ventana «la primera de las tres decisiones que este capítulo obliga a declarar»; "
      "los módulos 11 y 12 hablan de «cuatro piezas» y «cuatro cosas» (ventana, escala, borde, referencia). "
      "La presentación no dice un número en el módulo 1 y usa las cuatro en la tesis."),
-    ("Sesgo máximo de K sin corregir",
-     "El módulo 10 da 29.60530 % (`m10.sesgo_max_pct`) y la solución del ejercicio 5, 29.60510 % "
-     "(`e5.solucion.sesgo_max_pct`). Se miden en rejillas distintas; las dos redondean a 29.6 %, que es lo que se proyecta."),
     ("Tasas de salida de la banda con cinco decimales",
      "El módulo 11 escribe 52.25230 %, 52.15220 % y 51.05110 %. El JSON guarda 52.2523, 52.1522 y 51.0511 (cuatro decimales) y "
      "los valores exactos son 522/999 = 52.25225…, 521/999 = 52.15215… y 510/999 = 51.05105…: el cero final es relleno. "

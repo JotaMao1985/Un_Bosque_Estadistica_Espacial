@@ -201,9 +201,9 @@ def defectos():
     obj("3 · la banda por defecto deja de ensancharse con nsim",
         "datos", lambda d: d["m11"]["escala_nsim"][1].__setitem__(
             "ancho_defecto", 0.0917171717))
-    obj("3 · a nivel fijo la banda deja de estrecharse",
-        "datos", lambda d: d["m11"]["escala_nsim"][3].__setitem__(
-            "ancho_5pct", 0.0717171717))
+    obj("3 · a nivel fijo, más simulaciones dejan de estabilizar la banda",
+        "datos", lambda d: d["m11"]["semillas"].__setitem__(
+            "fijo999_max", 0.0517171717))
     obj("3 · sin corregir, K deja de quedar por debajo en algún r > 0",
         "datos", lambda d: [c for c in d["m10"]["correcciones"]
                            if c["correccion"] == "none"][0]["k"].__setitem__(
@@ -499,6 +499,40 @@ def defectos():
         "datos", lambda d: d["m6"]["redwood_fina"].__setitem__("p_mc", 0.0001717171))
     obj("2 · «una vez de cada» de la 2×2 de las secuoyas cambia",
         "datos", lambda d: d["m6"]["redwood_gruesa"].__setitem__("una_de_cada", 71))
+
+    # --- R1b (2026-12-27): una inyección por guarda nueva -------------
+    def pon(nombre, ruta, valor, archivo="datos"):
+        def fn(d):
+            for k in ruta[:-1]:
+                d = d[k]
+            d[ruta[-1]] = valor
+        obj("R1b · " + nombre, archivo, fn)
+    pon("plot() deja de dibujar las mismas sedes", ["m1", "plot_rechazados"], 93)
+    pon("los sitios vuelven a ser las repeticiones", ["m7", "duplicados", "sitios"], 43)
+    pon("distmap() sale sano sin decirlo", ["m7", "control_distmap", "visto"], 0.7071717)
+    pon("las parejas reales cambian", ["m10", "frontera", "a_rmax", "reales"], 13131)
+    pon("las parejas añadidas cambian", ["m10", "frontera", "a_1km", "anadidas"], 4717)
+    pon("la suma de pesos deja de salir de K", ["m10", "frontera", "a_rmax", "ponderadas"], 1471717.5)
+    pon("el perímetro junto al límite cambia", ["m10", "frontera", "pct_perimetro_en_limite"], 31.31)
+    pon("la F sin corregir se va al otro lado", ["m10", "sin_corregir_csr", "f"], 0.4317)
+    pon("el peso de la corrección de borde cambia", ["m10", "borde_formula", "peso_equivalente"], 3.1717)
+    pon("el átomo aparece pidiendo las dos", ["m10", "k_cero_juntas"], 6839.09)
+    pon("el Thomas cruza el 1", ["m9", "thomas", "g"], [4.443, 2.626, 0.9717])
+    pon("la g donde no hay parejas vuelve a cero", ["m9", "redwood", "sin_parejas", "g_min"], 0.0)
+    pon("una simulación alcanza el tramo", ["m9", "bogota", "tramo", "sim_media_max"], 1.1717)
+    pon("el último nodo sale de la banda", ["m9", "bogota", "tramo", "sim_ultimo_max"], 1.0017)
+    pon("un p de Monte Carlo cambia", ["m6", "redwood", "p_mc"],
+        [0.0177, 0.0077, 0.0007, 0.0001, 0.0008, 0.0001, 0.0001, 0.0001, 0.0009, 0.0024])
+    pon("el DCLF vuelve a compararse con la media", ["m11", "test_global", "referencia"], "mean")
+    pon("a nivel fijo estrecha en todas las semillas", ["m11", "semillas", "estrecha"], 21)
+    pon("una semilla no ensancha la banda por defecto", ["m11", "semillas", "veces_defecto_min"], 0.9717)
+    pon("un paso de E3 vuelve a publicarse vacío", ["e3", "pasos", 8, "valor"], None, "soluciones")
+    pon("el log del p del D.C. cambia", ["e3", "solucion", "dc", "log10_p", 6], -1017.17, "soluciones")
+    pon("E5 compara la de borde con otra cifra", ["e5", "solucion", "borde_respecto_traslacion_pct"],
+        5.9416, "soluciones")
+    pon("los centros de la de borde cambian", ["e5", "solucion", "centros_borde"], 717, "soluciones")
+    pon("la curva de borde se alarga donde no hay centros",
+        ["m10", "correcciones", 1, "k", 100], 127345000)
 
     return D
 

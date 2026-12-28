@@ -1961,7 +1961,7 @@ def defectos_cap4() -> list[tuple[str, str, str]]:
         ("desaparece que ignorar el borde no añade ruido sino dirección",
          "no añade ruido", "no cambia gran cosa", True),
         ("desaparece la razón del signo del sesgo",
-         "Faltan vecinos, nunca sobran", "Los vecinos van y vienen", True),
+         "solo puede contar de menos", "cuenta de más o de menos", True),
         # --- 24. LA CORRECCIÓN DECLARADA, la decisión cara de la Fase 3
         # OJO CON LA MAYÚSCULA Y CON EL SALTO DE LÍNEA. El auditor busca
         # sobre `texto_plano`, que va en minúsculas y con los espacios

@@ -113,6 +113,27 @@ PROCESADO = RAIZ / "datos" / "procesado"
 TOL_CURVA = 1e-4
 
 
+def _log_sf_chi2(x: float, gl: int) -> float:
+    """log P(χ² con `gl` grados > x), sin desbordar cuando p no cabe en la máquina."""
+    v = float(chi2_dist.logsf(x, gl))
+    if math.isfinite(v):
+        return v
+    # Fracción continua de la gamma incompleta superior (Lentz), en logaritmos.
+    a, z = gl / 2, x / 2
+    b = z + 1 - a
+    c, d = 1e300, 1 / b
+    h = d
+    for i in range(1, 1000):
+        an = -i * (i - a)
+        b += 2
+        d = 1 / (an * d + b)
+        c = b + an / c
+        h *= d * c
+        if abs(d * c - 1) < 1e-14:
+            break
+    return -z + a * math.log(z) - math.lgamma(a) + math.log(h)
+
+
 def carga(var: str, nombre: str):
     return _carga(var, nombre, SALIDAS)
 
@@ -1149,18 +1170,137 @@ def main() -> int:
              str([round(v, 5) for v in anchos_def]))
     alc = [z for z in esc if z["alcanza_5pct"] == 1]
     a.cierto(len(alc) >= 2, "m11: al menos dos nsim del barrido alcanzan el 5 %")
-    anchos5 = [z["ancho_5pct"] for z in alc]
-    a.cierto(all(anchos5[i] >= anchos5[i + 1] for i in range(len(anchos5) - 1)),
-             "m11: a nivel FIJO la banda se estrecha",   # la dirección contraria
-             str([round(v, 5) for v in anchos5]))
+    # A NIVEL FIJO, con UNA semilla la banda se estrechaba; con varias no
+    # siempre (R1b). Lo que el módulo afirma es lo de las varias semillas.
+    sem = m11["semillas"]
+    a.cierto(sem["veces_defecto_min"] > 1 and sem["veces_defecto_max"] >= sem["veces_defecto_min"],
+             "m11: la banda por defecto se ensancha en todas las semillas",
+             f"de x{sem['veces_defecto_min']} a x{sem['veces_defecto_max']}")
+    a.cierto(0 < sem["estrecha"] < sem["n"],
+             "m11: a nivel fijo, unas semillas estrechan la banda y otras no",
+             f"{sem['estrecha']} de {sem['n']}")
+    a.cierto(sem["fijo999_max"] - sem["fijo999_min"] <
+             (sem["fijo39_max"] - sem["fijo39_min"]) / 3,
+             "m11: a nivel fijo, con más simulaciones la banda tiembla mucho menos")
     a.cierto(esc[0]["alcanza_5pct"] == 0,
              "m11: con 19 simulaciones no hay banda al 5 %",   # nrank tendría que ser 0,5
              f"nrank necesario {esc[0]['nrank_para_5pct']}")
     tg = m11["test_global"]
+    a.cierto(tg["referencia"] == "theoretical", "m11: el DCLF compara con la K teórica")
     for k, v in tg.items():
+        if k == "referencia":
+            continue
         a.cierto(0 < v <= 1, f"m11: el p-valor de {k} está en (0, 1]", str(v))
         a.cierto(v >= m11["p_minimo"] - 1e-12,
                  f"m11: {k} no baja del p mínimo de nsim", str(v))
+
+    # -----------------------------------------------------------------
+    a.titulo("11b · R1b: lo que la prosa afirma, recalculado aquí")
+    # -----------------------------------------------------------------
+    n_u = len(XU)
+    X_out = XY[~dentro_urb]
+    a.igual(D["m1"]["plot_rechazados"], len(X_out),
+            "m1: plot() avisa de las mismas sedes que caen fuera", 0)
+    _u, _c = np.unique(XU, axis=0, return_counts=True)
+    a.igual(D["m7"]["duplicados"]["sitios"], int(np.sum(_c > 1)),
+            "m7: sitios con dos o más sedes", 0)
+    cd = D["m7"]["control_distmap"]
+    a.cerca(math.sqrt(0.5), cd["exacto"], "m7: del centro del cuadrado a su esquina", 1e-6)
+    a.cierto(cd["exacto"] - cd["visto"] > 0.05, "m7: distmap() se quedaba corta")
+
+    # El cuadro «lo añadido / lo real». La suma de pesos sale de la K de
+    # traslación publicada, que el generador calculó por otro camino.
+    fr = m10["frontera"]
+    a.igual(fr["sedes_fuera"], len(X_out), "m10/frontera: sedes fuera del perímetro", 0)
+    arbol_u, arbol_f = cKDTree(XU), cKDTree(X_out)
+    for clave in ("a_1km", "a_rmax"):
+        z = fr[clave]
+        rr = z["r"]
+        obs = int(arbol_u.count_neighbors(arbol_u, rr)) - n_u
+        rea = int(arbol_u.count_neighbors(arbol_f, rr))
+        a.igual(obs, z["observadas"], f"m10/{clave}: parejas ordenadas observadas", 10 if clave == "a_rmax" else 0)
+        a.igual(rea, z["reales"], f"m10/{clave}: parejas reales con sedes de fuera", 2 if clave == "a_rmax" else 0)
+        a.igual(round(z["ponderadas"] - z["observadas"]), z["anadidas"],
+                f"m10/{clave}: lo añadido es ponderadas menos observadas", 0)
+        a.cerca(z["anadidas"] / n_u, z["anadidas_por_sede"], f"m10/{clave}: añadidas por sede", 1e-4)
+        a.cerca(z["reales"] / n_u, z["reales_por_sede"], f"m10/{clave}: reales por sede", 1e-5)
+    k_fin = corr["translate"]["k"][-1]
+    a.cerca(k_fin * n_u * (n_u - 1) / A_URB, fr["a_rmax"]["ponderadas"],
+            "m10: la suma de pesos al r máximo sale de la K publicada", 1e-4)
+    a.cerca(D["m8"]["piezas"]["suma_pesos"], fr["a_1km"]["ponderadas"],
+            "m10: y la de 1 km es la de las piezas del módulo 8", 1e-6)
+    _lim = w_dc.boundary.buffer(fr["tolerancia_m"])
+    a.cerca(100 * w_urb.boundary.intersection(_lim).length / w_urb.boundary.length,
+            fr["pct_perimetro_en_limite"],
+            "m10: cuánto del perímetro urbano corre junto al límite del D.C.", 1e-2)
+
+    sc = m10["sin_corregir_csr"]
+    teo = 1 - math.exp(-sc["lambda"] * math.pi * sc["r"] ** 2)
+    a.cerca(teo, sc["teorica"], "m10: la G y la F teóricas de CSR", 1e-5)
+    rng = np.random.default_rng(20261227)
+    _g = (np.arange(100) + 0.5) / 100
+    rejilla = np.array(np.meshgrid(_g, _g)).reshape(2, -1).T
+    gs, fs, js = [], [], []
+    for _ in range(sc["nsim"]):
+        P = rng.random((rng.poisson(sc["lambda"]), 2))
+        t = cKDTree(P)
+        g_ = np.mean(t.query(P, k=2)[0][:, 1] <= sc["r"])
+        f_ = np.mean(t.query(rejilla, k=1)[0] <= sc["r"])
+        gs.append(g_); fs.append(f_); js.append((1 - g_) / (1 - f_))
+    for nombre, val, pub in (("G", np.mean(gs), sc["g"]), ("F", np.mean(fs), sc["f"]),
+                             ("J", np.mean(js), sc["j"])):
+        a.cierto(abs(val - pub) < 0.012, f"m10: la {nombre} sin corregir, simulada aquí",
+                 f"{val:.4f} contra {pub}")
+    a.cierto(np.mean(gs) < teo and np.mean(fs) < teo and abs(np.mean(js) - 1) < 0.02,
+             "m10: sin corregir, G y F quedan por debajo y J casi en 1")
+
+    bf = m10["borde_formula"]
+    xr, yr = np.array(D["m5"]["x1"]), np.array(D["m5"]["y1"])
+    P = np.c_[xr, yr]
+    x0, y0, x1, y1 = D["m3"]["redwood"]["ventana"]
+    bd = np.minimum.reduce([P[:, 0] - x0, x1 - P[:, 0], P[:, 1] - y0, y1 - P[:, 1]])
+    d = np.sqrt(((P[:, None, :] - P[None, :, :]) ** 2).sum(-1))
+    np.fill_diagonal(d, np.inf)
+    centros = bd > bf["r"]
+    a.igual(int(centros.sum()), bf["centros"], "m10: centros que usa la corrección de borde", 0)
+    a.cerca((x1 - x0) * (y1 - y0) * np.sum(d[centros] <= bf["r"]) / (len(P) * centros.sum()), bf["k"],
+            "m10: la K de borde sale de su fórmula", 1e-5)
+    a.cerca((len(P) - 1) / centros.sum(), bf["peso_equivalente"], "m10: su peso equivalente", 1e-5)
+    a.cierto(m10["k_cero_juntas"] == 0 and m10["k_cero_borde"] > 0,
+             "m10: K en r = 0 depende de cómo se pida")
+
+    th = D["m9"]["thomas"]
+    for rr, gg in zip(th["r"], th["g"]):
+        a.cerca(1 + math.exp(-rr ** 2 / (4 * th["sigma"] ** 2)) / (4 * math.pi * th["kappa"] * th["sigma"] ** 2),
+                gg, f"m9: g teórica del Thomas en r = {rr:g}", 1e-8)
+    a.cierto(all(g > 1 for g in th["g"]), "m9: la g del Thomas no baja de 1")
+    sp = D["m9"]["redwood"]["sin_parejas"]
+    a.cerca(float(d.min()), sp["r_hasta"], "m9: la pareja más próxima de secuoyas", 1e-5)
+    g_r = [g for r, g in zip(D["m9"]["redwood"]["r"], D["m9"]["redwood"]["g_obs"]) if 0 < r < sp["r_hasta"]]
+    a.cerca(min(g_r), sp["g_min"], "m9: la g dibujada donde no hay parejas, mínimo", 1e-5)
+    a.cerca(max(g_r), sp["g_max"], "m9: y máximo", 1e-5)
+    tm = D["m9"]["bogota"]["tramo"]
+    g_t = [g for r, g in zip(D["m9"]["bogota"]["r"], D["m9"]["bogota"]["g_obs"]) if r >= tm["desde"]]
+    a.cierto(abs(float(np.mean(g_t)) - tm["media"]) < 0.01,
+             "m9: la media de g en el tramo es la de la curva publicada", f"{np.mean(g_t):.4f}")
+    a.cierto(tm["media"] > tm["sim_media_max"] and tm["sim_superan_media"] == 0,
+             "m9: ninguna simulación llega a la media observada del tramo")
+    a.cierto(tm["sim_ultimo_min"] <= D["m9"]["bogota"]["g_obs"][-1] <= tm["sim_ultimo_max"],
+             "m9: el último nodo de g, solo, está dentro de lo simulado")
+
+    # El χ² de las secuoyas simulando la nula, con otro generador: en
+    # celdas iguales la nula condicionada es un reparto multinomial.
+    rd = m6["redwood"]
+    a.igual(sum(p < 0.05 for p in rd["p_mc"]), rd["rechazos_mc"], "m6: rechazos por Monte Carlo", 0)
+    rng = np.random.default_rng(271226)
+    for i, k in enumerate(m6["nxs"]):
+        obs = conteos_rejilla(xr, yr, D["m3"]["redwood"]["ventana"], k, k).ravel()
+        esp = obs.sum() / k ** 2
+        chi = lambda c: ((c - esp) ** 2 / esp).sum(axis=-1)
+        sim = chi(rng.multinomial(int(obs.sum()), np.full(k * k, 1 / k ** 2), size=20000))
+        p2 = min(1.0, 2 * min(np.mean(sim >= chi(obs) - 1e-9), np.mean(sim <= chi(obs) + 1e-9)))
+        a.cierto(abs(p2 - rd["p_mc"][i]) < 0.02 and (p2 < 0.05) == (rd["p_mc"][i] < 0.05),
+                 f"m6: el p de Monte Carlo de {k}×{k}, simulado aquí", f"{p2:.4f} contra {rd['p_mc'][i]}")
 
     # -----------------------------------------------------------------
     a.titulo("12 · Los cinco ejercicios")
@@ -1174,6 +1314,9 @@ def main() -> int:
             a.cierto(campo in e and e[campo], f"E{i}: tiene `{campo}`")
         a.cierto(len(e["pasos"]) >= 5, f"E{i}: publica al menos cinco pasos intermedios",
                  str(len(e["pasos"])))
+        a.cierto(all(p.get("valor") is not None for p in e["pasos"]),
+                 f"E{i}: ningún paso publica un valor vacío",
+                 str([p["paso"] for p in e["pasos"] if p.get("valor") is None]))
     # E1: las tres ventanas, recalculadas.
     s1 = S["e1"]["solucion"]
     casco = gpd.GeoSeries(cole.geometry).union_all().convex_hull \
@@ -1232,6 +1375,9 @@ def main() -> int:
         a.cierto(bool(rotas) and bool(respetan) and min(rotas) < max(respetan),
                  f"E3/{clave}: el supuesto se rompe a saltos",
                  f"respetan {respetan}")
+        for i in range(len(b["nx"])):
+            lp = (math.log(2) + _log_sf_chi2(b["chi2"][i], b["gl"][i])) / math.log(10)
+            a.cerca(min(0.0, lp), b["log10_p"][i], f"E3/{clave}: log₁₀ p de {b['nx'][i]}×{b['nx'][i]}", 1e-6)
     a.cierto(s3["dc"]["pct_vacias"][s3["nxs"].index(10)] >
              s3["urbana"]["pct_vacias"][s3["nxs"].index(10)],
              "E3: la ventana del D.C. tiene más celdas vacías")
@@ -1253,6 +1399,24 @@ def main() -> int:
              "E5: corregir el borde baja R",
              f"{s5['clark_evans_cdf']:.5f} < {s5['clark_evans_naive']:.5f}: "
              f"sin corregir parecía menos agregado")
+    # La de borde, recontada en un r donde sí tiene centros.
+    _b5 = np.array([w_urb.boundary.distance(q) for q in gpd.points_from_xy(XU[:, 0], XU[:, 1])])
+    a.igual(int(np.sum(_b5 > s5["r_borde"])), s5["centros_borde"], "E5: centros de la corrección de borde", 0)
+    a.cerca(float(_b5.max()), s5["distancia_max_al_borde"], "E5: la sede más lejos del borde", 1e-5)
+    _t5 = cKDTree(XU)
+    _i5 = _b5 > s5["r_borde"]
+    _s5 = _t5.query_ball_point(XU[_i5], s5["r_borde"], return_length=True).sum() - _i5.sum()
+    _kb = A_URB * _s5 / (len(XU) * _i5.sum())
+    _kt = float(np.interp(s5["r_borde"], m10["r"], corr["translate"]["k"]))
+    a.cierto(abs(100 * (_kb / _kt - 1) - s5["borde_respecto_traslacion_pct"]) < 0.1,
+             "E5: la de borde contra la de traslación, recontada",
+             f"{100 * (_kb / _kt - 1):.3f} % contra {s5['borde_respecto_traslacion_pct']} %")
+    _vac = [r for r, k in zip(m10["r"], corr["border"]["k"]) if k is None]
+    a.cierto(bool(_vac) and min(_vac) >= float(_b5.max()) - 1e-3 and
+             all(k is not None for r, k in zip(m10["r"], corr["border"]["k"]) if r < float(_b5.max()) - 1e-3),
+             "m10: la curva de borde se publica solo donde tiene centros", str(_vac))
+    a.igual(int(np.sum(_b5 > 5000)), bf["centros_bogota"], "m10: sedes a más de 5 km del borde", 0)
+    a.cerca(float(_b5.max()), bf["r_sin_centros"], "m10: desde dónde la de borde no existe", 1e-5)
     a.igual(s5["donnelly_disponible"], 0,
             "E5: la corrección de Donnelly NO existe para esta ventana")
     a.igual(s5["ventana_rectangular"], 0, "E5: porque la ventana no es un rectángulo")

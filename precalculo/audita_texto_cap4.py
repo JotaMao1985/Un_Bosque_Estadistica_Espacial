@@ -95,6 +95,7 @@ Devuelve 1 si algo falla.
 """
 from __future__ import annotations
 
+import re
 import sys
 
 from audita_texto_base import Auditor
@@ -156,7 +157,7 @@ DEBE_CUBRIR = [
     ("CSR y su nombre completo", "complete spatial randomness"),
     ("el proceso de Poisson homogéneo", "poisson homogéneo"),
     ("las dos propiedades definitorias", "dos propiedades"),
-    ("que n cambia entre realizaciones", "no tienen el mismo n"),
+    ("que n cambia entre realizaciones", "no tienen por qué tener el mismo n"),
     # Módulo 5 — el test de cuadrantes
     ("el test de cuadrantes", "test de cuadrantes"),
     ("el estadístico χ² y sus grados de libertad", "grados de libertad"),
@@ -299,7 +300,32 @@ AFIRMACIONES = [
     ("dice que ignorar el borde no añade ruido sino dirección",
      "no añade ruido"),
     ("da la razón del signo del sesgo",
-     "faltan vecinos, nunca sobran"),
+     "solo puede contar de menos"),
+    # R1b
+    ("dice que la corrección de borde no recupera vecinas",
+     "no recuperan ninguna vecina concreta"),
+    ("distingue el marco de muestreo de la frontera real",
+     "frontera real"),
+    ("dice que en lo que mide huecos el borde empuja hacia el otro lado",
+     "no va hacia el mismo lado"),
+    ("dice que «g vuelve a 1» no es un diámetro de grumo",
+     "no es el diámetro de un grumo"),
+    ("dice que el valor de g en el último nodo lo produce también el azar",
+     "lo produce también el azar"),
+    ("dice que el DCLF compara con la teórica y no con la media simulada",
+     "no la media de las simuladas"),
+    ("dice que a nivel fijo se gana estabilidad y no estrechez",
+     "deja de temblar"),
+    ("dice cómo comprobar Fest() en la instalación propia",
+     "se comprueba en una línea"),
+    ("dice que plot() sí dibuja los puntos descartados",
+     "las sigue dibujando"),
+    ("declara que el χ² de R es a dos colas",
+     "dos colas"),
+    ("dice que la regla de las 5 no es una frontera",
+     "es una guía, no una frontera"),
+    ("dice que con un patrón no se separan intensidad y agrupamiento",
+     "no se pueden separar sin añadir un supuesto"),
     ("dice hacia dónde empuja ese sesgo",
      "más regular de lo que es"),
     ("declara que lo caro de la isotrópica es el borde y no el número de puntos",
@@ -351,6 +377,39 @@ AFIRMACIONES = [
 # «≤» NO va: el capítulo lo escribe como `\leq` dentro de KaTeX y nunca
 # como carácter suelto, así que exigirlo daría MAL sobre un capítulo
 # intacto — la trampa que el auditor del capítulo 2 dejó anotada.
+# Frases retiradas por falsas (R1b). Se buscan en el documento ENTERO
+# —prosa, cuestionarios y JavaScript—, sin etiquetas y en minúsculas.
+PROHIBIDAS = [
+    "le devuelve a cada una las vecinas", "le devuelve a cada sede",
+    "faltan vecinos, nunca sobran", "faltan siempre, nunca sobran",
+    "empuja siempre hacia", "es el tamaño de los grumos",
+    "el dibujo se ve igual", "en el mismo edificio", "en 40 sitios",
+    "las doce opciones", "mideloo", "el capítulo los recorre",
+    "3.3 a 3.10", "un centenar de contrastes", "la media de las simuladas; el mad",
+    "que en la máquina del precálculo devuelve", "máquina del precálculo fest", "el exceso no se acaba",
+    "se estrecha: de", "no tienen el mismo n.", "no tienen el mismo n:",
+    "cuánto se mueve su r", "empuja a las demás", "las plántulas brotan cerca",
+    "cada célula ocupa un sitio y empuja", "rompe el supuesto",
+    "rechaza con rejilla 5×5", "justo donde empieza el capítulo 5",
+    "ponerla a prueba", "pesos de 0 o 1", "nadie los ha observado",
+    "vecinos que nadie observó", "cuenta de más cada pareja",
+    "donde se acaba la estructura", "no de la corrección de borde",
+    "este archivo no trae sedes", "no es una banda más estrecha",
+    "en ese r la de borde da",
+]
+
+
+def frases_retiradas(a) -> int:
+    crudo = a.ruta.read_text(encoding="utf-8")
+    plano = " ".join(re.sub(r"<[^<>]{0,200}>", "", crudo).split()).lower()
+    vivas = [f for f in PROHIBIDAS if f in plano]
+    for f in vivas:
+        print(f"  MAL  frase retirada que sigue en el documento: «{f}»")
+    if not vivas:
+        print(f"  OK   ninguna de las {len(PROHIBIDAS)} frases retiradas está en el documento")
+    return len(vivas)
+
+
 CADENAS = [
     "λ", "χ²", "√", "²", "−", "×", "—", "–", "«", "»", "·",
     "ó", "í", "é", "ñ", "á", "¿",
@@ -399,7 +458,9 @@ def main() -> int:
     a.enlaces()
     a.coherencia(CADENAS, ORDENES)
     a.peso(TOPE_CAP4_KB)
-    return a.cierre()
+    vivas = frases_retiradas(a)
+    codigo = a.cierre()
+    return 1 if vivas else codigo
 
 
 if __name__ == "__main__":
