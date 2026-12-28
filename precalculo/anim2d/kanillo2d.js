@@ -170,13 +170,17 @@
   /* ===================================================================
      2 · LA PIEZA. Lo que se dibuja y lo que se cuenta; el resto es de `Anim2D`.
      =================================================================== */
-  const VERDE = '#1a7358', MORADO = '#7B3FA0', NARANJA = '#FF6600', TINTA = '#012820', GRIS = '#64748b';   // gris de 4.8:1 sobre blanco (el de antes daba 2.6)
+  const VERDE = '#1a7358', MORADO = '#7B3FA0', NARANJA = '#c2500a', TINTA = '#012820', GRIS = '#64748b';   // gris de 4.8:1 sobre blanco (el de antes daba 2.6)
   const ESCENAS = ['disco', 'anillo'];
   const f2 = x => x.toFixed(2), f4 = x => x.toFixed(4);
+  // Una razón contra el azar que al redondear a dos decimales da «1.00» sin ser 1 se escribe con tres
+  // (auditoría C4-08: «g vale 1.00: por debajo de 1» se leía como una contradicción).
+  const frz = q => q !== 1 && f2(q) === '1.00' ? q.toFixed(3) : f2(q);
+  const casiUno = q => Math.abs(q - 1) < 0.0005;
   const rTxt = i => f4(rDe(i));
   const ent = x => String(Math.round(x));
   // Frente al azar, en palabras que no son un veredicto y con el criterio estricto del capítulo (g ≤ 1, no ±10 %).
-  const frente = q => !(q >= 0) ? 'sin referencia' : q > 1 ? 'por encima' : q < 1 ? 'por debajo' : 'justo encima';
+  const frente = q => !(q >= 0) ? 'sin referencia' : casiUno(q) ? 'prácticamente a la par' : q > 1 ? 'por encima' : q < 1 ? 'por debajo' : 'justo encima';
   const BANDA = 'si eso es más que el azar lo dice la envolvente del módulo 11';
 
   function creaDef(datos, opc) {
@@ -412,14 +416,14 @@
           return 'Al crecer r el disco solo gana vecinos: los que ya estaban siguen dentro. Este punto tiene ' + vecinos(cu.nDisco) + ' a r = ' + rTxt(E.ir) +
                  ' (el azar, en un disco entero: ' + f2(cu.azarDisco) + '). La curva de debajo es K para todo el patrón: los vecinos de cada punto' +
                  (cu.peso ? ', con su peso,' : '') + ' promediados y divididos por (n − 1)/|W|. ' +
-                 (E.ir ? 'Ahora va ' + frente(cu.q) + ' de π r², la de CSR: K vale ' + f2(cu.q) + ' veces π r²; ' + BANDA + '.' : 'En r = 0 no hay ningún vecino que contar.');
+                 (E.ir ? 'Ahora va ' + frente(cu.q) + ' de π r², la de CSR: K vale ' + frz(cu.q) + ' veces π r²; ' + BANDA + '.' : 'En r = 0 no hay ningún vecino que contar.');
         },
         estado: { ir: NODOS }, tween: { ir: 7 }, pausa: 2.5 },
       { corto: 'Todas las parejas', titulo: 'Todas las parejas a r o menos',
         texto: E => {
           const cu = cuenta(E), m = nParejas(E, false);
           return 'Cada segmento une dos puntos a r = ' + rTxt(E.ir) + ' o menos: son las <strong>' + ent(m) + '</strong> parejas que suma K, cada una dos veces (una desde cada punto)' +
-                 (cu.peso ? ' y con su peso' : ', sin peso') + '. La suma, por |W| / (n (n − 1)), da K = ' + f4(cu.K) + (E.ir ? ', que es ' + f2(cu.q) + ' veces π r².' : '.');
+                 (cu.peso ? ' y con su peso' : ', sin peso') + '. La suma, por |W| / (n (n − 1)), da K = ' + f4(cu.K) + (E.ir ? ', que es ' + frz(cu.q) + ' veces π r².' : '.');
         },
         estado: { todos: 1, ir: 40 }, pausa: 4 },
       { corto: 'El borde', titulo: 'El borde de la ventana esconde vecinos',
@@ -430,9 +434,9 @@
             : 'El disco de este punto, con r = ' + rTxt(E.ir) + ', cabe entero en la ventana; acércate al borde (o sube r) para ver lo que pasa allí. ';
           const compara = !(cu.Ktr > 0)
             ? 'A este r no hay todavía ninguna pareja en todo el patrón: K vale 0 con peso y sin él, y no hay nada que corregir. '
-            : f2(cu.qsin) === f2(cu.qtr)
-              ? 'A este r las dos K casi coinciden (' + f2(cu.qtr) + ' veces π r²): las parejas son cortas y el borde apenas las esconde. '
-              : 'Sin peso (todos a 1), K se queda corta en todo el patrón: ' + f2(cu.qsin) + ' veces π r², frente a ' + f2(cu.qtr) + ' con el peso de traslación. ';
+            : frz(cu.qsin) === frz(cu.qtr)
+              ? 'A este r las dos K casi coinciden (' + frz(cu.qtr) + ' veces π r²): las parejas son cortas y el borde apenas las esconde. '
+              : 'Sin peso (todos a 1), K se queda corta en todo el patrón: ' + frz(cu.qsin) + ' veces π r², frente a ' + frz(cu.qtr) + ' con el peso de traslación. ';
           return sitio + compara +
             'Ese peso no adivina a los de fuera: cuenta cada pareja algo más de una vez, más cuanto más le cuesta a la ventana dejarla ver entera, y en el conjunto compensa lo que el borde esconde. Cambia el peso para comparar.';
         },
@@ -444,14 +448,14 @@
         texto: E => {
           const cu = cuenta(E);
           return 'Este punto tiene <strong>' + vecinos(cu.nDisco) + '</strong> a r = ' + rTxt(E.ir) + ' o menos; en un disco entero, el azar le daría ' + f2(cu.azarDisco) +
-                 '. Eso es lo que cuenta K, y para todo el patrón vale ' + (E.ir ? f2(cu.q) + ' veces π r² (la curva verde de debajo).' : '0 en r = 0.') + fueraVentana(E, cu);
+                 '. Eso es lo que cuenta K, y para todo el patrón vale ' + (E.ir ? frz(cu.q) + ' veces π r² (la curva verde de debajo).' : '0 en r = 0.') + fueraVentana(E, cu);
         },
         estado: E => ({ ir: 16, hueco: 0, todos: 0, foco: C[E.patron].grupo }), pausa: 4 },
       { corto: 'Más lejos', titulo: 'Más lejos, el disco sigue contando lo de antes',
         texto: E => {
           const cu = cuenta(E);
           return 'A r = ' + rTxt(E.ir) + ' el disco contiene a todos los discos más pequeños: los vecinos de cerca siguen contados. Este punto tiene ahora ' + vecinos(cu.nDisco) +
-                 ' (el azar, en un disco entero: ' + f2(cu.azarDisco) + '), y para todo el patrón K vale ' + (E.ir ? f2(cu.q) + ' veces π r², ' + frente(cu.q) + ' de lo que daría el azar en promedio.' : '0.');
+                 ' (el azar, en un disco entero: ' + f2(cu.azarDisco) + '), y para todo el patrón K vale ' + (E.ir ? frz(cu.q) + ' veces π r², ' + frente(cu.q) + ' de lo que daría el azar en promedio.' : '0.');
         },
         estado: E => ({ ir: C[E.patron].iVuelta, hueco: 0, todos: 0 }), tween: { ir: 3.5 }, pausa: 3.5 },
       { corto: 'El anillo', titulo: 'El anillo: g mira solo esa distancia',
@@ -459,11 +463,11 @@
           const cu = cuenta(E);
           const g = cu.g, vacio = nParejas(E, true) === 0;
           const enG = vacio ? 'en todo el patrón no hay ninguna pareja a esa distancia, y ese valor es el suavizado de pcf, que recoge parejas algo más lejanas'
-            : (g > 1 ? 'por encima' : g < 1 ? 'por debajo' : 'justo encima') + ' de 1, lo que daría el azar en promedio; ' + BANDA;
+            : (casiUno(g) ? 'prácticamente el valor' : g > 1 ? 'por encima' : 'por debajo') + ' de 1, lo que daría el azar en promedio; ' + BANDA;
           return 'g se queda con las parejas que están a esa distancia: el anillo entre ' + anilloTxt(cu) + '. Este punto tiene ' + vecinos(cu.nAnillo) +
-                 ' en él; en un anillo entero, el azar le daría ' + f2(cu.azarAnillo) + '. Para todo el patrón, g vale <strong>' + f2(g) + '</strong>: ' + enG + '.' +
-                 (!E.ir ? '' : arrastra(E, cu) ? ' En el mismo r, K vale todavía ' + f2(cu.q) + ' veces π r²: arrastra lo que contó más cerca.'
-                                               : ' En el mismo r, K vale ' + f2(cu.q) + ' veces π r²: el disco y el anillo, comparados con el azar.');
+                 ' en él; en un anillo entero, el azar le daría ' + f2(cu.azarAnillo) + '. Para todo el patrón, g vale <strong>' + frz(g) + '</strong>: ' + enG + '.' +
+                 (!E.ir ? '' : arrastra(E, cu) ? ' En el mismo r, K vale todavía ' + frz(cu.q) + ' veces π r²: arrastra lo que contó más cerca.'
+                                               : ' En el mismo r, K vale ' + frz(cu.q) + ' veces π r²: el disco y el anillo, comparados con el azar.');
         },
         // los pasos 3 a 5 hablan del r en que g vuelve a 1: lo ponen, por si se llega a ellos sin pasar por el 2
         estado: E => ({ ir: C[E.patron].iVuelta, hueco: 1, todos: 0 }), tween: { hueco: 1 }, pausa: 5 },
@@ -490,7 +494,7 @@
     const mandos = [
       { tipo: 'deslizador', id: 'ir', etiqueta: 'Radio r', min: 0, max: NODOS, paso: 1, salida: i => rTxt(i),
         valorTexto: (i, E) => { const cu = cuenta(Object.assign({}, E, { ir: i }));
-          return 'r = ' + rTxt(i) + (i ? ': K vale ' + f2(cu.q) + ' veces π r²' + (ANILLO ? ', g vale ' + f2(cu.g) : '') : ''); } },
+          return 'r = ' + rTxt(i) + (i ? ': K vale ' + frz(cu.q) + ' veces π r²' + (ANILLO ? ', g vale ' + frz(cu.g) : '') : ''); } },
       { tipo: 'botones', id: 'patron', etiqueta: 'Patrón', opciones: PATRONES.map(nm => [nm, nombres[nm]]) }
     ].concat(ANILLO
       ? [{ tipo: 'botones', id: 'hueco', etiqueta: 'Qué se cuenta', opciones: [[0, 'Disco (K)'], [1, 'Anillo (g)']] }]
@@ -608,9 +612,9 @@
             : ent(cu.nDisco) + (!ANILLO && cu.peso && E.paso === 4 ? ' <span class="a2d-r">(con sus pesos, ' + f2(cu.nDiscoPeso) + ')</span>' : '')],
           ['el azar, ' + (enAnillo ? 'en un anillo entero' : 'en un disco entero'), f2(enAnillo ? cu.azarAnillo : cu.azarDisco)]];
         if (ANILLO) {
-          l.push(['K / π r², todo el patrón', E.ir ? f2(cu.q) : '—'], ['g, todo el patrón', f2(cu.g)]);
+          l.push(['K / π r², todo el patrón', E.ir ? frz(cu.q) : '—'], ['g, todo el patrón', frz(cu.g)]);
         } else {
-          l.push([cu.peso ? 'K con peso' : 'K sin peso', f4(cu.K)], ['π r²', f4(cu.pir2)], ['K / π r²', E.ir ? f2(cu.q) : '—']);
+          l.push([cu.peso ? 'K con peso' : 'K sin peso', f4(cu.K)], ['π r²', f4(cu.pir2)], ['K / π r²', E.ir ? frz(cu.q) : '—']);
         }
         l.push(['¿es significativo?', 'hace falta la envolvente del módulo 11']);     // como el simulador de K y L
         if (E.todos) l.push(['parejas dibujadas', ent(nParejas(E, !!enAnillo))]);
@@ -621,15 +625,15 @@
         return 'Patrón ' + nombres[E.patron].toLowerCase() + ', ' + Q.n + ' puntos en un cuadrado de lado 1. Punto en foco: el ' + (E.foco + 1) + ', en (' + f2(Q.x[E.foco] - Q.v[0]) + ', ' + f2(Q.y[E.foco] - Q.v[1]) + ') contando desde la esquina de abajo a la izquierda. ' +
                'Con r = ' + rTxt(E.ir) + ' tiene ' + vecinos(enAnillo ? cu.nAnillo : cu.nDisco) + ' en su ' + (enAnillo ? 'anillo, entre ' + anilloTxt(cu) : 'disco') +
                '; el azar daría ' + f2(enAnillo ? cu.azarAnillo : cu.azarDisco) + ' en un ' + (enAnillo ? 'anillo' : 'disco') + ' entero. ' +
-               (E.ir ? 'Para todo el patrón, K vale ' + f2(cu.q) + ' veces π r²' + (cu.peso ? '' : ' sin peso') : 'En r = 0 no hay vecinos') +
-               (ANILLO ? ', y g vale ' + f2(cu.g) + '.' : '.') + (E.todos ? ' Se dibujan las ' + ent(nParejas(E, !!enAnillo)) + ' parejas de todos los puntos.' : '');
+               (E.ir ? 'Para todo el patrón, K vale ' + frz(cu.q) + ' veces π r²' + (cu.peso ? '' : ' sin peso') : 'En r = 0 no hay vecinos') +
+               (ANILLO ? ', y g vale ' + frz(cu.g) + '.' : '.') + (E.todos ? ' Se dibujan las ' + ent(nParejas(E, !!enAnillo)) + ' parejas de todos los puntos.' : '');
       },
       // Lo que dice la región viva si el estado cambia sin cambiar de paso (auditoría del 2026-10-02: antes solo se
       // anunciaba «punto 32 de 62», también cuando no cambiaba, y nunca la cuenta, K ni g).
       anuncio: (E, antes) => {
         const cu = cuenta(E), enAnillo = ANILLO && E.hueco, Q = P[E.patron];
         const suyo = vecinos(enAnillo ? cu.nAnillo : cu.nDisco) + ' en su ' + (enAnillo ? 'anillo' : 'disco') + '; el azar daría ' + f2(enAnillo ? cu.azarAnillo : cu.azarDisco);
-        const todo = E.ir ? 'K vale ' + f2(cu.q) + ' veces π r²' + (ANILLO ? ', g vale ' + f2(cu.g) : '') : 'en r = 0 no hay vecinos';
+        const todo = E.ir ? 'K vale ' + frz(cu.q) + ' veces π r²' + (ANILLO ? ', g vale ' + frz(cu.g) : '') : 'en r = 0 no hay vecinos';
         if (E.patron !== antes.patron) return 'Patrón ' + nombres[E.patron].toLowerCase() + ', ' + Q.n + ' puntos. ' + todo + '.';
         if (E.foco !== antes.foco) return 'Punto ' + (E.foco + 1) + ' de ' + Q.n + ': ' + suyo + '.';
         if (E.ir !== antes.ir) return 'r = ' + rTxt(E.ir) + ': ' + todo + '. Este punto: ' + suyo + '.';

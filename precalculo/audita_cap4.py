@@ -99,7 +99,8 @@ import pandas as pd
 import geopandas as gpd
 from scipy.spatial import cKDTree
 from scipy.stats import chi2 as chi2_dist, poisson
-from shapely.geometry import box
+from shapely.geometry import Point, box
+from shapely.prepared import prep
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 PRECALCULO = RAIZ / "precalculo"
@@ -234,6 +235,269 @@ def clark_evans_ingenuo(x, y, area):
     d, _ = arbol.query(np.c_[x, y], k=2)
     nn = d[:, 1]
     return float(np.mean(nn) / (0.5 / math.sqrt(n / area))), nn
+
+
+# =====================================================================
+# LAS FIGURAS (R2). Todo lo que las figuras nuevas y corregidas pintan o
+# leen, rehecho por otro camino.
+# =====================================================================
+def audita_figuras(a, D, M, XU, XY, dentro_urb, w_urb, w_dc):
+    F = D["fig"]
+    reg = pd.read_csv(SALIDAS / "cap4_regimenes.csv")
+    patrones = {nm: (reg[reg.patron == nm].x.values, reg[reg.patron == nm].y.values,
+                     D["m3"][nm]["ventana"]) for nm in ("cells", "swedishpines", "japanesepines", "redwood")}
+    xs, ys = XU[:, 0], XU[:, 1]
+
+    def area(v):
+        return (v[2] - v[0]) * (v[3] - v[1])
+
+    def vecinos(x, y):
+        d, i = cKDTree(np.c_[x, y]).query(np.c_[x, y], k=2)
+        return d[:, 1], i[:, 1]
+
+    # --- el veredicto de cada patrón, el del color --------------------
+    a.cierto([D["m3"][k]["regimen"] for k in ("cells", "swedishpines", "japanesepines", "redwood", "bogota")]
+             == ["regular", "regular", "aleatorio", "agregado", "hacia agregado"],
+             "figuras/regimenes: el régimen de cada patrón es el de la tabla y la prosa")
+    R = F["regimenes"]
+    br = np.asarray(R["bordes"])
+    cdf = lambda u: 1 - np.exp(-np.pi * u ** 2 / 4)
+    a.cierto(np.allclose(br, np.arange(13) * 0.25), "figuras/regimenes: tramos de 0.25 entre 0 y 3")
+    a.cerca(np.abs(np.asarray(R["csr_pct"]) - 100 * np.diff(cdf(br))).max() + 1, 1,
+            "figuras/regimenes: el porcentaje de CSR en cada tramo", 1e-4)
+    us = np.asarray(R["curva_u"])
+    a.cerca(np.abs(np.asarray(R["curva_pct"]) - 25 * (np.pi / 2) * us * np.exp(-np.pi * us ** 2 / 4)).max() + 1, 1,
+            "figuras/regimenes: la densidad de CSR", 1e-4)
+    for nm, (x, y, ar, n) in {**{k: (v[0], v[1], area(v[2]), len(v[0])) for k, v in patrones.items()},
+                              "bogota": (xs, ys, w_urb.area, len(xs))}.items():
+        d, _ = vecinos(x, y)
+        u = d / (0.5 / math.sqrt(n / ar))
+        k = np.array([np.sum((u > br[i]) & (u <= br[i + 1])) for i in range(12)])
+        k[0] += np.sum(u == 0)
+        a.cierto(k.tolist() == R[nm]["conteo"], f"figuras/regimenes/{nm}: puntos por tramo")
+        a.igual(int(np.sum(u > 3)), R[nm]["fuera"], f"figuras/regimenes/{nm}: puntos fuera del eje")
+        a.cerca(np.abs(np.asarray(R[nm]["pct"]) - 100 * k / n).max() + 1, 1, f"figuras/regimenes/{nm}: en %", 1e-4)
+        a.cerca(float(u.max()), R[nm]["u_max"], f"figuras/regimenes/{nm}: la distancia mayor, en veces", 1e-4)
+        a.cerca(float(d.max()), R[nm]["d_max"], f"figuras/regimenes/{nm}: y en sus unidades", 1e-4)
+
+    # --- las realizaciones de CSR -------------------------------------
+    C = F["csr"]
+    a.igual(len(C["realizaciones"]), 6, "figuras/csr: seis realizaciones")
+    for k, z in enumerate(C["realizaciones"]):
+        x, y = np.asarray(z["x"]), np.asarray(z["y"])
+        a.cierto(len(x) == z["n"] == len(y) and x.min() >= 0 and x.max() <= 1 and y.min() >= 0 and y.max() <= 1,
+                 f"figuras/csr/{k + 1}: n puntos dentro del cuadrado", f"n = {z['n']}")
+        if len(x) != len(y):
+            continue
+        ce, _ = clark_evans_ingenuo(x, y, 1.0)
+        a.cerca(ce, z["clark_evans"], f"figuras/csr/{k + 1}: R de Clark-Evans", 2e-3)
+    a.cierto(len({z["n"] for z in C["realizaciones"]}) > 1, "figuras/csr: n cambia de una a otra")
+
+    # --- la rejilla sobre Bogotá --------------------------------------
+    G = F["rejilla"]
+    a.cierto(G["nxs"] == D["m6"]["nxs"], "figuras/rejilla: las rejillas del módulo 6")
+    caja = np.array(w_urb.bounds)
+    prep_u, frontera_u = prep(w_urb), w_urb.boundary
+    for h in G["por_nx"]:
+        k = h["nx"]
+        obs = conteos_rejilla(xs, ys, caja, k, k)
+        areas = areas_celdas(w_urb, caja, k, k)
+        esp = areas / w_urb.area * len(xs)
+        vivas = {(i + 1, j + 1) for i in range(k) for j in range(k) if esp[i, j] > 0}
+        pub = list(zip(h["i"], h["j"]))
+        a.cierto(set(pub) == vivas and len(pub) == len(vivas) == h["celdas"],
+                 f"figuras/rejilla/{k}: las celdas vivas, una vez cada una", f"{len(vivas)}")
+        if set(pub) == vivas:
+            o = np.array([obs[i - 1, j - 1] for i, j in pub])
+            e = np.array([esp[i - 1, j - 1] for i, j in pub])
+            a.cierto(o.tolist() == h["obs"], f"figuras/rejilla/{k}: sedes por celda")
+            a.cierto(np.allclose(e, h["esp"], rtol=1e-4, atol=1e-4), f"figuras/rejilla/{k}: esperadas λ|A|")
+            a.cierto(np.allclose((o - e) / np.sqrt(e), h["res"], rtol=1e-4, atol=1e-4),
+                     f"figuras/rejilla/{k}: residuos de Pearson")
+            celda = (caja[2] - caja[0]) * (caja[3] - caja[1]) / k ** 2
+            dentro = np.array([100 * areas[i - 1, j - 1] / celda for i, j in pub])
+            a.cierto(np.abs(dentro - h["dentro_pct"]).max() < 0.06, f"figuras/rejilla/{k}: parte dentro de la ventana")
+            a.cerca(float(np.sum((o - e) ** 2 / e)), h["chi2"], f"figuras/rejilla/{k}: χ²", 1e-3)
+        # la cifra de cada celda se escribe dentro de su trozo, y el radio que dice si cabe es el que hay
+        xb, yb = np.linspace(caja[0], caja[2], k + 1), np.linspace(caja[1], caja[3], k + 1)
+        malos = []
+        for i, j, x, y, r in zip(h["i"], h["j"], h["rx"], h["ry"], h["rr"]):
+            p = Point(x, y)
+            libre = min(x - xb[i - 1], xb[i] - x, y - yb[j - 1], yb[j] - y, frontera_u.distance(p))
+            if r > 25 and (not prep_u.contains(p) or abs(libre - r) > 3):
+                malos.append((i, j, r, round(libre)))
+        a.cierto(not malos and len(h["rx"]) == len(pub), f"figuras/rejilla/{k}: la cifra cae dentro de su trozo de celda", str(malos[:3]))
+        a.cerca(h["chi2"], D["m6"]["bogota"]["chi2"][G["nxs"].index(k)], f"figuras/rejilla/{k}: el χ² del barrido", 1e-6)
+
+    # --- los valores críticos -----------------------------------------
+    for nm in ("redwood", "japanesepines", "bogota"):
+        gl = np.asarray(D["m6"][nm]["gl"])
+        c = F["critico"][nm]
+        a.cierto(np.allclose(c["crit_inf"], chi2_dist.ppf(0.025, gl), rtol=1e-4)
+                 and np.allclose(c["crit_sup"], chi2_dist.ppf(0.975, gl), rtol=1e-4),
+                 f"figuras/critico/{nm}: cuantiles 2.5 y 97.5 de cada rejilla")
+        chi = np.asarray(D["m6"][nm]["chi2"])
+        a.cierto(((chi < c["crit_inf"]) | (chi > c["crit_sup"])).astype(int).tolist() == D["m6"][nm]["rechaza"],
+                 f"figuras/critico/{nm}: rechaza = fuera de los dos")
+
+    # --- G y F, segmento a segmento -----------------------------------
+    for nm, P in F["gf"].items():
+        x, y, v = patrones[nm]
+        a.cierto(np.allclose(P["x"], x, atol=1e-5) and np.allclose(P["y"], y, atol=1e-5),
+                 f"figuras/gf/{nm}: los puntos del patrón")
+        d, i = vecinos(x, y)
+        a.cierto(np.allclose(P["d_g"], d, atol=1e-5) and
+                 np.allclose(np.hypot(x - x[np.array(P["vecino"]) - 1], y - y[np.array(P["vecino"]) - 1]), d, atol=1e-5),
+                 f"figuras/gf/{nm}: cada punto con su vecino más próximo")
+        rec = int(np.sum(i[i] == np.arange(len(i)))) // 2
+        a.cierto(P["recip"] == rec and P["trazos"] == len(x) - rec, f"figuras/gf/{nm}: vecinos recíprocos y trazos",
+                 f"{rec} parejas, {len(x) - rec} trazos")
+        sx = v[0] + (v[2] - v[0]) * (np.arange(1, 8) - 0.5) / 7
+        sy = v[1] + (v[3] - v[1]) * (np.arange(1, 8) - 0.5) / 7
+        gx, gy = np.tile(sx, 7), np.repeat(sy, 7)
+        a.cierto(np.allclose(P["sx"], gx, atol=1e-5) and np.allclose(P["sy"], gy, atol=1e-5),
+                 f"figuras/gf/{nm}: la rejilla de 7×7 sitios")
+        ds, _ = cKDTree(np.c_[x, y]).query(np.c_[gx, gy], k=1)
+        j = np.array(P["cercano"]) - 1
+        a.cierto(np.allclose(P["d_f"], ds, atol=1e-5) and np.allclose(np.hypot(gx - x[j], gy - y[j]), ds, atol=1e-5),
+                 f"figuras/gf/{nm}: cada sitio con su punto más cercano")
+        r = np.asarray(P["r"])
+        a.cierto(r[0] == 0 and r[-1] >= max(d.max(), ds.max()), f"figuras/gf/{nm}: el deslizador llega a todos")
+        for clave, dist in (("g_k", d), ("f_k", ds)):
+            pub = np.asarray(P[clave])
+            cerca = np.array([np.sum(np.abs(dist - rr) < 1e-5) for rr in r])
+            esp = np.array([np.sum(dist <= rr) for rr in r])
+            a.cierto(np.all(np.abs(pub - esp) <= cerca), f"figuras/gf/{nm}: {clave}, segmentos de longitud r o menos")
+        a.cierto(np.allclose(P["csr"], 1 - np.exp(-len(x) / area(v) * np.pi * r ** 2), atol=1e-5),
+                 f"figuras/gf/{nm}: la curva de CSR")
+
+    # --- L - r en el módulo 11 ----------------------------------------
+    for nm, z in F["lmr"].items():
+        e = D["m11"][nm]
+        r = np.asarray(e["r"])
+        for clave in ("obs", "lo95", "hi95"):
+            esp = np.sqrt(np.maximum(np.asarray(e[clave]), 0) / np.pi) - r
+            tol = 2e-5 * max(1, np.abs(np.asarray(e[clave])).max() ** 0.5)
+            a.cierto(np.allclose(z[clave], esp, atol=tol), f"figuras/lmr/{nm}: {clave} es √(K/π) − r")
+        a.cierto(z["nodos_cambian"] == 0 and z["sims_cambian"] == 0,
+                 f"figuras/lmr/{nm}: recalcular los cuantiles en L no cambia el veredicto")
+        a.cierto(0 <= z["dif_cuantil_max"] < 0.01 * z["ancho_medio"],
+                 f"figuras/lmr/{nm}: y apenas mueve la banda", f"{z['dif_cuantil_max']:.2e}")
+    b = F["borde_l"]
+    j = int(np.argmin(np.abs(np.asarray(D["m10"]["r"]) - D["m10"]["r_sesgo_max"])))
+    a.cerca(b["sin"], D["m10"]["correcciones"][0]["l_menos_r"][j], "figuras/borde: L − r sin corregir en el r del sesgo", 1e-9)
+    a.cerca(b["traslacion"], D["m10"]["correcciones"][2]["l_menos_r"][j], "figuras/borde: L − r de traslación allí", 1e-9)
+
+    # --- la envolvente formándose --------------------------------------
+    E = F["envolvente"]
+    r = np.asarray(E["r"])
+    sims = np.asarray(E["sims"])
+    a.cierto(sims.shape == (99, len(r)), "figuras/envolvente: 99 curvas", str(sims.shape))
+    a.cierto([z["k"] for z in E["bandas"]] == [19, 39, 99, 999], "figuras/envolvente: las cuatro bandas")
+    a.igual(E["bandas"][3]["fuera"], D["m11"]["japanesepines"]["tasa_salida"]["fuera"],
+            "figuras/envolvente: con 999, las mismas que se salen en el simulador")
+    a.cierto(r[0] == 0 and abs(r[-1] - D["m11"]["japanesepines"]["r"][-1]) < 1e-9,
+             "figuras/envolvente: el mismo tramo de r")
+    h = E["resaltada"] - 1
+    a.cierto(0 <= h < 19, "figuras/envolvente: la resaltada está entre las 19 primeras")
+    for z in E["bandas"]:
+        k, lo, hi = z["k"], np.asarray(z["lo"]), np.asarray(z["hi"])
+        a.cerca(100 * z["fuera"] / k, z["pct"], f"figuras/envolvente/{k}: el porcentaje", 1e-3)
+        # en un r sin empates, los cuantiles 2.5 y 97.5 de k curvas dejan fuera, por cada lado, las que quedan
+        # por debajo de la posición 1 + 0.025 (k - 1)
+        fuera_r = 2 * (int(math.floor(0.025 * (k - 1))) + 1)
+        a.cierto(z["en_un_r"] == fuera_r, f"figuras/envolvente/{k}: cuántas deja fuera en un mismo r", f"{fuera_r} de {k}")
+        a.cerca(100 * z["en_un_r"] / k, z["en_un_r_pct"], f"figuras/envolvente/{k}: y en %", 1e-3)
+        if k <= 99:
+            M_ = sims[:k]
+            # la banda es el 95 % central en cada r: la misma receta, sobre las curvas publicadas
+            # (los cuantiles se toman en K y se transforman, como la banda)
+            q = np.sqrt(np.quantile(np.pi * (M_ + r) ** 2, [0.025, 0.975], axis=0) / np.pi) - r
+            a.cierto(np.abs(q[0] - lo).max() < 2e-4 and np.abs(q[1] - hi).max() < 2e-4,
+                     f"figuras/envolvente/{k}: el 95 % central de las {k}")
+            # los nodos publicados son parte de la rejilla fina: en ellos no pueden salirse más de las publicadas
+            vistas = int(np.sum(np.any((M_ > hi + 1e-4) | (M_ < lo - 1e-4), axis=1)))
+            a.cierto(vistas <= z["fuera"] <= k, f"figuras/envolvente/{k}: cuántas se salen",
+                     f"{vistas} en los nodos publicados ≤ {z['fuera']}")
+        a.cierto(bool(np.any((sims[h] > hi) | (sims[h] < lo))),
+                 f"figuras/envolvente/{k}: la resaltada se sale de la banda")
+    ex = np.maximum(sims[h] - np.asarray(E["bandas"][3]["hi"]), np.asarray(E["bandas"][3]["lo"]) - sims[h])
+    a.cerca(float(r[int(np.argmax(ex))]), E["r_sale"], "figuras/envolvente: dónde más se sale", 1e-6)
+    x, y, v = patrones["japanesepines"]
+    K, empates = k_traslacion_rect(x, y, v, r)
+    esp = np.sqrt(K / np.pi) - r
+    a.cierto(np.all((np.abs(esp - E["obs"]) < 1e-5) | (empates > 0)),
+             "figuras/envolvente: la observada, con la K rehecha aquí", f"{np.abs(esp - E['obs']).max():.1e}")
+
+    # --- los pesos de una pareja --------------------------------------
+    P = F["pesos"]
+    x, y, v = patrones["japanesepines"]
+    a.cierto(v == [0, 0, 1, 1] and np.allclose(P["x"], x, atol=1e-5) and np.allclose(P["y"], y, atol=1e-5),
+             "figuras/pesos: los pinos en la ventana unidad")
+    A_, B_ = P["i"] - 1, P["j"] - 1
+    d = math.hypot(x[A_] - x[B_], y[A_] - y[B_])
+    a.cerca(d, P["d"], "figuras/pesos: la distancia de la pareja", 1e-6)
+    sol = (1 - abs(x[A_] - x[B_])) * (1 - abs(y[A_] - y[B_]))
+    a.cerca(sol, P["area_solape"], "figuras/pesos: el área del solape", 1e-6)
+    a.cerca(1 / sol, P["peso_traslacion"], "figuras/pesos: el peso de traslación", 1e-5)
+    bordes = np.minimum.reduce([x, 1 - x, y, 1 - y])
+    a.igual(int(np.sum(bordes > d)), P["m_r"], "figuras/pesos: los centros que quedan a r = d")
+    for lado, c in (("desde_i", A_), ("desde_j", B_)):
+        L = P[lado]
+        a.cerca(float(bordes[c]), L["b"], f"figuras/pesos/{lado}: distancia al borde", 1e-6)
+        # la fracción de circunferencia dentro, exacta: los arcos que se salen por cada lado, y lo que
+        # se solapan en una esquina
+        fuera = []
+        for dist, ang in ((1 - x[c], 0.0), (1 - y[c], math.pi / 2), (x[c], math.pi), (y[c], 3 * math.pi / 2)):
+            if dist < d:
+                m = math.acos(dist / d)
+                fuera.append((ang - m, ang + m))
+        total, marca = 0.0, []
+        for ini, fin in fuera:
+            a0 = ini % (2 * math.pi)
+            a1 = a0 + (fin - ini)
+            marca += [(a0, min(a1, 2 * math.pi))] + ([(0.0, a1 - 2 * math.pi)] if a1 > 2 * math.pi else [])
+        hasta = 0.0
+        for a0, a1 in sorted(marca):
+            total += max(0.0, a1 - max(a0, hasta))
+            hasta = max(hasta, a1)
+        frac = 1 - total / (2 * math.pi)
+        a.cerca(frac, L["iso"]["fraccion"], f"figuras/pesos/{lado}: circunferencia dentro", 1e-4)
+        a.cerca(1 / frac, L["iso"]["peso"], f"figuras/pesos/{lado}: peso isótropo", 1e-4)
+        esp = (len(x) - 1) / P["m_r"] if bordes[c] > d else 0
+        a.cerca(esp + 1, L["peso_borde"] + 1, f"figuras/pesos/{lado}: peso de borde", 1e-5)
+        a.cierto(L["dentro_de_borde"] == bool(bordes[c] > d), f"figuras/pesos/{lado}: si sirve de centro")
+    a.cierto(P["desde_i"]["peso_borde"] == 0 and P["desde_j"]["peso_borde"] > 1
+             and P["desde_i"]["iso"]["peso"] > P["peso_traslacion"] > 1 == round(P["desde_j"]["iso"]["peso"], 6),
+             "figuras/pesos: la pareja enseña las cuatro cosas distintas")
+
+    # --- los mapas: ventana, escala y contorno -------------------------
+    for nm in ("cells", "japanesepines", "redwood"):
+        m = M[nm]
+        v = patrones[nm][2]
+        a.cierto(np.allclose(m["caja"], v), f"figuras/mapas/{nm}: la caja es la ventana", str(m["caja"]))
+        q = m["q"]
+        a.cierto(sorted(m.get("ventana", [])) == sorted([0, q, q, 0]) or
+                 sorted(m.get("ventana", [])) == [0, 0, q, q], f"figuras/mapas/{nm}: y se dibuja", str(m.get("ventana")))
+
+    def metros(seg, caja, q):
+        r = max(caja[2] - caja[0], caja[3] - caja[1])
+        cx, cy = (caja[0] + caja[2]) / 2 - r / 2, (caja[1] + caja[3]) / 2 - r / 2
+        p = np.asarray(seg, float).reshape(-1, 2) / q * r
+        return p + [cx, cy]
+    for nm in ("patron_urbano", "patron_dc"):
+        m = M[nm]
+        linea = metros(m["escala"][0], m["caja"], m["q"])
+        a.cerca(float(np.hypot(*(linea[1] - linea[0]))), 5000, f"figuras/mapas/{nm}: la barra mide 5 km", 2e-2)
+        p = np.vstack([metros(t, m["caja"], m["q"]) for t in m["escala"]])
+        c = m["caja"]
+        a.cierto(bool(p[:, 0].min() >= c[0] and p[:, 0].max() <= c[2] and p[:, 1].min() >= c[1] and p[:, 1].max() <= c[3]),
+                 f"figuras/mapas/{nm}: la barra cae dentro del encuadre que se dibuja")
+    m = M["patron_dc"]
+    pts = np.vstack([metros(s, m["caja"], m["q"]) for s in m["urbano"]])
+    b = w_urb.bounds
+    a.cierto(np.abs([pts[:, 0].min() - b[0], pts[:, 1].min() - b[1], pts[:, 0].max() - b[2], pts[:, 1].max() - b[3]]).max() < 400,
+             "figuras/mapas/patron_dc: el contorno urbano ocupa la caja de la ventana urbana")
 
 
 def main() -> int:
@@ -1599,6 +1863,11 @@ def main() -> int:
              f"g = {G['g_obs'][j1]:.3f}, K/πr² = {KR['secuoyas_k_razon_g_vuelve']:.3f}")
     desde = rk >= D["m3"]["redwood"]["nn_min"] - 1e-12
     a.cierto(np.all(kt[desde] > np.pi * rk[desde] ** 2), "resumen: K ≥ πr² desde la pareja más próxima")
+
+    # -----------------------------------------------------------------
+    a.titulo("15 · Los datos de las figuras (R2), rehechos con numpy, scipy y shapely")
+    # -----------------------------------------------------------------
+    audita_figuras(a, D, M, XU, XY, dentro_urb, w_urb, w_dc)
 
     # -----------------------------------------------------------------
     a.titulo("14 · Formato")

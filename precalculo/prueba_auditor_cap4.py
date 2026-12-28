@@ -534,6 +534,54 @@ def defectos():
     pon("la curva de borde se alarga donde no hay centros",
         ["m10", "correcciones", 1, "k", 100], 127345000)
 
+    # --- R2 (gráficas): una inyección por guarda nueva -----------------
+    def fig(nombre, ruta, fn, archivo="datos"):
+        def romper(d):
+            for k in ruta[:-1]:
+                d = d[k]
+            d[ruta[-1]] = fn(d[ruta[-1]])
+        obj("R2 · " + nombre, archivo, romper)
+
+    def suma(x, i=0, q=0.0717):
+        return x[:i] + [x[i] + q] + x[i + 1:]
+    fig("un régimen deja de ser el de la tabla", ["m3", "japanesepines", "regimen"], lambda v: "regular")
+    fig("un tramo de la figura de regímenes cambia", ["fig", "regimenes", "redwood", "conteo"], lambda v: suma(v, 2, 3))
+    fig("la curva de CSR de los regímenes cambia", ["fig", "regimenes", "csr_pct"], lambda v: suma(v, 3, 0.71))
+    fig("se pierden sedes fuera del eje", ["fig", "regimenes", "bogota", "fuera"], lambda v: v - 1)
+    fig("la R de una realización de CSR cambia", ["fig", "csr", "realizaciones", 2, "clark_evans"], lambda v: v + 0.0717)
+    fig("una realización pierde un punto", ["fig", "csr", "realizaciones", 4, "x"], lambda v: v[:-1])
+    fig("el conteo de una celda cambia", ["fig", "rejilla", "por_nx", 6, "obs"], lambda v: suma(v, 20, 1))
+    fig("la esperanza de una celda cambia", ["fig", "rejilla", "por_nx", 6, "esp"], lambda v: suma(v, 30, 0.71))
+    fig("el residuo de una celda cambia", ["fig", "rejilla", "por_nx", 3, "res"], lambda v: suma(v, 5, 0.31))
+    fig("el χ² de una rejilla de la figura cambia", ["fig", "rejilla", "por_nx", 1, "chi2"], lambda v: v + 0.71)
+    fig("un valor crítico cambia", ["fig", "critico", "redwood", "crit_sup"], lambda v: suma(v, 1, 1.7))
+    fig("un segmento de G apunta a otro punto", ["fig", "gf", "redwood", "vecino"],
+        lambda v: [v[0] % 62 + 1] + v[1:])
+    fig("la distancia de un sitio de F cambia", ["fig", "gf", "cells", "d_f"], lambda v: suma(v, 7, 0.0171))
+    fig("la escalera de G cambia", ["fig", "gf", "cells", "g_k"], lambda v: suma(v, 40, 3))
+    fig("la L − r observada de la envolvente cambia", ["fig", "lmr", "redwood", "obs"], lambda v: suma(v, 50, 0.0071))
+    fig("la banda en L − r cambia", ["fig", "lmr", "bogota", "hi95"], lambda v: suma(v, 70, 7.1))
+    fig("transformar la banda cambiaría el veredicto", ["fig", "lmr", "redwood", "nodos_cambian"], lambda v: 3)
+    fig("el L − r de la prosa del módulo 10 cambia", ["fig", "borde_l", "sin"], lambda v: v + 71)
+    fig("se salen otras tantas con 999", ["fig", "envolvente", "bandas", 3, "fuera"], lambda v: v - 7)
+    fig("una banda acumulada cambia", ["fig", "envolvente", "bandas", 1, "hi"], lambda v: suma(v, 12, 0.0071))
+    fig("la resaltada deja de salirse", ["fig", "envolvente", "sims"],
+        lambda v: v[:13] + [[0.0] * len(v[13])] + v[14:])
+    fig("la observada de la formación cambia", ["fig", "envolvente", "obs"], lambda v: suma(v, 9, 0.0171))
+    fig("el peso de traslación cambia", ["fig", "pesos", "peso_traslacion"], lambda v: v + 0.0717)
+    fig("el peso isótropo cambia", ["fig", "pesos", "desde_i", "iso", "peso"], lambda v: v + 0.0717)
+    fig("el peso de borde cambia", ["fig", "pesos", "desde_j", "peso_borde"], lambda v: v + 0.0717)
+    fig("los centros a r = d cambian", ["fig", "pesos", "m_r"], lambda v: v + 1)
+    fig("una cifra de la rejilla cae en otra celda", ["fig", "rejilla", "por_nx", 6, "rx"], lambda v: suma(v, 30, 2500))
+    fig("cambian los vecinos recíprocos", ["fig", "gf", "redwood", "trazos"], lambda v: v + 7)
+    fig("la banda deja fuera otras tantas en un r", ["fig", "envolvente", "bandas", 0, "en_un_r"], lambda v: v - 1)
+    fig("un canónico pierde su contorno", ["cells"], lambda v: {k: z for k, z in v.items() if k != "ventana"}, "mapas")
+    fig("la barra de 5 km mide otra cosa", ["patron_dc", "escala"],
+        lambda v: [[v[0][0], v[0][1], v[0][2] + 171, v[0][3]]] + v[1:], "mapas")
+
+    fig("la barra se sale del encuadre", ["patron_urbano", "escala"],
+        lambda v: [[x - 700 if i % 2 == 0 else x for i, x in enumerate(t)] for t in v], "mapas")
+
     return D
 
 

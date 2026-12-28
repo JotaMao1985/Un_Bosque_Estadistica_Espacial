@@ -18,13 +18,13 @@ Los enteros 0, 1 y 2 usados como constantes de definición («R < 1», «1 − G
 
 ## Resumen
 
-- 346 apariciones de cifras en 35 diapositivas; 190 cifras distintas.
+- 351 apariciones de cifras en 35 diapositivas; 192 cifras distintas.
 - CONTRASTADA · salida de R (JSON): 134
 - VERIFICADA · recómputo independiente: 82
-- VERIFICADA · aritmética sobre el JSON: 56
+- VERIFICADA · aritmética sobre el JSON: 59
 - REFERENCIA externa cotejada: 31
 - PARÁMETRO de diseño: 30
-- CONTRASTADA · texto del capítulo: 13
+- CONTRASTADA · texto del capítulo: 15
 
 ## Hallazgos en el material del capítulo
 
@@ -73,6 +73,8 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 |---|---|---|---|---|
 | `5.69321` | titulo | …sma ciudad, mismo dato, dos ventanas: 5.69321 sedes/km² contra 1.35200… | datos › m1.urbana.lambda_km2 = 5.693212583; recómputo independiente «lam_urb» = 5.693212582 | VERIFICADA · recómputo independiente |
 | `1.35200` | titulo | …os ventanas: 5.69321 sedes/km² contra 1.35200… | datos › m1.dc.lambda_km2 = 1.351996437 \| n / área del D.C. = 1.351996437 | VERIFICADA · aritmética sobre el JSON |
+| `5` | cuerpo | …s dentro del perímetro urbano; barra, 5 km \|\|\| Las mismas sedes en… | leyenda de los dos mapas del módulo 1 | CONTRASTADA · texto del capítulo |
+| `5` | cuerpo | …n oscuro, el perímetro urbano; barra, 5 km \|\|\| ::: info Dato \| Ven… | leyenda de los dos mapas del módulo 1 | CONTRASTADA · texto del capítulo |
 | `2107` | cuerpo | …---\|---\|---\|---\| \| Perímetro urbano \| 2 107 \| 370.08982 \| 5.69… | datos › m1.urbana.n = 2107; recómputo independiente «n_bog» = 2107 | VERIFICADA · recómputo independiente |
 | `370.08982` | cuerpo | …---\|---\| \| Perímetro urbano \| 2 107 \| 370.08982 \| 5.69321 \| \| … | datos › m1.urbana.area_km2 = 370.0898165 | CONTRASTADA · salida de R (JSON) |
 | `5.69321` | cuerpo | …erímetro urbano \| 2 107 \| 370.08982 \| 5.69321 \| \| Distrito Capita… | datos › m1.urbana.lambda_km2 = 5.693212583; recómputo independiente «lam_urb» = 5.693212582 | VERIFICADA · recómputo independiente |
@@ -232,7 +234,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `20x20` | cuerpo | …yas: χ² por lado de rejilla, de 2×2 a 20×20. Gris: no rechaza al 5 %. … | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
 | `2x2` | cuerpo | …*10**. ::: ::: tip Interpretación El 2×2 de las secuoyas no rechaza po… | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
 | `5` | cuerpo | …ejilla, de a . Gris: no rechaza al 5 %. Naranja: rechaza. Pálido:… | nivel de significancia del 5 % = 5 | PARÁMETRO de diseño |
-| `5` | cuerpo | …Pálido: alguna celda espera menos de 5 puntos ::: info Dato Rejilla… | regla del capítulo: al menos 5 puntos esperados por celda | CONTRASTADA · texto del capítulo |
+| `5` | cuerpo | …Pálido: alguna celda espera menos de 5 puntos. A trazos: los dos val… | regla del capítulo: al menos 5 puntos esperados por celda | CONTRASTADA · texto del capítulo |
 | `10` | cuerpo | …: info Dato Rejillas que rechazan, de 10 tamaños: secuoyas **9**, pino… | número de tamaños de rejilla barridos = 10 | VERIFICADA · aritmética sobre el JSON |
 | `9` | cuerpo | …e rechazan, de 10 tamaños: secuoyas **9**, pinos japoneses **0**, sed… | datos › m6.redwood_rechazos = 9 | CONTRASTADA · salida de R (JSON) |
 | `10` | cuerpo | …os japoneses **0**, sedes de Bogotá **10**. ::: ::: tip Interpretació… | soluciones › e3.solucion.rechazos_urbana = 10 | CONTRASTADA · salida de R (JSON) |
@@ -431,8 +433,8 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 |---|---|---|---|---|
 | `0.82371` | cuerpo | …ia al vecino, sobre la del azar \| R = 0.82371 \| \| χ² de cuadrantes … | datos › m3.bogota.clark_evans = 0.8237083333; recómputo independiente «ce:bogota» = 0.8237083333 | VERIFICADA · recómputo independiente |
 | `10` | cuerpo | …rente a los del azar \| rechaza en las 10 rejillas \| \| G(r) \| Punto… | soluciones › e3.solucion.rechazos_urbana = 10 | CONTRASTADA · salida de R (JSON) |
-| `145.52` | cuerpo | …ntos con vecino a r o menos \| mediana 145.52 m (CSR: 196.86 m) \| \| … | datos › m7.bogota.g_mediana = 145.523 | CONTRASTADA · salida de R (JSON) |
-| `196.86` | cuerpo | …a r o menos \| mediana 145.52 m (CSR: 196.86 m) \| \| F(r) \| Sitios c… | datos › m7.bogota.csr_mediana = 196.861; recómputo independiente «csrmed:bogota» = 196.8609488 | VERIFICADA · recómputo independiente |
+| `145.52` | cuerpo | …ntos con vecino a r o menos \| mediana 145.52 m, sin corregir el borde… | datos › m7.bogota.g_mediana = 145.523 | CONTRASTADA · salida de R (JSON) |
+| `196.86` | cuerpo | …145.52 m, sin corregir el borde (CSR: 196.86 m) \| \| F(r) \| Sitios c… | datos › m7.bogota.csr_mediana = 196.861; recómputo independiente «csrmed:bogota» = 196.8609488 | VERIFICADA · recómputo independiente |
 | `222.83` | cuerpo | …nto a r o menos: los huecos \| mediana 222.83 m \| \| J(r) \| (1 − G) … | datos › m7.bogota.f_mediana = 222.833 | CONTRASTADA · salida de R (JSON) |
 | `67` | cuerpo | …1 − G) / (1 − F) \| por debajo de 1 en 67 distancias \| ::: ::: tip In… | datos › m7.bogota.j_bajo_1 = 67 | CONTRASTADA · salida de R (JSON) |
 
@@ -473,7 +475,10 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `0.22` | notas | …paga es el borde, no n. Los tiempos (0.22 s la de traslación y 122.66 … | datos › m10.correcciones (translate).segundos = 0.221 | CONTRASTADA · salida de R (JSON) |
 | `122.66` | notas | …os tiempos (0.22 s la de traslación y 122.66 s la isotrópica por estim… | datos › m10.correcciones (isotropic).segundos = 122.655 | CONTRASTADA · salida de R (JSON) |
 | `12` | notas | …lculo, medidos en R sobre un Mac de 12 núcleos: en otra máquina será… | datos › m10.coste.nucleos = 12 | CONTRASTADA · salida de R (JSON) |
-| `29.6` | notas | …iapositiva dice dónde se midieron. El 29.6 % se mide respecto de la K … | datos › m10.sesgo_max_pct = 29.6050985 \| soluciones › e5.solucion.sesgo_max_pct = 29.6050985 | CONTRASTADA · salida de R (JSON) |
+| `29.6` | notas | …iapositiva dice dónde se midieron. El 29.6 % se mide en K, respecto de… | datos › m10.sesgo_max_pct = 29.6050985 \| soluciones › e5.solucion.sesgo_max_pct = 29.6050985 | CONTRASTADA · salida de R (JSON) |
+| `5868` | notas | …(r) − r, donde la diferencia se ve: a 5868 m, 317 m la de traslación y… | datos › m10.r_sesgo_max = 5868.12 \| un cuarto del lado corto de la ventana = 5868.125 | VERIFICADA · aritmética sobre el JSON |
+| `317` | notas | …donde la diferencia se ve: a 5868 m, 317 m la de traslación y −678 m l… | √(K/π) − r en la última distancia, K de traslación (m10) = 317.4926009 | VERIFICADA · aritmética sobre el JSON |
+| `-678` | notas | …e: a 5868 m, 317 m la de traslación y −678 m la sin corregir.… | √(K/π) − r en la última distancia, K sin corregir (m10) = -678.2964496 | VERIFICADA · aritmética sobre el JSON |
 
 ### Diapositiva 41 · Una banda al 95 % por punto no contrasta la curva: la mitad del azar puro se sale
 
@@ -481,13 +486,13 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 |---|---|---|---|---|
 | `95` | titulo | …Una banda al 95 % por punto no contrasta la c… | nivel puntual de la banda = 0.95 = 95 | VERIFICADA · aritmética sobre el JSON |
 | `95` | cuerpo | …nos japoneses (aleatorios): banda del 95 % en cada r, de 999 simulacio… | nivel puntual de la banda = 0.95 = 95 | VERIFICADA · aritmética sobre el JSON |
-| `999` | cuerpo | …torios): banda del 95 % en cada r, de 999 simulaciones de CSR, y K obs… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
-| `999` | cuerpo | …CSR, y K observada ::: info Dato De 999 simulaciones de CSR puro, se… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
+| `999` | cuerpo | …torios): banda del 95 % en cada r, de 999 simulaciones de CSR, y la ob… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
+| `999` | cuerpo | …ervada, en L(r) − r ::: info Dato De 999 simulaciones de CSR puro, se… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
 | `52.2523` | cuerpo | …o, se salen de su banda en algún r: **52.2523 %** en las sedes, **52.1… | datos › m11.tasa_salida_bogota.pct = 52.2523 \| fuera / nsim · 100 = 52.25225… = 52.25225225 | VERIFICADA · aritmética sobre el JSON |
 | `52.1522` | cuerpo | …lgún r: **52.2523 %** en las sedes, **52.1522 %** en las secuoyas y **… | datos › m11.tasa_salida_redwood.pct = 52.1522 \| fuera / nsim · 100 = 52.15215… = 52.15215215 | VERIFICADA · aritmética sobre el JSON |
 | `51.0511` | cuerpo | …es, **52.1522 %** en las secuoyas y **51.0511 %** en los pinos. La obs… | datos › m11.japanesepines.tasa_salida.pct = 51.0511 \| fuera / nsim · 100 = 51.05105… = 51.05105105 | VERIFICADA · aritmética sobre el JSON |
-| `0.15` | cuerpo | …a de los pinos se sale cerca de r = **0.15**, tan poco que no se ve, y… | mitad del tramo en que la observada de los pinos sale de la banda del 95 % = 0.145752 | VERIFICADA · aritmética sobre el JSON |
-| `0.30000` | cuerpo | …e, y el test global no rechaza (p = **0.30000**). ::: ::: tip Interpre… | datos › m11.test_global.dclf_japanesepines_p = 0.3 | CONTRASTADA · salida de R (JSON) |
+| `0.15` | cuerpo | …s se sale por muy poco cerca de r = **0.15**, y el test global no rech… | mitad del tramo en que la observada de los pinos sale de la banda del 95 % = 0.145752 | VERIFICADA · aritmética sobre el JSON |
+| `0.30000` | cuerpo | …*, y el test global no rechaza (p = **0.30000**). ::: ::: tip Interpre… | datos › m11.test_global.dclf_japanesepines_p = 0.3 | CONTRASTADA · salida de R (JSON) |
 | `513` | cuerpo | …ión La tasa la pone el procedimiento —513 distancias con una banda al … | datos › m11.tasa_salida_bogota.nodos_r = 513 | CONTRASTADA · salida de R (JSON) |
 | `95` | cuerpo | …ento —513 distancias con una banda al 95 % en cada una—, no el dato. :… | nivel puntual de la banda = 0.95 = 95 | VERIFICADA · aritmética sobre el JSON |
 | `52.25230` | notas | …ribe estas tasas con cinco decimales (52.25230, 52.15220 y 51.05110), … | cifra tal como la escribe el capítulo (cinco decimales); el JSON guarda cuatro: 52.2523 | CONTRASTADA · texto del capítulo |

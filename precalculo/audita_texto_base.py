@@ -170,7 +170,8 @@ class Auditor:
     def __init__(self, capitulo: str, var_entorno: str, jsons: list[str],
                  estructurales: set[str] | None = None,
                  presupuesto_geomapa_kb: float = 120.0,
-                 json_mapas: str | None = None):
+                 json_mapas: str | None = None,
+                 clave_dibujo: str | None = None):
         """`json_mapas` es el JSON de geometría del capítulo, y va APARTE.
 
         Los cortes de clase que el HTML incrusta salen de ahí y no del JSON
@@ -181,7 +182,14 @@ class Auditor:
         meterlas en el índice de cifras conocidas convertiría casi
         cualquier número de cuatro dígitos de la prosa en «respaldado».
         Se guardan **solo las listas de cortes**, y solo las usa `geomapas()`.
+
+        `clave_dibujo` es la clave de primer nivel del JSON de cifras que lleva los datos que
+        solo se DIBUJAN (en el capítulo 4, `fig`). Sus listas de más de `LISTA_DE_DIBUJO`
+        elementos no entran en el índice, por lo mismo que las coordenadas: la R2 del capítulo 4
+        metió ahí unos 13 000 números y `prueba_texto.py` destapó que una intensidad inventada
+        dentro de una fórmula pasaba por conocida (5.7, el % de una celda que cae en la ventana).
         """
+        self.clave_dibujo = clave_dibujo
         # `prueba_texto.py` apunta la variable de entorno a una COPIA con
         # defectos inyectados. El capítulo publicado no se toca nunca.
         #
@@ -341,10 +349,21 @@ class Auditor:
                 sys.exit(f"PARADO: falta el precálculo {p}")
             obj = json.loads(p.read_text(encoding="utf-8"))
             self.datos[nombre] = obj
+            if self.clave_dibujo and self.clave_dibujo in obj:
+                obj = {**obj, self.clave_dibujo: self._sin_listas_largas(obj[self.clave_dibujo])}
             self._indexa_obj(obj)
             self._recorre_comparables(obj)
             self._indexa_derivadas(obj)
             self._recoge_brutos(obj)
+
+    LISTA_DE_DIBUJO = 20
+
+    def _sin_listas_largas(self, o):
+        if isinstance(o, dict):
+            return {k: self._sin_listas_largas(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [] if len(o) > self.LISTA_DE_DIBUJO else [self._sin_listas_largas(v) for v in o]
+        return o
 
     def _recoge_brutos(self, o) -> None:
         if isinstance(o, dict):
