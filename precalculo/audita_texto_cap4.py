@@ -222,6 +222,23 @@ DEBE_CUBRIR = [
     ("el test dclf y el MAD", "dclf"),
     ("el p-valor mínimo 1/(nsim+1)", "1/(nsim+1)"),
     ("el nivel de la banda por defecto, 2/(nsim+1)", "2/(nsim+1)"),
+    # R4 · T4.1 — lo que las fuentes obligaron a corregir
+    ("que la nula de la envolvente es compuesta", "se llama compuesta"),
+    ("que con n libre el contraste suele ser conservador", "conservador"),
+    ("el remedio de fijar el número de puntos", "con el mismo número de puntos que el dato"),
+    ("que la banda es de aceptación y no un intervalo de confianza", "no es un intervalo de confianza"),
+    ("que con n libre se rechaza menos de lo anunciado", "rechaza csr menos veces de lo que dice"),
+    ("que el contraste condicionado a n es exacto", "el contraste condicionado a n sí es exacto"),
+    ("la medición del nivel, con su orden", "con n libre rechaza csr el"),
+    ("que dado n las posiciones no dependen de λ", "las posiciones no dependen"),
+    ("que el p publicado con n libre peca por alto", "algo mayor que el verdadero"),
+    ("que los contrastes del capítulo simulan con n libre", "simulan con n libre"),
+    ("que h no es lo que se suaviza a cada lado de r", "ese h no es lo que se suaviza"),
+    ("que los duplicados pesan también lejos de r = 0", "pesan también más lejos"),
+    ("que los duplicados no cambian F", "la f no cambia"),
+    ("que el segundo tope de r no viene del borde", "que no viene del borde"),
+    ("la regla tradicional, más de 5 puntos esperados", "más de 5 puntos esperados"),
+    ("que los pinos japoneses son compatibles con CSR", "compatibles con csr"),
     # Módulo 12 — cierre
     ("la envolvente convexa como ventana del ejercicio 1", "envolvente convexa"),
     ("la corrección de Donnelly que el dato real no admite", "donnelly"),
@@ -232,10 +249,33 @@ DEBE_CUBRIR = [
 # ninguna; «mad» sí es peligroso —cabe en «madre»— y por eso no está.
 FUENTES = [
     "ripley", "besag", "clark-evans", "diggle", "loosmore", "ford",
-    "kaplan-meier", "donnelly", "lieshout", "bedford", "slivnyak", "silverman",
+    "kaplan-meier", "donnelly",
     "baddeley", "cressie", "pebesma", "bivand", "moraga", "giraldo",
     "spatstat",
 ]
+
+# R4 · T4.1: las obras que el capítulo nombra a través de una <cite> generada. El texto de la cita no es
+# prosa para el auditor, así que se comprueba la <cite> misma, con su localizador.
+CITAS_GENERADAS = [
+    ("vanlieshout1996nonparametric", "Lieshout", "p. 275"),
+    ("bedford1997remark", "Bedford", "p. 276"),
+    ("baddeley1984cautionary", "Silverman", "p. 211"),
+    ("baddeley2015spatial", "Baddeley", "p. 388"),
+    ("baddeley2015spatial", "Baddeley", "p. 390"),
+    ("baddeley2015spatial", "Baddeley", "p. 208"),
+    ("cressie1993statistics", "Cressie", "p. 432"),
+]
+
+
+def citas_generadas(a) -> None:
+    print("\n=== Las obras que el capítulo cita, con su <cite> generada ===")
+    for clave, apellido, loc in CITAS_GENERADAS:
+        dentro = re.findall(r'<cite class="cita" data-ref="' + re.escape(clave) + r'"([^>]*)>(.*?)</cite>',
+                            a.doc, re.S)
+        a.exige(any(apellido in txt and f'data-loc="{loc}"' in at for at, txt in dentro),
+                f"cita a {apellido.lower()}, {loc} (una <cite> de {clave} con su texto generado)",
+                f"{len(dentro)} <cite> de {clave}")
+
 
 # Las afirmaciones que este capítulo TIENE que hacer. Si una desaparece en
 # una reescritura, el capítulo deja de decir lo que el plan le encarga y
@@ -245,8 +285,8 @@ AFIRMACIONES = [
      "forma parte de él"),
     ("declara que una λ sin su ventana no es verdadera ni falsa, sino incompleta",
      "ni verdadera ni falsa"),
-    ("avisa de que ppp() descarta puntos con un aviso que nadie lee",
-     "nadie lee"),
+    ("avisa de que ppp() descarta puntos con un aviso fácil de pasar por alto",
+     "fácil de pasar por alto"),
     ("dice que un solo número describe el patrón solo si λ es constante",
      "si λ es constante"),
     ("nombra la firma de Poisson: media y varianza valen lo mismo",
@@ -330,7 +370,7 @@ AFIRMACIONES = [
     ("dice que la regla de las 5 no es una frontera",
      "es una guía, no una frontera"),
     ("dice que con un patrón no se separan intensidad y agrupamiento",
-     "no se pueden separar sin añadir un supuesto"),
+     "pueden ser imposibles de separar si no se añade un supuesto"),
     ("dice hacia dónde empuja ese sesgo",
      "más regular de lo que es"),
     ("declara que lo caro de la isotrópica es el borde y no el número de puntos",
@@ -365,7 +405,7 @@ AFIRMACIONES = [
     ('pero la dependencia sola no lo impide', 'si lo que falla es la independencia entre las sedes, podría serlo'),
     ('D4: los conteos no dicen cuál de las dos falla', 'los conteos no dicen cuál de las dos es'),
     ('el contraejemplo NO es estacionario', 'tiene λ constante en todas partes y no es estacionario'),
-    ('G y F se definen SOLO bajo estacionariedad', 'solo así la distribución de esas distancias es la misma'),
+    ('G y F se definen bajo estacionariedad', 'para un proceso estacionario, y así la distribución de esas distancias es la misma'),
     ('la varianza binomial es menor que la media', 'su varianza np(1 − p), menor que la media'),
     ('el área de la unión es la suma', 'como |c| = |a| + |b|, la exponencial se parte en dos'),
     ('y su intervalo de validez', 'y para r ≤ 1 la integral sobre el disco'),
@@ -426,6 +466,7 @@ AFIRMACIONES = [
     ("dice que con 19 los cuantiles no llegan al 5 %", "los cuantiles dejan fuera la más alta y la más baja"),
     ("dice que el azar puro tiene grumos y huecos", "el azar puro tiene grumos y huecos"),
     ("dice que las correcciones no dibujan vecinos nuevos", "ninguna de las tres dibuja un vecino nuevo"),
+    ("la diferencia de nivel entre n libre y n fijo no es ruido, y es pequeña", "no es ruido"),
     ("distingue el nivel puntual del global en la envolvente", "el global, no lo controla la banda"),
     ("ata los residuos de la rejilla al χ²", "la suma de los residuos al cuadrado"),
     ("dice cuántas sedes no caben en el eje de los regímenes", "no caben en el eje"),
@@ -443,6 +484,12 @@ AFIRMACIONES = [
 # —prosa, cuestionarios y JavaScript—, sin etiquetas y en minúsculas.
 PROHIBIDAS = [
     "un solo número solo",
+    # R4 · T4.1: lo que ninguna fuente leída sostiene o la fuente desmiente.
+    "slivnyak", "al menos 5 puntos esperados", "todos los estimadores de este capítulo lo suponen",
+    "que son los aleatorios", "que son aleatorios", "japoneses son aleatorios",
+    "es un intervalo al 95", "es el más antiguo", "la que traen los libros", "1 de los libros",
+    "desde hace cincuenta años", "en casi todos los libros", "los libros de texto hacen estas cuentas",
+    "que está estabilizada en varianza", "spatstat recomienda leer",
     "salen de el ", "sale de el ",
     # R3 (2026-12-28): frases editoriales, de tuteo y de crónica retiradas.
     # Y las de la verificación: la causa falsa de que Bogotá no se dé por estacionaria, y el tuteo que quedaba.
@@ -548,6 +595,7 @@ def main() -> int:
     a.fuentes(FUENTES)
     a.afirmaciones(AFIRMACIONES)
     formulas(a)
+    citas_generadas(a)
     a.accesibilidad()
     a.geomapas()
     a.decimales_con_punto()

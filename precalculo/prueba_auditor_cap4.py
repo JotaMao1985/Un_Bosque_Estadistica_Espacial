@@ -582,6 +582,30 @@ def defectos():
     fig("la barra se sale del encuadre", ["patron_urbano", "escala"],
         lambda v: [[x - 700 if i % 2 == 0 else x for i, x in enumerate(t)] for t in v], "mapas")
 
+    # --- R4: las cifras de las fuentes -------------------------------
+    obj("R4 · la tasa de rechazo con n libre se aleja de la medida",
+        "datos", lambda d: d["m11"]["nivel"].__setitem__("libre_pct", 1.1717))
+    obj("R4 · la tasa de rechazo con n fijo se aleja de la medida",
+        "datos", lambda d: d["m11"]["nivel"].__setitem__("fijo_pct", 8.1717))
+    obj("R4 · el error de Monte Carlo publicado cambia",
+        "datos", lambda d: d["m11"]["nivel"].__setitem__("ee_fijo_pct", 0.0717171))
+    obj("R4 · la diferencia en errores cambia",
+        "datos", lambda d: d["m11"]["nivel"].__setitem__("dif_en_ee", 7.1717))
+    obj("R4 · el área de swedishpines en m² cambia",
+        "datos", lambda d: d["m3"]["swedishpines"].__setitem__("area_m2", 9600))
+    obj("R4 · el tope de r por número de puntos cambia",
+        "datos", lambda d: d["m8"]["tope"].__setitem__("r_max", 0.21717))
+    obj("R4 · el ancho de g en las secuoyas cambia",
+        "datos", lambda d: d["m9"]["ancho"].__setitem__("redwood", 0.0317171))
+    obj("R4 · el ancho de g en Bogotá cambia",
+        "datos", lambda d: d["m9"]["ancho"].__setitem__("bogota_m", 71.717))
+    obj("R4 · hasta dónde mezcla g en r = 0 cambia en las secuoyas",
+        "datos", lambda d: d["m9"]["ancho"].__setitem__("redwood_cero", 0.0190501))
+    obj("R4 · hasta dónde mezcla g en r = 0 cambia en Bogotá",
+        "datos", lambda d: d["m9"]["ancho"].__setitem__("bogota_cero_m", 717.17))
+    obj("R4 · la R de Clark-Evans sin duplicados cambia",
+        "datos", lambda d: d["m7"]["duplicados"].__setitem__("clark_evans_sin", 0.81717))
+
     # --- R3: sesgo de borde deducido, g cruda y extracto ---------------
     obj("R3 · la media deducida sin corregir deja de ser la de la fórmula",
         "datos", lambda d: d["m10"]["sesgo_teorico"]["esperada"].__setitem__(1, 0.1717171717))

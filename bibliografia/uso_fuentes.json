@@ -1,7 +1,7 @@
 {
   "norma": 1,
   "curso": 20929,
-  "generado": "2026-12-21",
+  "generado": "2026-12-28",
   "obras": {
     "anselin1988spatial": {
       "rol": "primaria",
@@ -39,8 +39,10 @@
       "rol": "primaria",
       "ejemplar": false,
       "edicion_comprobada": null,
-      "capitulos": [],
-      "citas": 0,
+      "capitulos": [
+        4
+      ],
+      "citas": 1,
       "afirmaciones": {}
     },
     "baddeley2005spatstat": {
@@ -56,12 +58,13 @@
       "ejemplar": true,
       "edicion_comprobada": "Página de derechos (p. 7 del PDF): «© 2016 by Taylor & Francis Group, LLC», «Version Date: 20151015». Crossref y Taylor & Francis: publicado el 2015-11-11. Sin número de edición: es la 1.ª.",
       "capitulos": [
-        1
+        1,
+        4
       ],
-      "citas": 21,
+      "citas": 95,
       "afirmaciones": {
-        "con-matiz": 4,
-        "respaldada": 18
+        "con-matiz": 10,
+        "respaldada": 89
       }
     },
     "baddeley2017spatstatdata": {
@@ -69,19 +72,59 @@
       "ejemplar": true,
       "edicion_comprobada": null,
       "capitulos": [
-        1
+        1,
+        4
       ],
-      "citas": 3,
+      "citas": 4,
       "afirmaciones": {
-        "respaldada": 3
+        "respaldada": 4
+      }
+    },
+    "baddeley2021spatstatgeom": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        4
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
+      }
+    },
+    "baddeley2022spatstatexplore": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        4
+      ],
+      "citas": 8,
+      "afirmaciones": {
+        "respaldada": 7,
+        "con-matiz": 1
+      }
+    },
+    "baddeley2022spatstatrandom": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        4
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
       }
     },
     "bedford1997remark": {
       "rol": "primaria",
       "ejemplar": false,
       "edicion_comprobada": null,
-      "capitulos": [],
-      "citas": 0,
+      "capitulos": [
+        4
+      ],
+      "citas": 1,
       "afirmaciones": {}
     },
     "benjamini1995controlling": {
@@ -158,11 +201,12 @@
       "ejemplar": true,
       "edicion_comprobada": "Facsímil. P. 1 del PDF, encabezado «October, 1954 … 445»: el artículo «Distance to nearest neighbor as a measure of spatial relationships in populations», Philip J. Clark y Francis C. Evans, empieza a media página, debajo del final del artículo anterior. Los encabezados siguen 446–453 (Ecology, Vol. 35, No. 4).",
       "capitulos": [
-        1
+        1,
+        4
       ],
-      "citas": 2,
+      "citas": 3,
       "afirmaciones": {
-        "respaldada": 2
+        "respaldada": 3
       }
     },
     "consejoestado2007bajira": {
@@ -191,11 +235,13 @@
       "edicion_comprobada": "Portada interior (p. 2 del PDF): «Statistics for Spatial Data, Revised Edition», Noel A. C. Cressie, Wiley-Interscience. Página de derechos (p. 3 del PDF): «Copyright © 1993 by John Wiley & Sons, Inc.». Es la edición revisada de 1993 que pide el programa (ISBN impreso 9780471002550, obras.tsv).",
       "capitulos": [
         1,
-        3
+        3,
+        4
       ],
-      "citas": 28,
+      "citas": 34,
       "afirmaciones": {
-        "respaldada": 28
+        "respaldada": 33,
+        "con-matiz": 1
       }
     },
     "cronie2018non": {
@@ -228,6 +274,40 @@
       "citas": 2,
       "afirmaciones": {
         "con-matiz": 1,
+        "respaldada": 1
+      }
+    },
+    "datosbogota-colegios": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        4
+      ],
+      "citas": 1,
+      "afirmaciones": {
+        "respaldada": 1
+      }
+    },
+    "datosbogota-localidad": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        4
+      ],
+      "citas": 1,
+      "afirmaciones": {}
+    },
+    "datosbogota-perimetro": {
+      "rol": "datos",
+      "ejemplar": true,
+      "edicion_comprobada": null,
+      "capitulos": [
+        4
+      ],
+      "citas": 1,
+      "afirmaciones": {
         "respaldada": 1
       }
     },
@@ -802,8 +882,10 @@
       "rol": "primaria",
       "ejemplar": false,
       "edicion_comprobada": null,
-      "capitulos": [],
-      "citas": 0,
+      "capitulos": [
+        4
+      ],
+      "citas": 1,
       "afirmaciones": {}
     },
     "waller2004applied": {

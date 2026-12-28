@@ -11,11 +11,84 @@ baddeley2017spatstatdata:
     palabras: 182
     sha256: 7cc1f801a538eb18152124c1dfc428202912424983bcde39502d3750d7bfe098
     url: https://CRAN.R-project.org/package=spatstat.data
+  ayuda-lansing-3.1.9:
+    consulta: '2026-12-28'
+    palabras: 409
+    sha256: 9c52deb828cd9c045a7d57dd32e55177a03a1f33c37b50df1806206c5af56ea5
+    url: https://CRAN.R-project.org/package=spatstat.data
   ayuda-redwood-3.1.9:
     consulta: '2026-11-23'
     palabras: 311
     sha256: 2187235468ffb186ace713756d4a23cb1b6bb1fcc6b12fd2eb94b10f8feda326
     url: https://CRAN.R-project.org/package=spatstat.data
+  ayuda-swedishpines-3.1.9:
+    consulta: '2026-12-28'
+    palabras: 202
+    sha256: 5a9d73fd42573a0092d29875b7770cae0cbd0590c50c73abb204dea42c072e6a
+    url: https://CRAN.R-project.org/package=spatstat.data
+baddeley2021spatstatgeom:
+  ayuda-ppp-3.7.2:
+    consulta: '2026-12-28'
+    palabras: 1374
+    sha256: e1987c728d5c74a4c1d021761adff557b84966b613c54d58e476bcefba122fbf
+    url: https://CRAN.R-project.org/package=spatstat.geom
+baddeley2022spatstatexplore:
+  ayuda-Gest-3.8.0:
+    consulta: '2026-12-28'
+    palabras: 1184
+    sha256: 674e061eae9e446901c2e7aa1ee927b322a4fc4d9cf60eaac8923bbf92f86dfd
+    url: https://CRAN.R-project.org/package=spatstat.explore
+  ayuda-Jest-3.8.0:
+    consulta: '2026-12-28'
+    palabras: 1227
+    sha256: ddcb74560f383d89baea3d997c8ce4f084b4ead816ad233cf4533d8488db7438
+    url: https://CRAN.R-project.org/package=spatstat.explore
+  ayuda-Kest-3.8.0:
+    consulta: '2026-12-28'
+    palabras: 1734
+    sha256: 1a6b3aea3715d3a165794daf7792fdc0b52a373222f94eb14122c974a79a9f14
+    url: https://CRAN.R-project.org/package=spatstat.explore
+  ayuda-Ksector-3.8.0:
+    consulta: '2026-12-28'
+    palabras: 390
+    sha256: 62a5d4f1089be63d5d0b1a9a1e8649b19f82a2addbb4b35766a38ca6408df17d
+    url: https://CRAN.R-project.org/package=spatstat.explore
+  ayuda-clarkevans-3.8.0:
+    consulta: '2026-12-28'
+    palabras: 563
+    sha256: 450bf0f42f426b39713d9efa175987d442fceab80a4f8ea57ce68dde22fdc373
+    url: https://CRAN.R-project.org/package=spatstat.explore
+  ayuda-dclf.test-3.8.0:
+    consulta: '2026-12-28'
+    palabras: 1720
+    sha256: 7f47b34a8908bbb94fdccfc7295ba36355e395dd8569b40c1b28af17f72c185c
+    url: https://CRAN.R-project.org/package=spatstat.explore
+  ayuda-envelope-3.8.0:
+    consulta: '2026-12-28'
+    palabras: 3940
+    sha256: d617f7813dd626d6c3cc68a49522ef3cfdd1be3e7e2b6b88d7e0adc39911d997
+    url: https://CRAN.R-project.org/package=spatstat.explore
+  ayuda-pcf.ppp-3.8.0:
+    consulta: '2026-12-28'
+    palabras: 2254
+    sha256: 6da7ff0e779790449286ddf860cfa4464c2dcc46ba8be1703668f31e242b8cb9
+    url: https://CRAN.R-project.org/package=spatstat.explore
+  ayuda-quadrat.test-3.8.0:
+    consulta: '2026-12-28'
+    palabras: 1208
+    sha256: 02e35e256e7cecedbde2356eac39cfef2031d127dd39242eca4bb72868832b75
+    url: https://CRAN.R-project.org/package=spatstat.explore
+baddeley2022spatstatrandom:
+  ayuda-rThomas-3.4.5:
+    consulta: '2026-12-28'
+    palabras: 1726
+    sha256: 168936fdd79e30eed20525dadf79bb3d2b0ff5ac379a1090aaa4132d6e600918
+    url: https://CRAN.R-project.org/package=spatstat.random
+  ayuda-rcell-3.4.5:
+    consulta: '2026-12-28'
+    palabras: 451
+    sha256: 06d6860c57eb6e47b4aa387fce4f066feb04bf0283adc77648bf7108ca814fa0
+    url: https://CRAN.R-project.org/package=spatstat.random
 bivand2006classint:
   ayuda-classIntervals-0.4.11:
     consulta: '2026-12-21'
@@ -34,6 +107,24 @@ dane-estratificacion:
     palabras: 6488
     sha256: 0d5cb4ff10d864a7d960e46c6563ced01b6f239bb5bb1d51693bc156b0182de8
     url: https://www.dane.gov.co/index.php/servicios-al-ciudadano/servicios-informacion/estratificacion-socioeconomica
+datosbogota-colegios:
+  ficha:
+    consulta: '2026-12-28'
+    palabras: 2306
+    sha256: ad5396684f09d8619824a9d005f1e68131e3a8c842d708026df2ff5ed471bb3c
+    url: https://datosabiertos.bogota.gov.co/api/3/action/package_show?id=colegios-bogota-d-c
+datosbogota-localidad:
+  ficha:
+    consulta: '2026-12-28'
+    palabras: 762
+    sha256: acb8e7afab34995384b7e32acc7232016cd2bc8701cd02d3610a9b76626eb623
+    url: https://datosabiertos.bogota.gov.co/api/3/action/package_show?id=localidad-bogota-d-c
+datosbogota-perimetro:
+  ficha:
+    consulta: '2026-12-28'
+    palabras: 655
+    sha256: a88d4d8f19f61eb684f05e2d19dff536b20630616d301aa81f0c24b333a562ef
+    url: https://datosabiertos.bogota.gov.co/api/3/action/package_show?id=perimetro-urbano-bogota-d-c
 datosgov-kgxf-xxbe:
   ficha:
     consulta: '2026-12-21'

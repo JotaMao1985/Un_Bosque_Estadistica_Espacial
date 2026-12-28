@@ -1860,7 +1860,34 @@ def defectos_cap4() -> list[tuple[str, str, str]]:
         t = f(x, d)
         return t[:-1] + ("1" if t[-1] != "1" else "2")
 
+    nv = m11["nivel"]
     return [
+        # --- R4 · T4.1 (las fuentes) -----------------------------------
+        ("R4 · vuelve el teorema de Slivnyak, sin fuente leída",
+         "La consecuencia es que", "Por el teorema de Slivnyak, la consecuencia es que"),
+        ("R4 · la regla del χ² vuelve a «al menos 5»",
+         "más de 5 puntos esperados en cada una", "al menos 5 puntos esperados en cada una"),
+        ("R4 · los pinos vuelven a ser aleatorios",
+         "compatibles con CSR y su L − r", "aleatorios y su L − r, que son aleatorios,"),
+        ("R4 · la banda vuelve a ser un intervalo al 95 %",
+         "banda de <strong>aceptación</strong>", "banda que es un intervalo al 95 %"),
+        ("R4 · desaparece que la banda no es un intervalo de confianza",
+         "No es un intervalo de confianza", "Es como un intervalo de confianza"),
+        ("R4 · desaparece que la nula es compuesta", "<strong>compuesta</strong>", "<strong>de una sola pieza</strong>"),
+        ("R4 · la tasa de rechazo con n libre, inventada",
+         f"<strong>{float(nv['libre_pct']):.2f}</strong> %", "<strong>3.9173</strong> %"),
+        ("R4 · la diferencia de nivel vuelve a leerse como ruido", "no es ruido", "es solo ruido"),
+        ("R4 · con n libre se rechaza MÁS veces", "rechaza CSR menos veces de lo que dice", "rechaza CSR más veces de lo que dice"),
+        ("R4 · el contraste condicionado deja de ser exacto", "condicionado a n sí es exacto", "condicionado a n no es exacto"),
+        ("R4 · la tasa de n libre se le atribuye a n fijo", "Con n libre rechaza CSR el", "Con n fijo rechaza CSR el"),
+        ("R4 · el p con n libre peca por bajo", "algo mayor que el verdadero", "algo menor que el verdadero"),
+        ("R4 · los contrastes pasan a simular con n fijo", "simulan con n libre", "simulan con n fijo"),
+        ("R4 · h vuelve a ser lo que se suaviza a cada lado", "Ese h no es lo", "Ese h es justo lo"),
+        ("R4 · los duplicados solo se notan en r = 0", "pesan también más lejos", "no pesan más lejos"),
+        ("R4 · los duplicados cambian F", "La F no cambia", "La F también cambia"),
+        ("R4 · el segundo tope se achaca al borde", "que no viene del borde", "que también viene del borde"),
+        ("R4 · desaparece la cita de la p. 390",
+         'data-loc="p. 390"', 'data-loc="p. 9390"'),
         # --- 1. Dentro de una fórmula de KaTeX. El punto ciego. --------
         # La lambda urbana aparece DOS veces con dos redondeos distintos:
         # a cinco decimales en la prosa y a cuatro dentro de la fórmula.
