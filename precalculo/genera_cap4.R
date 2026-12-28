@@ -110,6 +110,24 @@ ancla <- function(calculado, publicado, que, tol = 1e-6) {
   invisible(TRUE)
 }
 
+# ---------------------------------------------------------------------
+# captura() y exige(): lo que el capítulo dice de un paquete, EJECUTADO
+# (molde de genera_cap3.R). El resultado viaja al JSON y `exige()` para el
+# guion el día que una versión nueva lo vuelva falso.
+# ---------------------------------------------------------------------
+captura <- function(expr) {
+  avisos <- character(0); error <- NA_character_
+  valor <- withCallingHandlers(
+    tryCatch(expr, error = function(e) { error <<- conditionMessage(e); NULL }),
+    warning = function(w) { avisos <<- c(avisos, conditionMessage(w)); invokeRestart("muffleWarning") },
+    message = function(m) invokeRestart("muffleMessage"))
+  list(valor = valor, avisos = unique(avisos), error = error)
+}
+exige <- function(cond, que) {
+  if (!isTRUE(cond)) stop("COMPORTAMIENTO QUE YA NO ES EL QUE EL CAPÍTULO CUENTA · ", que)
+  invisible(TRUE)
+}
+
 D <- list()
 MAPAS <- list()
 
@@ -1030,7 +1048,8 @@ local({
 })
 
 # LOS DUPLICADOS, MEDIDOS. Que el patrón real no sea simple no es un
-# defecto del dato: son sedes distintas en el mismo edificio. Pero rompe
+# defecto del dato: son sedes distintas (cada una con su código DANE)
+# registradas en la misma coordenada. Pero rompen
 # el supuesto de todos los estimadores del capítulo, así que se publica
 # cuántas son y qué le hace a G.
 xy_urb <- cbind(p_urb$x, p_urb$y)
@@ -1041,6 +1060,9 @@ D$m7$duplicados <- list(
   # porque el primero de cada coincidencia no está duplicado todavía.
   implicados = sum(nndist(p_urb) == 0),
   maximo_por_sitio = max(table(paste(xy_urb[, 1], xy_urb[, 2]))),
+  # SITIOS con dos o más sedes: no es `repetidos`, que cuenta las
+  # repeticiones (con un sitio de tres sedes, una más que sitios).
+  sitios = sum(table(paste(xy_urb[, 1], xy_urb[, 2])) > 1L),
   # Las dos lecturas de G en r = 0, y la diferencia entre ellas es el
   # módulo: la empírica ve el atomo, la corregida lo pone a cero.
   g_empirica_en_cero = D$m7$bogota$g_emp_en_cero,
@@ -1342,7 +1364,17 @@ rg_b <- rejilla_r(bordes$translate$fv)
 curvas_b <- lapply(CORRECCIONES, function(cr)
   curva(bordes[[cr]]$fv, COL_DE[[cr]], rg_b))
 names(curvas_b) <- CORRECCIONES
+# LA DE BORDE SE ACABA ANTES: a r mayor que la distancia al borde de la
+# sede más interior no queda ningún centro, y `approx(rule = 2)` repetía
+# el último valor. Ahí la curva va vacía.
+b_max <- max(bdist.points(p_urb))
+curvas_b$border[rg_b >= b_max] <- NA_real_
 k_teo_b <- curva(bordes$translate$fv, "theo", rg_b)
+dif_b <- local({
+  tr <- ppp_curva(bordes$translate$fv, COL_DE[["translate"]], rg_b)
+  un <- ppp_curva(bordes$none$fv, COL_DE[["none"]], rg_b)
+  (tr - un) / pmax(tr, 1e-9)
+})
 
 D$m10 <- list(
   ventana = list(piezas = D$m1$urbana$piezas, agujeros = D$m1$urbana$agujeros,
@@ -1367,10 +1399,10 @@ D$m10 <- list(
   # QUÉ PASA SI SE IGNORA, en una cifra: cuánto se pierde de K en el
   # tramo largo por no corregir. Es una subestimación, siempre, y por eso
   # el patrón parece más regular de lo que es.
-  sesgo_max_pct = r6(100 * max((curvas_b$translate - curvas_b$none) /
-                               pmax(curvas_b$translate, 1e-9))),
-  r_sesgo_max = r6(rg_b[which.max((curvas_b$translate - curvas_b$none) /
-                                  pmax(curvas_b$translate, 1e-9))]),
+  # Desde las curvas SIN redondear: dividiendo las ya redondeadas salía
+  # 29.60530 donde el ejercicio 5 publica 29.60510, la misma cantidad.
+  sesgo_max_pct = r10(100 * max(dif_b)),
+  r_sesgo_max = r6(rg_b[which.max(dif_b)]),
   # Y LO QUE CUESTA CADA UNA, que es la mitad del módulo. Estas cifras
   # son de ESTA máquina: el auditor no puede reproducirlas y las declara
   # saltadas. Lo que sí es reproducible —y es lo que el capítulo afirma—
@@ -1634,8 +1666,8 @@ if (!all(diff(anchos_def) > 0))
   stop("la banda por defecto ya no se ensancha con nsim: el módulo 11 afirma que sí")
 if (sum(alcanzan) < 2L)
   stop("ningún nsim del barrido alcanza el 5 %: el módulo 11 se queda sin comparación")
-if (!all(diff(anchos_5[alcanzan]) <= 0))
-  stop("a nivel fijo la banda ya no se estrecha con nsim: el módulo 11 afirma que sí")
+# Cuánto se estrecha a nivel fijo depende de la semilla: ya no se exige
+# aquí. Lo que el módulo afirma de las varias semillas va al final (R1b).
 D$m11$escala_resumen <- list(
   ancho_defecto = r6(anchos_def), ancho_5pct = r6(anchos_5),
   alcanzan_5pct = as.integer(alcanzan),
@@ -1790,6 +1822,209 @@ message(sprintf("  urbano: la zona más densa es %s (%.1f por km²) y la menos, 
                 dz_urb$dens_km2[nrow(dz_urb)], paste(fr_dc$franja, fr_dc$n, collapse = ", ")))
 
 MAPAS$meta <- list(capitulo = 4L, generado = D$meta$generado)
+
+# =====================================================================
+# R1b (2026-12-27) · LOS ERRORES NUEVOS: lo que la prosa afirma, medido
+# =====================================================================
+# Va todo aquí, al final y con semillas propias, para no mover el
+# generador aleatorio de nada de lo de arriba.
+message("R1b: controles de paquete y cifras nuevas")
+
+# --- M1 · plot() sí dibuja los puntos que ppp() descarta --------------
+local({
+  todo <- captura(ppp(XY[, 1], XY[, 2], window = p_urb$window))
+  pdf(NULL); dib <- captura(plot(todo$valor)); invisible(dev.off())
+  n_dib <- as.integer(sub(" .*", "", grep("illegal point", dib$avisos, value = TRUE)[1]))
+  exige(identical(n_dib, as.integer(fuera_urb)),
+        "plot() dibuja los puntos rechazados por ppp() y avisa de cuántos")
+  D$m1$plot_rechazados <<- n_dib
+})
+
+# --- M7 y M9 · Fest()/Jest(): cómo comprobar la instalación propia ----
+local({
+  centro <- ppp(0.5, 0.5, window = owin())
+  visto <- max(distmap(centro))
+  exacto <- sqrt(0.5)             # del centro a una esquina
+  exige(abs(visto - exacto) > 0.05,
+        "distmap() devuelve distancias falsas en la instalación del precálculo")
+  D$m7$control_distmap <<- list(visto = r6(visto), exacto = r6(exacto),
+    version = as.character(packageVersion("spatstat.geom")))
+})
+
+# --- M2, M5 y M6 · el χ² es bilateral por defecto --------------------
+local({
+  te <- suppressWarnings(quadrat.test(redwood, nx = 2, ny = 2))
+  exige(identical(te$alternative, "two.sided"), "quadrat.test() contrasta a dos colas por defecto")
+  # La regla de las 5 esperanzas no es un límite exacto: el p de Monte
+  # Carlo no usa la aproximación y se calcula en las diez rejillas.
+  p_mc <- vapply(seq_along(D$m6$nxs), function(i) {
+    set.seed(SEM_CIEGO + 100L + i)
+    k <- D$m6$nxs[[i]]
+    suppressWarnings(quadrat.test(redwood, nx = k, ny = k, method = "MonteCarlo",
+                                  nsim = 19999L, verbose = FALSE))$p.value
+  }, 0)
+  D$m6$redwood$p_mc <<- signif(p_mc, 6)
+  D$m6$redwood$rechazos_mc <<- as.integer(sum(p_mc < 0.05))
+  D$m6$redwood$nsim_mc <<- 19999L
+})
+
+# --- M9 · «g vuelve a 1» no es el tamaño de los grumos: un Thomas -----
+local({
+  kappa <- 20; sigma <- 0.03
+  g_th <- spatstatClusterModelInfo("Thomas")$pcf
+  r <- sigma * c(1, 2, 4)
+  exige(all(g_th(c(kappa, sigma^2), seq(0.001, 0.25, 0.001)) > 1),
+        "la g teórica de un Thomas no cruza 1 en ningún r")
+  D$m9$thomas <<- list(kappa = kappa, sigma = sigma, r = r10(r),
+                       g = r10(g_th(c(kappa, sigma^2), r)))
+})
+
+# --- M9 · el pico de g donde no hay ninguna pareja (suavizado) --------
+local({
+  nn <- D$m3$redwood$nn_min
+  g <- D$m9$redwood$g_obs; r <- D$m9$redwood$r
+  i <- which(r > 0 & r < nn)
+  exige(length(i) > 2L && all(g[i] > 2), "g de las secuoyas es alta donde no hay ninguna pareja")
+  D$m9$redwood$sin_parejas <<- list(r_hasta = nn, g_min = min(g[i]), g_max = max(g[i]))
+})
+
+# --- M9 · hasta dónde llega el exceso de Bogotá: un TRAMO, no un nodo --
+# El último nodo suelto no dice nada: está dentro de lo que hacen las
+# simulaciones. Se compara la media de g en el tramo final. El tramo se
+# eligió mirando la curva, y la prosa lo dice: no es un contraste formal.
+local({
+  desde <- 4000; nsim <- 199L
+  ob <- pcf(p_urb, correction = "translate")
+  tr <- ob$r >= desde
+  sim <- cacheado(sprintf("g_tramo_urbana_%d", nsim), {
+    set.seed(SEM_CSR + 300L)
+    lam <- npoints(p_urb) / area.owin(p_urb$window)
+    vapply(seq_len(nsim), function(s) {
+      g <- pcf(rpoispp(lam, win = p_urb$window), correction = "translate", r = ob$r)
+      c(media = mean(g$trans[tr]), ultimo = g$trans[length(g$trans)])
+    }, c(media = 0, ultimo = 0))
+  })
+  D$m9$bogota$tramo <<- list(desde = desde, hasta = r6(max(ob$r)), nsim = nsim,
+    media = r6(mean(ob$trans[tr])), sim_media_max = r6(max(sim["media", ])),
+    sim_ultimo_min = r6(min(sim["ultimo", ])), sim_ultimo_max = r6(max(sim["ultimo", ])),
+    sim_superan_media = as.integer(sum(sim["media", ] >= mean(ob$trans[tr]))))
+  t9 <- D$m9$bogota$tramo
+  exige(t9$sim_superan_media == 0L, "la media de g entre 4 km y el final supera a todas las CSR")
+  exige(D$m9$bogota$g_obs[length(D$m9$bogota$g_obs)] <= t9$sim_ultimo_max,
+        "el último nodo de g, solo, está dentro de lo que hacen las simulaciones")
+})
+
+# --- M10 · a quién empuja ignorar el borde ---------------------------
+local({
+  set.seed(SEM_CSR + 400L)
+  r0 <- 0.05; nsim <- 2000L; lam <- D$m4$lambda
+  gc <- gridcentres(owin(), 100, 100); s <- ppp(gc$x, gc$y, window = owin())
+  m <- vapply(seq_len(nsim), function(i) {
+    p <- rpoispp(lam)
+    G <- mean(nndist(p) <= r0); Fr <- mean(nncross(s, p, what = "dist") <= r0)
+    c(G = G, F = Fr, J = (1 - G) / (1 - Fr))
+  }, c(G = 0, F = 0, J = 0))
+  med <- rowMeans(m); teo <- 1 - exp(-lam * pi * r0^2)
+  exige(med[["G"]] < teo && med[["F"]] < teo, "sin corregir, G y F quedan por debajo de la curva de CSR")
+  exige(abs(med[["J"]] - 1) < 0.02, "sin corregir, J casi no se mueve de 1")
+  D$m10$sin_corregir_csr <<- list(nsim = nsim, lambda = lam, r = r0, teorica = r6(teo),
+    g = r6(med[["G"]]), f = r6(med[["F"]]), j = r6(med[["J"]]))
+})
+
+# --- M10 · el estimador de borde tiene su propio denominador ----------
+local({
+  r0 <- 0.2
+  d <- pairdist(redwood); diag(d) <- Inf
+  dentro <- bdist.points(redwood) > r0
+  n <- npoints(redwood); m <- sum(dentro)
+  k_mano <- area.owin(Window(redwood)) * sum(d[dentro, ] <= r0) / (n * m)
+  k <- Kest(redwood, correction = "border", r = seq(0, r0, length.out = 513))
+  exige(abs(k$border[513] - k_mano) < 1e-10, "Kest(correction = 'border') es la fórmula publicada")
+  D$m10$borde_formula <<- list(r = r0, n = n, centros = m, k = r6(k_mano),
+                               peso_equivalente = r6((n - 1) / m))
+})
+
+# --- M10 · la K en r = 0 depende de cómo se llame a Kest() ------------
+local({
+  juntas <- Kest(p_urb, correction = c("none", "translate"))
+  borde <- bordes$border$fv
+  exige(D$m10$k_cero_sin_corregir > 0 && juntas$un[1] == 0 && juntas$trans[1] == 0 &&
+        borde$border[1] > 0, "K en r = 0 depende de qué correcciones se piden juntas")
+  d <- nndist(p_urb) == 0
+  D$m10$k_cero_juntas <<- r6(juntas$un[1])
+  D$m10$k_cero_borde <<- r6(borde$border[1])
+})
+
+# --- M10 · marco de muestreo contra frontera real ---------------------
+# Las parejas se cuentan ORDENADAS y con el centro en una sede de la
+# ventana urbana, las dos igual: las que AÑADE la corrección (suma de
+# pesos menos parejas contadas) y las REALES entre esa sede y otra que
+# está fuera del perímetro.
+local({
+  dentro <- inside.owin(XY[, 1], XY[, 2], p_urb$window)
+  fuera <- ppp(XY[!dentro, 1], XY[!dentro, 2],
+               window = owin(range(XY[, 1]), range(XY[, 2])), check = FALSE)
+  cuenta <- function(r) {
+    cp <- closepairs(p_urb, r)
+    w <- edge.Trans(p_urb[cp$i], p_urb[cp$j], paired = TRUE)
+    re <- length(crosspairs(p_urb, fuera, r)$i)
+    list(r = r6(r), observadas = length(w), ponderadas = r10(sum(w)),
+         anadidas = round(sum(w) - length(w)), reales = re,
+         anadidas_por_sede = r6((sum(w) - length(w)) / npoints(p_urb)),
+         reales_por_sede = r6(re / npoints(p_urb)))
+  }
+  lim <- st_boundary(st_union(v_dc))
+  ub <- st_boundary(st_union(v_urb))
+  pct <- 100 * as.numeric(st_length(st_intersection(ub, st_buffer(lim, 10)))) / as.numeric(st_length(ub))
+  D$m10$frontera <<- list(sedes_fuera = npoints(fuera), a_1km = cuenta(1000),
+    a_rmax = cuenta(max(bordes$translate$fv$r)), pct_perimetro_en_limite = r6(pct),
+    tolerancia_m = 10)
+  ff <- D$m10$frontera
+  exige(ff$a_rmax$anadidas > 10 * ff$a_rmax$reales && ff$a_1km$anadidas > 10 * ff$a_1km$reales,
+        "la corrección añade muchas más parejas de las que hay de verdad fuera del perímetro")
+  exige(sum(is.na(curvas_b$border)) >= 1L && b_max < max(rg_b),
+        "la corrección de borde se queda sin centros antes del final del barrido")
+  D$m10$borde_formula$r_sin_centros <<- r6(b_max)
+  D$m10$borde_formula$centros_bogota <<- as.integer(sum(bdist.points(p_urb) > 5000))
+  exige(ff$sedes_fuera == fuera_urb, "las sedes de fuera son las que ppp() descartó")
+})
+
+# --- M11 · el DCLF compara con la curva teórica ----------------------
+local({
+  txt <- capture.output(print(dclf.test(env_jap)))
+  exige(any(grepl("Reference function: theoretical", txt, fixed = TRUE)),
+        "dclf.test() sobre CSR compara con la K teórica, no con la media de las simuladas")
+  D$m11$test_global$referencia <<- "theoretical"
+})
+
+# --- M11 · lo que de la escala de nsim no depende de la semilla -------
+local({
+  k_sem <- 21L
+  ancho <- function(e, nr) {
+    M <- as.matrix(as.data.frame(attr(e, "simfuns"))[, -1])
+    M <- M[apply(M, 1, function(z) all(is.finite(z))), , drop = FALSE]
+    banda(M, nr)
+  }
+  res <- cacheado(sprintf("env_semillas_%d", k_sem), {
+    vapply(seq_len(k_sem), function(i) {
+      set.seed(SEM_ENV + 100L + i)
+      e <- lapply(c(19L, 39L, 999L), function(ns)
+        envelope(japanesepines, Kest, nsim = ns, correction = CORR,
+                 savefuns = TRUE, verbose = FALSE))
+      c(def19 = ancho(e[[1]], 1L), def999 = ancho(e[[3]], 1L),
+        fijo39 = ancho(e[[2]], 1L), fijo999 = ancho(e[[3]], 25L))
+    }, c(def19 = 0, def999 = 0, fijo39 = 0, fijo999 = 0))
+  })
+  vd <- res["def999", ] / res["def19", ]
+  D$m11$semillas <<- list(n = k_sem,
+    veces_defecto_min = r6(min(vd)), veces_defecto_max = r6(max(vd)),
+    fijo39_min = r6(min(res["fijo39", ])), fijo39_max = r6(max(res["fijo39", ])),
+    fijo999_min = r6(min(res["fijo999", ])), fijo999_max = r6(max(res["fijo999", ])),
+    estrecha = as.integer(sum(res["fijo999", ] < res["fijo39", ])))
+  exige(min(vd) > 1, "con la banda por defecto, pasar de 19 a 999 la ensancha en todas las semillas")
+  exige(sd(res["fijo999", ]) < sd(res["fijo39", ]) / 3,
+        "a nivel fijo, con 999 simulaciones el ancho cambia mucho menos de una semilla a otra")
+})
 
 # =====================================================================
 # SALIDAS

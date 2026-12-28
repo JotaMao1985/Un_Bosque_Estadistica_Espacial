@@ -209,7 +209,7 @@ justo lo que la agregación tira a la basura.
 |---|---|---|
 | Sedes con geometría centinela ±DBL_MAX en el origen | 2 | Se descartan y se nombran en el registro. No son NA: `st_is_valid` las da por buenas |
 | **RURAL EL TABACO** (Sumapaz) | 1 | Cae **219 m fuera** del distrito según **las dos** delineaciones independientes. Se conserva en la capa con `en_ventana_dc = FALSE` |
-| Sedes coincidentes en la misma coordenada | 43 | Reales (misma sede, varias jornadas). Se declaran: `spatstat` las rechaza al construir el `ppp` |
+| Sedes coincidentes en la misma coordenada | 43 | Sedes distintas, cada una con su código DANE y su nombre, registradas en la misma coordenada: 85 sedes en 42 coordenadas en la capa completa. Se conservan y se declaran: `spatstat` las acepta en el `ppp` y avisa de que hay puntos duplicados |
 | Colegios sin puntaje de Saber 11 | 1 105 de 2 209 | **No es un fallo de unión**: la capa trae sedes de preescolar y primaria, que no presentan una prueba de grado 11 |
 | Sedes de Saber 11 sin punto en la capa | 39 (2 136 estudiantes, **1,4 %** de Bogotá) | Declaradas |
 | **Belén de Bajirá** (ICFES `27086`, DIVIPOLA `27493`, 290 estudiantes) | 1 | Sin polígono en el MGN. **No es solo un vacío**: es un caso trabajado — ver §2b |

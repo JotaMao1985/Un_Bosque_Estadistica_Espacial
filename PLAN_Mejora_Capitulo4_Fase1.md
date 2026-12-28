@@ -62,7 +62,7 @@ Los marcados con ✔ los recalculé aparte, con guiones propios.
 **Errores que octubre no vio:**
 
 - **La corrección de borde «le devuelve a cada sede las vecinas que el borde le escondía»** (M8, M10 y E5). ✔ En Bogotá esas vecinas
-  se conocen: hay 102 sedes fuera del perímetro. A 5 868 m la corrección añade 426 654 parejas ponderadas y las reales son 12 372.
+  se conocen: hay 102 sedes fuera del perímetro. A 5 868 m la corrección añade 426 674 parejas ponderadas y las reales son 12 372.
   Lo que hace es suponer que el proceso sigue igual fuera, y el perímetro urbano no es un marco de muestreo: es donde se acaba la
   ciudad.
 - **«La distancia a la que g regresa a 1 es el tamaño de los grumos»** (M9). ✔ En un proceso de Thomas la g teórica se acerca a 1
@@ -126,7 +126,7 @@ consola limpia y ningún desborde de página a 1280 y 375 px.
   constante o la independencia, no lo dicen». Con un solo patrón y sin covariables las dos no se separan, y así se anuncia el cap. 5.
   *Recomendado.*
 - **D5 · El borde de Bogotá se convierte en lección.** El M10 distingue el marco de muestreo (se dejó de mirar) de la frontera real (ahí
-  se acaba la ciudad), y enseña las dos cifras: 426 654 parejas supuestas contra 12 372 reales. La alternativa es cambiar de ejemplo,
+  se acaba la ciudad), y enseña las dos cifras: 426 674 parejas supuestas contra 12 372 reales. La alternativa es cambiar de ejemplo,
   y se pierde lo mejor del dato. *Recomendado.*
 - **D6 · Definiciones y deducciones.**
   - Un bloque en M1–M2 con proceso, realización, λ(u), estacionariedad e isotropía, enlazado con el cap. 1.

@@ -833,7 +833,8 @@ BLOQUE_A = [
                 f"intensidad media: a {ent(LEC['r'])}&nbsp;m vale {n(LEC['g'], 4)}, un "
                 f"{n(LEC['pct'], 1)}&nbsp;% más. Es una afirmación sobre ese anillo y nada más. Por "
                 f"qué hay más —sedes que se atraen o una λ que cambia de un barrio a otro— no lo dice, "
-                f"y eso es el capítulo 5."),
+                f"y con un solo patrón las dos no se separan sin un supuesto, que es por donde empieza el "
+                f"capítulo 5."),
              op(f"Que, contando todas las sedes a 3&nbsp;km o menos de cada una, sale un "
                 f"{n(LEC['pct'], 0)}&nbsp;% más de las que pondría el azar con la intensidad de la "
                 f"ciudad.", False,
@@ -1515,8 +1516,8 @@ BLOQUE_C = [
              op("Sin corregir, K pierde vecinos y la KDE pierde masa: los dos estimadores se quedan "
                 "cortos cerca del borde.", True,
                 "Faltan los vecinos de fuera de la ventana y se pierde la parte del núcleo que se "
-                "sale: en los dos casos, lo que falta es lo que cae fuera de la ventana, donde no se "
-                "observó. En K, eso empuja la conclusión hacia «más regular»."),
+                "sale: en los dos casos, lo que falta es lo que cae fuera de la ventana, que el "
+                "estimador no mira. En K, eso empuja la conclusión hacia «más regular»."),
              op("La corrección de K se elige solo por lo que cuesta, porque todas dan la misma curva; "
                 "la de la KDE, por la masa, porque no todas integran n.", False,
                 f"No dan la misma curva. Sin corregir, la K de las sedes llega a quedarse un "

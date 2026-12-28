@@ -156,7 +156,7 @@ Transición: ya sabemos que hay que declarar la ventana; ahora, ¿contra qué co
 **Regular**
 
 ::: tip Interpretación
-Los puntos se estorban: cada célula ocupa un sitio y empuja a las demás.
+Los puntos guardan distancia entre sí, como si cada uno apartara a los demás.
 :::
 
 |||
@@ -176,7 +176,7 @@ Cada punto se coloca sin mirar dónde están los demás.
 **Agregado**
 
 ::: tip Interpretación
-Los puntos se atraen: las plántulas brotan cerca del árbol madre.
+Hay grumos, como si unos puntos atrajeran a otros. La figura enseña la forma, no el mecanismo.
 :::
 
 <small>Fuente: módulo 3 · `datos › m3`.</small>
@@ -195,11 +195,11 @@ Contexto de los tres ejemplos. Qué ilustran: los tres regímenes, regular, alea
 | Pinos suecos | Strand (1972) | 71 | **1.36008** | regular |
 | Pinos japoneses | Numata (1961) | 65 | **1.06400** | aleatorio |
 | Secuoyas | Strauss (1975) | 62 | **0.61865** | agregado |
-| Sedes de Bogotá | SED, v. 12.25 | 2 107 | **0.82371** | agregado |
+| Sedes de Bogotá | SED, v. 12.25 | 2 107 | **0.82371** | R < 1 |
 :::
 
 ::: tip Interpretación
-Las sedes quedan agregadas, pero no sabemos a qué escala ni cuánto: son los módulos 7 a 9.
+Las sedes quedan del lado de la agregación (R < 1), pero es una sola R y falta saber si λ cambia; la escala y el tamaño, en los módulos 7 a 9.
 :::
 
 <small>Fuente: módulo 3 · `datos › m3`.</small>
@@ -214,7 +214,7 @@ R es un cociente entre la distancia media al vecino más próximo y la que darí
 **(2) Las posiciones:** dado ese número, los puntos son uniformes e independientes.
 :::
 
-La primera propiedad dice que dos realizaciones del mismo proceso **no tienen el mismo n**. Quien solo recuerda la segunda espera patrones con siempre los mismos puntos y se sorprende de lo que ve.
+La primera propiedad dice que dos realizaciones del mismo proceso **no tienen por qué tener el mismo n**. Quien solo recuerda la segunda espera patrones con siempre el mismo número de puntos y se sorprende de lo que ve.
 
 <small>Fuente: módulo 4 (definición del capítulo).</small>
 
@@ -246,7 +246,7 @@ Contexto del ejemplo. Qué ilustra: la propiedad (1) de CSR, que el número de p
 4. Que ese valor cae dentro de lo que el azar produce a menudo.
 
 ::: respuesta La 4: cae dentro de lo que el azar produce a menudo
-En 2 000 realizaciones de azar puro, R recorrió de **0.83013** a **1.34170** (95 % central: 0.91306 a 1.20460) y **438** quedaron por debajo de 1. La media, 1.05843, no es 1: es sesgo de borde del estimador; corregido, los pinos japoneses bajan de 1.06400 a 1.00751.
+En 2 000 realizaciones de azar puro (λ = 65, cuadrado unidad), R recorrió de **0.83013** a **1.34170** (95 % central: 0.91306 a 1.20460) y **438** quedaron por debajo de 1. La media, 1.05843, no es 1: es sesgo de borde del estimador; corregido, los pinos japoneses bajan de 1.06400 a 1.00751.
 :::
 
 ::: warn Criterio
@@ -332,7 +332,7 @@ El 2×2 de las secuoyas no rechaza por falta de potencia, no de vista: su índic
 ???
 El veredicto depende de la celda cuando al test le falta potencia en alguna rejilla, como a la 2×2 de las secuoyas: 62 plántulas en cuatro celdas. Con 2 107 sedes, Bogotá rechaza en las 10 rejillas; donde no hay nada que ver, como en los pinos japoneses, no rechaza ninguna (0 de 10). El «una vez de cada 11» es la cola de arriba; el p de la 2×2 en la lámina siguiente, 0.17806, cuenta las dos colas, como `quadrat.test()` por defecto, y por eso la dobla. Es el efecto de escala del MAUP del capítulo 3: la escala no es un detalle de implementación, es parte del resultado.
 
-## Afinar la rejilla rompe el supuesto del χ²: con 400 celdas su p-valor ya no es de fiar
+## Afinar la rejilla incumple la regla de las 5 esperadas: su p-valor deja de ser de fiar
 
 ::: info Dato · secuoyas, cuatro de las 10 rejillas
 | Rejilla | χ² | p-valor |
@@ -343,7 +343,7 @@ El veredicto depende de la celda cuando al test le falta potencia en alguna reji
 | 20×20 | 505.74 | 0.00045 |
 :::
 
-Solo las dos rejillas más gruesas respetan **al menos 5 puntos esperados por celda**, y la única que lo respeta *y* rechaza es la de 3×3: una de diez.
+Solo las dos rejillas más gruesas tienen **al menos 5 puntos esperados por celda**. La regla no es una frontera: por Monte Carlo, que no usa la aproximación, se rechaza en 9 de las 10.
 
 ::: tip Interpretación
 Con esperanzas tan pequeñas la aproximación falla: por simulación, el p de 20×20 sale **0.00326**, unas **7** veces el de arriba.
@@ -352,17 +352,17 @@ Con esperanzas tan pequeñas la aproximación falla: por simulación, el p de 20
 <small>Fuente: módulo 6 · `datos › m6.redwood` y `m6.redwood_fina`.</small>
 
 ???
-Contexto del ejemplo. Qué ilustra: el supuesto roto del χ². De dónde sale: las secuoyas (Strauss, 1975; Ripley, 1977), 62 puntos en el cuadrado unidad. Por qué importa: con un patrón pequeño se ve el supuesto romperse en cuanto se afina la rejilla. El bloque de código del módulo 6 imprime exactamente estas cuatro líneas. Que el p empeore en la última no es la huella del supuesto roto: con celdas iguales, el χ² solo cuenta las parejas de plántulas que comparten celda, y con celdas más pequeñas que los grumos quedan pocas —13 en la de 20×20, cuando el azar daría 4.7—, así que le queda poca señal. El supuesto roto tira hacia el otro lado: con 99 999 simulaciones de la nula, el p sale mayor que el de la tabla. La aproximación rota no explica que el p empeore: lo disimula. Con Bogotá el supuesto se rompe a saltos, no siempre al afinar, porque la ventana recorta las celdas del borde; por eso se comprueba rejilla por rejilla.
+Contexto del ejemplo. Qué ilustra: la regla de las 5 esperadas, incumplida. De dónde sale: las secuoyas (Strauss, 1975; Ripley, 1977), 62 puntos en el cuadrado unidad. Por qué importa: con un patrón pequeño se ve la regla incumplirse en cuanto se afina la rejilla. El bloque de código del módulo 6 imprime exactamente estas cuatro líneas. Que el p empeore en la última no es la huella de la regla incumplida: con celdas iguales, el χ² solo cuenta las parejas de plántulas que comparten celda, y con celdas más pequeñas que los grumos quedan pocas —13 en la de 20×20, cuando el azar daría 4.7—, así que le queda poca señal. La mala aproximación tira hacia el otro lado: con 99 999 simulaciones de la nula, el p sale mayor que el de la tabla. La mala aproximación no explica que el p empeore: lo disimula. Con Bogotá la regla se incumple a saltos, no siempre al afinar, porque la ventana recorta las celdas del borde; por eso se comprueba rejilla por rejilla.
 
-## Sobre las secuoyas el test rechaza con 5×5 y no con 2×2: ¿qué se hace con eso? {.pregunta}
+## Sobre las secuoyas el test rechaza con 3×3 y no con 2×2: ¿qué se hace con eso? {.pregunta}
 
 1. Quedarse con la rejilla fina, porque es la que mejor resuelve los grumos.
 2. Declarar el tamaño de celda, que es parte del resultado y no del método.
 3. Promediar los p-valores de los diez tamaños.
-4. Fiarse de la rejilla gruesa, que es la que respeta la aproximación del χ².
+4. Fiarse de la rejilla gruesa, que es la que cumple la regla de las 5 esperadas.
 
 ::: respuesta La 2: declarar el tamaño de celda
-La fina rompe el supuesto del χ²; promediar no tiene sentido porque los diez contrastes usan el mismo dato; y la gruesa respeta el supuesto pero le falta potencia: ve los conteos desiguales y aun así no rechaza. Es el efecto de escala del MAUP con otro nombre.
+Elegir la rejilla por lo que resuelve no es declararla, y la muy fina incumple la regla; promediar no tiene sentido porque los diez contrastes usan el mismo dato; y la gruesa cumple la regla pero le falta potencia: ve los conteos desiguales y aun así no rechaza. Es el efecto de escala del MAUP con otro nombre.
 :::
 
 ::: warn Criterio
@@ -372,7 +372,7 @@ Un test de cuadrantes sin su tamaño de celda en el pie está incompleto.
 <small>Fuente: módulo 6, autoevaluación `cap4-trampas`.</small>
 
 ???
-Deja que discutan la opción 4: es la más tentadora, porque respeta el supuesto, pero con 2×2 no se rechaza un patrón claramente agregado. Cierre del bloque: hasta aquí se ha contado en cajas y siempre hubo que elegir la caja; lo que viene mide distancias.
+Deja que discutan la opción 4: es la más tentadora, porque cumple la regla, pero con 2×2 no se rechaza un patrón que otras rejillas sí rechazan. Cierre del bloque: hasta aquí se ha contado en cajas y siempre hubo que elegir la caja; lo que viene mide distancias.
 
 # Medir distancias en vez de contar cajas: G, F y J {seccion=modulo-7}
 
@@ -469,7 +469,7 @@ Es la lección del módulo 1 aplicada a los sitios de F: contar como hueco un si
 Sedes de Bogotá, ventana urbana (2 107 sedes). En los tres patrones de libro la G sin corregir vale 0 en r = 0; aquí no.
 
 ::: respuesta 79 sedes
-Es el **3.74941 %** de las sedes, y hay sitios con hasta **3** sedes. Son sedes distintas en un mismo edificio: la G tiene un átomo en r = 0.
+Es el **3.74941 %** de las sedes, y hay sitios con hasta **3** sedes. Son sedes distintas registradas en la misma coordenada, en 39 sitios: la G tiene un átomo en r = 0.
 :::
 
 ::: warn Criterio
@@ -479,7 +479,7 @@ Un patrón con puntos duplicados no es un proceso puntual simple. No se colapsar
 <small>Fuente: módulo 7 · `datos › m7.duplicados` y `m7.bogota`.</small>
 
 ???
-Pide que lo calculen a mano: la G sin corregir en r = 0 es exactamente la fracción de puntos con un vecino a distancia cero, así que 0.037494 por 2 107 da 79. Ojo, discrepancia en el material: el módulo 7 dice que las 79 sedes están «repartidas en 40 sitios». Recomputado con las coordenadas crudas de `cap4_bogota_urbana.csv`, son 39 sitios: 38 con dos sedes y 1 con tres. El 40 es 2 107 − 2 067, el número de sedes «sobrantes» (`repetidos` en el JSON), no el de sitios. Por eso la diapositiva no cita el número de sitios; conviene corregirlo en el capítulo. La G corregida (Kaplan-Meier) vale 0 ahí por convenio de spatstat, no por el dato; por eso el simulador dibuja las dos.
+Pide que lo calculen a mano: la G sin corregir en r = 0 es exactamente la fracción de puntos con un vecino a distancia cero, así que 0.037494 por 2 107 da 79. La G corregida (Kaplan-Meier) vale 0 ahí por convenio de spatstat, no por el dato; por eso el simulador dibuja las dos.
 
 ## J junta G y F en una curva con referencia plana, pero J = 1 no certifica CSR
 
@@ -554,7 +554,7 @@ A 1 km la sede típica tiene **1.45** veces las vecinas que daría el azar: el c
 <small>Fuente: módulo 8 · `datos › m8.piezas`.</small>
 
 ???
-Es un punto de la curva; K lo da para cada r. La tabla del módulo 8 desmonta la fórmula pieza a pieza: r, d_ij, el indicador, el peso, la suma sobre parejas ordenadas (cada pareja entra dos veces), n, el área y el factor de delante. La corrección le devuelve a cada sede las vecinas que el borde le escondía: 23.91 sin pesos, 25.87 con ellos.
+Es un punto de la curva; K lo da para cada r. La tabla del módulo 8 desmonta la fórmula pieza a pieza: r, d_ij, el indicador, el peso, la suma sobre parejas ordenadas (cada pareja entra dos veces), n, el área y el factor de delante. La corrección pesa más las parejas que la ventana tenía pocas posibilidades de dejar ver: de 23.91 vecinas por sede sin pesos se pasa a 25.87, suponiendo que fuera el patrón sigue igual; no recupera ninguna vecina concreta.
 
 ## L − r pone CSR en el eje: su signo dice hacia dónde se aparta, no si importa
 
@@ -603,13 +603,13 @@ Secuoyas: g alcanza **3.27862** en r = **0.02250** y vuelve a 1 en r = **0.1450*
 :::
 
 ::: tip Interpretación
-La distancia a la que g regresa es el tamaño de los grumos, y K no la sabe decir.
+Esa distancia estima hasta dónde llega el exceso de parejas, no el diámetro de un grumo, y K no la sabe decir.
 :::
 
 <small>Fuente: módulo 9 · `datos › m9.redwood`.</small>
 
 ???
-Bajo CSR g vale 1 en todo r. g es la derivada de K normalizada: mira solo el anillo, no el disco. La figura es el estado inicial del simulador del módulo 9 (secuoyas): las dos curvas comparten eje porque las dos son razones contra CSR, y la gris en 1 vale para ambas. En Bogotá, g no tiene pico: vale 1.60833 en el primer nodo, 59 m, y en el último, 5868 m, todavía vale 1.01105; no regresa a 1 en ningún punto del barrido. Ese máximo en el borde izquierdo no es una escala característica: es donde empieza a mirarse.
+Bajo CSR g vale 1 en todo r. g es la derivada de K normalizada: mira solo el anillo, no el disco. La figura es el estado inicial del simulador del módulo 9 (secuoyas): las dos curvas comparten eje porque las dos son razones contra CSR, y la gris en 1 vale para ambas. En Bogotá, g no tiene pico: vale 1.60833 en el primer nodo, 59 m. Ese máximo en el borde izquierdo no es una escala característica: es donde empieza a mirarse. El último nodo, 1.01105, no dice nada solo; entre 4000 m y el final la media de g es 1.071 y ninguna de 199 simulaciones de CSR llega (la mayor, 1.040); el tramo se eligió mirando la curva, así que no es un contraste. En las secuoyas no hay parejas a menos de 0.02 y la g dibujada pasa de 3: es el suavizado de `pcf()`. Que g cruce 1 no es obligado: en un proceso de Thomas la teórica se acerca a 1 sin cruzarlo.
 
 ## K mira todas las escalas, pero acumula, supone λ constante y no mira lejos {columnas=1:1}
 
@@ -646,7 +646,7 @@ Referencia de la última desventaja: Baddeley y Silverman (1984), Biometrics 40,
 :::
 
 ::: tip Interpretación
-La agregación no mueve a todos hacia arriba: suben el χ² y G, que cuentan vecinos o desigualdad; bajan R, F y J, que miden distancias y huecos.
+No todos se mueven igual: suben el χ² y la curva de G (su mediana llega antes que en CSR); bajan R, J y la curva de F (su mediana llega después).
 :::
 
 <small>Fuente: módulos 3 a 7 · `datos › m3`, `m7`; `soluciones › e3`.</small>
@@ -661,7 +661,7 @@ Primera mitad de la síntesis de los módulos 3 a 9 (la tabla del módulo 9 pone
 |---|---|---|
 | K(r) | Vecinos a r o menos, entre λ: el disco | 1.45 veces CSR a 1 km |
 | L(r) − r | K en la escala de r | +331.67 m, a 5105 m |
-| g(r) | Parejas por anillo | 1.01105 a 5868 m: no regresa a 1 |
+| g(r) | Parejas por anillo | media 1.071 entre 4000 y 5868 m |
 :::
 
 ::: tip Interpretación
@@ -675,16 +675,16 @@ Hasta el capítulo 5, «exceso de parejas», no «atracción»: tampoco dicen si
 <small>Fuente: módulos 8 y 9 · `datos › m8`, `m9`.</small>
 
 ???
-Cierra la síntesis de los módulos 3 a 9: los ocho resúmenes caen del mismo lado, el de la agregación. Las tres cosas que ninguno dice son el porqué, si el desvío es mayor que el del azar y cuánto les cambia el borde. Separar atracción de λ variable es trabajo del capítulo 5: hasta entonces, «exceso de parejas». En g, el 1.01105 del último nodo (5868 m) no es un cruce: g no regresa a 1 en ningún punto del barrido, y su máximo, 1.60833 a 59 m, cae en el borde izquierdo, donde empieza a mirarse, así que no es una escala característica.
+Cierra la síntesis de los módulos 3 a 9: los ocho resúmenes caen del mismo lado, el de la agregación. Las tres cosas que ninguno dice son el porqué, si el desvío es mayor que el del azar y cuánto les cambia el borde. Con un solo patrón, atracción y λ variable no se separan sin un supuesto; el capítulo 5 estima λ y lo declara: hasta entonces, «exceso de parejas». En g, el último nodo suelto no decide nada; lo que se lee es el tramo de 4000 a 5868 m, donde la media es 1.071 y ninguna de 199 simulaciones de CSR llega; se eligió mirando la curva, así que describe y no contrasta. El máximo, 1.60833 a 59 m, cae en el borde izquierdo, donde empieza a mirarse, así que no es una escala característica.
 
 # ¿Podemos creer la curva? Borde y envolventes {seccion=modulo-10}
 
-> Todo lo anterior tiene una grieta: un punto pegado al borde tiene vecinos fuera de la ventana, y nadie los ha observado.
+> Todo lo anterior tiene una grieta: un punto pegado al borde puede tener vecinos fuera de la ventana, y lo que no entra en ella no se cuenta.
 
 ???
 Última parte técnica. Dos preguntas: ¿cuánto sesga el borde? y ¿cuánto se mueve el azar?
 
-## Ignorar el borde añade dirección: siempre hacia «más regular»
+## Ignorar el borde añade dirección: K, hacia «más regular»
 
 ![Sedes de Bogotá: K sin corregir, K de traslación y K bajo CSR](recursos/cap4/m10-1.png){alto=210}
 
@@ -693,13 +693,13 @@ La K sin corregir queda hasta un **29.6 %** por debajo de la corregida; el máxi
 :::
 
 ::: tip Interpretación
-Faltan vecinos, nunca sobran: a r grande casi todos los discos tocan el borde.
+Sin corregir, K solo puede contar de menos. Corregir supone que fuera el patrón sigue igual: a 5868 m añade 426 674 parejas donde el dato tiene 12 372 con sedes de fuera.
 :::
 
 <small>Fuente: módulo 10 · `datos › m10`. Las envolventes usan la corrección de traslación, y se declara.</small>
 
 ???
-Hay tres correcciones clásicas —de borde, de traslación e isotrópica—, y son tres maneras de elegir el peso w_ij. Sobre la ventana de Bogotá (22 piezas, 5 agujeros, 13 767 vértices) la isotrópica tiene que cortar, pareja a pareja, un círculo contra un contorno de 13 767 vértices: lo que se paga es el borde, no n. Los tiempos (0.22 s la de traslación y 122.66 s la isotrópica por estimación de K) salen del JSON del precálculo, medidos en R 4.4.1 sobre un Mac de 12 núcleos: en otra máquina serán otros, y por eso la diapositiva dice dónde se midieron. El material da el sesgo como 29.60530 % en el módulo 10 (`m10.sesgo_max_pct`) y como 29.60510 % en la solución del ejercicio 5 (`e5`): la diferencia viene de la rejilla en que se mide, y las dos redondean a 29.6, que es lo que va en la diapositiva.
+Hay tres correcciones clásicas —de borde, de traslación e isotrópica—. Las de traslación e isotrópica eligen el peso w_ij; la de borde toma como centros solo los puntos a más de r del borde. En F, que mide huecos, ignorar el borde empuja al revés, hacia «más agregado»; J casi no se mueve. Sobre la ventana de Bogotá (22 piezas, 5 agujeros, 13 767 vértices) la isotrópica tiene que cortar, pareja a pareja, un círculo contra un contorno de 13 767 vértices: lo que se paga es el borde, no n. Los tiempos (0.22 s la de traslación y 122.66 s la isotrópica por estimación de K) salen del JSON del precálculo, medidos en R 4.4.1 sobre un Mac de 12 núcleos: en otra máquina serán otros, y por eso la diapositiva dice dónde se midieron. El 29.6 % se mide respecto de la K corregida por traslación.
 
 ## Una banda al 95 % por punto no contrasta la curva: la mitad del azar puro se sale
 
@@ -716,7 +716,7 @@ La tasa la pone el procedimiento —513 distancias con una banda al 95 % en cada
 <small>Fuente: módulo 11 · `datos › m11`.</small>
 
 ???
-El módulo 11 escribe estas tasas con cinco decimales (52.25230, 52.15220 y 51.05110), pero el JSON solo guarda cuatro y el valor exacto de la primera es 522/999 = 52.25225…: el cero final es relleno, así que aquí van con cuatro decimales. Tres patrones sin nada en común —62 plántulas y 65 pinos en un cuadrado, 2 107 sedes en una ventana de 22 piezas— y casi la misma tasa. Mirar la curva entera y decir «se sale en algún sitio, luego p < 0.05» es hacer un centenar de contrastes y quedarse con el peor. Los pinos lo ilustran: la observada se sale, y el test global no rechaza. La banda dibujada es la del 95 % en cada r —los cuantiles 2.5 y 97.5 de las 999—, la misma contra la que se miden las tasas; la de `envelope()` por defecto es otra, el mínimo y el máximo de las simulaciones, y la pregunta siguiente dice qué contraste es.
+El módulo 11 escribe estas tasas con cinco decimales (52.25230, 52.15220 y 51.05110), pero el JSON solo guarda cuatro y el valor exacto de la primera es 522/999 = 52.25225…: el cero final es relleno, así que aquí van con cuatro decimales. Tres patrones sin nada en común —62 plántulas y 65 pinos en un cuadrado, 2 107 sedes en una ventana de 22 piezas— y casi la misma tasa. Mirar la curva entera y decir «se sale en algún sitio, luego p < 0.05» es hacer 513 contrastes relacionados entre sí y quedarse con el peor. Los pinos lo ilustran: la observada se sale, y el test global no rechaza. La banda dibujada es la del 95 % en cada r —los cuantiles 2.5 y 97.5 de las 999—, la misma contra la que se miden las tasas; la de `envelope()` por defecto es otra, el mínimo y el máximo de las simulaciones, y la pregunta siguiente dice qué contraste es.
 
 ## El test global resume la curva en un número y obliga a declarar estadístico y rango {columnas=1:1}
 
@@ -725,7 +725,7 @@ DCLF y MAD dan p = **0.00100** sobre Bogotá y **0.30000** y **0.31800** sobre l
 :::
 
 ::: tip Interpretación
-DCLF integra la separación al cuadrado; MAD toma la mayor. K crece como r², así que a r grande las desviaciones pesan más y ahogan la señal de las células, que está a r pequeño.
+DCLF integra el cuadrado de la separación respecto de la K teórica; MAD toma la mayor. El azar mueve más a K cuanto mayor es r, así que las r grandes diluyen la señal de las células, que está a r pequeño.
 :::
 
 |||
@@ -746,7 +746,7 @@ El estadístico y el rango de r los decide el analista: antes de mirar, y se dec
 <small>Fuente: módulo 11 · `datos › m11.test_global`; `soluciones › e4`.</small>
 
 ???
-Contexto del ejemplo de las células. Qué ilustra: que el veredicto del test global depende de dos elecciones. De dónde sale: las células biológicas (Crick y Ripley; 42 puntos), 999 simulaciones de CSR con corrección de traslación. Por qué importa: toda su señal está a distancias cortas, porque las células se estorban, y el rango largo la ahoga. Es el ejercicio 4 del módulo 12: de no rechazar (0.08100) a rechazar al máximo (0.00100) sin cambiar el patrón ni las simulaciones, solo con dos elecciones. Y el p mínimo no es una convención, es aritmética: la observada quedó más lejos que las 999 simulaciones y el p ya no podía bajar más.
+Contexto del ejemplo de las células. Qué ilustra: que el veredicto del test global depende de dos elecciones. De dónde sale: las células biológicas (Crick y Ripley; 42 puntos), 999 simulaciones de CSR con corrección de traslación. Por qué importa: toda su señal está a distancias cortas, porque casi no hay parejas de células muy cercanas, y el rango largo la diluye. Es el ejercicio 4 del módulo 12: de no rechazar (0.08100) a rechazar al máximo (0.00100) sin cambiar el patrón ni las simulaciones, solo con dos elecciones. Y el p mínimo no es una convención, es aritmética: la observada quedó más lejos que las 999 simulaciones y el p ya no podía bajar más.
 
 ## De 39 a 999 simulaciones, sin tocar nada más: ¿qué le pasa a la banda por defecto? {.pregunta}
 
@@ -756,7 +756,7 @@ Contexto del ejemplo de las células. Qué ilustra: que el veredicto del test gl
 4. No cambia: la banda queda determinada por el patrón y su ventana.
 
 ::: respuesta La 2: se ensancha
-Con 39 simulaciones el nivel puntual es **0.05000**; con 999, **0.00200**: son contrastes distintos. En el barrido entero, desde 19 simulaciones, la banda se ensancha ×**1.84853**. Con el nivel fijo al 5 % sí se estrecha: ×**1.29989** entre 39 y 999.
+Con 39 simulaciones el nivel puntual es **0.05000**; con 999, **0.00200**: son contrastes distintos. En el barrido entero, desde 19 simulaciones, la banda se ensancha ×**1.84853**. Con el nivel fijo al 5 %, más simulaciones dan una banda más estable, no siempre más estrecha: con 21 semillas, su ancho va de 0.022 a 0.044 con 39 y de 0.024 a 0.026 con 999.
 :::
 
 ::: warn Criterio
@@ -775,7 +775,7 @@ Es la trampa que casi todo el mundo pisa: la banda de `envelope()` por defecto e
 - Ninguna cifra sin su ventana: n y λ cambian con el recinto
 - El χ² solo cuenta cajas: el tamaño de la celda es parte del resultado
 - G, F y J miran al vecino; K y L, todas las escalas pero acumulando; g, solo el anillo
-- Ignorar el borde sesga siempre hacia «más regular»
+- Sin corregir el borde, lo que cuenta vecinos parece más regular; F, al revés
 - Una curva sin banda del azar no se lee; el test global obliga a declarar estadístico y rango
 
 ???
@@ -788,12 +788,12 @@ Vuelve sobre la tesis: ventana, escala, borde y referencia. Recuérdales que las
 |---|---|
 | 1 · La ventana que decides | ¿Qué ventana respalda «5,7 colegios por km²», y qué habría que añadir? |
 | 2 · El χ² que no ve | ¿Qué cifra separa el patrón de los pinos suecos de su versión rebarajada, y cuál no? |
-| 3 · El cuadrante que rechaza por el motivo equivocado | Urbana frente a Distrito Capital: ¿qué rechazo no habla de los colegios? |
+| 3 · El cuadrante que rechaza por el motivo equivocado | Urbana frente a Distrito Capital: ¿cuál mide sobre todo dónde hay suelo urbano? |
 | 4 · La envolvente dice una cosa y el test otra | ¿Cómo pasa el mismo patrón de no rechazar a rechazar? |
-| 5 · El borde empuja siempre hacia el mismo lado | Al ignorar el borde, ¿el patrón parece más agregado o más regular? |
+| 5 · El borde empuja a K siempre hacia el mismo lado | Al ignorar el borde, ¿el patrón parece más agregado o más regular? |
 :::
 
 <small>Fuente: módulo 12, ejercicios guiados · `soluciones › e1` a `e5`. Ejemplo del ejercicio 2: pinos suecos (Strand, 1972).</small>
 
 ???
-El enunciado completo, con datos y solución calculada, está en el módulo 12; proyectarlo desde ahí. Los cinco terminan en una decisión que hay que defender, que es lo que el capítulo entrena de verdad. El capítulo 5 recoge el hilo: estima λ como superficie y la modela con covariables, que es lo que permite separar atracción de λ variable.
+El enunciado completo, con datos y solución calculada, está en el módulo 12; proyectarlo desde ahí. Los cinco terminan en una decisión que hay que defender, que es lo que el capítulo entrena de verdad. El capítulo 5 recoge el hilo: estima λ como superficie y la modela con covariables, que permite separar atracción de λ variable solo bajo supuestos que hay que declarar.
