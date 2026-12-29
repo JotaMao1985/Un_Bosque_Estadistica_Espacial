@@ -518,7 +518,7 @@ C1, C2, C3, C4, C5 = "El χ² de cuadrantes", "Dos patrones con el mismo", "El v
 D3, D4, D5, D6 = "En los patrones de libro", "En Bogotá G y F", "La G sin corregir", "J junta"
 E1, E2, E3, E4, E5, E6, E7, E8 = ("K cuenta vecinos", "A 1 km", "L − r pone", "K sigue por encima", "g mira solo",
                                   "K mira todas", "Cinco resúmenes", "K, L − r y g")
-F1, F2, F3, F4, G2 = "Ignorar el borde", "Una banda", "El test global", "De 39 a 999", "Cinco ejercicios"
+F1, F2, F3, F4, G2 = "Ignorar el borde", "Una banda", "El test global", "De 39 a 999", "Once ejercicios"
 
 URL_JP = "https://www.quantargo.com/help/r/latest/packages/spatstat.data/2.1-0/japanesepines"
 URL_RW = "https://rdrr.io/cran/spatstat.data/man/redwood.html"
@@ -537,7 +537,7 @@ R("2209", [J("m1.sedes_total"),
            A(lambda: D["m1"]["urbana"]["n"] + D["m1"]["urbana"]["fuera"], "sedes dentro + fuera de la ventana urbana")])
 R("12.25", [J("m3.bogota.fuente"), T("versión 12.25", "fuentes", "versión de la fuente (FUENTES.md, fuente 3)")])
 R("2107", [I("m1.urbana.n", "n_bog")])
-R("2208", [J("m1.dc.n"), JS("e1.solucion.dc.n")], en=(A2,))
+R("2208", J("m1.dc.n"), en=(A2,))
 R("370.08982", J("m1.urbana.area_km2"))
 R("370.09", J("m1.urbana.area_km2"))
 R("1633.14040", J("m1.dc.area_km2"))
@@ -591,7 +591,7 @@ R("2000", I("m4.n_realizaciones", "pois:n", "número de realizaciones (suma del 
 R("4026", P("semilla de las simulaciones de CSR", "meta.semillas.csr"), en=(B4,))
 R("64.979", I("m4.conteo_media", "pois:media"), en=(B4,))
 R("67.673", I("m4.conteo_var", "pois:var"), en=(B4,))
-R("0.95", T("índice de clark-evans de 0.95", desc="R = 0.95 es el valor hipotético del enunciado del cuestionario del capítulo"), en=(B5,))
+R("0.95", P("R = 0.95 es un valor puesto para la pregunta, dentro del tramo central del azar", fn=lambda: 0.95 if D["m4"]["R_csr"]["q025"] < 0.95 < D["m4"]["R_csr"]["q975"] else None), en=(B5,))
 R("0.83013", J("m4.R_csr.min"), en=(B5,))
 R("1.34170", J("m4.R_csr.max"), en=(B5,))
 R("0.91306", J("m4.R_csr.q025"), en=(B5,))
@@ -619,7 +619,7 @@ R("5x5", P("rejilla 5×5 del módulo 5", fn=lambda: [D["m5"]["nx"]]), en=(C2, C4
 R("4027", P("semilla del patrón rebarajado ('ciego')", "meta.semillas.ciego"), en=(C2,))
 R(["2x2", "3x3", "10x10", "20x20"], P("rejillas barridas en el módulo 6", fn=lambda: D["m6"]["nxs"]), en=(C3, C4, C5))
 R("10", A(lambda: len(D["m6"]["nxs"]), "número de tamaños de rejilla barridos"), en=(C3, C4), cx=r"tamaños|rejillas|0 de 10|de 10\)")
-R("10", JS("e3.solucion.rechazos_urbana"), en=(C3,), cx=r"Bogotá[^0-9]{0,6}10")
+R("10", A(lambda: sum(D["m6"]["bogota"]["rechaza"]), "rejillas en que Bogotá rechaza"), en=(C3,), cx=r"Bogotá[^0-9]{0,6}10")
 R("9", J("m6.redwood_rechazos"), en=(C3,))
 R("2.17", I("m6.redwood_gruesa.dispersion", "disp:redwood:2"), en=(C3,))
 R("3", [J("m6.redwood_gruesa.gl"), A(lambda: 2 * 2 - 1, "celdas de la rejilla 2×2, menos una")], en=(C3,), cx=r"grados")
@@ -687,7 +687,7 @@ R("0.05581", I("m8.redwood.desvio_con_signo", "Lr:redwood"), en=(E3,))
 R("331.67", J("m8.bogota.max_desvio"), en=(E3, E7, E8))
 R("5105", J("m8.bogota.r_max_desvio"), en=(E3, E7, E8))
 R("0.30000", J("m11.test_global.dclf_japanesepines_p"), en=(E3, F2, F3))
-R(["500", "20"], T("a 500 m, aunque la agregación real ocurre a 20 m", desc="distancias hipotéticas del enunciado del cuestionario"), en=(E4,))
+R(["500", "20"], P("distancias puestas para la pregunta"), en=(E4,))
 R("3.27862", J("m9.redwood.g_max"), en=(E5,))
 R("0.02250", J("m9.redwood.r_g_max"), en=(E5,))
 R("0.1450", J("m9.redwood.r_vuelve_a_1"), en=(E5,))
@@ -696,9 +696,9 @@ R("59", J("m9.bogota.r_g_max"), en=(E5, E8))
 R("1.01105", A(lambda: D["m9"]["bogota"]["g_obs"][-1], "último nodo de m9.bogota.g_obs (r = 5868 m)"), en=(E5, E8))
 R("5868", [J("m10.r_sesgo_max"), A(lambda: D["m8"]["bogota"]["lado_corto"] / 4, "un cuarto del lado corto de la ventana")])
 R("2495", [J("m3.bogota.nn_max"), IO("nnmax:bogota", "mayor distancia al vecino más próximo (scipy, CSV)")], en=(E6,))
-R("10", JS("e3.solucion.rechazos_urbana"), en=(E7,))
+R("10", A(lambda: sum(D["m6"]["bogota"]["rechaza"]), "rejillas en que Bogotá rechaza"), en=(E7,))
 # ---- F · borde y envolventes -------------------------------------------------------------
-R("29.6", [J("m10.sesgo_max_pct"), JS("e5.solucion.sesgo_max_pct")], en=(F1,))
+R("29.6", J("m10.sesgo_max_pct"), en=(F1,))
 # Los tiempos los escribió R en el JSON (medidos en el Mac del autor): se cotejan como cualquier
 # salida. Que en otra máquina sean otros lo dice la diapositiva con palabras, no una marca.
 def _seg(corr):
@@ -735,15 +735,13 @@ R("2.5", P("cuantil inferior de la banda, en %", fn=lambda: 100 * (1 - D["m11"][
 R("97.5", P("cuantil superior de la banda, en %", fn=lambda: 100 * (1 + D["m11"]["nivel_puntual"]) / 2), en=(F2,))
 R("52.25225", A(lambda: D["m11"]["tasa_salida_bogota"]["fuera"] / D["m11"]["nsim"] * 100, "522 / 999 · 100"), en=(F2,))
 R("513", J("m11.tasa_salida_bogota.nodos_r"), en=(F2,))
+R([str(k) for k in range(1, 12)], A(lambda: list(range(1, len([c for c in SOL if re.fullmatch(r"e\d+", c)]) + 1)), "número de ejercicio del módulo 12"), en=(G2,))
 R("0.00100", J("m11.test_global.dclf_bogota_p"), en=(F3,), cx=r"dan p = \*\*0\.00100")
 R("0.00100", [J("m11.p_minimo"), A(lambda: 1 / (D["m11"]["nsim"] + 1), "1 / (nsim + 1)")], en=(F3,), cx=r"mínimo posible")
-R("0.00100", JS("e4.solucion.dclf_L"), en=(F3,), cx=r"L, todo el rango|rechazar al máximo")
+R("0.00100", JS("m11_celulas.dclf_L"), en=(F3,), cx=r"L, todo el rango|rechazar al máximo")
 R("0.31800", J("m11.test_global.mad_japanesepines_p"), en=(F3,))
-R("0.08100", JS("e4.solucion.tramos[2].dclf_p"), en=(F3,))
-R("0.04900", JS("e4.solucion.tramos[0].dclf_p"), en=(F3,))
-R("0.00500", JS("e4.solucion.tramos[1].dclf_p"), en=(F3,))
-R("20", A(lambda: SOL["e4"]["solucion"]["tramos"][0]["fraccion_del_rango"] * 100, "fracción del rango de r del primer tramo (20 %)"), en=(F3,))
-R("40", A(lambda: SOL["e4"]["solucion"]["tramos"][1]["fraccion_del_rango"] * 100, "fracción del rango de r del segundo tramo (40 %)"), en=(F3,))
+R("0.08100", JS("m11_celulas.dclf_K_completo"), en=(F3,))
+R("0.00500", JS("m11_celulas.dclf_K_corto"), en=(F3,))
 R(["39", "19"], A(lambda: D["meta"]["nsim_escala"], "valores de nsim barridos en el módulo 11"), en=(F4,))
 R("0.05000", A(lambda: 2 / (39 + 1), "nivel puntual por defecto = 2 / (nsim + 1) con nsim = 39"), en=(F4,))
 R("0.00200", A(lambda: 2 / (999 + 1), "nivel puntual por defecto = 2 / (nsim + 1) con nsim = 999"), en=(F4,))
