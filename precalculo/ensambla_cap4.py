@@ -16,7 +16,8 @@ el molde):
   · Los **mapas** se registran con su JSON LITERAL, no con una función.
 
 LA DESVIACIÓN DEL MOLDE, DECLARADA (decisión 2 de Javier, 2026-08-21):
-**12 preguntas y 5 ejercicios** en vez de 8 y 4. El capítulo cubre DOS
+**12 preguntas y 11 ejercicios** en vez de 8 y 4 (desde R5,
+un ejercicio por módulo de contenido). El capítulo cubre DOS
 semanas de clase, igual que el 2, y por el mismo motivo. Las doce
 preguntas se reparten en el quiz de 8 más un bloque intermedio de 4
 «trampas de patrones puntuales» tras el módulo 6, que es donde el
@@ -500,7 +501,7 @@ TITULOS = (
     ("La correlación de pares g(r)", "Por qué g es más legible que K, y los ocho resúmenes lado a lado", "28 min"),
     ("Efectos de borde", "Tres correcciones, y lo que cuestan", "19 min"),
     ("Envolventes de simulación", "Qué NO es un p-valor de envolvente", "25 min"),
-    ("Autoevaluación y ejercicios", "Once preguntas y cinco ejercicios guiados", "18 min"),
+    ("Autoevaluación y ejercicios", "Once preguntas y once ejercicios guiados", "25 min"),
     ("Simulacro del quiz", "Diez preguntas cronometradas, sin corrección", "2 min"),
 )
 
@@ -639,14 +640,16 @@ MOD1 = cabecera(
         <h3>Lo que este capítulo añade al entorno</h3>
         <p>El entorno es el del capítulo 1: el recuadro «Prepara tu entorno» de su
           <a href="capitulo-1-datos-espaciales.html#modulo-8">módulo 8</a> instala R, Python y los paquetes
-          que usan sus bloques. Los de este capítulo cargan además @@LISTA_R@@ en R; en Python no importan nada que
-          ese recuadro no instale. <code>spatstat</code> se instala así:</p>
+          que usan sus bloques. Los de este capítulo cargan además @@LISTA_R@@ en R, y los de sus ejercicios, en
+          Python, @@LISTA_PY@@ para dibujar. <code>spatstat</code> se instala así:</p>
         <pre><code class="language-r arranque"># Windows y macOS:
 @@ORDEN_R@@,
   type = "binary")
 
 # Linux:
 @@ORDEN_R@@)</code></pre>
+        <p>Y en Python:</p>
+        <pre><code class="language-bash arranque">@@ORDEN_PIP@@</code></pre>
       </div>
 
       <p>Los bloques de R de este capítulo usan <code>spatstat</code>, un paquete para patrones
@@ -1093,7 +1096,7 @@ MOD3 = cabecera(
         eso sus distancias se leen en otra escala —{n(m3['swedishpines']['nn_media'], 3)} frente a las
         centésimas de los demás— sin que su R deje de ser comparable. Ahí se ve de un vistazo
         que R es un cociente entre dos distancias y por tanto <strong>no tiene unidades</strong>,
-        mientras que la d̄ sí las tiene. Vuelven a aparecer en el ejercicio 2 del módulo 12.</p>
+        mientras que la d̄ sí las tiene. Los pinos suecos vuelven en los ejercicios 6, 9 y 11 del módulo 12.</p>
 
       <table class="tabla-datos">
         <caption>Los cuatro canónicos y las sedes de Bogotá, con su distancia media al vecino
@@ -1313,8 +1316,10 @@ MOD4 = cabecera(
         mecanismo que el módulo 10 va a medir sobre K, visto aquí primero. Por eso los pinos
         japoneses del módulo 3, los del régimen aleatorio, dan
         {n(m3['japanesepines']['clark_evans'], 5)}: casi exactamente el centro de esta nube,
-        y no el 1 del libro. Corregido el borde, esa misma R baja a
-        {n(m3['japanesepines']['clark_evans_donnelly'], 5)}.</p>
+        y no el 1 del libro. Corregido el borde con la fórmula de Donnelly, esa misma R baja a
+        {n(m3['japanesepines']['clark_evans_donnelly'], 5)}. Esa fórmula está escrita para una ventana
+        rectangular: sobre el perímetro urbano de Bogotá, que no lo es, <code>clarkevans()</code> no la devuelve, así
+        que no está disponible aquí.</p>
 
       <p>La consecuencia es seria. Si el criterio fuera «R menor que 1
         significa agregación», {firma(ent(m4['R_csr']['bajo_1']))} de las
@@ -3308,12 +3313,12 @@ MOD11 = cabecera(
         estadístico</strong> —el DCLF o el MAD, que no miden lo mismo— y <strong>sobre qué
         intervalo de r</strong> se calcula, porque la separación se integra o se maximiza
         entre dos distancias que alguien elige <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 408"></cite></span>. Aquí las dos versiones coinciden en lo que
-        dicen; no tienen por qué, y por eso las dos elecciones se declaran. El ejercicio 4 lo
-        comprueba sobre las células: sin cambiar el patrón ni sus
-        {ent(S['e4']['solucion']['nsim'])} simulaciones, el DCLF sobre K da
-        p = {n(S['e4']['solucion']['tramos'][2]['dclf_p'], 5)} con todo el intervalo de r,
-        {n(S['e4']['solucion']['tramos'][1]['dclf_p'], 5)} si se acorta a las distancias cortas
-        y {n(S['e4']['solucion']['dclf_L'], 5)} si se calcula sobre L en vez de sobre K. De no
+        dicen; no tienen por qué, y por eso las dos elecciones se declaran. En las células (<code>cells</code>) se ve:
+        sin cambiar el patrón ni sus
+        {ent(S['m11_celulas']['nsim'])} simulaciones, el DCLF sobre K da
+        p = {n(S['m11_celulas']['dclf_K_completo'], 5)} con todo el intervalo de r,
+        {n(S['m11_celulas']['dclf_K_corto'], 5)} si se acorta a las distancias cortas
+        y {n(S['m11_celulas']['dclf_L'], 5)} si se calcula sobre L en vez de sobre K. De no
         rechazar a rechazar al máximo, solo por dos elecciones.</p>
 
       <h3>Qué hipótesis se está simulando</h3>
@@ -3466,45 +3471,998 @@ def esc_celda(t):
     return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def ejercicio(k, e):
+def _codigo(texto):
+    """El texto de un ejercicio, escapado, con sus `trozos de código` marcados como código."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", _html.escape(texto, quote=False))
+
+
+# Las tablas de los ejercicios, con la receta del capítulo 3: el rótulo parte renglón y queda fijo, y una celda de
+# frase o de lista parte en vez de ensanchar la tabla en el teléfono.
+TABLA_EJERCICIO = ('<table class="tabla-ejercicio" style="position:relative; overflow:visible; width:100%;">')
+
+
+def fila_ejercicio(paso, valor):
+    return ('                <tr><th scope="row" style="position:sticky; left:0; z-index:1; max-width:none;">'
+            f'<span style="display:block;">{esc_celda(paso)}</span></th>'
+            f'<td><span style="display:block; max-width:44cqw;">{valor_paso(valor)}</span></td></tr>\n')
+
+
+# Cada ejercicio dice de qué archivos sale, con su enlace. El 8 no lee ninguno: sus seis puntos van en el enunciado.
+_DATOS_EJ = {
+    1: ("sedes", "urbana", "dc"),
+    2: ("sedes", "urbana", "dc"),
+    3: ("sedes", "urbana"),
+    4: ("regimenes",),
+    5: ("sedes", "urbana"),
+    6: ("regimenes",),
+    7: ("sedes", "urbana"),
+    8: (),
+    9: ("regimenes",),
+    10: ("sedes", "urbana", "dc"),
+    11: ("regimenes",),
+}
+
+
+def _datos_ejercicio(k):
+    fs = _DATOS_EJ[k]
+    texto = ("Datos: " + enumera([enlace_datos(c) for c in fs]) + ", en <code>entrega/datos/</code>." if fs
+             else "Datos: los seis puntos van en el enunciado; no hace falta ningún archivo.")
+    return f'          <p class="text-sm ejercicio-datos" style="margin:0.25rem 0 0.5rem;">{texto}</p>\n'
+
+
+def ejercicio(k, e, codigo):
     """El marcado de la CASA, no uno inventado.
 
     `cuenta_sitio.py` cuenta los ejercicios por `.ejercicio-guiado` y el
     desplegable se cablea por `.ejercicio-boton`; inventarse selectores
     deja un capítulo que se ve perfecto, con cero ejercicios contados y
     los botones muertos, sin un solo error en consola (A.13).
+
+    R5 · T5.2: cada ejercicio dice de qué módulo es (`modulos`, que escribe R), trae una pista y, detrás de la
+    lectura, el código en R y en Python que da las cifras de la tabla.
     """
-    pasos = "".join(
-        f"                <tr><th scope=\"row\">{esc_celda(p['paso'])}</th>"
-        f"<td>{valor_paso(p['valor'])}</td></tr>\n"
-        for p in e["pasos"])
+    pasos = "".join(fila_ejercicio(p["paso"], p["valor"]) for p in e["pasos"])
+    mods = e["modulos"] if isinstance(e["modulos"], list) else [e["modulos"]]
+    de = f"{'Módulo' if len(mods) == 1 else 'Módulos'} {enumera([str(m) for m in mods])}"
+    regla = ('<style>table.tabla-ejercicio.tabla-ejercicio > * > tr > * { padding: 0.5rem 0.4rem; }</style>\n'
+             if k == 1 else "")
     return f"""
         <div class="ejercicio-guiado">
           <p class="ejercicio-enunciado"><span class="ejercicio-numero">{k}.</span><strong>{e['titulo']}.</strong>
-            {e['enunciado'].replace('`', '')}</p>
-          <div class="ejercicio-acciones">
+            <span class="ejercicio-modulo text-sm">({de}.)</span>
+            {_codigo(e['enunciado'])}</p>
+{_datos_ejercicio(k)}          <div class="ejercicio-acciones">
+            <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap4-e{k}-pista">
+              <i class="fas fa-lightbulb" aria-hidden="true"></i> Pista <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </button>
             <button type="button" class="ejercicio-boton" aria-expanded="false" aria-controls="cap4-e{k}-sol">
               <i class="fas fa-key" aria-hidden="true"></i> Solución <i class="fas fa-chevron-down" aria-hidden="true"></i>
             </button>
           </div>
-          <div class="ejercicio-panel solucion" id="cap4-e{k}-sol" hidden>
-            <table>
-              <caption>Los pasos de la solución, calculados en R.</caption>
-              <thead><tr><th scope="col">Paso</th><th scope="col">Valor</th></tr></thead>
-              <tbody>
-{pasos}
-              </tbody>
-            </table>
-            <p class="ejercicio-lectura">{e['lectura']}</p>
+          <div class="ejercicio-panel pista" id="cap4-e{k}-pista" hidden>
+            <p style="margin:0;">{_codigo(e['pista'])}</p>
           </div>
+          <div class="ejercicio-panel solucion" id="cap4-e{k}-sol" hidden>
+            {regla}{TABLA_EJERCICIO}
+              <caption>Los pasos de la solución, calculados en R.</caption>
+              <thead><tr><th scope="col" style="position:sticky; left:0; z-index:2;">Paso</th><th scope="col">Valor</th></tr></thead>
+              <tbody>
+{pasos}              </tbody>
+            </table>
+            <p class="ejercicio-lectura">{_codigo(e['lectura'])}</p>
+{codigo}          </div>
         </div>
 """
 
 
-# Las soluciones del capítulo 4 viajan como e1…e5 y no como una lista:
+# ---------------------------------------------------------------------
+# R5 · T5.2: el código de cada ejercicio
+# ---------------------------------------------------------------------
+# Cada solución lleva, detrás de su lectura, el código que da las cifras de su tabla, en R y en Python. El de R
+# hace las mismas operaciones que `genera_soluciones.R`, con la misma semilla, y sus `#>` son campos del JSON de
+# soluciones: `verifica_bloques.py` los ejecuta y los contrasta, también con `--fuera`, que corre cada bloque solo
+# y exige cada línea `#>` literal. Python anuncia solo lo que no depende de su generador de números aleatorios.
+if S["m3_borde"]["donnelly_en_bogota"]:
+    sys.exit("PARADO: el módulo 3 dice que `clarkevans()` no devuelve la corrección de Donnelly en Bogotá, y sí")
+
+
+def codigo_ejercicio(etiqueta, r_code, py_code, **campos):
+    def rellena(s):
+        for k, v in campos.items():
+            s = s.replace(f"«{k}»", str(v))
+        if "«" in s:
+            sys.exit(f"PARADO: queda un campo sin rellenar en el código de «{etiqueta}»: "
+                     f"{s[s.index('«'):s.index('«') + 30]!r}")
+        return _html.escape(s.strip("\n"), quote=False)
+    return tabs(etiqueta, rellena(r_code), rellena(py_code))
+
+
+def _dec(x, d):
+    return f"{float(x):.{d}f}"
+
+
+_SOL = {k: S[f"e{k}"]["solucion"] for k in range(1, 12)}
+CODIGO = {}
+
+# --- E1 -----------------------------------------------------------------
+_s = _SOL[1]
+_v = [(_s[k]["n"], _dec(_s[k]["area_km2"], 2), _dec(_s[k]["lambda_km2"], 4)) for k in ("urbana", "distrito", "convexa")]
+_c = {f"{a}{i}": v for i, fila_v in enumerate(_v) for a, v in zip(("n", "a", "l"), fila_v)}
+_c.update(raz=_dec(_s["razon_area"], 4), fuera=_dec(_s["fuera_dc_km2"], 2))
+_A = """#> urbana: n = «n0»  area = «a0» km2  lambda = «l0»
+#> distrito: n = «n1»  area = «a1» km2  lambda = «l1»
+#> convexa: n = «n2»  area = «a2» km2  lambda = «l2»
+"""
+_B = "#> envolvente entre Distrito: «raz»  fuera del Distrito: «fuera» km2"
+CODIGO[1] = codigo_ejercicio(
+    "El ejercicio 1: la intensidad de las sedes oficiales en tres ventanas",
+    r"""
+library(sf); library(spatstat)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+ofi <- st_coordinates(sedes[sedes$sector == "Oficial", ])
+ventana <- function(f) as.owin(st_geometry(st_read(f, quiet = TRUE)))
+W <- list(urbana   = ventana("entrega/datos/cap4_ventana_urbana.gpkg"),
+          distrito = ventana("entrega/datos/cap4_ventana_dc.gpkg"),
+          convexa  = convexhull.xy(ofi[, 1], ofi[, 2]))
+for (nm in names(W)) {
+  n <- sum(inside.owin(ofi[, 1], ofi[, 2], W[[nm]]))
+  A <- area.owin(W[[nm]]) / 1e6
+  cat(sprintf("%s: n = %d  area = %.2f km2  lambda = %.4f\n", nm, n, A, n / A))
+}
+""" + _A + r"""fuera <- area.owin(W$convexa) - area.owin(intersect.owin(W$convexa, W$distrito))
+cat(sprintf("envolvente entre Distrito: %.4f  fuera del Distrito: %.2f km2\n",
+            area.owin(W$convexa) / area.owin(W$distrito), fuera / 1e6))
+""" + _B,
+    r"""
+import geopandas as gpd, shapely
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+pts = sedes[sedes.sector == "Oficial"].geometry.values
+W = {"urbana": gpd.read_file("entrega/datos/cap4_ventana_urbana.gpkg").union_all(),
+     "distrito": gpd.read_file("entrega/datos/cap4_ventana_dc.gpkg").union_all(),
+     "convexa": shapely.MultiPoint(list(pts)).convex_hull}
+for nombre, w in W.items():
+    n = int(shapely.intersects(w, pts).sum())
+    A = w.area / 1e6
+    print(f"{nombre}: n = {n}  area = {A:.2f} km2  lambda = {n / A:.4f}")
+""" + _A + r"""fuera = W["convexa"].difference(W["distrito"]).area
+print(f"envolvente entre Distrito: {W['convexa'].area / W['distrito'].area:.4f}  "
+      f"fuera del Distrito: {fuera / 1e6:.2f} km2")
+""" + _B, **_c)
+
+# --- E2 -----------------------------------------------------------------
+_s = _SOL[2]
+_c = {}
+for i in range(3):
+    _c.update({f"n{i}": _s["n"][i], f"a{i}": _dec(_s["area_km2"][i], 2), f"l{i}": _dec(_s["lambda_km2"][i], 4)})
+_c.update(coc=_dec(_s["lambda_km2"][0] / _s["lambda_km2"][1], 1), eu=_dec(_s["esperadas"][0], 1),
+          er=_dec(_s["esperadas"][1], 1), obs=" ".join(str(v) for v in _s["observadas_celda"]),
+          esp=" ".join(_dec(v, 1) for v in _s["esperadas_celda"]), ind=_dec(_s["indice"], 2),
+          ref=_dec(_s["referencia"], 2), chi=_dec(_s["chi2"], 2), p=f"{_s['p_valor']:.1e}")
+_A = """#> urbano: n = «n0»  area = «a0» km2  lambda = «l0»
+#> resto: n = «n1»  area = «a1» km2  lambda = «l1»
+#> distrito: n = «n2»  area = «a2» km2  lambda = «l2»
+#> cociente urbano/resto: «coc»
+#> esperadas con una sola lambda: urbano «eu»  resto «er»
+"""
+_B = """#> observadas por celda: «obs»
+#> esperadas por celda: «esp»
+#> indice de dispersion: «ind»  referencia: «ref»
+#> chi2 = «chi»  p = «p»"""
+CODIGO[2] = codigo_ejercicio(
+    "El ejercicio 2: la intensidad por partes y el test de cuadrantes",
+    r"""
+library(sf); library(spatstat)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+ofi <- st_coordinates(sedes[sedes$sector == "Oficial", ])
+ventana <- function(f) as.owin(st_geometry(st_read(f, quiet = TRUE)))
+urb <- ventana("entrega/datos/cap4_ventana_urbana.gpkg")
+dc  <- ventana("entrega/datos/cap4_ventana_dc.gpkg")
+en_u <- inside.owin(ofi[, 1], ofi[, 2], urb); en_d <- inside.owin(ofi[, 1], ofi[, 2], dc)
+Au <- area.owin(urb) / 1e6; Ad <- area.owin(dc) / 1e6
+n <- c(urbano = sum(en_u), resto = sum(en_d) - sum(en_u), distrito = sum(en_d))
+A <- c(urbano = Au, resto = Ad - Au, distrito = Ad)
+cat(sprintf("%s: n = %d  area = %.2f km2  lambda = %.4f\n", names(n), n, A, n / A), sep = "")
+cat(sprintf("cociente urbano/resto: %.1f\n", (n[[1]] / A[[1]]) / (n[[2]] / A[[2]])))
+cat(sprintf("esperadas con una sola lambda: urbano %.1f  resto %.1f\n",
+            n[[3]] * A[[1]] / Ad, n[[3]] * A[[2]] / Ad))
+""" + _A + r"""p <- ppp(ofi[en_u, 1], ofi[en_u, 2], window = urb)
+q <- quadrat.test(p, nx = 2, ny = 2)        # celdas: de arriba abajo, de izquierda a derecha
+O <- as.vector(q$observed); E <- as.vector(q$expected)
+cat("observadas por celda:", O, "\n")
+cat("esperadas por celda:", sprintf("%.1f", E), "\n")
+cat(sprintf("indice de dispersion: %.2f  referencia: %.2f\n", var(O) / mean(O), 1 + var(E) / mean(E)))
+cat(sprintf("chi2 = %.2f  p = %.1e\n", q$statistic, q$p.value))
+""" + _B,
+    r"""
+import geopandas as gpd, numpy as np, shapely
+from scipy import stats
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+pts = sedes[sedes.sector == "Oficial"].geometry.values
+urb = gpd.read_file("entrega/datos/cap4_ventana_urbana.gpkg").union_all()
+dc = gpd.read_file("entrega/datos/cap4_ventana_dc.gpkg").union_all()
+en_u = shapely.intersects(urb, pts); en_d = shapely.intersects(dc, pts)
+Au, Ad = urb.area / 1e6, dc.area / 1e6
+n = [int(en_u.sum()), int(en_d.sum() - en_u.sum()), int(en_d.sum())]
+A = [Au, Ad - Au, Ad]
+for nombre, k, a in zip(("urbano", "resto", "distrito"), n, A):
+    print(f"{nombre}: n = {k}  area = {a:.2f} km2  lambda = {k / a:.4f}")
+print(f"cociente urbano/resto: {(n[0] / A[0]) / (n[1] / A[1]):.1f}")
+print(f"esperadas con una sola lambda: urbano {n[2] * A[0] / Ad:.1f}  resto {n[2] * A[1] / Ad:.1f}")
+""" + _A + r"""# Rejilla 2x2 sobre el rectangulo que encierra el perimetro, cada celda recortada
+x0, y0, x1, y1 = urb.bounds
+xs, ys = np.linspace(x0, x1, 3), np.linspace(y0, y1, 3)
+XY = shapely.get_coordinates(pts)[en_u]
+O, areas = [], []
+for j in (1, 0):                              # de arriba abajo
+    for i in (0, 1):                          # de izquierda a derecha
+        areas.append(urb.intersection(shapely.box(xs[i], ys[j], xs[i+1], ys[j+1])).area)
+        dx = (XY[:, 0] <= xs[1]) if i == 0 else (XY[:, 0] > xs[1])
+        dy = (XY[:, 1] <= ys[1]) if j == 0 else (XY[:, 1] > ys[1])
+        O.append(int((dx & dy).sum()))
+O = np.array(O); E = O.sum() * np.array(areas) / sum(areas)
+print("observadas por celda:", " ".join(str(v) for v in O))
+print("esperadas por celda:", " ".join(f"{v:.1f}" for v in E))
+print(f"indice de dispersion: {O.var(ddof=1) / O.mean():.2f}  referencia: {1 + E.var(ddof=1) / E.mean():.2f}")
+X2 = ((O - E) ** 2 / E).sum()
+p = 2 * min(stats.chi2.sf(X2, len(O) - 1), stats.chi2.cdf(X2, len(O) - 1))
+print(f"chi2 = {X2:.2f}  p = {p:.1e}")
+""" + _B, **_c)
+
+# --- E3 -----------------------------------------------------------------
+_s = _SOL[3]
+_c = {}
+for i, k in enumerate(("estrato", "tecnico")):
+    g = _s[k]
+    _c.update({f"n{i}": g["n"], f"r{i}": _dec(g["R"], 4), f"b{i}": " ".join(_dec(v, 3) for v in g["banda"]),
+               f"m{i}": g["menores"], f"s{i}": _dec(g["sin_borde"], 3),
+               f"v{i}": ("por debajo" if g["R"] < g["banda"][0] else "por encima" if g["R"] > g["banda"][2]
+                         else "dentro") + " de la banda"})
+CODIGO[3] = codigo_ejercicio(
+    "El ejercicio 3: la R de dos grupos contra el azar de su misma ventana",
+    r"""
+library(sf); library(spatstat)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+XY <- st_coordinates(sedes)
+W <- as.owin(st_geometry(st_read("entrega/datos/cap4_ventana_urbana.gpkg", quiet = TRUE)))
+R <- function(p) mean(nndist(p)) * 2 * sqrt(npoints(p) / area.owin(W))
+grupos <- list("No indica estrato" = sedes$estrato_txt == "No indica estrato",
+               "Tecnico" = sedes$caracter == "Tecnico")
+for (nm in names(grupos)) {
+  xy <- XY[which(grupos[[nm]]), ]
+  xy <- xy[inside.owin(xy[, 1], xy[, 2], W), ]
+  p <- ppp(xy[, 1], xy[, 2], window = W); n <- npoints(p)
+  set.seed(2026)
+  sim <- replicate(999, R(runifpoint(n, W)))
+  banda <- quantile(sim, c(0.025, 0.5, 0.975))
+  cat(sprintf("%s: n = %d  R = %.4f\n", nm, n, R(p)))
+  cat("  CSR (2.5 %, mediana, 97.5 %):", sprintf("%.3f", banda), "\n")
+  cat("  simulaciones con R <= la observada:", sum(sim <= R(p)), "de 999\n")
+  cat("  veredicto:", if (R(p) < banda[1]) "por debajo de la banda" else
+      if (R(p) > banda[3]) "por encima de la banda" else "dentro de la banda", "\n")
+}
+#> No indica estrato: n = «n0»  R = «r0»
+#>   CSR (2.5 %, mediana, 97.5 %): «b0»
+#>   simulaciones con R <= la observada: «m0» de 999
+#>   veredicto: «v0»
+#> Tecnico: n = «n1»  R = «r1»
+#>   CSR (2.5 %, mediana, 97.5 %): «b1»
+#>   simulaciones con R <= la observada: «m1» de 999
+#>   veredicto: «v1»
+# Es el borde? El mismo n en un cuadrado de igual area cuyos lados opuestos se tocan
+lado <- sqrt(area.owin(W))
+for (n in c(«n0», «n1»)) {
+  set.seed(2026)
+  sin_borde <- replicate(999, {
+    q <- runifpoint(n, square(lado))
+    d <- pairdist(q, periodic = TRUE); diag(d) <- Inf
+    mean(apply(d, 1, min)) * 2 * sqrt(n / lado^2)
+  })
+  cat(sprintf("sin borde, n = %d: mediana de R = %.3f\n", n, median(sin_borde)))
+}
+#> sin borde, n = «n0»: mediana de R = «s0»
+#> sin borde, n = «n1»: mediana de R = «s1»""",
+    r"""
+# Los sorteos de Python no son los de R: la banda, las cuentas de simulaciones y las medianas
+# salen parecidas, no iguales. Las R observadas y los veredictos son los mismos.
+import geopandas as gpd, numpy as np, shapely
+from scipy.spatial import cKDTree
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+W = gpd.read_file("entrega/datos/cap4_ventana_urbana.gpkg").union_all()
+shapely.prepare(W)
+def R(xy):
+    d, _ = cKDTree(xy).query(xy, k=2)
+    return d[:, 1].mean() * 2 * np.sqrt(len(xy) / W.area)
+x0, y0, x1, y1 = W.bounds
+def azar(rng, n):                       # n puntos uniformes dentro de W, por rechazo
+    pts = np.empty((0, 2))
+    while len(pts) < n:
+        c = rng.uniform((x0, y0), (x1, y1), size=(4 * n, 2))
+        pts = np.vstack([pts, c[shapely.contains_xy(W, c[:, 0], c[:, 1])]])
+    return pts[:n]
+grupos = {"No indica estrato": sedes.estrato_txt == "No indica estrato",
+          "Tecnico": sedes.caracter == "Tecnico"}
+for nombre, sel in grupos.items():
+    xy = shapely.get_coordinates(sedes[sel].geometry.values)
+    xy = xy[shapely.intersects_xy(W, xy[:, 0], xy[:, 1])]
+    rng = np.random.default_rng(2026)
+    sim = np.array([R(azar(rng, len(xy))) for _ in range(999)])
+    banda = np.quantile(sim, [0.025, 0.5, 0.975])
+    print(f"{nombre}: n = {len(xy)}  R = {R(xy):.4f}")
+    print("  CSR (2.5 %, mediana, 97.5 %):", " ".join(f"{v:.3f}" for v in banda))
+    print("  simulaciones con R <= la observada:", int((sim <= R(xy)).sum()), "de 999")
+    v = "por debajo" if R(xy) < banda[0] else "por encima" if R(xy) > banda[2] else "dentro"
+    print("  veredicto:", v, "de la banda")
+#> No indica estrato: n = «n0»  R = «r0»
+#>   veredicto: «v0»
+#> Tecnico: n = «n1»  R = «r1»
+#>   veredicto: «v1»
+# Es el borde? El mismo n en un cuadrado de igual area cuyos lados opuestos se tocan
+lado = np.sqrt(W.area)
+for n in («n0», «n1»):
+    rng = np.random.default_rng(2026)
+    sin_borde = []
+    for _ in range(999):
+        q = rng.uniform(0, lado, size=(n, 2))
+        d, _ = cKDTree(q, boxsize=lado).query(q, k=2)
+        sin_borde.append(d[:, 1].mean() * 2 * np.sqrt(n / lado**2))
+    print(f"sin borde, n = {n}: mediana de R = {np.median(sin_borde):.3f}")""", **_c)
+
+# --- E4 -----------------------------------------------------------------
+_s = _SOL[4]
+_o, _k = _s["original"], _s["contraido"]
+_c = dict(conteos=" ".join(str(v) for v in sorted(_o["conteos"])), chi=_dec(_o["chi2"], 6),
+          p=_dec(_o["p_valor"], 4), esp=_dec(_o["esperado"], 3), d0=_dec(_o["dist"], 4), r0=_dec(_o["R"], 4),
+          d1=_dec(_k["dist"], 4), r1=_dec(_k["R"], 4))
+_A = """#> original: conteos ordenados «conteos»
+#>   chi2 = «chi»  p = «p»  esperados por celda = «esp»
+#>   distancia media al vecino = «d0»  R = «r0»
+#> contraido: conteos ordenados «conteos»
+#>   chi2 = «chi»  p = «p»  esperados por celda = «esp»
+#>   distancia media al vecino = «d1»  R = «r1»
+"""
+CODIGO[4] = codigo_ejercicio(
+    "El ejercicio 4: el mismo chi cuadrado en dos patrones",
+    r"""
+library(spatstat)
+
+reg <- read.csv("entrega/datos/cap4_regimenes.csv")
+d <- reg[reg$patron == "japanesepines", ]
+a <- ppp(d$x, d$y, window = square(1))
+centro <- function(v) (pmin(floor(3 * v), 2) + 0.5) / 3     # centro de la celda 3x3
+b <- ppp(centro(d$x) + 0.5 * (d$x - centro(d$x)),
+         centro(d$y) + 0.5 * (d$y - centro(d$y)), window = square(1))
+pares <- list(original = a, contraido = b)
+for (nm in names(pares)) {
+  p <- pares[[nm]]
+  q <- quadrat.test(p, nx = 3, ny = 3)
+  dm <- mean(nndist(p))
+  cat(nm, ": conteos ordenados ", paste(sort(as.vector(q$observed)), collapse = " "), "\n", sep = "")
+  cat(sprintf("  chi2 = %.6f  p = %.4f  esperados por celda = %.3f\n", q$statistic, q$p.value, q$expected[1]))
+  cat(sprintf("  distancia media al vecino = %.4f  R = %.4f\n", dm, dm * 2 * sqrt(npoints(p))))
+}
+""" + _A + r"""par(mfrow = c(1, 2), pty = "s")              # paneles cuadrados
+for (nm in names(pares)) {
+  p <- pares[[nm]]
+  plot(p$x, p$y, asp = 1, pch = 16, xlim = c(0, 1), ylim = c(0, 1), main = nm, xlab = "x", ylab = "y")
+  abline(v = 0:3 / 3, h = 0:3 / 3, col = "gray")
+}
+par(mfrow = c(1, 1), pty = "m")""",
+    r"""
+import numpy as np, pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+from scipy.spatial import cKDTree
+
+reg = pd.read_csv("entrega/datos/cap4_regimenes.csv")
+a = reg.loc[reg.patron == "japanesepines", ["x", "y"]].to_numpy()
+centro = (np.minimum(np.floor(3 * a), 2) + 0.5) / 3         # centro de la celda 3x3
+pares = {"original": a, "contraido": centro + 0.5 * (a - centro)}
+for nombre, p in pares.items():
+    O, _, _ = np.histogram2d(p[:, 0], p[:, 1], bins=3, range=[[0, 1], [0, 1]])
+    E = len(p) / 9
+    X2 = ((O - E) ** 2 / E).sum()
+    pv = 2 * min(stats.chi2.sf(X2, 8), stats.chi2.cdf(X2, 8))
+    dm = cKDTree(p).query(p, k=2)[0][:, 1].mean()
+    print(f"{nombre}: conteos ordenados", " ".join(str(int(v)) for v in np.sort(O.ravel())))
+    print(f"  chi2 = {X2:.6f}  p = {pv:.4f}  esperados por celda = {E:.3f}")
+    print(f"  distancia media al vecino = {dm:.4f}  R = {dm * 2 * np.sqrt(len(p)):.4f}")
+""" + _A + r"""fig, ejes = plt.subplots(1, 2, figsize=(8, 4))
+for eje, (nombre, p) in zip(ejes, pares.items()):
+    eje.plot(p[:, 0], p[:, 1], "k."); eje.set_title(nombre); eje.set_aspect("equal")
+    eje.set_xlim(0, 1); eje.set_ylim(0, 1)
+    for v in (1/3, 2/3):
+        eje.axvline(v, color="gray"); eje.axhline(v, color="gray")
+plt.show()""", **_c)
+
+# --- E5 -----------------------------------------------------------------
+_s = _SOL[5]
+_filas_r = [f"{k}x{k}  celdas {c:2d}  E min {e:5.2f}  chi2 {x:6.2f}  p {p:.4f}"
+            for k, c, e, x, p in zip(_s["ks"], _s["celdas"], _s["emin"], _s["chi2"], _s["p"])]
+_c = dict(n=_s["n"])
+CODIGO[5] = codigo_ejercicio(
+    "El ejercicio 5: cinco rejillas y dos maneras de calcular el p",
+    r"""
+library(sf); library(spatstat)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+W <- as.owin(st_geometry(st_read("entrega/datos/cap4_ventana_urbana.gpkg", quiet = TRUE)))
+xy <- st_coordinates(sedes[sedes$caracter == "Tecnico", ])
+xy <- xy[inside.owin(xy[, 1], xy[, 2], W), ]
+p <- ppp(xy[, 1], xy[, 2], window = W)
+cat("sedes:", npoints(p), "\n")
+#> sedes: «n»
+for (k in 2:6) {
+  q <- suppressWarnings(quadrat.test(p, nx = k, ny = k))
+  set.seed(2026)
+  mc <- suppressWarnings(quadrat.test(p, nx = k, ny = k, method = "MonteCarlo",
+                                      nsim = 9999, verbose = FALSE))
+  cat(sprintf("%dx%d  celdas %2d  E min %5.2f  chi2 %6.2f  p %.4f  p Monte Carlo %.4f\n",
+      k, k, length(q$observed), min(q$expected), q$statistic, q$p.value, mc$p.value))
+}
+""" + "\n".join(f"#> {f}  p Monte Carlo {m:.4f}" for f, m in zip(_filas_r, _s["p_mc"])),
+    r"""
+# El p por Monte Carlo sale parecido al de R, no igual: los sorteos son otros.
+import geopandas as gpd, numpy as np, shapely
+from scipy import stats
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+W = gpd.read_file("entrega/datos/cap4_ventana_urbana.gpkg").union_all()
+xy = shapely.get_coordinates(sedes[sedes.caracter == "Tecnico"].geometry.values)
+xy = xy[shapely.intersects_xy(W, xy[:, 0], xy[:, 1])]
+print("sedes:", len(xy))
+#> sedes: «n»
+x0, y0, x1, y1 = W.bounds
+for k in (2, 3, 4, 5, 6):
+    xs, ys = np.linspace(x0, x1, k + 1), np.linspace(y0, y1, k + 1)
+    # una sede sobre una linea va a la celda de la izquierda o de abajo
+    ix = np.clip(np.searchsorted(xs, xy[:, 0], side="left") - 1, 0, k - 1)
+    iy = np.clip(np.searchsorted(ys, xy[:, 1], side="left") - 1, 0, k - 1)
+    O, A = [], []
+    for i in range(k):
+        for j in range(k):
+            a = W.intersection(shapely.box(xs[i], ys[j], xs[i+1], ys[j+1])).area
+            if a > 0:
+                A.append(a); O.append(((ix == i) & (iy == j)).sum())
+    O, A = np.array(O), np.array(A)
+    E = len(xy) * A / A.sum()
+    X2 = ((O - E) ** 2 / E).sum()
+    gl = len(O) - 1
+    pv = 2 * min(stats.chi2.sf(X2, gl), stats.chi2.cdf(X2, gl))
+    rng = np.random.default_rng(2026)
+    sim = ((rng.multinomial(len(xy), A / A.sum(), size=9999) - E) ** 2 / E).sum(axis=1)
+    mc = min(1, 2 * min((1 + (sim >= X2 - 1e-9).sum()), (1 + (sim <= X2 + 1e-9).sum())) / 10000)
+    print(f"{k}x{k}  celdas {len(O):2d}  E min {E.min():5.2f}  chi2 {X2:6.2f}  p {pv:.4f}")
+    print(f"     p Monte Carlo {mc:.4f}")
+""" + "\n".join(f"#> {f}" for f in _filas_r), **_c)
+
+# --- E6 -----------------------------------------------------------------
+_s = _SOL[6]
+_c = dict(sit=_s["n_sitios"], rf=_dec(_s["r_F"], 2), mg=_dec(_s["mediana_G"], 4), mf=_dec(_s["mediana_F"], 4),
+          mc=_dec(_s["mediana_csr"], 4), dmin=_dec(_s["dmin"], 4))
+_B = """#> sitios de F: «sit»
+#> F queda sobre la CSR desde r = «rf» dm
+#> medianas sin corregir: G «mg»  F «mf»  CSR «mc»
+#> vecino mas cercano de todos: «dmin» dm"""
+# J se imprime en una línea aparte: la de r = 8 no está en la tabla
+_A = "\n".join(f"#> r = {r}  G {g:.4f}  F {f:.4f}  CSR {c:.4f}"
+               for r, g, f, c in zip(_s["r"], _s["G"], _s["F"], _s["csr"]))
+_A += "\n#> J en r = 2, 4, 6: " + " ".join(f"{v:.2f}" for v in _s["J"]) + "\n"
+CODIGO[6] = codigo_ejercicio(
+    "El ejercicio 6: G, F y J por muestra reducida",
+    r"""
+library(spatstat)
+
+reg <- read.csv("entrega/datos/cap4_regimenes.csv")
+d <- reg[reg$patron == "swedishpines", ]
+W <- owin(c(0, 96), c(0, 100))                       # decimetros
+p <- ppp(d$x, d$y, window = W)
+sitios <- expand.grid(x = seq(0.5, 95.5, 1), y = seq(0.5, 99.5, 1))
+al_punto <- nncross(ppp(sitios$x, sitios$y, window = W), p, what = "dist")
+al_vecino <- nndist(p)
+borde_p <- bdist.points(p)
+borde_s <- pmin(sitios$x, 96 - sitios$x, sitios$y, 100 - sitios$y)
+lambda <- npoints(p) / area.owin(W)
+r <- seq(0, 12, 0.25)
+# Muestra reducida: en cada r, solo los que quedan a mas de r del borde
+G <- sapply(r, function(u) mean(al_vecino[borde_p > u] <= u))
+Fr <- sapply(r, function(u) mean(al_punto[borde_s > u] <= u))
+csr <- 1 - exp(-lambda * pi * r^2)
+plot(r, csr, type = "l", lty = 2, ylim = c(0, 1), xlab = "r (dm)", ylab = "probabilidad")
+lines(r, G, col = "darkgreen", lwd = 2); lines(r, Fr, col = "darkorange", lwd = 2)
+legend("topleft", c("G", "F", "CSR"), col = c("darkgreen", "darkorange", "black"), lty = c(1, 1, 2))
+i <- match(c(2, 4, 6, 8), r)
+cat(sprintf("r = %d  G %.4f  F %.4f  CSR %.4f\n", c(2, 4, 6, 8), G[i], Fr[i], csr[i]), sep = "")
+cat("J en r = 2, 4, 6:", sprintf("%.2f", ((1 - G) / (1 - Fr))[i[1:3]]), "\n")
+""" + _A + r"""cat("sitios de F:", nrow(sitios), "\n")
+cat(sprintf("F queda sobre la CSR desde r = %.2f dm\n", r[max(which(Fr <= csr & r > 0)) + 1]))
+cat(sprintf("medianas sin corregir: G %.4f  F %.4f  CSR %.4f\n", median(al_vecino), median(al_punto),
+            sqrt(log(2) / (pi * lambda))))
+cat(sprintf("vecino mas cercano de todos: %.4f dm\n", min(al_vecino)))
+""" + _B,
+    r"""
+import numpy as np, pandas as pd
+import matplotlib.pyplot as plt
+from scipy.spatial import cKDTree
+
+reg = pd.read_csv("entrega/datos/cap4_regimenes.csv")
+p = reg.loc[reg.patron == "swedishpines", ["x", "y"]].to_numpy()   # decimetros
+gx, gy = np.meshgrid(np.arange(0.5, 96, 1), np.arange(0.5, 100, 1))
+sitios = np.c_[gx.ravel(), gy.ravel()]
+arbol = cKDTree(p)
+al_punto = arbol.query(sitios)[0]
+al_vecino = arbol.query(p, k=2)[0][:, 1]
+borde = lambda z: np.minimum.reduce([z[:, 0], 96 - z[:, 0], z[:, 1], 100 - z[:, 1]])
+bp, bs = borde(p), borde(sitios)
+lam = len(p) / (96 * 100)
+r = np.arange(0, 12.25, 0.25)
+G = np.array([(al_vecino[bp > u] <= u).mean() for u in r])
+F = np.array([(al_punto[bs > u] <= u).mean() for u in r])
+csr = 1 - np.exp(-lam * np.pi * r**2)
+plt.figure()
+plt.plot(r, csr, "k--", label="CSR"); plt.plot(r, G, label="G"); plt.plot(r, F, label="F")
+plt.xlabel("r (dm)"); plt.ylabel("probabilidad"); plt.legend()
+i = [int(np.flatnonzero(r == u)[0]) for u in (2, 4, 6, 8)]
+for u, k in zip((2, 4, 6, 8), i):
+    print(f"r = {u}  G {G[k]:.4f}  F {F[k]:.4f}  CSR {csr[k]:.4f}")
+print("J en r = 2, 4, 6:", " ".join(f"{(1 - G[k]) / (1 - F[k]):.2f}" for k in i[:3]))
+""" + _A + r"""print("sitios de F:", len(sitios))
+print(f"F queda sobre la CSR desde r = {r[np.flatnonzero((F <= csr) & (r > 0)).max() + 1]:.2f} dm")
+print(f"medianas sin corregir: G {np.median(al_vecino):.4f}  F {np.median(al_punto):.4f}  "
+      f"CSR {np.sqrt(np.log(2) / (np.pi * lam)):.4f}")
+print(f"vecino mas cercano de todos: {al_vecino.min():.4f} dm")
+plt.show()
+""" + _B, **_c)
+
+# --- E7 -----------------------------------------------------------------
+_s = _SOL[7]
+_c = dict(n=_s["n"], comp=_s["compartidas"], sit=_s["sitios"], g0=_dec(_s["G0"], 6), dis=_s["distintos"],
+          R=_dec(_s["R"], 4), m=_dec(_s["mediana"], 2), l=_dec(_s["lambda"], 4), ls=_dec(_s["lambda_sitios"], 4),
+          nu=_s["n_unicas"], Ru=_dec(_s["R_unicas"], 4), mu=_dec(_s["mediana_unicas"], 2))
+_A = """#> sedes: «n»  comparten coordenada: «comp»  en «sit» sitios
+#> G sin corregir en r = 0: «g0»
+#> sitios con establecimientos (dane_est) distintos: «dis»
+"""
+_B = """#> con todas: n «n»  R «R»  mediana del vecino «m» m
+#> una por sitio: n «nu»  R «Ru»  mediana del vecino «mu» m
+#> sedes por km2, contando sedes (o ponderando): «l»  contando sitios: «ls»"""
+CODIGO[7] = codigo_ejercicio(
+    "El ejercicio 7: las sedes que comparten coordenada",
+    r"""
+library(sf); library(spatstat)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+W <- as.owin(st_geometry(st_read("entrega/datos/cap4_ventana_urbana.gpkg", quiet = TRUE)))
+s <- sedes[sedes$sector == "No oficial", ]
+XY <- st_coordinates(s)
+dentro <- inside.owin(XY[, 1], XY[, 2], W)
+s <- s[dentro, ]; XY <- XY[dentro, ]
+p <- ppp(XY[, 1], XY[, 2], window = W)
+d <- nndist(p)
+clave <- paste(XY[, 1], XY[, 2])
+rep_ <- clave %in% clave[duplicated(clave)]
+cat(sprintf("sedes: %d  comparten coordenada: %d  en %d sitios\n", npoints(p), sum(rep_),
+            length(unique(clave[rep_]))))
+cat(sprintf("G sin corregir en r = 0: %.6f\n", mean(d == 0)))
+cat("sitios con establecimientos (dane_est) distintos:",
+    sum(tapply(s$dane_est[rep_], clave[rep_], function(v) length(unique(v)) > 1)), "\n")
+""" + _A + r"""u <- unique(p)
+R <- function(z) mean(nndist(z)) * 2 * sqrt(npoints(z) / area.owin(W))
+cat(sprintf("con todas: n %d  R %.4f  mediana del vecino %.2f m\n", npoints(p), R(p), median(d)))
+cat(sprintf("una por sitio: n %d  R %.4f  mediana del vecino %.2f m\n", npoints(u), R(u), median(nndist(u))))
+cat(sprintf("sedes por km2, contando sedes (o ponderando): %.4f  contando sitios: %.4f\n",
+            npoints(p) / area.owin(W) * 1e6, npoints(u) / area.owin(W) * 1e6))
+""" + _B,
+    r"""
+import geopandas as gpd, numpy as np, pandas as pd, shapely
+from scipy.spatial import cKDTree
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+W = gpd.read_file("entrega/datos/cap4_ventana_urbana.gpkg").union_all()
+s = sedes[sedes.sector == "No oficial"]
+XY = shapely.get_coordinates(s.geometry.values)
+dentro = shapely.intersects_xy(W, XY[:, 0], XY[:, 1])
+s, XY = s[dentro], XY[dentro]
+def vecino(z):
+    return cKDTree(z).query(z, k=2)[0][:, 1]
+d = vecino(XY)
+t = pd.DataFrame({"x": XY[:, 0], "y": XY[:, 1], "est": s.dane_est.to_numpy()})
+rep = t[t.duplicated(["x", "y"], keep=False)]
+g = rep.groupby(["x", "y"]).est.nunique()
+print(f"sedes: {len(t)}  comparten coordenada: {len(rep)}  en {len(g)} sitios")
+print(f"G sin corregir en r = 0: {(d == 0).mean():.6f}")
+print("sitios con establecimientos (dane_est) distintos:", int((g > 1).sum()))
+""" + _A + r"""U = np.unique(XY, axis=0)
+for nombre, z in (("con todas", XY), ("una por sitio", U)):
+    dz = vecino(z)
+    print(f"{nombre}: n {len(z)}  R {dz.mean() * 2 * np.sqrt(len(z) / W.area):.4f}  "
+          f"mediana del vecino {np.median(dz):.2f} m")
+print(f"sedes por km2, contando sedes (o ponderando): {len(XY) / W.area * 1e6:.4f}  "
+      f"contando sitios: {len(U) / W.area * 1e6:.4f}")
+""" + _B, **_c)
+
+# --- E8 -----------------------------------------------------------------
+_s = _SOL[8]
+_suma_m = _s["movido_K"] * 30 / 60          # K = |W|/(n(n−1))·suma
+_c = dict(np=_s["parejas"], su=_dec(_s["suma"], 4), k6=_dec(_s["K06"], 4), k15=_dec(_s["K15"], 4),
+          l6=_dec(_s["L06"], 4), l15=_dec(_s["L15"], 4), mp=_s["movido_parejas"], ms=_dec(_suma_m, 4),
+          mk=_dec(_s["movido_K"], 4), ml6=_dec(_s["movido_L06"], 4), ml15=_dec(_s["movido_L15"], 4),
+          entre=_s["entre"], lm=_dec(_s["L_max"], 4), rm=_dec(_s["r_max"], 2), a0=_dec(_s["azar"][0], 4),
+          a1=_dec(_s["azar"][1], 4), a2=_dec(_s["azar"][2], 4), c6=_dec(3.141592653589793 * 0.6**2, 4),
+          c15=_dec(3.141592653589793 * 1.5**2, 4))
+_A = """#> los seis puntos
+#>   r = 0.6  parejas «np»  suma de pesos «su»  K «k6»  pi r^2 «c6»  L - r «l6»
+#>   r = 1.5  parejas «np»  suma de pesos «su»  K «k15»  pi r^2 «c15»  L - r «l15»
+#> con B en (3.5, 3)
+#>   r = 0.6  parejas «mp»  suma de pesos «ms»  K «mk»  pi r^2 «c6»  L - r «ml6»
+#>   r = 1.5  parejas «mp»  suma de pesos «ms»  K «mk»  pi r^2 «c15»  L - r «ml15»
+#> parejas ordenadas entre 0.6 y 1.5 m: «entre»
+"""
+CODIGO[8] = codigo_ejercicio(
+    "El ejercicio 8: la K de seis puntos, a mano",
+    r"""
+# Seis puntos (metros) en una ventana de 10 m x 6 m
+a <- 10; b <- 6
+curva <- function(x, y, r) {                          # K con peso de traslacion
+  n <- length(x)
+  dx <- abs(outer(x, x, "-")); dy <- abs(outer(y, y, "-"))
+  d <- sqrt(dx^2 + dy^2)
+  w <- a * b / ((a - dx) * (b - dy))
+  s <- row(d) != col(d) & d <= r
+  list(parejas = sum(s), suma = sum(w[s]), K = a * b / (n * (n - 1)) * sum(w[s]), d = d[row(d) != col(d)])
+}
+x <- c(2, 2.3, 7, 7.4, 5, 1); y <- c(2, 2.4, 4, 4.3, 1, 5)
+x2 <- x; y2 <- y; x2[2] <- 3.5; y2[2] <- 3            # el mismo patron con B movido
+for (caso in list(list("los seis puntos", x, y), list("con B en (3.5, 3)", x2, y2))) {
+  cat(caso[[1]], "\n")
+  for (r in c(0.6, 1.5)) {
+    k <- curva(caso[[2]], caso[[3]], r)
+    cat(sprintf("  r = %.1f  parejas %d  suma de pesos %.4f  K %.4f  pi r^2 %.4f  L - r %.4f\n",
+                r, k$parejas, k$suma, k$K, pi * r^2, sqrt(k$K / pi) - r))
+  }
+}
+d <- curva(x, y, 0.6)$d
+cat("parejas ordenadas entre 0.6 y 1.5 m:", sum(d > 0.6 & d <= 1.5), "\n")
+""" + _A + r"""rr <- seq(0.05, 1.5, 0.01)
+Lr <- function(x, y) sapply(rr, function(u) sqrt(curva(x, y, u)$K / pi) - u)
+plot(rr, Lr(x, y), type = "l", lwd = 2, ylim = range(Lr(x, y), Lr(x2, y2)), xlab = "r (m)", ylab = "L(r) - r")
+lines(rr, Lr(x2, y2), col = "darkorange", lwd = 2); abline(h = 0, lty = 2)
+legend("topright", c("seis puntos", "con B movido"), col = c("black", "darkorange"), lwd = 2, bty = "n")
+cat(sprintf("L - r maxima: %.4f en r = %.2f m\n", max(Lr(x, y)), rr[which.max(Lr(x, y))]))
+#> L - r maxima: «lm» en r = «rm» m
+# (c) Que hace el azar con seis puntos: 9999 patrones de CSR en la misma ventana
+set.seed(2026)
+r2 <- seq(0.51, 1.5, 0.01)
+K6 <- curva(x, y, 0.6)$K; K15 <- curva(x, y, 1.5)$K
+res <- replicate(9999, {
+  u <- runif(6, 0, a); v <- runif(6, 0, b)
+  dx <- abs(outer(u, u, "-")); dy <- abs(outer(v, v, "-")); d <- sqrt(dx^2 + dy^2)
+  w <- a * b / ((a - dx) * (b - dy)); diag(d) <- Inf
+  K <- a * b / 30 * cumsum(c(0, w[order(d)]))[findInterval(c(0.6, 1.5, r2), sort(d)) + 1]
+  c(K[1] >= K6, K[2] >= K15, all(K[-(1:2)] > pi * r2^2))
+})
+cat(sprintf("azar con K en 0.6 m tan alta como la observada: %.4f\n", mean(res[1, ])))
+cat(sprintf("azar con K en 1.5 m tan alta como la observada: %.4f\n", mean(res[2, ])))
+cat(sprintf("azar con la curva sobre cero en todo [0.51, 1.5]: %.4f\n", mean(res[3, ])))
+#> azar con K en 0.6 m tan alta como la observada: «a0»
+#> azar con K en 1.5 m tan alta como la observada: «a1»
+#> azar con la curva sobre cero en todo [0.51, 1.5]: «a2»""",
+    r"""
+# Las tres frecuencias del azar salen parecidas a las de R, no iguales: los sorteos son otros.
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Seis puntos (metros) en una ventana de 10 m x 6 m
+a, b = 10, 6
+def curva(x, y, r):                                    # K con peso de traslacion
+    n = len(x)
+    dx = np.abs(x[:, None] - x[None, :]); dy = np.abs(y[:, None] - y[None, :])
+    d = np.hypot(dx, dy)
+    w = a * b / ((a - dx) * (b - dy))
+    pareja = ~np.eye(n, dtype=bool)
+    s = pareja & (d <= r)
+    return s.sum(), w[s].sum(), a * b / (n * (n - 1)) * w[s].sum(), d[pareja]
+x = np.array([2, 2.3, 7, 7.4, 5, 1.]); y = np.array([2, 2.4, 4, 4.3, 1, 5.])
+x2, y2 = x.copy(), y.copy(); x2[1], y2[1] = 3.5, 3     # el mismo patron con B movido
+for nombre, px, py in (("los seis puntos", x, y), ("con B en (3.5, 3)", x2, y2)):
+    print(nombre)
+    for r in (0.6, 1.5):
+        m, suma, K, _ = curva(px, py, r)
+        print(f"  r = {r}  parejas {m}  suma de pesos {suma:.4f}  K {K:.4f}  pi r^2 {np.pi * r**2:.4f}  "
+              f"L - r {np.sqrt(K / np.pi) - r:.4f}")
+d = curva(x, y, 0.6)[3]
+print("parejas ordenadas entre 0.6 y 1.5 m:", ((d > 0.6) & (d <= 1.5)).sum())
+""" + _A + r"""rr = np.arange(5, 151) / 100
+Lr = lambda px, py: np.array([np.sqrt(curva(px, py, u)[2] / np.pi) - u for u in rr])
+plt.figure()
+plt.plot(rr, Lr(x, y), "k", label="seis puntos"); plt.plot(rr, Lr(x2, y2), color="darkorange", label="con B movido")
+plt.axhline(0, ls="--", color="gray"); plt.legend(); plt.xlabel("r (m)"); plt.ylabel("L(r) - r")
+print(f"L - r maxima: {Lr(x, y).max():.4f} en r = {rr[Lr(x, y).argmax()]:.2f} m")
+#> L - r maxima: «lm» en r = «rm» m
+# (c) Que hace el azar con seis puntos: 9999 patrones de CSR en la misma ventana
+rng = np.random.default_rng(2026)
+r2 = np.arange(51, 151) / 100
+K6, K15 = curva(x, y, 0.6)[2], curva(x, y, 1.5)[2]
+res = np.zeros((9999, 3), bool)
+pareja = ~np.eye(6, dtype=bool)
+for k in range(9999):
+    u, v = rng.uniform(0, a, 6), rng.uniform(0, b, 6)
+    dx = np.abs(u[:, None] - u[None, :]); dy = np.abs(v[:, None] - v[None, :])
+    d = np.hypot(dx, dy)[pareja]; w = (a * b / ((a - dx) * (b - dy)))[pareja]
+    o = np.argsort(d)
+    Ks = a * b / 30 * np.r_[0, np.cumsum(w[o])][np.searchsorted(d[o], np.r_[0.6, 1.5, r2], side="right")]
+    res[k] = Ks[0] >= K6, Ks[1] >= K15, (Ks[2:] > np.pi * r2**2).all()
+for texto, f in zip(("K en 0.6 m tan alta como la observada", "K en 1.5 m tan alta como la observada",
+                     "la curva sobre cero en todo [0.51, 1.5]"), res.mean(axis=0)):
+    print(f"azar con {texto}: {f:.4f}")
+plt.show()""", **_c)
+
+# --- E9 -----------------------------------------------------------------
+_s = _SOL[9]
+_c = dict(g2=" ".join(_dec(v, 3) for v in _s["g2"]), dmin=_dec(_s["dmin"], 4), p5=_s["parejas5"],
+          en3=" ".join(_dec(v, 3) for v in _s["en3"]), m9=" ".join(_dec(v, 3) for v in _s["max9"]))
+_A = """#> g (anillos de 2 dm, hasta 24): «g2»
+#> g en el anillo que contiene 3 dm, anchos 1, 2 y 3: «en3»
+#> mayor g hasta 9 dm, anchos 1, 2 y 3: «m9»
+#> distancia minima entre dos pinos: «dmin» dm
+#> parejas (sin ordenar) a 5 dm o menos: «p5»"""
+CODIGO[9] = codigo_ejercicio(
+    "El ejercicio 9: g por anillos con tres anchos",
+    r"""
+reg <- read.csv("entrega/datos/cap4_regimenes.csv")
+d <- reg[reg$patron == "swedishpines", ]                    # decimetros
+a <- 96; b <- 100; n <- nrow(d)
+i <- rep(1:n, n); j <- rep(1:n, each = n); dis <- i != j
+dx <- abs(d$x[i] - d$x[j])[dis]; dy <- abs(d$y[i] - d$y[j])[dis]
+r <- sqrt(dx^2 + dy^2)
+w <- a * b / ((a - dx) * (b - dy))                          # traslacion
+g_anillos <- function(cortes) {
+  s <- cut(r, cortes, right = TRUE)
+  suma <- tapply(w, s, sum); suma[is.na(suma)] <- 0
+  K <- a * b / (n * (n - 1)) * suma                         # lo que cada anillo suma a K
+  as.vector(K / (pi * diff(cortes^2)))
+}
+en3 <- c(); max9 <- c()
+par(mfrow = c(1, 3))
+for (ancho in 1:3) {
+  cortes <- seq(0, 24, ancho); g <- g_anillos(cortes); h <- cortes[-1]
+  plot(cortes, c(g, g[length(g)]), type = "s", ylim = c(0, 2.6), xlab = "r (dm)", ylab = "g por anillos",
+       main = paste("anillos de", ancho, "dm"))
+  abline(h = 1, lty = 2)
+  en3 <- c(en3, g[h >= 3][1]); max9 <- c(max9, max(g[h <= 9]))
+}
+par(mfrow = c(1, 1))
+cat("g (anillos de 2 dm, hasta 24):", sprintf("%.3f", g_anillos(seq(0, 24, 2))), "\n")
+cat("g en el anillo que contiene 3 dm, anchos 1, 2 y 3:", sprintf("%.3f", en3), "\n")
+cat("mayor g hasta 9 dm, anchos 1, 2 y 3:", sprintf("%.3f", max9), "\n")
+cat(sprintf("distancia minima entre dos pinos: %.4f dm\n", min(r)))
+cat("parejas (sin ordenar) a 5 dm o menos:", sum(r <= 5) / 2, "\n")
+""" + _A,
+    r"""
+import numpy as np, pandas as pd
+import matplotlib.pyplot as plt
+
+reg = pd.read_csv("entrega/datos/cap4_regimenes.csv")
+p = reg.loc[reg.patron == "swedishpines", ["x", "y"]].to_numpy()   # decimetros
+a, b, n = 96, 100, len(p)
+dx = np.abs(p[:, None, 0] - p[None, :, 0]); dy = np.abs(p[:, None, 1] - p[None, :, 1])
+dis = ~np.eye(n, dtype=bool)
+dx, dy = dx[dis], dy[dis]
+r = np.hypot(dx, dy)
+w = a * b / ((a - dx) * (b - dy))                                  # traslacion
+def g_anillos(cortes):
+    suma = np.array([w[(r > lo) & (r <= hi)].sum() for lo, hi in zip(cortes[:-1], cortes[1:])])
+    return a * b / (n * (n - 1)) * suma / (np.pi * np.diff(cortes**2))
+en3, max9 = [], []
+fig, ejes = plt.subplots(1, 3, figsize=(12, 3.5), sharey=True)
+for eje, ancho in zip(ejes, (1, 2, 3)):
+    cortes = np.arange(0, 24 + ancho, ancho, dtype=float); g = g_anillos(cortes); h = cortes[1:]
+    eje.step(cortes, np.r_[g, g[-1]], where="post"); eje.axhline(1, ls="--")
+    eje.set_title(f"anillos de {ancho} dm"); eje.set_xlabel("r (dm)")
+    en3.append(g[h >= 3][0]); max9.append(g[h <= 9].max())
+ejes[0].set_ylabel("g por anillos")
+print("g (anillos de 2 dm, hasta 24):", " ".join(f"{v:.3f}" for v in g_anillos(np.arange(0, 26, 2.))))
+print("g en el anillo que contiene 3 dm, anchos 1, 2 y 3:", " ".join(f"{v:.3f}" for v in en3))
+print("mayor g hasta 9 dm, anchos 1, 2 y 3:", " ".join(f"{v:.3f}" for v in max9))
+print(f"distancia minima entre dos pinos: {r.min():.4f} dm")
+print("parejas (sin ordenar) a 5 dm o menos:", int((r <= 5).sum() // 2))
+plt.tight_layout()
+plt.show()
+""" + _A, **_c)
+
+# --- E10 ----------------------------------------------------------------
+_s = _SOL[10]
+_cab = f"#> sedes oficiales en el perimetro: {_s['n']}  mayor distancia al perimetro: {_s['max_borde']:.0f} m"
+
+
+def _lineas10(con_traslacion):
+    fuera = []
+    for q in _s["por_r"]:
+        t = (lambda k: f"  traslacion {q[k]:.3f}") if con_traslacion else (lambda k: "")
+        fuera += [f"#> r = {q['r']:4d}  disco entero en el D.C.: {q['completas']} sedes ({q['incompletas']} no)",
+                  f"#>    en esas: sin corregir {q['crudo_c']:.3f}{t('trans_c')}  reales {q['reales_c']:.3f}",
+                  f"#>    de borde {q['borde']:.3f} con {q['centros']} centros; reales de esos centros "
+                  f"{q['reales_borde']:.3f}",
+                  f"#>    las {_s['n']} sedes: sin corregir {q['crudo']:.3f}{t('trans')}  reales que trae el archivo "
+                  f"{q['archivo']:.3f}"]
+    return "\n".join(fuera)
+
+
+CODIGO[10] = codigo_ejercicio(
+    "El ejercicio 10: vecinas vistas, corregidas y reales",
+    r"""
+library(sf); library(spatstat)
+
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+ventana <- function(f) as.owin(st_geometry(st_read(f, quiet = TRUE)))
+W  <- ventana("entrega/datos/cap4_ventana_urbana.gpkg")
+DC <- ventana("entrega/datos/cap4_ventana_dc.gpkg")
+todas <- st_coordinates(sedes[sedes$sector == "Oficial", ])          # las de dentro y las de fuera
+XY <- todas[inside.owin(todas[, 1], todas[, 2], W), ]
+p <- ppp(XY[, 1], XY[, 2], window = W); n <- npoints(p)
+al_perimetro <- bdist.points(p)
+al_limite_dc <- bdist.points(ppp(XY[, 1], XY[, 2], window = DC))
+cat(sprintf("sedes oficiales en el perimetro: %d  mayor distancia al perimetro: %.0f m\n", n, max(al_perimetro)))
+""" + _cab + r"""
+for (r in c(500, 1000, 3000)) {
+  completas <- al_limite_dc > r          # su disco de radio r cabe entero en el Distrito
+  cp <- closepairs(p, r)                 # parejas ordenadas
+  w <- edge.Trans(p[cp$i], p[cp$j], W = W, paired = TRUE)
+  centros <- al_perimetro > r            # los de la correccion de borde
+  dentro <- tabulate(cp$i, n)            # vecinas vistas dentro del perimetro
+  real <- sapply(seq_len(n), function(k)
+            sum((todas[, 1] - p$x[k])^2 + (todas[, 2] - p$y[k])^2 <= r^2) - 1)
+  cat(sprintf("r = %4d  disco entero en el D.C.: %d sedes (%d no)\n", r, sum(completas), sum(!completas)))
+  cat(sprintf("   en esas: sin corregir %.3f  traslacion %.3f  reales %.3f\n",
+      mean(dentro[completas]), sum(w[completas[cp$i]]) / sum(completas), mean(real[completas])))
+  cat(sprintf("   de borde %.3f con %d centros; reales de esos centros %.3f\n",
+      mean(dentro[centros]), sum(centros), mean(real[centros])))
+  cat(sprintf("   las %d sedes: sin corregir %.3f  traslacion %.3f  reales que trae el archivo %.3f\n",
+      n, mean(dentro), sum(w) / n, mean(real)))
+}
+""" + _lineas10(True),
+    r"""
+# Aqui la traslacion se calcula solo a 500 m: cortar el contorno pareja a pareja es lo que cuesta, y a
+# 1000 y 3000 m son demasiadas parejas. Sus cifras a 500 m difieren de las de R en el tercer decimal.
+import geopandas as gpd, numpy as np, shapely
+from shapely import affinity
+from scipy.spatial import cKDTree
+
+sedes = gpd.read_file("entrega/datos/taller2_sedes.gpkg")
+W = gpd.read_file("entrega/datos/cap4_ventana_urbana.gpkg").union_all()
+DC = gpd.read_file("entrega/datos/cap4_ventana_dc.gpkg").union_all()
+shapely.prepare(W); shapely.prepare(DC)
+todas = shapely.get_coordinates(sedes[sedes.sector == "Oficial"].geometry.values)
+p = todas[shapely.intersects_xy(W, todas[:, 0], todas[:, 1])]
+n = len(p)
+al_perimetro = shapely.distance(W.boundary, shapely.points(p))
+al_limite_dc = shapely.distance(DC.boundary, shapely.points(p))
+print(f"sedes oficiales en el perimetro: {n}  mayor distancia al perimetro: {al_perimetro.max():.0f} m")
+""" + _cab + r"""
+arbol, arbol_todas = cKDTree(p), cKDTree(todas)
+for r in (500, 1000, 3000):
+    completas = al_limite_dc > r            # su disco de radio r cabe entero en el Distrito
+    centros = al_perimetro > r              # los de la correccion de borde
+    dentro = np.array([len(v) - 1 for v in arbol.query_ball_point(p, r)])
+    real = np.array([len(v) - 1 for v in arbol_todas.query_ball_point(p, r)])
+    print(f"r = {r:4d}  disco entero en el D.C.: {completas.sum()} sedes ({(~completas).sum()} no)")
+    print(f"   en esas: sin corregir {dentro[completas].mean():.3f}  reales {real[completas].mean():.3f}")
+    print(f"   de borde {dentro[centros].mean():.3f} con {centros.sum()} centros; "
+          f"reales de esos centros {real[centros].mean():.3f}")
+    print(f"   las {n} sedes: sin corregir {dentro.mean():.3f}  reales que trae el archivo {real.mean():.3f}")
+""" + _lineas10(False) + r"""
+completas = al_limite_dc > 500
+suma_todas = suma = 0.0
+for i, j in arbol.query_pairs(500):
+    dx, dy = p[j] - p[i]
+    for centro, s in ((i, 1), (j, -1)):     # cada pareja ordenada tiene su peso
+        w = W.area / W.intersection(affinity.translate(W, s * dx, s * dy)).area
+        suma_todas += w; suma += w * completas[centro]
+print(f"r =  500  traslacion: en las {completas.sum()} sedes {suma / completas.sum():.3f}; "
+      f"en las {n} {suma_todas / n:.3f}")""")
+
+# --- E11 ----------------------------------------------------------------
+_s = _SOL[11]
+_c = dict(f=_s["fuera"], pd=_s["por_debajo"], d=f"{_s['r_desde']:g}", h=f"{_s['r_hasta']:g}",
+          a=_dec(_s["p_L12"], 3), b=_dec(_s["p_L24"], 3), c=_dec(_s["p_K12"], 3), e=_dec(_s["p_K24"], 3))
+_azar = "\n".join(f"#> azar de {nombre} en r = {u}: sd {_s['sd_' + nombre][i]:.3f}\n"
+                  f"#>   observada - teorica: {_s['desv_' + nombre][i]:.3f}"
+                  for nombre in ("K", "L") for i, u in enumerate((3, 12, 24)))
+_obs = "\n".join(f"#>   observada - teorica: {_s['desv_' + nombre][i]:.3f}" for nombre in ("K", "L") for i in range(3))
+CODIGO[11] = codigo_ejercicio(
+    "El ejercicio 11: el análisis fijado y sus variantes",
+    r"""
+library(spatstat)
+
+reg <- read.csv("entrega/datos/cap4_regimenes.csv")
+d <- reg[reg$patron == "swedishpines", ]                             # decimetros
+p <- ppp(d$x, d$y, window = owin(c(0, 96), c(0, 100)))
+r <- seq(0, 24, by = 0.25)
+banda <- function(f) {
+  set.seed(2026)
+  envelope(p, f, nsim = 999, nrank = 25, correction = "translate", r = r,
+           fix.n = TRUE, savefuns = TRUE, verbose = FALSE)
+}
+L <- banda(Lest); K <- banda(Kest)
+plot(L, . - r ~ r, main = "L(r) - r, banda puntual del 95 %", xlab = "r (dm)", legend = FALSE)
+fuera <- L$obs < L$lo | L$obs > L$hi
+cat(sprintf("nodos: %d  fuera de la banda puntual: %d  por debajo: %d  entre %g y %g dm\n",
+            length(r), sum(fuera), sum(L$obs < L$lo), min(r[fuera]), max(r[fuera])))
+#> nodos: 97  fuera de la banda puntual: «f»  por debajo: «pd»  entre «d» y «h» dm
+# Lo declarado antes de mirar: dclf sobre L, r entre 0 y 12 dm. Las otras tres, despues.
+for (nombre in c("L", "K"))
+  for (hasta in c(12, 24))
+    cat(sprintf("dclf sobre %s, r en [0, %d]: p = %.3f\n", nombre, hasta,
+        dclf.test(list(L = L, K = K)[[nombre]], rinterval = c(0, hasta), verbose = FALSE)$p.value))
+#> dclf sobre L, r en [0, 12]: p = «a»
+#> dclf sobre L, r en [0, 24]: p = «b»
+#> dclf sobre K, r en [0, 12]: p = «c»
+#> dclf sobre K, r en [0, 24]: p = «e»
+# Cuanto se mueve el azar (desviacion tipica de las 999 simulaciones) y cuanto se aparta lo observado
+for (nombre in c("K", "L")) {
+  e <- list(K = K, L = L)[[nombre]]
+  sim <- as.matrix(as.data.frame(attr(e, "simfuns")))[, -1]
+  for (u in c(3, 12, 24))
+    cat(sprintf("azar de %s en r = %d: sd %.3f\n  observada - teorica: %.3f\n",
+                nombre, u, sd(sim[e$r == u, ]), (e$obs - e$theo)[e$r == u]))
+}
+""" + _azar,
+    r"""
+# Las simulaciones de Python no son las de R: la banda, los valores fuera de ella, los p y las
+# desviaciones tipicas salen parecidos, no iguales. Lo observado menos lo teorico es lo mismo.
+import numpy as np, pandas as pd
+import matplotlib.pyplot as plt
+
+reg = pd.read_csv("entrega/datos/cap4_regimenes.csv")
+p = reg.loc[reg.patron == "swedishpines", ["x", "y"]].to_numpy()     # decimetros
+a, b, n = 96, 100, len(p)
+r = np.arange(0, 24.25, 0.25)
+def K(z):                                              # traslacion, rectangulo
+    i, j = np.triu_indices(len(z), 1)
+    dx, dy = np.abs(z[i, 0] - z[j, 0]), np.abs(z[i, 1] - z[j, 1])
+    d = np.hypot(dx, dy); w = a * b / ((a - dx) * (b - dy))
+    orden = np.argsort(d)
+    ac = np.r_[0, np.cumsum(w[orden])]
+    return 2 * a * b / (len(z) * (len(z) - 1)) * ac[np.searchsorted(d[orden], r, side="right")]
+rng = np.random.default_rng(2026)
+obs = K(p)
+sim = np.array([K(rng.uniform((0, 0), (a, b), size=(n, 2))) for _ in range(999)])
+L = lambda k: np.sqrt(k / np.pi)
+orden = np.sort(L(sim) - r, axis=0)
+lo, hi = orden[24], orden[-25]                          # rango 25 de 999
+v = L(obs) - r
+fuera = (v < lo) | (v > hi)
+plt.figure()
+plt.fill_between(r, lo, hi, color="0.85"); plt.plot(r, v); plt.axhline(0, ls="--")
+plt.xlabel("r (dm)"); plt.ylabel("L(r) - r")
+print(f"nodos: {len(r)}  fuera de la banda puntual: {fuera.sum()}  por debajo: {(v < lo).sum()}  "
+      f"entre {r[fuera].min():g} y {r[fuera].max():g} dm")
+def dclf(obs_c, sim_c, ref, hasta):
+    m = r <= hasta
+    t = lambda c: ((c[..., m] - ref[m]) ** 2).sum(axis=-1)
+    return (1 + (t(sim_c) >= t(obs_c)).sum()) / 1000
+for nombre, f, ref in (("L", L, r), ("K", lambda k: k, np.pi * r**2)):
+    for hasta in (12, 24):
+        print(f"dclf sobre {nombre}, r en [0, {hasta}]: p = {dclf(f(obs), f(sim), ref, hasta):.3f}")
+# Cuanto se mueve el azar (desviacion tipica de las 999 simulaciones) y cuanto se aparta lo observado
+for nombre, m, o, ref in (("K", sim, obs, np.pi * r**2), ("L", L(sim), L(obs), r)):
+    for u in (3, 12, 24):
+        i = np.flatnonzero(r == u)[0]
+        print(f"azar de {nombre} en r = {u}: sd {m[:, i].std(ddof=1):.3f}")
+        print(f"  observada - teorica: {o[i] - ref[i]:.3f}")
+""" + _obs + "\nplt.show()", **_c)
+
+if set(CODIGO) != set(range(1, S["meta"]["n_ejercicios"] + 1)):
+    sys.exit("PARADO: hay un ejercicio sin su código en R y Python, o un código sin ejercicio")
+# Las soluciones del capítulo 4 viajan como e1…e11 y no como una lista:
 # cada ejercicio es una clave, para que el auditor pueda nombrarlos.
 EJERCICIOS = [S[f"e{i}"] for i in range(1, S["meta"]["n_ejercicios"] + 1)]
-EJ = "".join(ejercicio(i + 1, e) for i, e in enumerate(EJERCICIOS))
+EJ = "".join(ejercicio(i + 1, e, CODIGO[i + 1]) for i, e in enumerate(EJERCICIOS))
 
 # Dónde se evalúa: solo lo que el repositorio publica. Si la fuente cambia, el ensamblado para.
 def lee_evaluacion(textos: dict) -> dict:
@@ -3564,10 +4522,11 @@ MOD12 = cabecera(
 {quiz_html('cap4-quiz', 'Autoevaluación del capítulo 4',
            'Son @@N_FINAL@@ preguntas de los módulos @@M_FINAL@@, con alguna figura que leer y alguna cuenta que hacer.')}
 
-      <p>Y cinco ejercicios guiados con su solución calculada. Los cinco terminan en una
-        decisión que hay que defender, que es lo que este capítulo entrena de verdad.</p>
+      <p>Y once ejercicios guiados, del módulo 1 al 11, cada uno con su pista, su solución calculada y
+        el código en R y en Python. Los once terminan en una decisión que hay que defender, que es lo que este
+        capítulo entrena de verdad.</p>
 
-{EJ}
+{nota_datos("sedes", "urbana", "dc", "regimenes")}{EJ}
       <div class="tip-box">
         <h4>Dónde se evalúa este capítulo</h4>
         <ul style="margin-bottom:0;">
@@ -5704,13 +6663,16 @@ def entorno_nuevo(doc: str) -> tuple[list[str], list[str]]:
 def completa_entorno(doc: str) -> str:
     r, py = entorno_nuevo(doc)
     # El texto del recuadro dice que en Python no hace falta nada más: si algún día sí, hay que reescribirlo.
-    if py or not r:
-        sys.exit(f"PARADO: el recuadro del entorno está escrito para paquetes de R nuevos y ninguno de Python; "
+    if not py or not r:
+        sys.exit(f"PARADO: el recuadro del entorno está escrito para paquetes nuevos de R y de Python; "
                  f"ahora son R {r} y Python {py}")
     cs = [f"<code>{x}</code>" for x in r]
     lista = cs[0] if len(cs) == 1 else ", ".join(cs[:-1]) + " y " + cs[-1]
     vector = "install.packages(" + (f'"{r[0]}"' if len(r) == 1 else "c(" + ", ".join(f'"{x}"' for x in r) + ")")
-    for marca, valor in (("@@LISTA_R@@", lista), ("@@ORDEN_R@@", vector)):
+    lista_py = enumera([f"<code>{x}</code>" for x in py])
+    pip = "pip install " + " ".join(py)
+    for marca, valor in (("@@LISTA_R@@", lista), ("@@ORDEN_R@@", vector), ("@@LISTA_PY@@", lista_py),
+                         ("@@ORDEN_PIP@@", pip)):
         if doc.count(marca) != (1 if marca != "@@ORDEN_R@@" else 2):
             sys.exit(f"PARADO: la marca {marca} aparece {doc.count(marca)} veces")
         doc = doc.replace(marca, valor)
@@ -6237,6 +7199,85 @@ def guardas_del_quiz(doc: str) -> list[str]:
 SEMILLA_CONOCIDA = "cap4-r5-35"
 
 
+# ---------------------------------------------------------------------
+# R5 · T5.2: los once ejercicios
+# ---------------------------------------------------------------------
+def _ya_contestado() -> dict[int, list[str]]:
+    """Las cifras con las que el módulo de cada ejercicio ya contesta su pregunta, sobre el mismo dato o sobre el que
+    el ejercicio no debe repetir. Ninguna puede salir en el enunciado, la pista, la tabla ni la lectura."""
+    m1, m2, m3, m6, m7, m10, m11 = D["m1"], D["m2"], D["m3"], D["m6"], D["m7"], D["m10"], D["m11"]
+    return {
+        1: [n(m1["factor_lambda"]), n(m1["urbana"]["lambda_km2"]), n(m1["dc"]["lambda_km2"])],
+        2: [n(m2["urbana"]["dispersion"], 2), n(m2["urbana"]["dispersion_nula"], 2), n(m2["urbana"]["chi2"], 2)],
+        3: [n(m3["japanesepines"]["clark_evans"]), n(m3["japanesepines"]["clark_evans"], 2)],
+        5: [n(m6["bogota"]["chi2"][0], 2)] if isinstance(m6["bogota"].get("chi2"), list) else [],
+        7: [n(m7["duplicados"]["clark_evans_sin"], 4), n(m7["bogota"]["coincidentes_pct"], 2)],
+        10: [n(m10["sesgo_max_pct"], 1), n(m10["sesgo_max_pct"], 5)],
+        11: [n(m11["tasa_salida_bogota"]["pct"], 5), n(m11["tasa_salida_bogota"]["pct"], 1)],
+    }
+
+
+# Cuántas líneas `#>` anuncia cada bloque de ejercicio, (R, Python): si alguien borra un anuncio,
+# `verifica_bloques` no lo nota (solo mira que lo anunciado salga) y esta cuenta sí.
+_ANUNCIOS_T52 = {1: (4, 4), 2: (9, 9), 3: (10, 4), 4: (6, 6), 5: (6, 6), 6: (9, 9), 7: (6, 6), 8: (11, 8),
+                 9: (5, 5), 10: (13, 13), 11: (17, 6)}
+_LEE = re.compile(r"""["']([^"'\n]*\.(?:gpkg|csv|gal|shp|geojson|rds|json|parquet|tif))["']""")
+_RUTA_POR_TROZOS = re.compile(r"""file\.path\(|os\.path\.join|Path\(|["'](?:\.\./)?(?:entrega/)?datos/?["']|datos/\{""")
+
+
+def guardas_de_t52(doc: str) -> list[str]:
+    """Cada ejercicio trae pista no vacía, módulo, código en R y Python con su salida anunciada y una fila por
+    apartado; no publica la cifra con la que su módulo ya lo contesta; y el código lee exactamente los archivos que
+    la línea de datos declara, todos del extracto y escritos con la ruta entera. Solo el 8 no lee ninguno."""
+    problemas = []
+    mod = _modulos_de(doc)[11]
+    trozos = mod.split('<div class="ejercicio-guiado">')[1:]
+    if len(trozos) != 11:
+        return [f"T5.2: {len(trozos)} ejercicios en el módulo 12 y son 11"]
+    publicados = {EX[c]["ruta"] for c in ("sedes", "urbana", "dc", "regimenes")}
+    vedadas = _ya_contestado()
+    for k, t in enumerate(trozos, 1):
+        t = t.split('<div class="tip-box">')[0]
+        pista = re.search(rf'id="cap4-e{k}-pista" hidden>\s*<p[^>]*>(.*?)</p>', t, re.S)
+        if not pista or len(re.sub(r"<[^>]+>|\s+", "", pista.group(1))) < 40:
+            problemas.append(f"T5.2: el ejercicio {k} no tiene pista")
+        if not re.search(r'class="ejercicio-modulo[^"]*">\(Módulos? [\d ,y]+\.\)<', t):
+            problemas.append(f"T5.2: el ejercicio {k} no dice de qué módulo es")
+        codigo = {}
+        for leng in ("r", "python"):
+            c = re.search(rf'<code class="language-{leng}">(.*?)</code></pre>', t, re.S)
+            codigo[leng] = _html.unescape(c.group(1)) if c else ""
+        anuncios = tuple(sum(l.lstrip().startswith("#>") for l in codigo[x].splitlines()) for x in ("r", "python"))
+        if not all(anuncios) or anuncios != _ANUNCIOS_T52[k]:
+            problemas.append(f"T5.2: el ejercicio {k} anuncia {anuncios} líneas de salida en R y Python y son "
+                             f"{_ANUNCIOS_T52[k]}")
+        enun = re.search(r'<p class="ejercicio-enunciado">(.*?)</p>', t, re.S)
+        letras = set(re.findall(r"(?<![\w])\(([a-e])\) [¿A-ZÁ]", enun.group(1) if enun else ""))
+        filas = set(re.findall(r'<th scope="row"[^>]*><span[^>]*>\(([a-e])\)', t))
+        if not letras or letras - filas:
+            problemas.append(f"T5.2: el ejercicio {k} pregunta apartados sin fila en la solución: "
+                             f"{sorted(letras - filas) or 'ninguno declarado'}")
+        sin_codigo = re.sub(r'<div class="code-tabs">.*', "", t, flags=re.S)
+        for cifra in vedadas.get(k, []):
+            if re.search(rf"(?<![\d.]){re.escape(cifra)}(?!\d)", sin_codigo):
+                problemas.append(f"T5.2: el ejercicio {k} publica {cifra}, con la que su módulo ya lo contesta")
+        lee = set()
+        for leng, c in codigo.items():
+            lee |= set(_LEE.findall(c))
+            if _RUTA_POR_TROZOS.search(c):
+                problemas.append(f"T5.2: el código de {leng} del ejercicio {k} arma rutas por trozos")
+        if lee - publicados:
+            problemas.append(f"T5.2: el ejercicio {k} lee {sorted(lee - publicados)}, que no está en el extracto")
+        datos = re.search(r'class="text-sm ejercicio-datos".*?</p>', t, re.S)
+        nombra = set(re.findall(r'href="\.\./(entrega/datos/[^"]+)"', datos.group(0) if datos else ""))
+        if lee != nombra:
+            problemas.append(f"T5.2: el ejercicio {k} lee {sorted(lee)} y declara {sorted(nombra)}")
+        if (not lee) != (k == 8):
+            problemas.append(f"T5.2: solo el ejercicio 8 puede no leer archivos, y el {k} "
+                             + ("no lee ninguno" if not lee else "lee datos"))
+    return problemas
+
+
 def main() -> int:
     doc = PLANTILLA.read_text(encoding="utf-8")
     print(f"\n=== ensambla_cap4.py ===\nplantilla: {len(doc)/1024:.0f} KB\n")
@@ -6334,7 +7375,7 @@ def main() -> int:
     preguntas_sim = len(SIM["preguntas"])
     print(f"  {simulacros} simulacro con {preguntas_sim} preguntas (variante {SIM['variante']}, sin clave)")
 
-    problemas = guardas_de_r3(doc) + guardas_del_quiz(doc)
+    problemas = guardas_de_r3(doc) + guardas_del_quiz(doc) + guardas_de_t52(doc)
     if mods != 13:
         problemas.append(f"módulos: {mods} (se esperan 13)")
     if simulacros != 1:
@@ -6345,8 +7386,8 @@ def main() -> int:
     for pista in ("correcta", "retro", "Correcto"):
         if pista in reg:
             problemas.append(f"el simulacro publica «{pista}»")
-    if ejercicios != 5:
-        problemas.append(f"ejercicios: {ejercicios} (la desviación declarada son 5)")
+    if ejercicios != 11:
+        problemas.append(f"ejercicios: {ejercicios} (se esperan 11)")
     if quices != 3:
         problemas.append(f"autoevaluaciones: {quices} (se esperan 3: trampas, curvas y quiz)")
     if bl_r != bl_py:

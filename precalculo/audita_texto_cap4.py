@@ -95,6 +95,10 @@ SUBIÓ A 1 260 KB el 2026-12-28, con la ronda de gráficas (R2, T2.1 y T2.2): la
 pareja y la envolvente formándose— y sus datos, que salen de R y viajan en el JSON. El documento
 pesa **1105 KB**. Es explicación mostrada, y el peso cede ante ella; el tope se sube de una vez.
 
+SUBIÓ A 1 650 KB el 2026-12-29 (R5 · T5.2): once ejercicios, uno por módulo, cada uno con su
+pista, su tabla y el código en R y en Python que da las cifras. El documento pesa **1339 KB** y la
+cota con el arnés es 1339 + 312 = 1651. El mismo criterio: la explicación no se recorta.
+
 Uso:  python3 precalculo/audita_texto_cap4.py
 Devuelve 1 si algo falla.
 """
@@ -106,7 +110,7 @@ import sys
 from audita_texto_base import Auditor
 
 # El tope de peso de ESTE capítulo. La aritmética, en el encabezado.
-TOPE_CAP4_KB = 1260.0
+TOPE_CAP4_KB = 1650.0
 
 # Cifras que NO son resultados: identificadores, años, códigos y versiones.
 ESTRUCTURALES = {
@@ -420,7 +424,7 @@ AFIRMACIONES = [
     ('la g cruda tampoco corrige el borde', 'la cruda tampoco corrige el borde'),
     ('la diferencia con pcf no es el borde', 'no la explica el borde'),
     ('declara el tramo largo y una pausa', 'los módulos 7 a 9 son el tramo largo'),
-    ('dice que Python no añade nada al entorno', 'en python no importan nada que ese recuadro no instale'),
+    ('dice que en Python los ejercicios añaden matplotlib', 'y los de sus ejercicios, en python'),
     ('dice que las ventanas van transformadas', 'con cambios: cada capa se unió en un solo polígono'),
     ("declara la corrección elegida en vez de abaratarla en silencio",
      "es una decisión del analista, que se declara"),
@@ -437,7 +441,7 @@ AFIRMACIONES = [
     ("declara que el estadístico y el rango de r son decisiones del analista",
      "una decisión del analista"),
     ("avisa de que la envolvente convexa decide y además lo esconde",
-     "el borde lo ponen los puntos más extremos"),
+     "su contorno lo fijan las sedes más extremas"),
     ("dice que la corrección canónica de Donnelly no existe para esta ventana",
      "no está disponible aquí"),
     # Las de la animación de K y g (2026-10-02). La primera es el mecanismo de la

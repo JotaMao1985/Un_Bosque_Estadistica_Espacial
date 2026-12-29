@@ -344,48 +344,54 @@ def defectos():
     obj("12 · una semilla repite la semilla global",
         "datos", lambda d: d["meta"]["semillas"].__setitem__("thomas", 2026))
 
-    # --- 11. Las soluciones de los ejercicios -------------------------
-    obj("11 · E1: el área de la envolvente convexa cambia",
-        "soluciones", lambda s: s["e1"]["solucion"]["casco"].__setitem__(
-            "area_km2", 1717.1717171717))
-    obj("11 · E1: la envolvente convexa deja fuera sedes",
-        "soluciones", lambda s: s["e1"]["solucion"].__setitem__("casco_deja_fuera", 17))
-    obj("11 · E1: su lambda urbana deja de ser la del módulo 1",
-        "soluciones", lambda s: s["e1"]["solucion"]["urbana"].__setitem__(
-            "lambda_km2", 5.7171717171))
-    obj("11 · E2: los dos chi² dejan de ser el mismo",
-        "soluciones", lambda s: s["e2"]["solucion"]["rebarajado"].__setitem__(
-            "chi2", 18.7171717171))
-    obj("11 · E2: la caída de R no sale de sus dos R",
-        "soluciones", lambda s: s["e2"]["solucion"].__setitem__("ce_cae", 0.3131313131))
-    obj("11 · E3: las rejillas que respetan el supuesto no salen del barrido",
-        "soluciones", lambda s: s["e3"]["solucion"].__setitem__(
-            "rejillas_supuesto_dc", [2, 3]))
-    obj("11 · E3: una rejilla que respeta el supuesto deja de rechazar",
-        "soluciones", lambda s: (
-            s["e3"]["solucion"]["urbana"]["rechaza"].__setitem__(3, 0),
-            s["e3"]["solucion"]["urbana"]["p_valor"].__setitem__(3, 0.3131313131)))
-    obj("11 · E3: el supuesto vuelve a romperse de una vez al afinar",
-        "soluciones", lambda s: (
-            s["e3"]["solucion"]["urbana"]["celdas_esperanza_baja"].__setitem__(3, 1),
-            s["e3"]["solucion"].__setitem__("rejillas_supuesto_urbana", [2])))
-    obj("11 · E4: el porcentaje de nodos fuera no sale de sus conteos",
-        "soluciones", lambda s: s["e4"]["solucion"].__setitem__("pct_fuera", 41.7171717171))
-    obj("11 · E4: sobre L deja de rechazar y se cae el giro del ejercicio",
-        "soluciones", lambda s: s["e4"]["solucion"].__setitem__("dclf_L", 0.7171717171))
-    obj("11 · E5: corregir el borde deja de bajar R",
-        "soluciones", lambda s: s["e5"]["solucion"].__setitem__(
-            "clark_evans_cdf", 0.9171717171))
-    obj("11 · E5: Donnelly se declara disponible para una ventana poligonal",
-        "soluciones", lambda s: s["e5"]["solucion"].__setitem__("donnelly_disponible", 1))
-    obj("11 · E5: trabaja sobre otras sedes que el módulo 1",
-        "soluciones", lambda s: s["e5"]["solucion"].__setitem__("n", 2071))
-    obj("11 · un ejercicio se queda sin lectura",
-        "soluciones", lambda s: s["e3"].__setitem__("lectura", ""))
-    obj("11 · un ejercicio se queda sin pasos intermedios",
-        "soluciones", lambda s: s["e2"].__setitem__("pasos", s["e2"]["pasos"][:2]))
-    obj("11 · las soluciones dicen ser de otro capítulo",
-        "soluciones", lambda s: s["meta"].__setitem__("capitulo", 5))
+    # --- 11. Las soluciones de los once ejercicios (R5 · T5.2) --------
+    def paso(i, k, valor):
+        obj(f"E· E{i}: la fila {k} de la tabla cambia", "soluciones",
+            lambda s: s[f"e{i}"]["pasos"][k - 1].__setitem__("valor", valor))
+
+    def texto(i, campo, busca, pone):
+        def romper(s, i=i, campo=campo, busca=busca, pone=pone):
+            s[f"e{i}"][campo] = s[f"e{i}"][campo].replace(busca, pone, 1)
+        obj(f"E· E{i}: {campo}, «{busca}» pasa a «{pone}»", "soluciones", romper)
+
+    paso(1, 12, 517.1717171717)
+    paso(2, 14, "8.7e-17")
+    paso(3, 9, "por debajo de la banda")
+    paso(4, 6, 0.0471717171)
+    paso(5, 6, "0.0070 · 0.0102 · 0.1717 · 0.0048 · 0.0704")
+    paso(6, 7, 3.17)
+    paso(7, 9, 171.7171717171)
+    paso(8, 18, 0.1717171717)
+    paso(9, 4, "0.766 · 0.748 · 0.517")
+    paso(10, 4, "2.299 · 9.505 · 71.717")
+    paso(11, 6, 0.0431717)
+    for i, campo, busca, pone in (
+            (1, "enunciado", "1.9", "2.9"), (1, "lectura", "cuatro", "cinco"),
+            (2, "enunciado", "cuatro", "cinco"), (2, "pista", "dos", "tres"), (2, "lectura", "264.2", "267.1"),
+            (3, "enunciado", "999", "998"), (3, "pista", "1", "2"), (3, "lectura", "1.11", "1.17"),
+            (4, "enunciado", "0.5", "0.7"), (4, "pista", "dos", "tres"), (4, "lectura", "nueve", "ocho"),
+            (5, "enunciado", "9999", "9998"), (5, "lectura", "7.90", "7.17"),
+            (6, "enunciado", "9600", "9700"), (6, "lectura", "8.2", "7.2"),
+            (7, "enunciado", "r = 0", "r = 1"), (7, "pista", "cero", "tres"), (7, "lectura", "166", "176"),
+            (8, "enunciado", "2.3", "2.7"), (8, "lectura", "4 de cada", "5 de cada"),
+            (9, "enunciado", "96", "97"), (9, "pista", "g = 0", "g = 1"), (9, "lectura", "22 cm", "27 cm"),
+            (10, "enunciado", "3000", "4000"), (10, "pista", "cuatro", "tres"), (10, "lectura", "237", "273"),
+            (11, "enunciado", "999", "998"), (11, "lectura", "13 veces", "17 veces")):
+        texto(i, campo, busca, pone)
+    obj("E· un ejercicio se queda sin lectura", "soluciones", lambda s: s["e3"].__setitem__("lectura", ""))
+    obj("E· un ejercicio se queda sin pista", "soluciones", lambda s: s["e2"].__setitem__("pista", ""))
+    obj("E· un ejercicio declara otro módulo", "soluciones", lambda s: s["e4"].__setitem__("modulos", [6]))
+    obj("E· un ejercicio pierde filas de su tabla", "soluciones",
+        lambda s: s["e2"].__setitem__("pasos", s["e2"]["pasos"][:2]))
+    obj("E· las soluciones dicen traer otro número", "soluciones",
+        lambda s: s["meta"].__setitem__("n_ejercicios", 12))
+    obj("E· las soluciones dicen ser de otro capítulo", "soluciones",
+        lambda s: s["meta"].__setitem__("capitulo", 5))
+    for clave in ("dclf_K_completo", "dclf_K_corto", "dclf_L"):
+        obj(f"E· M11: el p de las células, {clave}", "soluciones",
+            lambda s, clave=clave: s["m11_celulas"].__setitem__(clave, 0.0317171))
+    obj("E· M3: Donnelly se declara disponible para Bogotá", "soluciones",
+        lambda s: s["m3_borde"].__setitem__("donnelly_en_bogota", True))
 
     # --- 8. Los mapas -------------------------------------------------
     obj("8 · el mapa urbano pinta otras tantas sedes",
@@ -526,11 +532,6 @@ def defectos():
     pon("el DCLF vuelve a compararse con la media", ["m11", "test_global", "referencia"], "mean")
     pon("a nivel fijo estrecha en todas las semillas", ["m11", "semillas", "estrecha"], 21)
     pon("una semilla no ensancha la banda por defecto", ["m11", "semillas", "veces_defecto_min"], 0.9717)
-    pon("un paso de E3 vuelve a publicarse vacío", ["e3", "pasos", 8, "valor"], None, "soluciones")
-    pon("el log del p del D.C. cambia", ["e3", "solucion", "dc", "log10_p", 6], -1017.17, "soluciones")
-    pon("E5 compara la de borde con otra cifra", ["e5", "solucion", "borde_respecto_traslacion_pct"],
-        5.9416, "soluciones")
-    pon("los centros de la de borde cambian", ["e5", "solucion", "centros_borde"], 717, "soluciones")
     pon("la curva de borde se alarga donde no hay centros",
         ["m10", "correcciones", 1, "k", 100], 127345000)
 

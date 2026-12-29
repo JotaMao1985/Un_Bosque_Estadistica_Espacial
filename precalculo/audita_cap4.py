@@ -84,7 +84,10 @@ from __future__ import annotations
 import json
 import math
 import pathlib
+import re
+import subprocess
 import sys
+import tempfile
 import warnings
 
 warnings.filterwarnings("ignore")
@@ -99,6 +102,7 @@ import pandas as pd
 import geopandas as gpd
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import pdist
+from scipy import stats
 from scipy.stats import chi2 as chi2_dist, poisson
 import shapely
 from shapely.geometry import Point, box
@@ -648,6 +652,438 @@ def audita_figuras(a, D, M, XU, XY, dentro_urb, w_urb, w_dc):
     b = w_urb.bounds
     a.cierto(np.abs([pts[:, 0].min() - b[0], pts[:, 1].min() - b[1], pts[:, 0].max() - b[2], pts[:, 1].max() - b[3]]).max() < 400,
              "figuras/mapas/patron_dc: el contorno urbano ocupa la caja de la ventana urbana")
+
+
+# =====================================================================
+# Los once ejercicios del módulo 12 (R5 · T5.2)
+# =====================================================================
+# Todo se recalcula desde `entrega/datos/`, que es lo que lee quien hace el ejercicio. Lo que sale de un sorteo se
+# repite en R con la semilla del enunciado, con un guion propio de este auditor (no el del generador), y además se
+# contrasta aquí por una segunda vía: la p de Dclf con su fórmula, el Monte Carlo del 5 simulado en numpy y la
+# traslación del 10 con la covarianza de la ventana rasterizada.
+R_EJERCICIOS = r'''
+suppressPackageStartupMessages({library(sf); library(spatstat); library(jsonlite)})
+sedes <- st_read("entrega/datos/taller2_sedes.gpkg", quiet = TRUE)
+XY <- st_coordinates(sedes)
+W <- as.owin(st_geometry(st_read("entrega/datos/cap4_ventana_urbana.gpkg", quiet = TRUE)))
+reg <- read.csv("entrega/datos/cap4_regimenes.csv")
+vecino <- function(x, y) { d <- as.matrix(dist(cbind(x, y))); diag(d) <- Inf; apply(d, 1, min) }
+salida <- list()
+# E3
+salida$e3 <- lapply(list(sedes$estrato_txt == "No indica estrato", sedes$caracter == "Tecnico"), function(g) {
+  k <- which(g); k <- k[inside.owin(XY[k, 1], XY[k, 2], W)]; n <- length(k)
+  R <- function(x, y) mean(vecino(x, y)) * 2 * sqrt(n / area.owin(W))
+  obs <- R(XY[k, 1], XY[k, 2])
+  set.seed(2026); sim <- sapply(1:999, function(i) { p <- runifpoint(n, W); R(p$x, p$y) })
+  L <- sqrt(area.owin(W))
+  set.seed(2026); plano <- sapply(1:999, function(i) {
+    p <- runifpoint(n, square(L))
+    dx <- abs(outer(p$x, p$x, "-")); dy <- abs(outer(p$y, p$y, "-"))
+    d <- sqrt(pmin(dx, L - dx)^2 + pmin(dy, L - dy)^2); diag(d) <- Inf
+    mean(apply(d, 1, min)) * 2 * sqrt(n / L^2) })
+  list(banda = unname(quantile(sim, c(0.025, 0.5, 0.975))), menores = sum(sim <= obs), sin_borde = median(plano))
+})
+# E5
+k <- which(sedes$caracter == "Tecnico"); k <- k[inside.owin(XY[k, 1], XY[k, 2], W)]
+p <- ppp(XY[k, 1], XY[k, 2], window = W)
+salida$e5_mc <- sapply(2:6, function(m) { set.seed(2026)
+  suppressWarnings(quadrat.test(p, m, m, method = "MonteCarlo", nsim = 9999, verbose = FALSE))$p.value })
+# E8
+x <- c(2, 2.3, 7, 7.4, 5, 1); y <- c(2, 2.4, 4, 4.3, 1, 5)
+Kde <- function(x, y, r) { s <- numeric(length(r))
+  for (i in 1:6) for (j in 1:6) if (i != j) {
+    dx <- abs(x[i] - x[j]); dy <- abs(y[i] - y[j])
+    s <- s + (sqrt(dx^2 + dy^2) <= r) * 60 / ((10 - dx) * (6 - dy)) }
+  60 / 30 * s }
+r2 <- seq(0.51, 1.5, 0.01); K6 <- Kde(x, y, 0.6); K15 <- Kde(x, y, 1.5)
+set.seed(2026)
+res <- matrix(FALSE, 9999, 3)
+for (s in 1:9999) {
+  u <- runif(6, 0, 10); v <- runif(6, 0, 6)
+  dx <- abs(outer(u, u, "-")); dy <- abs(outer(v, v, "-")); d <- sqrt(dx^2 + dy^2); diag(d) <- Inf
+  w <- 60 / ((10 - dx) * (6 - dy))
+  K <- 2 * cumsum(c(0, w[order(d)]))[findInterval(c(0.6, 1.5, r2), sort(d)) + 1]
+  res[s, ] <- c(K[1] >= K6, K[2] >= K15, all(K[-(1:2)] > pi * r2^2))
+}
+salida$e8_azar <- colMeans(res)
+# E10: la traslación, pareja a pareja, con las parejas sacadas de la matriz de distancias
+k <- which(sedes$sector == "Oficial"); k <- k[inside.owin(XY[k, 1], XY[k, 2], W)]
+q <- ppp(XY[k, 1], XY[k, 2], window = W)
+D <- as.matrix(dist(cbind(q$x, q$y))); diag(D) <- Inf
+par <- which(D <= 3000, arr.ind = TRUE)
+w <- edge.Trans(q[par[, 1]], q[par[, 2]], W = W, paired = TRUE)
+DC <- as.owin(st_geometry(st_read("entrega/datos/cap4_ventana_dc.gpkg", quiet = TRUE)))
+lim <- bdist.points(ppp(q$x, q$y, window = DC))
+salida$e10 <- lapply(c(500, 1000, 3000), function(r) { s <- D[par] <= r; en <- lim[par[, 1]] > r
+  list(trans = sum(w[s]) / npoints(q), trans_c = sum(w[s & en]) / sum(lim > r)) })
+# E11
+d <- reg[reg$patron == "swedishpines", ]
+p <- ppp(d$x, d$y, window = owin(c(0, 96), c(0, 100)))
+r <- seq(0, 24, 0.25)
+e11 <- list()
+for (nm in c("L", "K")) {
+  set.seed(2026)
+  e <- envelope(p, if (nm == "L") Lest else Kest, nsim = 999, nrank = 25, correction = "translate", r = r,
+                fix.n = TRUE, savefuns = TRUE, verbose = FALSE)
+  sim <- as.matrix(as.data.frame(attr(e, "simfuns")))[, -1]
+  pv <- function(h) { m <- r <= h; t <- function(f) sum((f[m] - e$theo[m])^2)
+                      (1 + sum(apply(sim, 2, t) >= t(e$obs))) / 1000 }
+  o <- apply(sim, 1, sort)
+  e11[[nm]] <- list(p12 = pv(12), p24 = pv(24), sd = apply(sim[match(c(3, 12, 24), r), ], 1, sd),
+                    fuera = which(e$obs < o[25, ] | e$obs > o[975, ]) - 1, abajo = sum(e$obs < o[25, ]))
+}
+salida$e11 <- e11
+# M11 (las células) y M3 (Donnelly)
+data(cells)
+set.seed(4128); ek <- envelope(cells, Kest, nsim = 999, correction = "translate", savefuns = TRUE, verbose = FALSE)
+set.seed(4128); el <- envelope(cells, Lest, nsim = 999, correction = "translate", savefuns = TRUE, verbose = FALSE)
+rm_ <- max(ek$r)
+salida$m11 <- list(completo = dclf.test(ek, rinterval = c(0, rm_))$p.value,
+                   corto = dclf.test(ek, rinterval = c(0, 0.4 * rm_))$p.value, L = dclf.test(el)$p.value)
+salida$donnelly <- "Donnelly" %in% names(suppressWarnings(clarkevans(q)))
+cat("\n@@JSON@@", toJSON(salida, auto_unbox = TRUE, digits = 12), "\n")
+'''
+
+
+def repite_en_r() -> dict:
+    with tempfile.TemporaryDirectory(prefix="audita_cap4_") as d:
+        guion = pathlib.Path(d) / "ejercicios.R"
+        guion.write_text(R_EJERCICIOS, encoding="utf-8")
+        r = subprocess.run(["sh", str(RAIZ / "precalculo" / "rscript.sh"), str(guion)], cwd=RAIZ,
+                           capture_output=True, text=True, timeout=1200)
+    if "@@JSON@@" not in r.stdout:
+        sys.exit("PARADO: no se pudo repetir en R lo que los ejercicios sortean:\n" + (r.stdout + r.stderr)[-2000:])
+    return json.loads(r.stdout.split("@@JSON@@", 1)[1])
+
+
+_PALABRAS = ("cero dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis "
+             "diecisiete dieciocho diecinueve veinte treinta cuarenta cincuenta sesenta setenta ochenta noventa "
+             "cien mil mitad doble triple tercio cuarto quinto décimo").split()
+_CIFRA = re.compile("(?<![\\w.])\u2212?\\d{1,3}(?:\u202f\\d{3})+(?:\\.\\d+)?|(?<![\\w])\u2212?\\d+(?:\\.\\d+)?"
+                    "(?:e-?\\d+)?|\\b(?:" + "|".join(_PALABRAS) + r")\b", re.I)
+
+
+def cifras_de(texto: str) -> list[str]:
+    """Las cifras de un texto, en orden: en guarismos y en letra (no «un», «uno» ni «una»). El código entre
+    acentos graves no cuenta."""
+    return [t.lower() for t in _CIFRA.findall(re.sub(r"`[^`]*`", " ", texto))]
+
+
+def _mil(x) -> str:
+    return f"{round(float(x)):,}".replace(",", "\u202f")
+
+
+def _men(x, d=3) -> str:
+    return f"{x:.{d}f}".replace("-", "\u2212")
+
+
+def _junta(xs) -> str:
+    return " · ".join(str(x) for x in xs)
+
+
+def audita_ejercicios(a, S, w_urb, w_dc) -> None:
+    DIR = RAIZ / "entrega" / "datos"
+    sed = gpd.read_file(DIR / "taller2_sedes.gpkg")
+    urb = gpd.read_file(DIR / "cap4_ventana_urbana.gpkg").union_all()
+    dc = gpd.read_file(DIR / "cap4_ventana_dc.gpkg").union_all()
+    reg = pd.read_csv(DIR / "cap4_regimenes.csv")
+    a.cerca(urb.area, w_urb.area, "ejercicios: la ventana urbana publicada", 1e-6)
+    a.cerca(dc.area, w_dc.area, "ejercicios: la ventana del D.C. publicada", 1e-6)
+    shapely.prepare(urb)
+    shapely.prepare(dc)
+    XY = np.c_[sed.geometry.x.values, sed.geometry.y.values]
+    dentro = lambda w, z: shapely.intersects_xy(w, z[:, 0], z[:, 1])
+    ofi = XY[(sed.sector == "Oficial").values]
+    u_ofi = ofi[dentro(urb, ofi)]
+    patron = lambda nm: reg.loc[reg.patron == nm, ["x", "y"]].to_numpy()
+    nn = lambda z: cKDTree(z).query(z, k=2)[0][:, 1]
+    Rce = lambda z, A: nn(z).mean() * 2 * math.sqrt(len(z) / A)
+    R = repite_en_r()
+
+    a.igual(S["meta"]["n_ejercicios"], 11, "las soluciones traen once ejercicios")
+    a.igual(S["meta"]["capitulo"], 4, "y dicen ser del capítulo 4")
+    MODULOS = {1: [1], 2: [2], 3: [3, 4], 4: [5], 5: [6], 6: [7], 7: [7], 8: [8], 9: [9], 10: [10], 11: [11]}
+    for i in range(1, 12):
+        e = S.get(f"e{i}", {})
+        for campo in ("titulo", "modulos", "enunciado", "pista", "pasos", "solucion", "lectura"):
+            a.cierto(bool(e.get(campo)), f"E{i}: tiene `{campo}`")
+        a.cierto(e.get("modulos") == MODULOS[i], f"E{i}: dice sus módulos", str(e.get("modulos")))
+
+    def filas(i, esperadas):
+        """Cada fila de la tabla contra el valor recalculado aquí, en su orden."""
+        pasos = S[f"e{i}"]["pasos"]
+        a.igual(len(pasos), len(esperadas), f"E{i}: filas de la tabla")
+        for k, (p, v) in enumerate(zip(pasos, esperadas), 1):
+            pub = p["valor"]
+            if isinstance(v, str):
+                a.cierto(pub == v, f"E{i}: fila {k}", f"{pub!r} contra {v!r}")
+            elif isinstance(v, (int, np.integer)):
+                a.cierto(pub == int(v), f"E{i}: fila {k}", f"{pub!r} contra {v}")
+            else:
+                a.cierto(isinstance(pub, (int, float)) and abs(pub - v) <= 1e-6 * max(1.0, abs(v)),
+                         f"E{i}: fila {k}", f"{pub!r} contra {v}")
+
+    def textos(i, enunciado, pista, lectura):
+        """Las cifras de cada texto, en guarismos y en letra, contra la lista recalculada o de diseño."""
+        for campo, v in (("enunciado", enunciado), ("pista", pista), ("lectura", lectura)):
+            hay = cifras_de(S[f"e{i}"][campo])
+            v = [str(x) for x in v]
+            dif = next((f"{h} contra {w}" for h, w in zip(hay, v) if h != w), f"{len(hay)} cifras contra {len(v)}")
+            a.cierto(hay == v, f"E{i}: las cifras de su {campo}", dif)
+
+    # --- E1 -------------------------------------------------------------
+    casco = shapely.MultiPoint(ofi).convex_hull
+    v = []
+    for w in (urb, dc, casco):
+        n = int(shapely.intersects_xy(w, ofi[:, 0], ofi[:, 1]).sum())
+        v.append((n, w.area / 1e6, n / (w.area / 1e6)))
+    fuera_km2 = casco.difference(dc).area / 1e6
+    razon = casco.area / dc.area
+    filas(1, [x[0] for x in v] + [x[1] for x in v] + [x[2] for x in v] + ["perímetro urbano", razon, fuera_km2])
+    a.cierto(len(ofi) == v[2][0] and v[2][1] > v[1][1], "E1: la envolvente las contiene y es mayor que el D.C.")
+    textos(1, ["9377", "tres", "tres", f"{v[0][2]:.1f}"], [],
+           [f"{v[0][2]:.1f}", _mil(v[0][0]), f"{v[1][2]:.2f}", "cuatro", _mil(fuera_km2)])
+    # --- E2 -------------------------------------------------------------
+    en_u, en_d = dentro(urb, ofi), dentro(dc, ofi)
+    Au, Ad = urb.area / 1e6, dc.area / 1e6
+    n2 = [int(en_u.sum()), int(en_d.sum() - en_u.sum()), int(en_d.sum())]
+    lam = [n2[0] / Au, n2[1] / (Ad - Au), n2[2] / Ad]
+    x0, y0, x1, y1 = urb.bounds
+    xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+    O, A = [], []
+    for alta in (True, False):
+        for derecha in (False, True):
+            caja = shapely.box(xm if derecha else x0, ym if alta else y0, x1 if derecha else xm, y1 if alta else ym)
+            A.append(urb.intersection(caja).area)
+            O.append(int((((u_ofi[:, 0] > xm) == derecha) & ((u_ofi[:, 1] > ym) == alta)).sum()))
+    O, A = np.array(O), np.array(A)
+    E = O.sum() * A / A.sum()
+    X2 = float(((O - E) ** 2 / E).sum())
+    pX = 2 * min(stats.chi2.sf(X2, 3), stats.chi2.cdf(X2, 3))
+    ind, ref = O.var(ddof=1) / O.mean(), 1 + E.var(ddof=1) / E.mean()
+    filas(2, [lam[0], lam[1], lam[2], lam[0] / lam[1], n2[2] * Au / Ad, n2[0], n2[2] * (Ad - Au) / Ad, n2[1],
+              _junta(O), _junta(f"{x:.1f}" for x in E), ind, ref, X2, f"{pX:.1e}"])
+    textos(2, ["dos", "dos", "2", "2", "cuatro", "1", "1", "dos"], ["1", "dos"],
+           [f"{lam[0] / lam[1]:.1f}", f"{lam[2]:.2f}", "dos", O.min(), O.max(), f"{E.min():.1f}", f"{E.max():.1f}",
+            f"{ind:.2f}", f"{ref:.2f}", "5"])
+    # --- E3 -------------------------------------------------------------
+    g = []
+    for k, sel in enumerate((sed.estrato_txt == "No indica estrato", sed.caracter == "Tecnico")):
+        z = XY[sel.values]
+        z = z[dentro(urb, z)]
+        g.append(dict(n=len(z), R=Rce(z, urb.area), **R["e3"][k]))
+    ver = ["por debajo de la banda" if x["R"] < x["banda"][0] else
+           "por encima de la banda" if x["R"] > x["banda"][2] else "dentro de la banda" for x in g]
+    filas(3, [g[0]["n"], g[0]["R"], g[1]["n"], g[1]["R"]] + [_junta(f"{x:.3f}" for x in q["banda"]) for q in g]
+             + [q["menores"] for q in g] + ver + [q["sin_borde"] for q in g])
+    textos(3, ["dos", "2", "1", "999", "2026", "2.5", "50", "97.5", "1", "dos"], ["1"],
+           ["dos", "1", "1", "dos", f"{g[0]['R']:.2f}", f"{g[1]['R']:.2f}", g[1]["menores"], "999",
+            f"{g[0]['banda'][1]:.2f}", "1", f"{g[0]['sin_borde']:.2f}"])
+    # --- E4 -------------------------------------------------------------
+    pa = patron("japanesepines")
+    centro = (np.minimum(np.floor(3 * pa), 2) + 0.5) / 3
+    pb = centro + 0.5 * (pa - centro)
+    q = []
+    for z in (pa, pb):
+        o = np.histogram2d(z[:, 0], z[:, 1], bins=3, range=[[0, 1], [0, 1]])[0].ravel()
+        esp = len(z) / 9
+        x2 = float(((o - esp) ** 2 / esp).sum())
+        q.append((o, esp, x2, 2 * min(stats.chi2.sf(x2, 8), stats.chi2.cdf(x2, 8)), float(nn(z).mean()), Rce(z, 1)))
+    a.cierto(np.array_equal(q[0][0], q[1][0]), "E4: el patrón contraído conserva los conteos")
+    filas(4, [_junta(int(x) for x in np.sort(q[0][0])), q[0][1], q[0][2], q[0][3], q[0][4], q[1][4], q[0][5], q[1][5],
+              "una medida de distancias, contra su referencia"])
+    textos(4, ["0", "1", "0", "1", "3", "3", "mitad", "0.5", "dos", "dos", "dos"], ["dos"],
+           [f"{q[0][2]:.2f}", f"{q[0][3]:.3f}", "mitad", f"{q[0][4]:.3f}", f"{q[1][4]:.3f}", f"{q[0][5]:.2f}",
+            f"{q[1][5]:.2f}", "nueve", "4"])
+    # --- E5 -------------------------------------------------------------
+    t = XY[(sed.caracter == "Tecnico").values]
+    t = t[dentro(urb, t)]
+    cel, emin, chi, pv, mc_np = [], [], [], [], []
+    rng = np.random.default_rng(11)
+    for k in range(2, 7):
+        xs, ys = np.linspace(x0, x1, k + 1), np.linspace(y0, y1, k + 1)
+        ix = np.clip(np.searchsorted(xs, t[:, 0], side="left") - 1, 0, k - 1)
+        iy = np.clip(np.searchsorted(ys, t[:, 1], side="left") - 1, 0, k - 1)
+        o, ar = [], []
+        for i in range(k):
+            for j in range(k):
+                s = urb.intersection(shapely.box(xs[i], ys[j], xs[i + 1], ys[j + 1])).area
+                if s > 0:
+                    ar.append(s)
+                    o.append(int(((ix == i) & (iy == j)).sum()))
+        o, ar = np.array(o), np.array(ar)
+        esp = len(t) * ar / ar.sum()
+        x2 = float(((o - esp) ** 2 / esp).sum())
+        sim = ((rng.multinomial(len(t), ar / ar.sum(), size=99999) - esp) ** 2 / esp).sum(axis=1)
+        cel.append(len(o))
+        emin.append(float(esp.min()))
+        chi.append(x2)
+        pv.append(2 * min(stats.chi2.sf(x2, len(o) - 1), stats.chi2.cdf(x2, len(o) - 1)))
+        mc_np.append(2 * min(np.mean(sim >= x2 - 1e-9), np.mean(sim <= x2 + 1e-9)))
+    mc = R["e5_mc"]
+    for k, x, y in zip(range(2, 7), mc, mc_np):
+        a.cierto(abs(x - y) < 0.006 and (x < 0.05) == (y < 0.05), f"E5: el Monte Carlo de {k}×{k}, aquí",
+                 f"{y:.4f} contra {x:.4f}")
+    cambia = [f"{k}×{k}" for k, x, y in zip(range(2, 7), pv, mc) if (x < 0.05) != (y < 0.05)]
+    filas(5, [len(t), _junta(cel), _junta(f"{x:.2f}" for x in emin), _junta(f"{x:.2f}" for x in chi),
+              _junta(f"{x:.4f}" for x in pv), _junta(f"{x:.4f}" for x in mc), " y ".join(cambia),
+              "2×2, con su esperanza mínima"])
+    a.cierto([k for k, x in zip(range(2, 7), emin) if x >= 5] == [2], "E5: solo la 2×2 cumple la regla")
+    textos(5, ["dos", "2", "2", "3", "3", "4", "4", "5", "5", "6", "6", "5", "9999", "2026", "5"], [],
+           ["2", "2", f"{emin[0]:.2f}", "dos", f"{pv[0]:.4f}", f"{mc[0]:.4f}", "4", "4", "6", "6", "2", "2"])
+    # --- E6 -------------------------------------------------------------
+    p6 = patron("swedishpines")
+    gx, gy = np.meshgrid(np.arange(0.5, 96, 1), np.arange(0.5, 100, 1))
+    sit = np.c_[gx.ravel(), gy.ravel()]
+    al_p = cKDTree(p6).query(sit)[0]
+    al_v = nn(p6)
+    borde = lambda z: np.minimum.reduce([z[:, 0], 96 - z[:, 0], z[:, 1], 100 - z[:, 1]])
+    bp, bs = borde(p6), borde(sit)
+    lam6 = len(p6) / 9600
+    rr = np.arange(0, 49) / 4
+    G = np.array([(al_v[bp > u] <= u).mean() for u in rr])
+    F = np.array([(al_p[bs > u] <= u).mean() for u in rr])
+    C = 1 - np.exp(-lam6 * math.pi * rr ** 2)
+    k6 = [8, 16, 24, 32]
+    J = (1 - G[k6]) / (1 - F[k6])
+    rF = float(rr[np.flatnonzero((F <= C) & (rr > 0)).max() + 1])
+    filas(6, [_junta(f"{x:.4f}" for x in Z[k6]) for Z in (G, F, C)] +
+             ["regular: G por debajo y F por encima", _junta(f"{x:.2f}" for x in J[:3]), rF, float(al_v.min()),
+              float(np.median(al_v))])
+    a.cierto(bool(np.all(G[1:] <= C[1:])), "E6: G queda bajo la CSR en todo el tramo")
+    textos(6, ["0", "96", "0", "100", "9600", "1", "0.5", "95.5", "0.5", "99.5", "dos", "1", "0", "12", "0.25", "2",
+               "4", "6", "8", "1", "1", "2", "4", "6", "2"], [],
+           [f"{al_v.min():.1f}", "mitad", f"{np.median(al_v):.1f}", f"{rF:g}", "dos", "1", "2", "11"])
+    # --- E7 -------------------------------------------------------------
+    s7 = sed[(sed.sector == "No oficial").values]
+    z = np.c_[s7.geometry.x.values, s7.geometry.y.values]
+    k7 = dentro(urb, z)
+    s7, z = s7[k7], z[k7]
+    tab = pd.DataFrame({"x": z[:, 0], "y": z[:, 1], "est": s7.dane_est.to_numpy()})
+    rep = tab[tab.duplicated(["x", "y"], keep=False)]
+    grupos = rep.groupby(["x", "y"]).est.nunique()
+    U = np.unique(z, axis=0)
+    d7, d7u = nn(z), nn(U)
+    G0 = float((d7 == 0).mean())
+    l7, l7u = len(z) / urb.area * 1e6, len(U) / urb.area * 1e6
+    filas(7, [len(z), len(rep), len(grupos), G0, int((grupos > 1).sum()), Rce(z, urb.area), Rce(U, urb.area),
+              float(np.median(d7)), float(np.median(d7u)), len(U), l7, l7u])
+    textos(7, ["0"], ["dos", "cero"], [len(rep), len(grupos), f"{100 * G0:.1f}", "cero", _mil(np.median(d7)),
+                                       _mil(np.median(d7u)), f"{l7:.2f}", f"{l7u:.2f}"])
+    # --- E8 -------------------------------------------------------------
+    px = np.array([2, 2.3, 7, 7.4, 5, 1.]); py = np.array([2, 2.4, 4, 4.3, 1, 5.])
+    mx, my = px.copy(), py.copy(); mx[1], my[1] = 3.5, 3
+
+    def K6(x, y, r):
+        dx, dy = np.abs(x[:, None] - x[None, :]), np.abs(y[:, None] - y[None, :])
+        d = np.hypot(dx, dy)
+        w = 60 / ((10 - dx) * (6 - dy))
+        s = (d <= r) & ~np.eye(6, dtype=bool)
+        return int(s.sum()), float(w[s].sum()), float(2 * w[s].sum()), d[~np.eye(6, dtype=bool)]
+    LmR = lambda K, r: math.sqrt(K / math.pi) - r
+    c06, c15, m06, m15 = K6(px, py, 0.6), K6(px, py, 1.5), K6(mx, my, 0.6), K6(mx, my, 1.5)
+    entre = int(((c06[3] > 0.6) & (c06[3] <= 1.5)).sum())
+    curva = [(u, LmR(K6(px, py, u)[2], u)) for u in np.arange(5, 151) / 100]
+    r_max, L_max = max(curva, key=lambda par: par[1])
+    az = R["e8_azar"]
+    filas(8, [c06[0], c06[1], c06[2], c15[2], math.pi * 0.36, math.pi * 2.25, LmR(c06[2], 0.6), LmR(c15[2], 1.5),
+              entre, L_max, float(r_max), m06[0], m06[2], LmR(m06[2], 0.6), LmR(m15[2], 1.5), az[0], az[1], az[2],
+              "no, a partir de la curva sola"])
+    textos(8, ["seis", "0", "10", "0", "6", "2", "2", "2.3", "2.4", "7", "4", "7.4", "4.3", "5", "1", "1", "5", "1",
+               "1", "0.6", "1.5", "0.05", "1.5", "0.01", "0.6", "1.5", "3.5", "3", "seis", "cero",
+               f"{r_max:.2f}", "1.5", "9999", "6", "2026", "0.6", "1.5", "cero", f"{r_max:.2f}", "1.5"], [],
+           ["cero", "dos", "0.5", "mitad", f"{c06[2] - m06[2]:.2f}", f"{c06[2]:.2f}", "1.5", "1.5", "seis",
+            round(10 * az[1]), "10", "cero", round(100 * az[2]), "100", "0.6", round(1000 * az[0]), "1000", "11",
+            "dos", "0.5", "1.5", "cuarto"])
+    # --- E9 -------------------------------------------------------------
+    p9 = patron("swedishpines")
+    dx = np.abs(p9[:, None, 0] - p9[None, :, 0]); dy = np.abs(p9[:, None, 1] - p9[None, :, 1])
+    fuera_d = ~np.eye(len(p9), dtype=bool)
+    dx, dy = dx[fuera_d], dy[fuera_d]
+    d = np.hypot(dx, dy)
+    w = 9600 / ((96 - dx) * (100 - dy))
+
+    def anillos(ancho):
+        hi = np.arange(ancho, 25, ancho)
+        g = np.array([w[(d > h - ancho) & (d <= h)].sum() for h in hi])
+        return hi, 9600 / (len(p9) * (len(p9) - 1)) * g / (math.pi * (hi ** 2 - (hi - ancho) ** 2))
+    an = [anillos(k) for k in (1, 2, 3)]
+    en3 = [float(g[hi >= 3][0]) for hi, g in an]
+    max9 = [float(g[hi <= 9].max()) for hi, g in an]
+    filas(9, [_junta(f"{x:.3f}" for x in an[1][1]), float(d.min()), int((d <= 5).sum() // 2),
+              _junta(f"{x:.3f}" for x in en3), _junta(f"{x:.3f}" for x in max9)])
+    textos(9, ["96", "100", "1", "0", "24", "1", "2", "3", "2", "dos", "5", "3", "mitad", "3", "tres", "tres"], ["0"],
+           ["mitad", "3", f"{en3[0]:.2f}", f"{en3[1]:.2f}", f"{en3[2]:.2f}", "tres", f"{d.min():.1f}",
+            _mil(10 * d.min()), "9", f"{max(max9):.2f}", "11"])
+    # --- E10 ------------------------------------------------------------
+    n10 = len(u_ofi)
+    pts = shapely.points(u_ofi)
+    al_per = shapely.distance(urb.boundary, pts)
+    al_dc = shapely.distance(dc.boundary, pts)
+    arb, arb_t = cKDTree(u_ofi), cKDTree(ofi)
+    # la covarianza de la ventana, rasterizada a 25 m: |W ∩ (W+v)| para todo v de una vez
+    h = 25.0
+    cx, cy = np.meshgrid(np.arange(x0 + h / 2, x1, h), np.arange(y0 + h / 2, y1, h))
+    M = shapely.contains_xy(urb, cx, cy).astype(float)
+    ny, nx_ = M.shape
+    F2 = np.fft.rfft2(M, s=(2 * ny, 2 * nx_))
+    cov = np.fft.irfft2(F2 * np.conj(F2), s=(2 * ny, 2 * nx_))
+    pares = np.array(list(arb.query_pairs(3000)))
+    delta = u_ofi[pares[:, 1]] - u_ofi[pares[:, 0]]
+    ix, iy = delta[:, 0] / h, delta[:, 1] / h
+    i0, j0 = np.floor(iy).astype(int), np.floor(ix).astype(int)
+    ty, tx = iy - i0, ix - j0
+    at = lambda i, j: cov[i % (2 * ny), j % (2 * nx_)]
+    solape = ((1 - ty) * (1 - tx) * at(i0, j0) + (1 - ty) * tx * at(i0, j0 + 1)
+              + ty * (1 - tx) * at(i0 + 1, j0) + ty * tx * at(i0 + 1, j0 + 1))
+    peso = M.sum() / solape
+    dist = np.hypot(delta[:, 0], delta[:, 1])
+    p10 = []
+    for k, r in enumerate((500, 1000, 3000)):
+        comp, cen = al_dc > r, al_per > r
+        den = np.array([len(v) - 1 for v in arb.query_ball_point(u_ofi, r)])
+        real = np.array([len(v) - 1 for v in arb_t.query_ball_point(u_ofi, r)])
+        s = dist <= r
+        tr = 2 * peso[s].sum() / n10
+        tr_c = (peso[s] * (comp[pares[s, 0]].astype(float) + comp[pares[s, 1]])).sum() / comp.sum()
+        a.cierto(abs(tr / R["e10"][k]["trans"] - 1) < 2e-3 and abs(tr_c / R["e10"][k]["trans_c"] - 1) < 2e-3,
+                 f"E10: la traslación a {r} m, por otra vía",
+                 f"{tr:.3f}/{tr_c:.3f} contra {R['e10'][k]['trans']:.3f}/{R['e10'][k]['trans_c']:.3f}")
+        p10.append(dict(r=r, completas=int(comp.sum()), incompletas=int((~comp).sum()), centros=int(cen.sum()),
+                        crudo=den.mean(), borde=den[cen].mean(), archivo=real.mean(), crudo_c=den[comp].mean(),
+                        reales_c=real[comp].mean(), reales_borde=real[cen].mean(), **R["e10"][k]))
+    tres = lambda c: _junta(f"{q[c]:.3f}" for q in p10)
+    q3 = p10[2]
+    filas(10, [tres("crudo"), tres("borde"), _junta(q["centros"] for q in p10), tres("trans"), tres("archivo"),
+               float(al_per.max()), _junta(q["completas"] for q in p10), _junta(q["incompletas"] for q in p10),
+               tres("crudo_c"), tres("trans_c"), tres("reales_c"),
+               f"al menos {q3['archivo']:.1f}; {q3['reales_c']:.1f} donde se puede contar",
+               "una corregida, igual en el dato y en las simulaciones"])
+    l_resto, l_urb = lam[1], lam[0]
+    textos(10, [_mil(n10), "500", "1000", "3000", "cuatro", "3"], ["cuatro"],
+           [f"{q3['reales_c']:.1f}", "3", q3["completas"], _mil(n10), q3["incompletas"], f"{q3['archivo']:.1f}",
+            f"{q3['crudo_c']:.1f}", f"{q3['trans_c']:.1f}", f"{l_resto:.2f}", f"{l_urb:.2f}", "2", q3["centros"],
+            f"{q3['borde']:.1f}", f"{q3['archivo']:.1f}", f"{q3['reales_c']:.1f}", q3["completas"]])
+    # --- E11 ------------------------------------------------------------
+    eL, eK = R["e11"]["L"], R["e11"]["K"]
+    obsK = {u: 9600 / (len(p9) * (len(p9) - 1)) * w[d <= u].sum() for u in (3, 12, 24)}
+    desvK = [obsK[u] - math.pi * u ** 2 for u in (3, 12, 24)]
+    desvL = [math.sqrt(obsK[u] / math.pi) - u for u in (3, 12, 24)]
+    fuera = [i * 0.25 for i in eL["fuera"]]
+    filas(11, [len(fuera), f"{min(fuera):g} · {max(fuera):g}", eL["p12"], eL["p24"], eK["p12"], eK["p24"],
+               _junta(f"{x:.3f}" for x in eK["sd"]), _junta(_men(x) for x in desvK),
+               _junta(f"{x:.3f}" for x in eL["sd"]), _junta(_men(x) for x in desvL), "no: se rotula exploratorio"])
+    a.cierto(len(fuera) == eL["abajo"], "E11: la banda solo se sale por debajo")
+    textos(11, ["0", "12", "999", "71", "2026", "95", "25", "999", "0", "0.25", "24", "97", "0", "24", "0", "12", "0",
+                "24", "5", "3", "12", "24", "6", "9"], [],
+           [f"{eL['p12']:.3f}", "tres", "cuatro", "0", "24", round(eK["sd"][2] / eK["sd"][0]), "24", "3",
+            f"{eL['sd'][2] / eL['sd'][0]:.1f}", "24", "12", "0", "24", "6", "9"])
+    # --- Lo que antes decían dos ejercicios y ahora dice la prosa -------
+    mc11 = S["m11_celulas"]
+    for clave, k in (("dclf_K_completo", "completo"), ("dclf_K_corto", "corto"), ("dclf_L", "L")):
+        a.igual(R["m11"][k], mc11[clave], f"M11: células, p de {clave}", 5e-6)
+    a.cierto(R["donnelly"] is False and S["m3_borde"]["donnelly_en_bogota"] is False,
+             "M3: Donnelly no existe para el perímetro urbano", str(R["donnelly"]))
 
 
 def main() -> int:
@@ -1717,127 +2153,17 @@ def main() -> int:
                  f"m6: el p de Monte Carlo de {k}×{k}, simulado aquí", f"{p2:.4f} contra {rd['p_mc'][i]}")
 
     # -----------------------------------------------------------------
-    a.titulo("12 · Los cinco ejercicios")
+    a.titulo("12 · Los once ejercicios")
     # -----------------------------------------------------------------
-    a.igual(S["meta"]["n_ejercicios"], 5, "las soluciones traen cinco ejercicios")
-    a.igual(S["meta"]["capitulo"], 4, "y dicen ser del capítulo 4")
-    a.cierto(all(f"e{i}" in S for i in range(1, 6)), "están E1 a E5")
-    for i in range(1, 6):
-        e = S[f"e{i}"]
-        for campo in ("titulo", "enunciado", "pasos", "solucion", "lectura"):
-            a.cierto(campo in e and e[campo], f"E{i}: tiene `{campo}`")
-        a.cierto(len(e["pasos"]) >= 5, f"E{i}: publica al menos cinco pasos intermedios",
-                 str(len(e["pasos"])))
-        a.cierto(all(p.get("valor") is not None for p in e["pasos"]),
-                 f"E{i}: ningún paso publica un valor vacío",
-                 str([p["paso"] for p in e["pasos"] if p.get("valor") is None]))
-    # E1: las tres ventanas, recalculadas.
-    s1 = S["e1"]["solucion"]
-    casco = gpd.GeoSeries(cole.geometry).union_all().convex_hull \
-        if hasattr(gpd.GeoSeries(cole.geometry), "union_all") \
-        else gpd.GeoSeries(cole.geometry).unary_union.convex_hull
-    a.cerca(casco.area / 1e6, s1["casco"]["area_km2"],
-            "E1: el área de la envolvente convexa, con shapely", 1e-6)
-    a.igual(s1["casco"]["n"], len(cole), "E1: la envolvente convexa no deja fuera ninguna sede")
-    a.igual(s1["casco_deja_fuera"], 0, "E1: y el propio dato lo dice")
-    a.cerca(len(cole) / (casco.area / 1e6), s1["casco"]["lambda_km2"],
-            "E1: la lambda del casco", 1e-6)
-    a.cerca(s1["lambda_max"] / s1["lambda_min"], s1["factor"],
-            "E1: el factor entre la mayor y la menor lambda", 1e-9)
-    a.cerca(s1["urbana"]["lambda_km2"], D["m1"]["urbana"]["lambda_km2"],
-            "E1: su lambda urbana es la misma que la del módulo 1", 1e-9)
-    # E2: el chi2 idéntico, otra vez y sobre otro patrón.
-    s2 = S["e2"]["solucion"]
-    a.igual(s2["original"]["chi2"], s2["rebarajado"]["chi2"],
-            "E2: los dos chi² son el mismo número", 1e-9)
-    a.igual(s2["chi2_identico"], 1, "E2: y la bandera lo declara")
-    a.cierto(s2["original"]["clark_evans"] != s2["rebarajado"]["clark_evans"],
-             "E2: y sin embargo Clark-Evans sí los separa")
-    # E2 trabaja sobre `swedishpines`, y ahora que sus coordenadas viajan
-    # en el CSV se puede recalcular en vez de creerlo.
-    dsw = reg[reg.patron == "swedishpines"]
-    a.igual(len(dsw), s2["n"], "E2: trabaja sobre las 71 coordenadas de swedishpines")
-    vsw = D["m3"]["swedishpines"]["ventana"]
-    c_sw = conteos_rejilla(dsw.x.values, dsw.y.values, vsw, s2["nx"], s2["nx"])
-    esp_sw = np.full(c_sw.shape, c_sw.sum() / c_sw.size)
-    chi_sw, _ = chi2_cuadrantes(c_sw.ravel(), esp_sw.ravel())
-    a.cerca(chi_sw, s2["original"]["chi2"], "E2: su chi² recalculado con el convenio de cut()", 1e-6)
-    ce_sw, _ = clark_evans_ingenuo(dsw.x.values, dsw.y.values,
-                                   D["m3"]["swedishpines"]["area"])
-    a.cerca(ce_sw, s2["original"]["clark_evans"], "E2: y su R de Clark-Evans")
-    a.cerca(s2["original"]["clark_evans"] - s2["rebarajado"]["clark_evans"], s2["ce_cae"],
-            "E2: la caída de R publicada corresponde a las dos R", 1e-9)
-    # E3: los dos barridos.
-    s3 = S["e3"]["solucion"]
-    for clave in ("urbana", "dc"):
-        b = s3[clave]
-        a.igual(len(b["nx"]), len(s3["nxs"]), f"E3/{clave}: una fila por tamaño")
-        a.cierto(all((b["p_valor"][i] < 0.05) == (b["rechaza"][i] == 1)
-                     for i in range(len(b["nx"]))),
-                 f"E3/{clave}: la bandera de rechazo corresponde al p-valor")
-        respetan = [b["nx"][i] for i in range(len(b["nx"]))
-                    if b["celdas_esperanza_baja"][i] == 0]
-        # `igual` compara números; esto es una lista, y va por `cierto`.
-        a.cierto(s3[f"rejillas_supuesto_{clave}"] == respetan,
-                 f"E3/{clave}: las rejillas con el supuesto, del barrido",
-                 f"{s3[f'rejillas_supuesto_{clave}']} / {respetan}")
-        # Lo que la lectura afirma de ellas: que todas rechazan, y que el
-        # supuesto no se rompe de una vez al afinar.
-        a.cierto(respetan and all(b["rechaza"][b["nx"].index(k)] == 1 for k in respetan),
-                 f"E3/{clave}: rechaza en toda rejilla con el supuesto")
-        rotas = [k for k in b["nx"] if k not in respetan]
-        a.cierto(bool(rotas) and bool(respetan) and min(rotas) < max(respetan),
-                 f"E3/{clave}: el supuesto se rompe a saltos",
-                 f"respetan {respetan}")
-        for i in range(len(b["nx"])):
-            lp = (math.log(2) + _log_sf_chi2(b["chi2"][i], b["gl"][i])) / math.log(10)
-            a.cerca(min(0.0, lp), b["log10_p"][i], f"E3/{clave}: log₁₀ p de {b['nx'][i]}×{b['nx'][i]}", 1e-6)
-    a.cierto(s3["dc"]["pct_vacias"][s3["nxs"].index(10)] >
-             s3["urbana"]["pct_vacias"][s3["nxs"].index(10)],
-             "E3: la ventana del D.C. tiene más celdas vacías")
-    # E4: los p-valores y su recorrido.
-    s4 = S["e4"]["solucion"]
-    a.cerca(100 * s4["nodos_fuera"] / s4["nodos"], s4["pct_fuera"],
-            "E4: el porcentaje de nodos fuera de la banda", 1e-6)
-    ps = [t["dclf_p"] for t in s4["tramos"]] + [s4["dclf_L"]]
-    a.cierto(max(ps) / min(ps) > 10,
-             "E4: los p-valores se separan más de un orden",
-             f"de {min(ps)} a {max(ps)}")
-    a.cierto(s4["dclf_L"] < 0.05 <= max(t["dclf_p"] for t in s4["tramos"]),
-             "E4: sobre L rechaza y sobre la K cruda no",
-             "en todo el rango: es el giro del ejercicio")
-    # E5: el sesgo y la corrección que no existe.
-    s5 = S["e5"]["solucion"]
-    a.cierto(s5["sesgo_max_pct"] > 0, "E5: el sesgo sin corregir es positivo")
-    a.cierto(s5["clark_evans_cdf"] < s5["clark_evans_naive"],
-             "E5: corregir el borde baja R",
-             f"{s5['clark_evans_cdf']:.5f} < {s5['clark_evans_naive']:.5f}: "
-             f"sin corregir parecía menos agregado")
-    # La de borde, recontada en un r donde sí tiene centros.
+    audita_ejercicios(a, S, w_urb, w_dc)
+    # El módulo 10 publica la curva de borde solo donde tiene centros.
     _b5 = np.array([w_urb.boundary.distance(q) for q in gpd.points_from_xy(XU[:, 0], XU[:, 1])])
-    a.igual(int(np.sum(_b5 > s5["r_borde"])), s5["centros_borde"], "E5: centros de la corrección de borde", 0)
-    a.cerca(float(_b5.max()), s5["distancia_max_al_borde"], "E5: la sede más lejos del borde", 1e-5)
-    _t5 = cKDTree(XU)
-    _i5 = _b5 > s5["r_borde"]
-    _s5 = _t5.query_ball_point(XU[_i5], s5["r_borde"], return_length=True).sum() - _i5.sum()
-    _kb = A_URB * _s5 / (len(XU) * _i5.sum())
-    _kt = float(np.interp(s5["r_borde"], m10["r"], corr["translate"]["k"]))
-    a.cierto(abs(100 * (_kb / _kt - 1) - s5["borde_respecto_traslacion_pct"]) < 0.1,
-             "E5: la de borde contra la de traslación, recontada",
-             f"{100 * (_kb / _kt - 1):.3f} % contra {s5['borde_respecto_traslacion_pct']} %")
     _vac = [r for r, k in zip(m10["r"], corr["border"]["k"]) if k is None]
     a.cierto(bool(_vac) and min(_vac) >= float(_b5.max()) - 1e-3 and
              all(k is not None for r, k in zip(m10["r"], corr["border"]["k"]) if r < float(_b5.max()) - 1e-3),
              "m10: la curva de borde se publica solo donde tiene centros", str(_vac))
     a.igual(int(np.sum(_b5 > 5000)), bf["centros_bogota"], "m10: sedes a más de 5 km del borde", 0)
     a.cerca(float(_b5.max()), bf["r_sin_centros"], "m10: desde dónde la de borde no existe", 1e-5)
-    a.igual(s5["donnelly_disponible"], 0,
-            "E5: la corrección de Donnelly NO existe para esta ventana")
-    a.igual(s5["ventana_rectangular"], 0, "E5: porque la ventana no es un rectángulo")
-    a.cierto(s5["donnelly_en_cells"] > 0,
-             "E5: y sobre `cells`, que sí vive en un rectángulo, existe",
-             str(s5["donnelly_en_cells"]))
-    a.cerca(s5["n"], D["m1"]["urbana"]["n"], "E5: trabaja sobre las mismas sedes que el módulo 1")
 
     # -----------------------------------------------------------------
     a.titulo("13 · Los mapas")
