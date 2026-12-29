@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-prueba_ensambla_cap4.py — las guardas de «Describir el mapa» saben parar el
-ensamblado
+prueba_ensambla_cap4.py — las guardas de «Describir el mapa», de la crónica y de las
+autoevaluaciones saben parar el ensamblado
 
 Material de Estadística Espacial 2026-II (20929). 2026-11-02.
 
@@ -80,6 +80,74 @@ MUTANTES = [
     ("R3 · una duración declarada deja de ser la medida",
      '"La ventana forma parte del estimador", "12 min"', '"La ventana forma parte del estimador", "31 min"',
      "se sale de ±15 %"),
+    # R5 · T5.1: las guardas de las autoevaluaciones, una inyección por guarda.
+    ("T5.1 · una pregunta declara otro módulo", "tipo: 'opcion', modulo: 4,", "tipo: 'opcion', modulo: 3,",
+     "declara `modulo: 3`"),
+    ("T5.1 · una pregunta sin pista", "pista: 'La ventana no es un rectángulo.',", "", "no trae `pista`"),
+    ("T5.1 · la marca de correcta se mueve",
+     "{ texto: 'Se conservan en el patrón y cuentan para la intensidad',",
+     "{ texto: 'Se conservan en el patrón y cuentan para la intensidad', correcta: true,", "se movió"),
+    ("T5.1 · la clave de una numérica cambia", "respuesta: D4.quiz.lambda.por_m2,",
+     "respuesta: D4.quiz.lambda.por_dm2,", "responde `D4.quiz.lambda.por_dm2`"),
+    ("T5.1 · el enunciado cambia de caso", "pregunta: 'Se llama a ppp() con", "pregunta: 'Se usa ppp() con",
+     "ya no dice «Se llama a ppp()»"),
+    ("T5.1 · el tema no está en el módulo", '(6, "esperanza",', '(6, "zanahoria",', "no trata «zanahoria»"),
+    ("T5.1 · se pregunta antes de leer", '"cap4-trampas": 6, "cap4-curvas"', '"cap4-trampas": 4, "cap4-curvas"',
+     "antes de que se haya leído"),
+    ("T5.1 · un gráfico sin dibujar", "dibujar: gfQuiz4, alto: 320,", "alto: 320,", "no trae `dibujar`"),
+    ("T5.1 · un gráfico sin texto alternativo", "descripcionGrafico: descripcionGfQuiz4(),", "",
+     "no trae `descripcionGrafico`"),
+    ("T5.1 · una de varias respuestas con una sola cierta",
+     "regla_esperada + ', y ahí el χ² es discutible', correcta: true,", "regla_esperada + ', y ahí el χ² es discutible',",
+     "hacen falta al menos dos de cada"),
+    ("T5.1 · la correcta delata por larga",
+     "'Quedan fuera del patrón, y R lo avisa con una advertencia'",
+     "'Quedan fuera del patrón, y R lo avisa con una advertencia que sale en la consola al construirlo'",
+     "delata por su longitud"),
+    ("T5.1 · la correcta es la más larga en demasiadas",
+     "'Agregado: vecinos más cerca y huecos mayores que bajo el azar'",
+     "'Agregado: vecinos más cerca y huecos mayores que bajo el azar visto'", "opción más larga en"),
+    ("T5.1 · los absolutos solo en las falsas",
+     "{ texto: 'Que los dos colocan sus puntos de una manera muy parecida',",
+     "{ texto: 'Que los dos colocan sus puntos siempre de manera parecida',", "llevan un absoluto"),
+    ("T5.1 · una cifra pegada a su unidad", "las de fuera se rechazan. Módulo 1.'",
+     "las de fuera, a 16km, se rechazan. Módulo 1.'", "cifra escrita a mano"),
+    ("T5.1 · una cifra con unidad", "las de fuera se rechazan. Módulo 1.'",
+     "las de fuera, a 2 puntos, se rechazan. Módulo 1.'", "cifra escrita a mano"),
+    ("T5.1 · una cifra en letra", "las de fuera se rechazan. Módulo 1.'",
+     "las treinta de fuera se rechazan. Módulo 1.'", "la cifra en letra «treinta»"),
+    ("T5.1 · un número fuera de los textos", "respuesta: D4.quiz.lambda.por_m2, tolerancia: 0.005,",
+     "respuesta: D4.quiz.lambda.por_m2, tolerancia: 0.005, margen: 7,", "fuera de un texto"),
+    ("T5.1 · una expresión que no se sabe pintar", "{ texto: 'No cambia, porque la fijan el patrón observado y su ventana',",
+     "{ texto: 'No cambia, porque la fijan el patrón observado y su ventana' + String(D4.m1.sedes_total),",
+     "no sé pintar"),
+    ("T5.1 · las claves sin barajar",
+     'doc = baraja_repartida(doc, "cap4", semilla_conocida=SEMILLA_CONOCIDA, donde="ensambla_cap4.py",\n                           reparte=_buen_reparto)',
+     "doc = doc", "marcar siempre esa letra"),
+    ("T5.1 · la entradilla cuenta mal", '_EN_LETRA.get(_N_Q["cap4-curvas"])', "_EN_LETRA.get(5)", "anuncia"),
+    ("T5.1 · la entradilla dice otros módulos",
+     '"@@M_CURVAS@@": _tramos(f[0] for f in TEMAS_QUIZ["cap4-curvas"])', '"@@M_CURVAS@@": "1 a 11"',
+     "no dice qué módulos cubre"),
+    ("T5.1 · el menú cuenta mal", "Once preguntas y cinco ejercicios", "Doce preguntas y cinco ejercicios",
+     "el menú anuncia"),
+    ("T5.1 · falta un módulo en el cuestionario final", "_N_CONTENIDO = 11", "_N_CONTENIDO = 12", "cubre los módulos"),
+    ("T5.1 · el repaso apunta a otro módulo", "retroFallo: 'Módulo 7: son '", "retroFallo: 'Módulo 9: son '",
+     "apuntaría mal"),
+    ("T5.1 · la frase de fallo no nombra su módulo", "'Módulo 10: el borde quita", "'El borde quita",
+     "no nombra el módulo 10"),
+    ("T5.1 · sobran preguntas sin tema declarado", '        (1, "ventana", "Se llama a ppp()"',
+     '        (1, "ventana", "x", ()),\n        (1, "ventana", "Se llama a ppp()"', "declara el tema de"),
+    ("T5.1 · el dato de L − r y g cambia", ANTES_DE_LA_TABLA,
+     'D["quiz"]["lr"]["g"] = 1.5\n' + ANTES_DE_LA_TABLA, "no sobran parejas"),
+    ("T5.1 · el dato de la banda cambia", ANTES_DE_LA_TABLA,
+     'D["quiz"]["envolvente"]["nodos"] = 20\n' + ANTES_DE_LA_TABLA, "se sale en un tramo corto"),
+    ("T5.1 · el dato de las rejillas cambia", ANTES_DE_LA_TABLA,
+     'D["m6"]["bogota"]["celdas_esperanza_baja"][3] = 1\n' + ANTES_DE_LA_TABLA, "la más gruesa rompe la regla"),
+    ("T5.1 · la fuente de «Dónde se evalúa» cambia", "_EV = lee_evaluacion(_EV_TEXTOS)",
+     '_EV_TEXTOS["taller3"] = ""\n_EV = lee_evaluacion(_EV_TEXTOS)', "el recuadro «Dónde se evalúa» lo repite"),
+    ("T5.1 · el simulacro vuelve a decir Carya", "# El archivo del simulacro lo escribe un generador",
+     'SIM["preguntas"][0]["enunciado"] += " Carya"\n# El archivo del simulacro lo escribe un generador',
+     "vuelve a decir «Carya»"),
 ]
 
 # La copia vive en un directorio temporal: sus dos rutas relativas a
@@ -107,7 +175,7 @@ def main() -> int:
         sys.exit(f"PARADO: no existe {CAPITULO.relative_to(RAIZ)}; ensámblalo con ensambla_cap4.py")
     fuente = ENSAMBLADOR.read_text(encoding="utf-8")
     publicado_antes = CAPITULO.read_bytes()
-    print("=== prueba_ensambla_cap4.py — las guardas de «Describir el mapa» ===")
+    print("=== prueba_ensambla_cap4.py — las guardas del ensamblador ===")
     for viejo, _ in RUTAS_DE_LA_COPIA:
         if fuente.count(viejo) != 1:
             print(f"  MAL  la copia del ensamblador no se puede fijar al árbol: «{viejo}» "
@@ -138,6 +206,17 @@ def main() -> int:
                 print(f"  MAL  mutante «{nombre}» NO para el ensamblado (código {cod}; "
                       f"la salida no dice «{espera}»)")
                 print("       " + sal[-300:].replace("\n", "\n       "))
+
+    # La escalera (claves a, b, c, d en orden) no sale de una mutación de texto: se prueba la función.
+    sys.path.insert(0, str(RAIZ / "precalculo"))
+    import ensambla_cap4 as E
+    escalera = {"x": [{"tipo": "opcion", "opciones": [("", j == k) for j in range(4)]} for k in (0, 1, 2)]}
+    salteada = {"x": [{"tipo": "opcion", "opciones": [("", j == k) for j in range(4)]} for k in (0, 2, 1)]}
+    if E._en_escalera(escalera) != ["x"] or E._en_escalera(salteada):
+        colados.append("T5.1 · claves en escalera")
+        print("  MAL  la guarda de la escalera no distingue una escalera de una tanda salteada")
+    else:
+        print("  OK   la guarda de la escalera caza la escalera y deja pasar la tanda salteada")
 
     intacto = CAPITULO.read_bytes() == publicado_antes
     if not intacto:

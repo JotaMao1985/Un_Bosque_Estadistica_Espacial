@@ -51,7 +51,7 @@ import os
 import re
 import pathlib
 import sys
-from baraja_opciones import baraja_documento
+from baraja_opciones import _bloques, _fin, baraja_repartida, posiciones_cargadas
 from motores import lee_motor
 import genera_referencias  # noqa: E402  (R4: las citas y las listas, generadas)
 
@@ -499,8 +499,8 @@ TITULOS = (
     ("La función K de Ripley", "Sus piezas, la L de Besag, y qué ve y qué no", "28 min"),
     ("La correlación de pares g(r)", "Por qué g es más legible que K, y los ocho resúmenes lado a lado", "28 min"),
     ("Efectos de borde", "Tres correcciones, y lo que cuestan", "19 min"),
-    ("Envolventes de simulación", "Qué NO es un p-valor de envolvente", "20 min"),
-    ("Autoevaluación y ejercicios", "Doce preguntas y cinco ejercicios guiados", "14 min"),
+    ("Envolventes de simulación", "Qué NO es un p-valor de envolvente", "25 min"),
+    ("Autoevaluación y ejercicios", "Once preguntas y cinco ejercicios guiados", "18 min"),
     ("Simulacro del quiz", "Diez preguntas cronometradas, sin corrección", "2 min"),
 )
 
@@ -1771,11 +1771,11 @@ MOD6 = cabecera(
         aproximación rota no explica que el p empeore: lo disimula.</p>
 
       <p>Con seis módulos hechos ya hay cuerda suficiente para caer en las trampas
-        habituales de este material. Las cuatro de abajo se responden con lo visto hasta
+        habituales de este material. Las @@N_TRAMPAS@@ de abajo se responden con lo visto hasta
         aquí; ninguna requiere lo que viene después.</p>
 
-{quiz_html('cap4-trampas', 'Cuatro trampas de patrones puntuales',
-           'Un bloque intermedio, no el examen: si fallas una, vuelve al módulo que la cubre.')}
+{quiz_html('cap4-trampas', 'Trampas de patrones puntuales',
+           'Un bloque intermedio, no el examen: @@N_TRAMPAS@@ preguntas de los módulos @@M_TRAMPAS@@. Si fallas una, vuelve al módulo que la cubre.')}
 
       <p>Las @@N_OPCIONES@@ opciones traen su explicación, así que una fallada deja tanto como una
         acertada. Y con esto cierra la primera mitad del capítulo: hasta aquí se ha contado
@@ -3410,6 +3410,11 @@ MOD11 = cabecera(
         distancias. Sale una fracción menor —mira menos distancias y otro patrón—, pero ni de
         lejos el 5 %. Con esto están las cuatro decisiones del
         módulo 1 —ventana, referencia, escala y corrección del borde—, y lo que queda es usarlas.</p>
+
+      <p>Antes de cerrar, un segundo bloque intermedio: ahora casi todo se responde mirando una curva.</p>
+
+{quiz_html('cap4-curvas', 'Leer las curvas',
+           'Otro bloque intermedio: @@N_CURVAS@@ preguntas de los módulos @@M_CURVAS@@, cada una con su figura. Si fallas una, vuelve al módulo que la cubre.')}
 """ + CIERRE_FUENTES
 
 
@@ -3501,6 +3506,38 @@ def ejercicio(k, e):
 EJERCICIOS = [S[f"e{i}"] for i in range(1, S["meta"]["n_ejercicios"] + 1)]
 EJ = "".join(ejercicio(i + 1, e) for i, e in enumerate(EJERCICIOS))
 
+# Dónde se evalúa: solo lo que el repositorio publica. Si la fuente cambia, el ensamblado para.
+def lee_evaluacion(textos: dict) -> dict:
+    """Fechas y alcance del Taller 2, el parcial del Corte II y el Taller 3, leídos de sus páginas publicadas."""
+    def exige_e(patron, doc):
+        m = re.search(patron, textos[doc])
+        if not m:
+            sys.exit(f"PARADO: «{doc}» ya no dice «{patron}», y el recuadro «Dónde se evalúa» lo repite")
+        return m.group(1) if m.groups() else m.group(0)
+    fecha = r"(\w+ \d+ de \w+(?: de 2026)?)"
+    exige_e(r"Este taller cubre el capítulo 4 entero —los once módulos de contenido—", "taller2")
+    exige_e(r"Capítulo 4 · [^.]{0,80}? Entran sus 11 módulos de contenido", "preparcial2")
+    exige_e(r"cuenta como uno de los quices del Corte III", "taller3")
+    exige_e(r"Cubre el capítulo 4 entero", "taller3")
+    return {"n": "once",
+            "t2_escrito": exige_e(r"El escrito: un solo PDF, el " + fecha, "taller2"),
+            "t2_sustenta": exige_e(r"La sustentación: " + fecha, "taller2"),
+            "parcial": exige_e(r"El parcial del Corte II es el " + fecha, "preparcial2"),
+            "t3": exige_e(r"Se entrega el " + fecha, "taller3")}
+
+
+_EVALUACIONES = {"taller2": "taller-2-cap-4.html", "preparcial2": "preparcial-corte-2.html",
+                 "taller3": "taller-3-sig-caps-1-5.html"}
+_EV_TEXTOS = {}
+for _k, _f in _EVALUACIONES.items():
+    _r = RAIZ / "Htmls_Espacial" / _f
+    if not _r.is_file():
+        sys.exit(f"PARADO: no está {_f}, y el recuadro «Dónde se evalúa» lo cita")
+    _EV_TEXTOS[_k] = " ".join(_html.unescape(re.sub(r"<script\b.*?</script>|<style\b.*?</style>|<[^>]+>", " ",
+                                                    _r.read_text(encoding="utf-8"), flags=re.S)).split())
+_EV = lee_evaluacion(_EV_TEXTOS)
+
+
 MOD12 = cabecera(
     12, "Autoevaluación y ejercicios guiados", "Self-assessment and guided exercises",
     "Comprobar lo aprendido y practicar sobre datos reales las decisiones que este "
@@ -3521,16 +3558,29 @@ MOD12 = cabecera(
       <p>Cuadrantes, G, F, K, g y envolventes son herramientas distintas, y todas obligan a fijar esas
         decisiones y a declararlas: sin ellas, la pregunta «¿está agrupado?» no tiene respuesta.</p>
 
-      <p>Ocho preguntas, sin nota, que se suman a las cuatro del módulo 6. Cada opción trae
-        su explicación, así que equivocarse aquí vale tanto como acertar.</p>
+      <p>Una pregunta por cada módulo de contenido, sin nota, además de los bloques de los módulos 6 y 11.
+        Cada respuesta trae su explicación, así que equivocarse aquí vale tanto como acertar.</p>
 
 {quiz_html('cap4-quiz', 'Autoevaluación del capítulo 4',
-           'Ocho preguntas sobre ventana, intensidad, funciones de resumen, borde y envolventes.')}
+           'Son @@N_FINAL@@ preguntas de los módulos @@M_FINAL@@, con alguna figura que leer y alguna cuenta que hacer.')}
 
       <p>Y cinco ejercicios guiados con su solución calculada. Los cinco terminan en una
         decisión que hay que defender, que es lo que este capítulo entrena de verdad.</p>
 
 {EJ}
+      <div class="tip-box">
+        <h4>Dónde se evalúa este capítulo</h4>
+        <ul style="margin-bottom:0;">
+          <li>El <a href="taller-2-cap-4.html">Taller 2</a> cubrió los {_EV['n']} módulos de contenido: el escrito se
+            entregaba el {_EV['t2_escrito']} y la sustentación era el {_EV['t2_sustenta']}.</li>
+          <li>El parcial del Corte II, del {_EV['parcial']}, tomaba los {_EV['n']} módulos de contenido; el
+            <a href="preparcial-corte-2.html">preparcial 2</a> sigue abierto como práctica, sin nota.</li>
+          <li>El <a href="taller-3-sig-caps-1-5.html">Taller 3</a>, en QGIS, recorrió los capítulos 1 a 5, con éste
+            entero, y contaba como uno de los quices del Corte III: se entregaba el {_EV['t3']}.</li>
+          <li>El módulo 13 trae el simulacro, con preguntas de los módulos 1 a 5 de éste.</li>
+        </ul>
+      </div>
+
       <div class="tip-box">
         <h4>Dónde sigue esto</h4>
         <p style="margin-bottom:0;">El capítulo 5 recoge el hilo donde éste lo deja: en vez
@@ -3557,6 +3607,10 @@ MOD12 = cabecera(
 # uno de cada ocho estudiantes le tocarían en el quiz las preguntas que estudió con tiempo
 # ilimitado. Y llega sin clave ni retroalimentación: este capítulo es público.
 # =====================================================================
+# El archivo del simulacro lo escribe un generador de fuera del repositorio. La ayuda del dato `lansing` de
+# spatstat.data dice «hickories» y no nombra el género: si el generador vuelve a escribirlo, para.
+if re.search(r"\bCarya\b", json.dumps(SIM, ensure_ascii=False)):
+    sys.exit("PARADO: cap4_simulacro.json vuelve a decir «Carya», y la ayuda del dato solo dice «hickories»")
 N_SIM = len(SIM["preguntas"])
 SIM_C3 = [q for q in SIM["preguntas"] if q["capitulo"] == "3"]
 SIM_C4 = [q for q in SIM["preguntas"] if q["capitulo"] == "4"]
@@ -3565,26 +3619,27 @@ MODS_C3 = sorted({m for q in SIM_C3 for m in q["modulos"].split("-")},
                  key=lambda m: [int(z) for z in m.split(".")])
 MOD13 = cabecera(
     13, "Simulacro del quiz", "Mock quiz",
-    "Medir, con el reloj puesto, si las decisiones de este capítulo y del anterior salen "
-    "solas; y dejar por escrito las respuestas para contrastarlas en clase."
-) + f"""      <p>El quiz del corte se presenta en Brightspace y dura <strong>{MINUTOS_SIM} minutos</strong>, con
-        calculadora y uso de fórmulas escritas o impresas. Son {N_SIM} preguntas: {len(SIM_C3)}
-        del capítulo 3 —clasificación, color, el efecto de zonificación y la falacia ecológica,
-        módulos {MODS_C3[0].split('.')[1]} a {MODS_C3[-1].split('.')[1]} de aquel— y {len(SIM_C4)} de éste, de los módulos 1 a 5.</p>
+    "Practicar, con el reloj puesto, las decisiones de este capítulo y del anterior; y dejar por "
+    "escrito las respuestas para contrastarlas."
+) + f"""      <p>Es una práctica cronometrada con la forma del quiz que reunió los capítulos 3 y 4:
+        <strong>{MINUTOS_SIM} minutos</strong>, con calculadora y fórmulas escritas o impresas. Son
+        {N_SIM} preguntas: {len(SIM_C3)} del capítulo 3 —clasificación, color, el efecto de zonificación y la
+        falacia ecológica, módulos {MODS_C3[0].split('.')[1]} a {MODS_C3[-1].split('.')[1]} de aquel— y {len(SIM_C4)} de éste,
+        de los módulos 1 a 5.</p>
 
-      <p>Abajo está un simulacro con esa misma forma. <strong>No son las preguntas del quiz</strong>:
-        es una variante aparte, con otros datos, que no se usa en Brightspace. Memorizar sus
+      <p><strong>No son las preguntas del quiz</strong>: es una variante aparte, con otros datos. Memorizar sus
         respuestas no sirve de nada; lo que se repite de una variante a otra es la
-        <em>decisión</em> —qué ventana, qué esperanzas, contra qué referencia— y esa es la que
-        conviene tener automatizada antes de entrar.</p>
+        <em>decisión</em> —qué ventana, qué esperanzas, contra qué referencia—, y esa es la que
+        conviene tener automatizada.</p>
 
       <div class="warning">
         <h4>No se corrige aquí</h4>
         <p style="margin-bottom:0;">El simulacro no trae la clave ni la retroalimentación, y no
         las trae a propósito: esta página es pública, y una clave incrustada en ella la lee
-        cualquiera desde el código fuente. Marca, anota tus respuestas con el botón de abajo y
-        contrástalas en clase o con el material —cada pregunta dice de qué módulos sale—. En el
-        quiz de verdad sí hay retroalimentación por opción, y se abre cuando el quiz cierra.</p>
+        cualquiera desde el código fuente. Para comprobar las respuestas, anótalas y contrástalas con los
+        módulos que cada pregunta nombra —los de este capítulo están aquí; los del capítulo 3, en
+        <a href="capitulo-3-cartografia-maup.html">su página</a>— o en clase. Las cuentas se rehacen
+        en R con los datos que da el enunciado.</p>
       </div>
 
 {simulacro_html('cap4-simulacro', 'Simulacro del quiz · capítulos 3 y 4',
@@ -3593,8 +3648,7 @@ MOD13 = cabecera(
         <h4>Cómo aprovecharlo</h4>
         <p style="margin-bottom:0;">Hazlo una vez con el reloj y sin abrir nada: lo que falle
         ahí es lo que hay que repasar. Después repítelo con el material delante y mira cuánto
-        tiempo te cuesta cada consulta, porque en el quiz ese tiempo sale del mismo presupuesto.
-        Las preguntas que más se demoran suelen ser las de cuenta a mano —la intensidad con dos
+        tiempo te cuesta cada consulta. Las preguntas que más se demoran suelen ser las de cuenta a mano —la intensidad con dos
         ventanas y el χ² con celdas recortadas—, y esas se abrevian sabiendo de antemano qué
         entra en cada denominador.</p>
       </div>
@@ -5108,172 +5162,468 @@ SIMULADORES_JS += KANILLO_JS
 # Ninguna respuesta lleva cifras escritas: salen de D4.
 # =====================================================================
 QUIZ_JS = r"""
+    // Las figuras de las preguntas. Las series se distinguen por el trazo, no solo por el color.
+    const opcionesQuiz4 = (escalas, razon) => ({
+      responsive: true, maintainAspectRatio: !!razon, aspectRatio: razon || 2, parsing: false, animation: false,
+      plugins: { legend: { labels: Object.assign({}, LEYENDA4.labels, { filter: it => !!(it.text || '').trim() }) },
+                 tooltip: { enabled: false } },
+      scales: escalas
+    });
+    // Las curvas llevan alto fijo (el de `alto` en la pregunta): con proporción fija, en el teléfono la leyenda y los
+    // títulos de los ejes se comían el gráfico.
+    const curvasQuiz4 = (canvas, series, ejeY, tope) => {
+      canvas.parentElement.style.maxWidth = '540px';
+      const escalas = ejesXY('r (lados de la ventana)', ejeY);
+      escalas.x.min = 0; escalas.x.max = tope;
+      escalas.x.ticks = { stepSize: 0.05 };
+      return new Chart(canvas, { type: 'line', data: { datasets: series }, options: opcionesQuiz4(escalas) });
+    };
+
+    // Tres ventanas cuadradas en un mismo lienzo: dos arriba y una abajo.
+    const MAPAS_QUIZ4 = () => {
+      const jp = D4.fig.pesos, rw = D4.fig.gf.redwood, ce = D4.fig.gf.cells;
+      return [
+        { letra: 'A', dx: 0, dy: 1.2, x: jp.x, y: jp.y },
+        { letra: 'B', dx: 1.15, dy: 1.2, x: rw.x, y: rw.y.map(v => v + 1) },
+        { letra: 'C', dx: 0.575, dy: 0, x: ce.x, y: ce.y }
+      ];
+    };
+    const mapasQuiz4 = canvas => {
+      canvas.parentElement.style.height = 'auto';
+      canvas.parentElement.style.maxWidth = '380px';
+      const series = [];
+      MAPAS_QUIZ4().forEach(m => {
+        series.push({ data: [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]].map(p => ({ x: m.dx + p[0], y: m.dy + p[1] })),
+          showLine: true, borderColor: '#3f4a55', borderWidth: 1, pointRadius: 0 });
+        series.push({ data: m.x.map((v, i) => ({ x: m.dx + v, y: m.dy + m.y[i] })),
+          backgroundColor: '#1f2937', borderColor: '#1f2937', pointRadius: 2 });
+      });
+      const oculto = (min, max) => ({ type: 'linear', display: false, min: min, max: max });
+      const opciones = opcionesQuiz4({ x: oculto(-0.01, 2.16), y: oculto(-0.01, 2.36) }, 2.17 / 2.37);
+      opciones.plugins.legend = { display: false };
+      const rotulos = { id: 'letrasQuiz4', afterDatasetsDraw: g => {
+        const c = g.ctx; c.save(); c.font = 'bold 14px sans-serif'; c.fillStyle = '#1f2937'; c.textAlign = 'left';
+        MAPAS_QUIZ4().forEach(m => c.fillText(m.letra, g.scales.x.getPixelForValue(m.dx),
+                                              g.scales.y.getPixelForValue(m.dy + 1) - 4));
+        c.restore();
+      } };
+      return new Chart(canvas, { type: 'scatter', data: { datasets: series }, options: opciones, plugins: [rotulos] });
+    };
+    const descripcionMapasQuiz4 = () => {
+      const n = MAPAS_QUIZ4().map(m => m.x.length);
+      return 'Tres ventanas cuadradas con los puntos de tres patrones. A, ' + n[0] + ' puntos: repartidos sin orden aparente, '
+        + 'con huecos y algunas parejas muy juntas. B, ' + n[1] + ' puntos: reunidos en unos pocos grupos apretados, con '
+        + 'grandes zonas vacías. C, ' + n[2] + ' puntos: separados entre sí, sin parejas pegadas, cubriendo la ventana de '
+        + 'forma pareja.';
+    };
+
+    const gfQuiz4 = canvas => {
+      const m = D4.m7.redwood;
+      return curvasQuiz4(canvas, [
+        serie4({ label: 'G observada', data: curva4(m.r_g, m.g_obs), borderColor: '#1a7358', borderWidth: 2.5 }),
+        serie4({ label: 'F observada', data: curva4(m.r_f, m.f_obs), borderColor: '#7B3FA0', borderWidth: 2.5, borderDash: [2, 2] }),
+        serie4(Object.assign({}, CSR4, { label: 'CSR (G y F)', data: curva4(m.r_g, m.g_teo) }))
+      ], 'proporción', 0.15);
+    };
+    const descripcionGfQuiz4 = () => {
+      const m = D4.m7.redwood, en = (rs, ys) => n5(ys[rs.findIndex(r => r >= 0.05)], 2);
+      return 'Curvas G (línea continua), F (línea de puntos) y la referencia CSR (a rayas), contra la distancia r en lados '
+        + 'de la ventana. En r = ' + n5(m.r_g[m.r_g.findIndex(r => r >= 0.05)], 3) + ', G vale ' + en(m.r_g, m.g_obs)
+        + ', F vale ' + en(m.r_f, m.f_obs) + ' y la referencia ' + en(m.r_g, m.g_teo) + '. G va por encima de la referencia '
+        + 'en las distancias cortas y F por debajo.';
+    };
+
+    const lrQuiz4 = canvas => {
+      const m = D4.m8.redwood;
+      return curvasQuiz4(canvas, [
+        serie4({ label: 'L(r) − r observada', data: curva4(m.r, m.l_menos_r), borderColor: '#1a7358', borderWidth: 2.5 }),
+        serie4(Object.assign({}, CSR4, { label: 'CSR (cero)', data: [{ x: 0, y: 0 }, { x: m.r[m.r.length - 1], y: 0 }] }))
+      ], 'L(r) − r', m.r[m.r.length - 1]);
+    };
+    const descripcionLrQuiz4 = () => {
+      const m = D4.m8.redwood, alto = Math.max.apply(null, m.l_menos_r), i = m.l_menos_r.indexOf(alto);
+      return 'Curva L(r) − r (línea continua) y su referencia bajo CSR, que es cero (a rayas). En las distancias '
+        + 'más cortas baja de cero; luego sube hasta ' + n5(alto, 3) + ' en r = ' + n5(m.r[i], 3) + ', después baja y sigue positiva: en r = ' + n5(D4.quiz.lr.r, 2)
+        + ' vale ' + n5(D4.quiz.lr.l_menos_r, 3) + '.';
+    };
+
+    const gAnilloQuiz4 = canvas => {
+      const m = D4.m9.cells;
+      return curvasQuiz4(canvas, [
+        serie4({ label: 'g(r) observada', data: curva4(m.r, m.g_obs), borderColor: '#1a7358', borderWidth: 2.5 }),
+        serie4(Object.assign({}, CSR4, { label: 'CSR (uno)', data: [{ x: 0, y: 1 }, { x: m.r[m.r.length - 1], y: 1 }] }))
+      ], 'g(r)', m.r[m.r.length - 1]);
+    };
+    const descripcionGAnilloQuiz4 = () => {
+      const m = D4.m9.cells;
+      return 'Curva g(r) (línea continua) y su referencia bajo CSR, que es uno (a rayas), con r en lados de la ventana. '
+        + 'Se mantiene casi en cero hasta r = ' + n5(D4.quiz.g_cells.r_hueco, 2) + ', sube hasta ' + n5(m.g_max, 2)
+        + ' en r = ' + n5(m.r_g_max, 3) + ' y después oscila alrededor de uno.';
+    };
+
+    const bandaQuiz4 = canvas => {
+      const E = D4.fig.envolvente, b = E.bandas[E.bandas.length - 1], s = E.sims[D4.quiz.envolvente.sim - 1];
+      const borde = { borderColor: '#8a8a8a', borderWidth: 1.5 };
+      return curvasQuiz4(canvas, [
+        serie4(Object.assign({ label: 'Banda del azar', data: curva4(E.r, b.hi) }, borde)),
+        Object.assign(serie4(Object.assign({ label: ' ', data: curva4(E.r, b.lo) }, borde)),
+          { fill: 0, backgroundColor: 'rgba(138,138,138,0.22)' }),
+        serie4({ label: 'Patrón observado', data: curva4(E.r, s), borderColor: '#111827', borderWidth: 2.5 })
+      ], 'L(r) − r', E.r[E.r.length - 1]);
+    };
+    const descripcionBandaQuiz4 = () => {
+      const q = D4.quiz.envolvente;
+      return 'Curva L(r) − r de un patrón (línea continua) y banda puntual del ' + D4.quiz.banda_pct + ' % del azar '
+        + '(zona sombreada), con r en lados de la ventana. La curva va dentro de la banda casi todo el recorrido y queda '
+        + 'por encima de ella en ' + q.nodos + ' de los ' + q.total + ' valores de r calculados, todos entre r = '
+        + n5(q.desde, 3) + ' y r = ' + n5(q.hasta, 3) + '.';
+    };
+
     AUTOEVALUACIONES['cap4-trampas'] = [
       {
-        tipo: 'opcion',
+        tipo: 'opcion', modulo: 1,
         pregunta: 'Un informe dice «en Bogotá hay 5.7 colegios por km²». ¿Qué le falta para ser una afirmación completa?',
+        pista: 'La intensidad es un cociente: mira qué va debajo.',
         opciones: [
-          { texto: 'Decir cuál es la ventana de observación usada', correcta: true,
+          { texto: 'Decir qué ventana de observación se usó para ello', correcta: true,
             retro: 'Eso es. Con el perímetro urbano salen ' + n5(D4.m1.urbana.lambda_km2, 4) + ' sedes/km²; con el Distrito Capital entero, ' + n5(D4.m1.dc.lambda_km2, 4) + '. La misma ciudad y el mismo dato, con un factor de ' + n5(D4.m1.factor_lambda, 2) + ' entre las dos.' },
-          { texto: 'La intensidad es una propiedad del dato, no del recinto',
-            retro: 'No lo es. La intensidad es n dividido por el área de la ventana, y la ventana la elige quien analiza.' },
+          { texto: 'Nada, porque la intensidad es un rasgo del dato',
+            retro: 'No lo es. La intensidad es n dividido por el área de la ventana, y la ventana la elige quien analiza. Módulo 1.' },
           { texto: 'Decir cuántos colegios hay en total en la ciudad',
-            retro: 'Ayuda, pero no arregla el problema: el número de sedes apenas cambia entre las dos ventanas — sube un ' + n5(D4.m1.aumento_n_pct, 1) + ' % — y la intensidad se cuadruplica.' },
+            retro: 'Ayuda, pero no arregla el problema: el número de sedes apenas cambia entre las dos ventanas, sube un ' + n5(D4.m1.aumento_n_pct, 1) + ' %, y la intensidad se cuadruplica. Módulo 1.' },
           { texto: 'Usar hectáreas, que es la unidad de la escala urbana',
-            retro: 'La unidad no cambia el problema: la misma cifra en hectáreas es ' + n5(D4.m2.lambda_urbana_ha, 4) + ', y sigue dependiendo de qué ventana se usó.' }
-        ] },
+            retro: 'La unidad no cambia el problema: la misma cifra en hectáreas es ' + n5(D4.m2.lambda_urbana_ha, 4) + ', y sigue dependiendo de qué ventana se usó. Módulo 1.' }
+        ],
+        retroFallo: 'Módulo 1: una intensidad sin ventana no dice nada.' },
       {
-        tipo: 'opcion',
+        tipo: 'opcion', modulo: 5,
         pregunta: 'Dos patrones tienen exactamente el mismo χ² en el test de cuadrantes. ¿Qué se puede concluir?',
+        pista: 'El estadístico resume muchos conteos en un solo número.',
         opciones: [
           { texto: 'Poco: ni siquiera que sus conteos por celda coincidan', correcta: true,
-            retro: 'Correcto. El χ² resume los conteos en un número, y números iguales salen de conteos distintos: intercambiar el contenido de dos celdas de igual área no lo mueve. Y con los mismos conteos tampoco dice nada de lo que hay dentro: el módulo 5 construye dos patrones con χ² = ' + n5(D4.m5.original.chi2, 4) + ' cuya distancia media al vecino se multiplica por ' + n5(D4.m5.nn_cociente, 2) + '. Lo único que comparten, si la rejilla es la misma, es el veredicto.' },
+            retro: 'El χ² resume los conteos en un número, y números iguales salen de conteos distintos: intercambiar el contenido de dos celdas de igual área no lo mueve. Y con los mismos conteos tampoco dice nada de lo que hay dentro: el módulo 5 construye dos patrones con χ² = ' + n5(D4.m5.original.chi2, 4) + ' cuya distancia media al vecino se multiplica por ' + n5(D4.m5.nn_cociente, 2) + '. Lo único que comparten, si la rejilla es la misma, es el veredicto.' },
           { texto: 'Poco: solo que los dos tienen la misma intensidad media',
-            retro: 'No. El χ² no compara los dos patrones entre sí: cada uno se mide contra su propia esperanza, y dos patrones con n muy distintos pueden dar el mismo número.' },
+            retro: 'No. El χ² no compara los dos patrones entre sí: cada uno se mide contra su propia esperanza, y dos patrones con n muy distintos pueden dar el mismo número. Módulo 5.' },
           { texto: 'Que los dos colocan sus puntos de una manera muy parecida',
             retro: 'No: los dos patrones del módulo 5 dan el mismo χ², y su distancia media al vecino se multiplica por ' + n5(D4.m5.nn_cociente, 2) + '. El χ² no ve cómo se colocan los puntos dentro de cada celda, ni, si las celdas son iguales, en cuál está cada conteo.' },
-          { texto: 'Que ninguno de los dos se aparta de una intensidad constante',
-            retro: 'No se puede concluir, ni en un sentido ni en el otro. Que los dos χ² coincidan no dice si son grandes o pequeños; y aunque lo dijera, el test no separa una intensidad variable de un agrupamiento: rechazar no demuestra la primera, y no rechazar no demuestra una intensidad constante.' }
-        ] },
+          { texto: 'Que los dos son compatibles con una intensidad constante',
+            retro: 'No se puede concluir, ni en un sentido ni en el otro. Que los dos χ² coincidan no dice si son grandes o pequeños; y aunque lo dijera, el test no separa una intensidad variable de un agrupamiento: rechazar no demuestra la primera, y no rechazar no demuestra una intensidad constante. Módulo 5.' }
+        ],
+        retroFallo: 'Módulo 5: dos patrones distintos pueden dar el mismo estadístico.' },
       {
-        tipo: 'multiple',
+        tipo: 'multiple', modulo: 5,
         pregunta: 'El test de cuadrantes sobre las sedes de Bogotá con una rejilla 10×10 rechaza con un p-valor minúsculo, y R avisa de que algunas esperanzas son pequeñas. Con esa salida y nada más, ¿qué afirmaciones están justificadas?',
+        pista: 'La nula que se rechaza pide dos cosas a la vez.',
         opciones: [
           { texto: 'El patrón no es compatible con un Poisson homogéneo', correcta: true,
             retro: 'Eso es exactamente lo que dice el test, ni más ni menos: la nula es el Poisson homogéneo, y se rechaza.' },
-          { texto: 'Hay celdas con esperanza menor que 5, y ahí el χ² es discutible', correcta: true,
+          { texto: 'Hay celdas con esperanza menor que ' + D4.quiz.regla_esperada + ', y ahí el χ² es discutible', correcta: true,
             retro: 'Cierto: son ' + D4.m2.urbana.celdas_esperanza_baja + ' de ' + D4.m2.urbana.celdas + ' celdas vivas, porque la ventana las recorta.' },
           { texto: 'La intensidad no es constante dentro de la ventana urbana observada',
             retro: 'No queda demostrado. La nula que se rechaza pide a la vez λ constante y puntos que no se influyen, así que el rechazo es compatible con una λ perfectamente constante cuyos puntos se agrupen. El test no reparte la culpa.' },
           { texto: 'Los colegios se atraen entre sí a las distancias más cortas',
-            retro: 'No queda demostrado. La nula que se rechaza pide a la vez λ constante y puntos que no se influyen, así que el rechazo es igual de compatible con puntos independientes sobre una λ que cambia dentro de la ventana, sin atracción ninguna. Le pasa lo mismo que a la afirmación de que la intensidad no es constante: cada una culpa a una sola de las dos condiciones, y el χ² no tiene con qué elegir entre ellas. Solo cuenta puntos por celda; no mide distancias entre ellos, ni cortas ni largas.' }
-        ] },
+            retro: 'No queda demostrado. La nula que se rechaza pide a la vez λ constante y puntos que no se influyen, así que el rechazo es igual de compatible con puntos independientes sobre una λ que cambia dentro de la ventana, sin atracción ninguna. El χ² solo cuenta puntos por celda; no mide distancias entre ellos, ni cortas ni largas.' }
+        ],
+        retroFallo: 'Módulo 5: rechazar el Poisson homogéneo no dice cuál de sus condiciones falla.' },
       {
-        tipo: 'opcion',
-        pregunta: 'Sobre las secuoyas, el test de cuadrantes rechaza con rejilla 3×3 y NO rechaza con 2×2. ¿Qué se hace con eso?',
+        tipo: 'opcion', modulo: 6,
+        pregunta: 'Sobre las secuoyas, el test de cuadrantes rechaza con rejilla de tres por tres y no rechaza con la de dos por dos. ¿Qué se hace con eso?',
+        pista: 'La rejilla la elige quien analiza, y la aproximación del test tiene una condición.',
         opciones: [
-          { texto: 'Declarar el tamaño de celda, que es parte del resultado y no del método', correcta: true,
-            retro: 'Eso es. De los ' + D4.m6.nxs.length + ' tamaños probados rechazan ' + D4.m6.redwood_rechazos + '; el que no lo hace es el más grueso, y no porque el patrón cambie sino porque con cuatro celdas al test le falta potencia. Es el efecto de escala del MAUP, con otro nombre.' },
+          { texto: 'Declarar la rejilla y sus esperanzas, y dar el veredicto a esa escala', correcta: true,
+            retro: 'Eso es. De los ' + D4.m6.nxs.length + ' tamaños probados rechazan ' + D4.m6.redwood_rechazos + '; el que no lo hace es el más grueso, y no porque el patrón cambie sino porque con tan pocas celdas al test le falta potencia. Es el efecto de escala del MAUP, con otro nombre.' },
           { texto: 'Quedarse con la rejilla fina, porque es la que mejor resuelve los grumos',
-            retro: 'Es la que más resuelve y también la que incumple la regla de las 5 esperadas: desde nx = ' + D4.m6.redwood_nx_esperanza_baja + ' aparecen celdas con esperanza menor que 5, y el p-valor de la aproximación deja de ser de fiar. Además, elegir la rejilla por el resultado que da no es declararla.' },
+            retro: 'Es la que más resuelve y también la que incumple la regla de las esperadas: desde nx = ' + D4.m6.redwood_nx_esperanza_baja + ' aparecen celdas con esperanza menor que la pedida, y el p-valor de la aproximación deja de ser de fiar. Además, elegir la rejilla por el resultado que da no es declararla. Módulo 6.' },
           { texto: 'Fiarse de la rejilla gruesa, que es la que respeta la aproximación del χ²',
-            retro: 'Cumple la regla de las 5 esperadas y no le basta lo que ve: con 2×2 el índice de dispersión ya vale ' + n5(D4.m6.redwood.dispersion[0], 2) + ' y aun así no rechaza un patrón que otras rejillas y sus distancias al vecino ven agregado. La regla avisa sobre las rejillas demasiado finas, pero no elige entre las que quedan: la de 3×3 también la cumple, y rechaza.' },
-          { texto: 'Promediar los p-valores de los diez tamaños y quedarse con esa media',
-            retro: 'No existe tal cosa: los diez contrastes se hacen sobre el mismo dato, no son independientes, y su promedio no tiene distribución nula conocida. La salida no es aritmética: es declarar la escala.' }
-        ] }
+            retro: 'Cumple la regla de las esperadas y no le basta lo que ve: con esa rejilla el índice de dispersión ya vale ' + n5(D4.m6.redwood.dispersion[0], 2) + ' y aun así no rechaza un patrón que otras rejillas y sus distancias al vecino ven agregado. La regla avisa sobre las rejillas demasiado finas, pero no elige entre las que quedan: la siguiente también la cumple, y rechaza. Módulo 6.' },
+          { texto: 'Promediar los p-valores de todos los tamaños y quedarse con esa media',
+            retro: 'No existe tal cosa: los contrastes se hacen sobre el mismo dato, no son independientes, y su promedio no tiene distribución nula conocida. La salida no es aritmética: es declarar la escala. Módulo 6.' }
+        ],
+        retroFallo: 'Módulo 6: el tamaño de celda forma parte del resultado.' }
+    ];
+
+    AUTOEVALUACIONES['cap4-curvas'] = [
+      {
+        tipo: 'grafico', modulo: 7,
+        pregunta: 'Para un patrón en una ventana cuadrada, la figura da las curvas G y F junto a la de la aleatoriedad espacial completa. ¿Cómo se leen?',
+        dibujar: gfQuiz4, alto: 320, descripcionGrafico: descripcionGfQuiz4(),
+        pista: 'G parte de los puntos del patrón; F, de sitios cualesquiera de la ventana.',
+        opciones: [
+          { texto: 'Agregado: vecinos más cerca y huecos mayores que bajo el azar', correcta: true,
+            retro: 'Eso es: G sube antes que la referencia, porque cada punto halla pronto un vecino, y F sube después, porque hay sitios lejos de todo punto. Las dos apuntan a lo mismo aunque vayan a lados opuestos.' },
+          { texto: 'Regular: G va por encima del azar y los puntos se reparten bien',
+            retro: 'G por encima significa que el vecino aparece antes que bajo el azar, que es lo contrario de un reparto parejo. Módulo 7.' },
+          { texto: 'No se concluye: G dice agregado y F, al revés, dice regular',
+            retro: 'No se contradicen: en un patrón agregado G queda por encima y F por debajo, porque miden desde sitios distintos. Módulo 7.' },
+          { texto: 'Aleatorio: las dos curvas acaban subiendo igual que la del azar',
+            retro: 'Las curvas acumuladas acaban todas en uno. Lo que distingue un régimen es en qué orden suben a las distancias cortas. Módulo 7.' }
+        ],
+        retroFallo: 'Módulo 7: en qué lado de la referencia queda cada curva.' },
+      {
+        tipo: 'grafico', modulo: 8,
+        pregunta: 'La figura da la curva L(r) − r de un patrón en una ventana cuadrada. ¿Qué dice el punto de la curva sobre el valor r = ' + n5(D4.quiz.lr.r, 2) + '?',
+        dibujar: lrQuiz4, alto: 300, descripcionGrafico: descripcionLrQuiz4(),
+        pista: 'La función K, de la que sale L, cuenta los vecinos hasta la distancia r.',
+        opciones: [
+          { texto: 'Que hasta esa distancia hay, en total, más parejas que bajo el azar', correcta: true,
+            retro: 'Eso es. K es acumulativa: en r suma las parejas de todas las distancias menores, y el exceso de las cortas sigue dentro de la cuenta. Aquí, en ese mismo r, la función g vale ' + n5(D4.quiz.lr.g, 2) + ': alrededor de esa distancia no sobran parejas.' },
+          { texto: 'Que a esa distancia precisa hay más parejas que bajo el azar',
+            retro: 'La curva arrastra lo contado antes. Para mirar solo las distancias cercanas a r está la g del módulo 9, y aquí en ese punto vale ' + n5(D4.quiz.lr.g, 2) + '. Módulo 8.' },
+          { texto: 'Que los puntos se atraen entre sí hasta llegar a esa distancia',
+            retro: 'Un exceso de parejas no dice por qué lo hay: puede venir de una intensidad que cambia dentro de la ventana, sin atracción ninguna. Módulo 8.' },
+          { texto: 'Que la intensidad del patrón va creciendo con la distancia r',
+            retro: 'La intensidad es una propiedad de cada lugar de la ventana, no de la distancia a la que se mira. Lo que crece con r es el disco en el que K cuenta. Módulo 8.' }
+        ],
+        retroFallo: 'Módulo 8: K y L acumulan desde cero hasta r.' },
+      {
+        tipo: 'grafico', modulo: 9,
+        pregunta: 'La figura da la función g(r) de un patrón en una ventana cuadrada. ¿Qué describe esta curva?',
+        dibujar: gAnilloQuiz4, alto: 300, descripcionGrafico: descripcionGAnilloQuiz4(),
+        pista: 'Mira primero las distancias muy cortas y compara con la referencia.',
+        opciones: [
+          { texto: 'Casi no hay puntos muy juntos: es lo propio de un patrón regular', correcta: true,
+            retro: 'Eso es: por debajo de r = ' + n5(D4.quiz.g_cells.r_hueco, 2) + ' casi no hay parejas, como si cada punto guardara un espacio. La cima que sigue, ' + n5(D4.m9.cells.g_max, 2) + ' en r = ' + n5(D4.m9.cells.r_g_max, 3) + ', es la separación a la que suelen quedar los vecinos.' },
+          { texto: 'Hay grumos cuyo tamaño es la distancia en que la curva es máxima',
+            retro: 'Una cima de g dice que a esa separación hay más parejas que bajo el azar, no que haya grumos: con un hueco a las distancias cortas, los puntos no están amontonados. Módulo 9.' },
+          { texto: 'Es azar puro: la curva acaba oscilando alrededor de la referencia',
+            retro: 'A distancias largas vuelve a la referencia, pero a las cortas queda pegada a cero, y bajo el azar estaría cerca de uno en todo el recorrido. Módulo 9.' },
+          { texto: 'La intensidad es nula en una zona de la ventana y alta en el resto',
+            retro: 'g no dice dónde están los puntos: el valor bajo al principio es falta de parejas cercanas, no un área vacía de la ventana. Módulo 9.' }
+        ],
+        retroFallo: 'Módulo 9: g mira las parejas separadas aproximadamente r.' },
+      {
+        tipo: 'grafico', modulo: 11,
+        pregunta: 'La figura compara la L(r) − r de un patrón con la banda puntual del ' + D4.quiz.banda_pct + ' % de ' + miles4(D4.quiz.envolvente.nsim) + ' simulaciones del azar. ¿Qué se puede afirmar?',
+        dibujar: bandaQuiz4, alto: 300, descripcionGrafico: descripcionBandaQuiz4(),
+        pista: 'Pregunta para cuántos valores de r se calculó el nivel de la banda.',
+        opciones: [
+          { texto: 'Poco aún: la banda es puntual y para la curva entera falta un test global', correcta: true,
+            retro: 'Eso es. La curva de la figura es, de hecho, una de las simulaciones de azar puro: se sale sin que haya nada que explicar. En el caso de las sedes, el ' + n5(D4.m11.tasa_salida_bogota.pct, 1) + ' % de las simulaciones se sale de su propia banda en algún r.' },
+          { texto: 'Que el patrón no es azar puro, porque la curva ya se ha salido de la banda',
+            retro: 'El nivel de la banda es el de cada r por separado, no el de la curva entera: mirarla entera son muchos contrastes a la vez. La curva de la figura es una de las propias simulaciones del azar. Módulo 11.' },
+          { texto: 'Que los puntos se atraen a las distancias en que la curva queda por fuera',
+            retro: 'Salirse de una banda puntual no demuestra exceso a esas distancias, y menos su causa. La curva de la figura es azar puro. Módulo 11.' },
+          { texto: 'Que conviene añadir simulaciones hasta que la curva quede fuera o dentro',
+            retro: 'Fijar el número de simulaciones mirando el resultado es fabricarlo. Y con más simulaciones la banda seguiría siendo puntual. Módulo 11.' }
+        ],
+        retroFallo: 'Módulo 11: una banda puntual no contrasta la curva entera.' }
     ];
 
     AUTOEVALUACIONES['cap4-quiz'] = [
       {
-        tipo: 'opcion',
-        pregunta: '¿Cuáles son las DOS propiedades que definen la aleatoriedad espacial completa (CSR)?',
+        tipo: 'opcion', modulo: 1,
+        pregunta: 'Se llama a ppp() con las coordenadas de todas las sedes y la ventana del perímetro urbano, y algunas sedes caen fuera. ¿Qué pasa con ellas?',
+        pista: 'La ventana dice dónde se ha mirado.',
         opciones: [
-          { texto: 'El conteo de cada región sigue una Poisson y, dado ese conteo, las posiciones son uniformes e independientes', correcta: true,
-            retro: 'Eso es, y la primera es la que se olvida. Por eso dos realizaciones del mismo proceso no tienen por qué tener el mismo n: en ' + miles4(D4.m4.n_realizaciones) + ' simulaciones el conteo va de ' + D4.m4.conteo_min + ' a ' + D4.m4.conteo_max + '.' },
-          { texto: 'Las posiciones son uniformes e independientes y el número total de puntos está fijado',
-            retro: 'La segunda mitad es falsa: si n fuera fijo no habría variabilidad de conteos, y la varianza observada es ' + n5(D4.m4.conteo_var, 2) + ', prácticamente igual a la media.' },
-          { texto: 'Los puntos guardan entre sí una distancia mínima y por eso se reparten parejos',
-            retro: 'Eso describe un patrón REGULAR, que es lo contrario de aleatorio. Las células tienen R = ' + n5(D4.m3.cells.clark_evans, 4) + '.' },
-          { texto: 'La intensidad es constante en la ventana y los puntos se atraen entre sí débilmente',
-            retro: 'La atracción, aunque sea débil, ya no es CSR: sería un proceso de conglomerado.' }
-        ] },
+          { texto: 'Quedan fuera del patrón, y R lo avisa con una advertencia', correcta: true,
+            retro: 'Eso es: el objeto se construye con las de dentro, y la advertencia es la única señal. Por eso n depende de la ventana: aquí son ' + miles4(D4.m1.urbana.n) + ' de ' + miles4(D4.m1.sedes_total) + '.' },
+          { texto: 'Se conservan en el patrón y cuentan para la intensidad',
+            retro: 'No cuentan: un punto fuera de la ventana no entra en n ni en la intensidad. Módulo 1.' },
+          { texto: 'R se detiene con un error y no llega a construir el patrón',
+            retro: 'No se detiene, y por eso el descarte pasa desapercibido si no se lee la advertencia. Módulo 1.' },
+          { texto: 'Se desplazan al punto más cercano de la frontera urbana',
+            retro: 'No se mueve ninguna coordenada: las de fuera se rechazan. Módulo 1.' }
+        ],
+        retroFallo: 'Módulo 1: qué entra en el patrón cuando se fija la ventana.' },
       {
-        tipo: 'opcion',
-        pregunta: 'Una realización de un proceso CSR con λ = ' + D4.m4.lambda + ' en el cuadrado unidad da un índice de Clark-Evans de 0.95. ¿Qué se concluye?',
+        tipo: 'numerica', modulo: 2,
+        pregunta: 'El patrón de pinos suecos tiene ' + D4.quiz.lambda.n + ' árboles en una ventana de ' + miles4(D4.quiz.lambda.area_dm2) + ' decímetros cuadrados. ¿Cuál es su intensidad estimada, en árboles por metro cuadrado?',
+        respuesta: D4.quiz.lambda.por_m2, tolerancia: 0.005, unidad: 'árboles/m²',
+        pista: 'Pasa primero el área a la unidad que pide la respuesta.',
+        retroAcierto: 'Son ' + D4.quiz.lambda.n + ' árboles entre ' + n5(D4.quiz.lambda.area_m2, 0) + ' m²: ' + n5(D4.quiz.lambda.por_m2, 3) + ' árboles/m². La intensidad lleva unidad, y sin ella la cifra no dice nada.',
+        retroFallo: 'Módulo 2: n entre el área, con la unidad pedida: ' + D4.quiz.lambda.n + ' / ' + n5(D4.quiz.lambda.area_m2, 0) + ' = ' + n5(D4.quiz.lambda.por_m2, 3) + '. Si salió ' + n5(D4.quiz.lambda.por_dm2, 4) + ', se dividió por los decímetros cuadrados; si salió ' + n5(D4.quiz.lambda.entre_diez, 3) + ', se tomó un metro cuadrado como diez decímetros cuadrados, y son cien. La tolerancia admite redondear a tres o dos decimales.' },
+      {
+        tipo: 'grafico', modulo: 3,
+        pregunta: 'Cada cuadro de la figura es la ventana de un patrón. ¿Qué índice de Clark-Evans corresponde a cada uno?',
+        dibujar: mapasQuiz4, alto: 380, descripcionGrafico: descripcionMapasQuiz4(),
+        pista: 'El índice compara la distancia al vecino con la que daría el azar.',
         opciones: [
-          { texto: 'Que ese valor cae dentro de lo que el azar produce a menudo', correcta: true,
-            retro: 'Exacto. Sobre ' + miles4(D4.m4.R_csr.n) + ' realizaciones de azar puro, R recorrió de ' + n5(D4.m4.R_csr.min, 3) + ' a ' + n5(D4.m4.R_csr.max, 3) + ', y ' + miles4(D4.m4.R_csr.bajo_1) + ' de ellas quedaron por debajo de 1.' },
-          { texto: 'Que el patrón está agregado, porque su R quedó por debajo de 1',
-            retro: 'Ese es justo el error que el módulo 4 desmonta: comparar una R contra 1 sin saber cuánto se mueve el azar.' },
-          { texto: 'Que la simulación falló, porque bajo CSR R debería dar 1',
-            retro: 'No: con esa λ y esa ventana, el intervalo central del 95 % de R bajo CSR va de ' + n5(D4.m4.R_csr.q025, 3) + ' a ' + n5(D4.m4.R_csr.q975, 3) + ', y 0.95 cae dentro. No hay nada que arreglar.' },
-          { texto: 'Que la ventana es demasiado pequeña para que R sea informativo',
-            retro: 'El tamaño de la ventana influye en la precisión, pero el valor observado es perfectamente compatible con CSR.' }
-        ] },
+          { texto: 'A: ' + n5(D4.m3.japanesepines.clark_evans, 2) + ' · B: ' + n5(D4.m3.redwood.clark_evans, 2) + ' · C: ' + n5(D4.m3.cells.clark_evans, 2), correcta: true,
+            retro: 'Eso es. Grupos apretados dan vecinos cercanos y una R baja; puntos que se guardan distancia dan una R alta; el reparto sin orden queda cerca de uno, dentro de la banda del azar.' },
+          { texto: 'A: ' + n5(D4.m3.japanesepines.clark_evans, 2) + ' · B: ' + n5(D4.m3.cells.clark_evans, 2) + ' · C: ' + n5(D4.m3.redwood.clark_evans, 2),
+            retro: 'Están cambiados B y C: en los grumos el vecino está muy cerca, y eso baja la R. Módulo 3.' },
+          { texto: 'A: ' + n5(D4.m3.cells.clark_evans, 2) + ' · B: ' + n5(D4.m3.redwood.clark_evans, 2) + ' · C: ' + n5(D4.m3.japanesepines.clark_evans, 2),
+            retro: 'La R más alta pide que los puntos se guarden distancia, y en A hay parejas casi pegadas. Módulo 3.' },
+          { texto: 'A: ' + n5(D4.m3.redwood.clark_evans, 2) + ' · B: ' + n5(D4.m3.japanesepines.clark_evans, 2) + ' · C: ' + n5(D4.m3.cells.clark_evans, 2),
+            retro: 'La R más baja pide grumos, y los grumos están en B. Módulo 3.' }
+        ],
+        retroFallo: 'Módulo 3: el índice de Clark-Evans crece cuando los vecinos están lejos.' },
       {
-        tipo: 'opcion',
-        pregunta: '¿Qué distingue a la función G de la función F?',
+        tipo: 'opcion', modulo: 4,
+        pregunta: 'Un patrón de ' + D4.quiz.csr.n + ' puntos en el cuadrado unidad da un índice de Clark-Evans de ' + n5(D4.quiz.csr.r, 2) + '. En ' + miles4(D4.m4.R_csr.n) + ' realizaciones de azar puro con λ = ' + D4.m4.lambda + ', el tramo central del ' + D4.quiz.banda_pct + ' % del índice va de ' + n5(D4.m4.R_csr.q025, 3) + ' a ' + n5(D4.m4.R_csr.q975, 3) + '. ¿Qué se decide?',
+        pista: 'Compara el valor con lo que produce el azar, no con un número fijo.',
         opciones: [
-          { texto: 'G mide desde los puntos del patrón; F, desde sitios cualesquiera de la ventana', correcta: true,
-            retro: 'Eso es. Por eso separan los regímenes en direcciones opuestas: un patrón agregado tiene vecinos cerca (G sube pronto) y deja huecos grandes (F sube tarde).' },
-          { texto: 'G mide distancias entre puntos del patrón y F cuenta puntos dentro de discos',
-            retro: 'Las dos usan distancias. Lo que cambia es desde dónde se miden.' },
-          { texto: 'G lleva incorporada la corrección de borde y F se estima sin corregirla',
-            retro: 'Las dos admiten corrección de borde; ninguna la lleva incorporada por definición.' },
-          { texto: 'G describe bien los patrones agregados y F describe bien los regulares',
-            retro: 'Las dos valen para cualquier patrón: son descripciones, no tests específicos de un régimen.' }
-        ] },
+          { texto: 'No hay motivo para rechazar el azar: el valor cae en la banda', correcta: true,
+            retro: 'De esas realizaciones, ' + miles4(D4.m4.R_csr.bajo_1) + ' quedaron por debajo de uno. No rechazar tampoco demuestra que el patrón sea azar puro; aquí, además, lo era.' },
+          { texto: 'El patrón está agregado, porque su índice quedó por debajo de uno',
+            retro: 'Ese es justo el error que el módulo 4 desmonta: comparar el índice con uno sin saber cuánto se mueve el azar.' },
+          { texto: 'La banda está mal calculada, porque no queda centrada en uno',
+            retro: 'Sin corrección de borde, el índice medio bajo el azar queda algo por encima de uno: por eso la referencia se simula con la misma cuenta. Módulo 4.' },
+          { texto: 'No se puede decidir sin conocer el área que ocupa cada punto',
+            retro: 'El índice y su banda ya usan el área de la ventana y el número de puntos: no falta ningún dato. Módulo 4.' }
+        ],
+        retroFallo: 'Módulo 4: un índice se juzga contra la banda del azar.' },
       {
-        tipo: 'numerica',
-        pregunta: 'La G sin corregir de las sedes de Bogotá EN LA VENTANA URBANA vale ' + n5(D4.m7.duplicados.g_empirica_en_cero, 6) + ' en r = 0. ¿Cuántas de esas sedes comparten coordenada exacta con otra?',
-        respuesta: D4.m7.bogota.coincidentes, tolerancia: 0.5,
-        retroAcierto: 'Son ' + D4.m7.bogota.coincidentes + ' sedes, el ' + n5(D4.m7.bogota.coincidentes_pct, 2) + ' % del patrón, con hasta ' + D4.m7.duplicados.maximo_por_sitio + ' en un mismo punto: sedes distintas registradas en la misma coordenada. Un patrón con duplicados no es un proceso puntual simple, y el salto de la G sin corregir en r = 0 es exactamente esa fracción.',
-        retroFallo: 'Son ' + D4.m7.bogota.coincidentes + ' = ' + n5(D4.m7.duplicados.g_empirica_en_cero, 6) + ' × ' + miles4(D4.m7.bogota.n) + ', las sedes que caen DENTRO de la ventana urbana. Si te salió ' + D4.m7.duplicados.con_todas_las_sedes + ' multiplicaste por las ' + miles4(D4.m1.sedes_total) + ' georreferenciadas: el módulo 1 avisó de que ppp() descarta las que quedan fuera. La G es una proporción sobre la ventana, siempre.'
-      },
+        tipo: 'numerica', modulo: 5,
+        pregunta: 'En la rejilla de dos por dos sobre la ventana urbana, las celdas tienen ' + D4.fig.rejilla.por_nx[0].obs.join(', ') + ' sedes, y la parte de cada celda que cae dentro de la ventana es, en el mismo orden, el ' + D4.fig.rejilla.por_nx[0].dentro_pct.join(' %, el ') + ' %. Las celdas completas son iguales. ¿Cuánto vale el χ² del test de Poisson homogéneo?',
+        respuesta: D4.quiz.chi.chi2, tolerancia: 0.5,
+        pista: 'Bajo la nula, la esperanza de cada celda es proporcional al área que tiene dentro.',
+        retroAcierto: 'La esperanza de cada celda es el total por su área dentro dividida por el área total dentro, y el χ² suma (observado − esperado)² sobre lo esperado: da ' + n5(D4.quiz.chi.chi2, 2) + '; con las fracciones redondeadas, ' + n5(D4.quiz.chi.chi2_redondeado, 2) + '.',
+        retroFallo: 'Módulo 5: da ' + n5(D4.quiz.chi.chi2, 2) + ' (con las fracciones redondeadas, ' + n5(D4.quiz.chi.chi2_redondeado, 2) + ', dentro de la tolerancia). Repartir las esperanzas a partes iguales, sin recortar, da ' + n5(D4.quiz.chi.iguales, 0) + '; dividir por lo observado en vez de por lo esperado da ' + n5(D4.quiz.chi.sobre_observado, 2) + '.' },
       {
-        tipo: 'opcion',
-        pregunta: 'K(r) de un patrón sigue por encima de su valor teórico a 500 m, aunque la agregación real ocurre a 20 m. ¿Por qué?',
+        tipo: 'opcion', modulo: 6,
+        pregunta: 'Sobre la ventana urbana, la rejilla de ' + D4.quiz.rejillas.baja + '×' + D4.quiz.rejillas.baja + ' deja celdas con esperanza menor que ' + D4.quiz.regla_esperada + ' y la de ' + D4.quiz.rejillas.limpia + '×' + D4.quiz.rejillas.limpia + ', más fina, no deja ninguna. ¿Cómo es posible?',
+        pista: 'La ventana no es un rectángulo.',
         opciones: [
-          { texto: 'Porque K es acumulativa y arrastra los vecinos ya contados', correcta: true,
-            retro: 'Eso es, y es lo que g(r) arregla mirando solo el anillo de radio r. Sobre las secuoyas, g alcanza ' + n5(D4.m9.redwood.g_max, 2) + ' en r = ' + n5(D4.m9.redwood.r_g_max, 4) + ' y vuelve a 1 mientras K sigue despegada de su teórica.' },
-          { texto: 'Porque el efecto de borde infla K a las distancias grandes',
-            retro: 'El efecto de borde va en el sentido contrario: sin corregir, K se queda por DEBAJO, hasta un ' + n5(D4.m10.sesgo_max_pct, 1) + ' % en este capítulo.' },
-          { texto: 'Porque la intensidad del patrón crece con la distancia medida',
-            retro: 'La intensidad es una propiedad de cada lugar de la ventana, no de la distancia a la que se mire. Lo que crece con r es el disco de K, que a 500 m sigue conteniendo los vecinos que ya contó a 20 m.' },
-          { texto: 'Porque la ventana de observación no es un rectángulo simple',
-            retro: 'El arrastre ocurre igual en una ventana rectangular. Es acumulación, no geometría.' }
-        ] },
+          { texto: 'La esperanza sigue al área recortada, y esta cambia con las líneas', correcta: true,
+            retro: 'Eso es. Afinar tiende a romper la regla, pero con una ventana irregular las esperanzas se comprueban rejilla por rejilla.' },
+          { texto: 'La intensidad de las sedes sube al usar celdas más pequeñas',
+            retro: 'La intensidad de la ventana no depende de la rejilla que se le ponga encima. Módulo 6.' },
+          { texto: 'La regla se aplica solo a las celdas que quedan enteras dentro',
+            retro: 'Las celdas recortadas cuentan, y son justamente las que esperan poco. Módulo 6.' },
+          { texto: 'El test descarta las celdas recortadas si la rejilla es fina',
+            retro: 'El test conserva toda celda que tenga algo de ventana, con su esperanza proporcional a esa área. Módulo 6.' }
+        ],
+        retroFallo: 'Módulo 6: la esperanza de una celda depende de su área recortada.' },
       {
-        tipo: 'multiple',
+        tipo: 'numerica', modulo: 7,
+        pregunta: 'La G sin corregir de las sedes de Bogotá en la ventana urbana vale ' + n5(D4.m7.duplicados.g_empirica_en_cero, 6) + ' en el origen. ¿Cuántas de esas sedes comparten coordenada exacta con otra?',
+        respuesta: D4.m7.bogota.coincidentes, tolerancia: 0.5, unidad: 'sedes',
+        pista: 'G es una proporción: piensa sobre qué total.',
+        retroAcierto: 'Son ' + D4.m7.bogota.coincidentes + ' sedes, el ' + n5(D4.m7.bogota.coincidentes_pct, 2) + ' % del patrón, con hasta ' + D4.m7.duplicados.maximo_por_sitio + ' en un mismo punto: sedes distintas registradas en la misma coordenada. Un patrón con duplicados no es un proceso puntual simple, y el salto de la G sin corregir en el origen es exactamente esa fracción.',
+        retroFallo: 'Módulo 7: son ' + D4.m7.bogota.coincidentes + ' = ' + n5(D4.m7.duplicados.g_empirica_en_cero, 6) + ' × ' + miles4(D4.m7.bogota.n) + ', las sedes que caen dentro de la ventana urbana. Si salió ' + D4.m7.duplicados.con_todas_las_sedes + ', se multiplicó por las ' + miles4(D4.m1.sedes_total) + ' georreferenciadas, y ppp() descarta las que quedan fuera.' },
+      {
+        tipo: 'opcion', modulo: 8,
+        pregunta: 'La L(r) − r de las sedes de Bogotá, estimada con Kest() en la ventana urbana, no baja de cero en todo el recorrido. Sin haber controlado si la intensidad cambia de un sitio a otro, ¿qué se puede afirmar?',
+        pista: 'Qué supone K sobre la intensidad y qué no puede separar.',
+        opciones: [
+          { texto: 'Hay más parejas que en un Poisson homogéneo, sin saber por qué', correcta: true,
+            retro: 'Eso es. Una intensidad desigual y una interacción entre sedes producen el mismo exceso, y esta curva no las separa.' },
+          { texto: 'Las sedes se atraen entre sí en todo el recorrido de la curva',
+            retro: 'La atracción es una de las explicaciones posibles, no la única: puntos independientes sobre una intensidad que cambia dan la misma señal. Módulo 8.' },
+          { texto: 'La intensidad de las sedes cambia de un barrio a otro de la ciudad',
+            retro: 'Es plausible, pero la curva no lo demuestra: una intensidad constante con sedes que se agrupan daría también ese exceso. Módulo 8.' },
+          { texto: 'Las sedes se evitan de cerca y se juntan a distancias mayores',
+            retro: 'Para leer eso la curva tendría que bajar de cero a las distancias cortas, y no lo hace. Módulo 8.' }
+        ],
+        retroFallo: 'Módulo 8: K no distingue intensidad desigual de interacción.' },
+      {
+        tipo: 'multiple', modulo: 9,
+        pregunta: 'Sobre la función g(r), ¿qué es cierto?',
+        pista: 'Compárala con K, que acumula desde cero.',
+        opciones: [
+          { texto: 'Mira las parejas separadas cerca de r, no todas las de hasta r', correcta: true,
+            retro: 'Es lo que la distingue de K.' },
+          { texto: 'Por debajo de uno indica menos parejas que bajo el azar a esa distancia', correcta: true,
+            retro: 'Uno es la referencia del azar puro, y por debajo faltan parejas.' },
+          { texto: 'Por encima de uno demuestra que los puntos se atraen a esa distancia',
+            retro: 'No: un exceso de parejas también sale de una intensidad desigual. Módulo 9.' },
+          { texto: 'Sale de los datos sin que haga falta elegir un ancho de suavizado',
+            retro: 'Se estima suavizando, y el ancho es una elección que cambia la curva. Módulo 9.' }
+        ],
+        retroFallo: 'Módulo 9: qué parejas cuenta g y contra qué se compara.' },
+      {
+        tipo: 'multiple', modulo: 10,
         pregunta: 'Sobre el efecto de borde en la estimación de K, ¿qué es cierto?',
+        pista: 'Piensa en un punto pegado al límite de la ventana.',
         opciones: [
           { texto: 'Sin corregir, el patrón parece más regular de lo que es', correcta: true,
-            retro: 'Correcto, y en una sola dirección: a un punto pegado al borde no se le cuentan los vecinos de fuera, así que K queda por DEBAJO de la corregida —aquí hasta un ' + n5(D4.m10.sesgo_max_pct, 1) + ' %—. La corregida, a su vez, supone que fuera de la ventana el patrón sigue igual.' },
+            retro: 'El sesgo va en una sola dirección: a un punto pegado al borde no se le cuentan los vecinos de fuera, así que K queda por debajo de la corregida, aquí hasta un ' + n5(D4.m10.sesgo_max_pct, 1) + ' %. La corregida, a su vez, supone que fuera de la ventana el patrón sigue igual.' },
           { texto: 'El sesgo crece con r, porque a r grande más discos tocan el borde', correcta: true,
-            retro: 'Sí, y de forma monótona: el déficit llega a su máximo del ' + n5(D4.m10.sesgo_max_pct, 1) + ' % en el último r medido, ' + n5(D4.m10.r_sesgo_max, 0) + ' m.' },
+            retro: 'Crece de forma monótona: el déficit llega a su máximo en el último r medido, ' + n5(D4.m10.r_sesgo_max, 0) + ' m.' },
           { texto: 'Es ruido: se compensa entre los puntos del centro y los del borde',
-            retro: 'No se compensa, y esa es la frase del módulo 10: no añade ruido, añade DIRECCIÓN. A los puntos del centro no les sobran vecinos que cancelen los que le faltan al borde: sin corregir, K solo puede contar de menos.' },
-          { texto: 'La corrección isotrópica y la de traslación cuestan lo mismo de calcular',
-            retro: 'No sobre una ventana de verdad: aquí la isotrópica cuesta ' + n5(D4.m10.coste.veces_isotropica_sobre_traslacion, 0) + ' veces lo que la de traslación, porque recorre el perímetro pareja a pareja.' }
-        ] },
+            retro: 'No se compensa: no añade ruido, añade dirección. A los puntos del centro no les sobran vecinos que cancelen los que le faltan al borde. Módulo 10.' },
+          { texto: 'La corrección recupera los vecinos que quedaron fuera de la ventana',
+            retro: 'No los recupera: reponderar las parejas vistas supone que fuera el patrón sigue igual. Módulo 10.' }
+        ],
+        retroFallo: 'Módulo 10: el borde quita vecinos, y la corrección los supone.' },
       {
-        tipo: 'opcion',
-        pregunta: 'La curva observada se sale de la banda del 95 % en un tramo corto de r. ¿Qué se puede afirmar?',
+        tipo: 'opcion', modulo: 11,
+        pregunta: 'Se pasa de ' + D4.m11.escala_nsim[1].nsim + ' a ' + D4.m11.escala_nsim[3].nsim + ' simulaciones sin tocar nada más. ¿Qué le ocurre a la banda por defecto de envelope()?',
+        pista: 'La banda por defecto es el mínimo y el máximo de las simulaciones.',
         opciones: [
-          { texto: 'Que la banda es puntual, y mirarla entera son muchos contrastes a la vez', correcta: true,
-            retro: 'Eso es. De las ' + miles4(D4.m11.tasa_salida_bogota.nsim) + ' simulaciones de CSR puro con que se construyó la banda, el ' + n5(D4.m11.tasa_salida_bogota.pct, 1) + ' % se sale de ella en algún r. Es lo que les pasa a los pinos del módulo 11, cuyo test global no rechaza. Para la curva entera hace falta un test global.' },
-          { texto: 'Que el patrón no es CSR, con un p menor que 0.05 para la curva entera',
-            retro: 'Ese es exactamente el error que el módulo 11 desmonta: el 5 % es el nivel de CADA r por separado, no el de la curva.' },
-          { texto: 'Que conviene subir nsim para estrechar la banda y así confirmarlo',
-            retro: 'Ajustar nsim mirando el resultado es fabricar el resultado. Y aunque más simulaciones afinan un poco la banda del 95 %, no arreglan nada: seguiría siendo puntual, y mirarla entera, ' + D4.m11.tasa_salida_bogota.nodos_r + ' contrastes relacionados.' },
-          { texto: 'Que la corrección de borde que se usó es insuficiente en ese tramo',
-            retro: 'No hay nada en el enunciado que apunte al borde; y la banda se construye con la misma corrección que la curva.' }
-        ] },
-      {
-        tipo: 'opcion',
-        pregunta: 'Se pasa de 39 a 999 simulaciones sin tocar nada más. ¿Qué le ocurre a la banda por defecto de envelope()?',
-        opciones: [
-          { texto: 'Se ensancha, porque su nivel puntual es 2/(nsim+1) y ha cambiado', correcta: true,
-            retro: 'Eso es, y es contraintuitivo: la banda por defecto es el mínimo-máximo de las simulaciones. De 39 a 999 su ancho medio pasa de ' + n5(D4.m11.escala_nsim[1].ancho_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].ancho_defecto, 3) + ', y en todo el recorrido de nsim, desde 19, se ensancha ×' + n5(D4.m11.escala_resumen.veces_defecto, 2) + '. No es cosa de la semilla: con ' + D4.m11.semillas.n + ' semillas distintas la banda por defecto se ensancha en todas. A nivel fijo del 5 % lo que se gana es otra cosa: la banda deja de cambiar tanto de una semilla a otra.' },
-          { texto: 'Se estrecha, porque con más simulaciones hay más información sobre CSR',
-            retro: 'Es lo que uno espera y no es lo que pasa: con nrank = 1 el nivel pasa de ' + n5(D4.m11.escala_nsim[1].nivel_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].nivel_defecto, 3) + ', o sea que son contrastes distintos.' },
-          { texto: 'No cambia: la banda queda determinada por el patrón y su ventana',
-            retro: 'Depende de las simulaciones, y por tanto de cuántas haya.' },
-          { texto: 'Su ancho cae como uno partido por raíz de nsim, así que se reduce',
-            retro: 'Ni se estrecha ni hay una regla tan simple.' }
-        ] }
+          { texto: 'Se ensancha, porque su nivel puntual 2/(nsim+1) ha cambiado', correcta: true,
+            retro: 'Eso es, y es contraintuitivo. Su ancho medio pasa de ' + n5(D4.m11.escala_nsim[1].ancho_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].ancho_defecto, 3) + ', y en todo el recorrido desde ' + D4.m11.escala_nsim[0].nsim + ' simulaciones se ensancha ×' + n5(D4.m11.escala_resumen.veces_defecto, 2) + '. No es cosa de la semilla: con ' + D4.m11.semillas.n + ' semillas distintas se ensancha en todas. A nivel fijo lo que se gana es otra cosa: la banda deja de cambiar tanto de una semilla a otra.' },
+          { texto: 'Se estrecha, porque hay más información sobre el azar puro',
+            retro: 'Es lo que se espera y no es lo que pasa: con el ajuste por defecto el nivel pasa de ' + n5(D4.m11.escala_nsim[1].nivel_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].nivel_defecto, 3) + ', o sea que son contrastes distintos. Módulo 11.' },
+          { texto: 'No cambia, porque la fijan el patrón observado y su ventana',
+            retro: 'Depende de las simulaciones, y por tanto de cuántas haya. Módulo 11.' },
+          { texto: 'Se estrecha, porque el error de simulación va disminuyendo',
+            retro: 'El error de simulación sí baja, pero la banda por defecto no estima un cuantil fijo: son los extremos, y con más sorteos caen más lejos. Módulo 11.' }
+        ],
+        retroFallo: 'Módulo 11: el nivel de la banda por defecto depende de nsim.' }
     ];
 """
 
 
+# T5.1 · de qué módulo es cada pregunta, de qué habla y qué opción es la buena (en orden): la guarda lo lee del
+# documento ya barajado. (módulo, palabra del tema, ancla del enunciado, trozo de cada opción correcta; en las
+# numéricas, la expresión de `respuesta`)
+TEMAS_QUIZ = {
+    "cap4-trampas": [
+        (1, "intensidad", "colegios por km", ("Decir qué ventana",)),
+        (5, "χ²", "exactamente el mismo χ²", ("ni siquiera que sus conteos",)),
+        (5, "poisson", "Con esa salida y nada más", ("no es compatible con un Poisson", "con esperanza menor que")),
+        (6, "rejilla", "rechaza con rejilla de tres por tres", ("Declarar la rejilla y sus esperanzas",)),
+    ],
+    "cap4-curvas": [
+        (7, "azar", "curvas G y F", ("Agregado: vecinos más cerca",)),
+        (8, "l(r)", "curva L(r) − r de un patrón", ("en total, más parejas",)),
+        (9, "regular", "función g(r) de un patrón", ("propio de un patrón regular",)),
+        (11, "puntual", "banda puntual", ("para la curva entera falta un test global",)),
+    ],
+    "cap4-quiz": [
+        (1, "ventana", "Se llama a ppp()", ("lo avisa con una advertencia",)),
+        (2, "intensidad", "pinos suecos", ("D4.quiz.lambda.por_m2",)),
+        (3, "clark-evans", "índice de Clark-Evans corresponde",
+         ("A: " + f"{m3['japanesepines']['clark_evans']:.2f}" + " · B: " + f"{m3['redwood']['clark_evans']:.2f}" + " · C: " + f"{m3['cells']['clark_evans']:.2f}",)),
+        (4, "azar", "¿Qué se decide?", ("el valor cae en la banda",)),
+        (5, "χ²", "rejilla de dos por dos", ("D4.quiz.chi.chi2",)),
+        (6, "esperanza", "¿Cómo es posible?", ("al área recortada",)),
+        (7, "coordenada", "comparten coordenada exacta", ("D4.m7.bogota.coincidentes",)),
+        (8, "intensidad", "Sin haber controlado", ("sin saber por qué",)),
+        (9, "g(r)", "Sobre la función g(r)", ("cerca de r, no todas", "menos parejas que bajo el azar")),
+        (10, "borde", "efecto de borde", ("parece más regular", "El sesgo crece con r")),
+        (11, "banda", "banda por defecto de envelope()", ("su nivel puntual",)),
+    ],
+}
+MODULO_QUIZ = {"cap4-trampas": 6, "cap4-curvas": 11, "cap4-quiz": 12}
+_N_CONTENIDO = 11
+
+
+def _tramos(numeros) -> str:
+    """«1, 5 y 6», «7 a 9 y 11», «1 a 11»."""
+    ns = sorted(set(numeros))
+    grupos = [[ns[0]]]
+    for x in ns[1:]:
+        if x == grupos[-1][-1] + 1:
+            grupos[-1].append(x)
+        else:
+            grupos.append([x])
+    trozos = []
+    for g in grupos:
+        trozos += [f"{g[0]} a {g[-1]}"] if len(g) > 2 else [str(x) for x in g]
+    return trozos[0] if len(trozos) == 1 else ", ".join(trozos[:-1]) + " y " + trozos[-1]
+
+
 # Las opciones del bloque de trampas se CUENTAN: el módulo 6 decía «doce»
-# (las preguntas) donde son las opciones.
-_TRAMPAS = QUIZ_JS.split("AUTOEVALUACIONES['cap4-quiz']")[0]
-_N_OPC = _TRAMPAS.count("{ texto:")
-_EN_LETRA = {16: "dieciséis", 12: "doce", 15: "quince", 17: "diecisiete"}
-if MODULOS.count("@@N_OPCIONES@@") != 1 or _N_OPC not in _EN_LETRA:
-    sys.exit(f"PARADO: no se pudo contar las opciones de las trampas ({_N_OPC})")
-MODULOS = MODULOS.replace("@@N_OPCIONES@@", _EN_LETRA[_N_OPC])
+# (las preguntas) donde son las opciones. Y las entradillas salen de TEMAS_QUIZ.
+_EN_LETRA = {4: "cuatro", 5: "cinco", 11: "once", 12: "doce", 15: "quince", 16: "dieciséis", 17: "diecisiete"}
+_N_OPC = QUIZ_JS.split("AUTOEVALUACIONES['cap4-trampas']")[1].split("AUTOEVALUACIONES['")[0].count("{ texto:")
+_N_Q = {c: len(t) for c, t in TEMAS_QUIZ.items()}
+_MARCAS_QUIZ = {
+    "@@N_OPCIONES@@": _EN_LETRA.get(_N_OPC),
+    "@@N_TRAMPAS@@": _EN_LETRA.get(_N_Q["cap4-trampas"]),
+    "@@N_CURVAS@@": _EN_LETRA.get(_N_Q["cap4-curvas"]),
+    "@@N_FINAL@@": _EN_LETRA.get(_N_Q["cap4-quiz"]),
+    "@@M_TRAMPAS@@": _tramos(f[0] for f in TEMAS_QUIZ["cap4-trampas"]),
+    "@@M_CURVAS@@": _tramos(f[0] for f in TEMAS_QUIZ["cap4-curvas"]),
+    "@@M_FINAL@@": _tramos(f[0] for f in TEMAS_QUIZ["cap4-quiz"]),
+}
+for _marca, _valor in _MARCAS_QUIZ.items():
+    if not _valor or _marca not in MODULOS:
+        sys.exit(f"PARADO: no se pudo rellenar la marca {_marca} de las autoevaluaciones")
+    MODULOS = MODULOS.replace(_marca, _valor)
 
 
 # =====================================================================
@@ -5462,6 +5812,431 @@ def guardas_de_r3(doc: str) -> list[str]:
     return problemas
 
 
+# =====================================================================
+# T5.1 · LAS GUARDAS DE LAS AUTOEVALUACIONES (molde: ensambla_cap3.py)
+# Leen las preguntas ya barajadas y pintadas (las cifras resueltas contra el JSON):
+#   · cada pregunta declara `modulo`, coincide con TEMAS_QUIZ, su tema está en la pregunta y en la prosa de ese
+#     módulo, trae `pista`, y lo que se lee al fallarla manda sobre todo a ese módulo;
+#   · la clave no se mueve; el cuestionario final cubre los módulos de contenido;
+#   · la correcta no se delata por la longitud, la letra ni los absolutos; las de varias, dos ciertas y dos falsas;
+#   · un `grafico` dibuja, trae texto alternativo y ese texto no copia la clave;
+#   · las entradillas cuentan las preguntas y los módulos que hay;
+#   · ninguna cifra escrita en QUIZ_JS, en número o en letra, salvo frases enteras;
+#   · y las cifras que las claves juntan siguen diciendo lo que la clave dice.
+# =====================================================================
+HOLGURA_LONGITUD = 0.25
+_LITERAL_JS = re.compile(r"'(?:[^'\\\n]|\\.)*'")
+_ABSOLUTO = re.compile(r"\b(?:siempre|nunca|jamás|necesariamente|ning[úu]n[oa]?s?|tod[oa]s?|cualquier"
+                       r"|cualquiera|únicamente|solo|sin\s+excepción|nada)\b", re.I)
+_DIGITOS_PERMITIDOS = re.compile(r"[Mm]ódulos? \d+(?: y \d+)?|#[0-9A-Fa-f]{6}")
+_CIFRA_SUELTA = re.compile(r"(?<![\w-])\d[\d.,]*")
+_CIFRA_EN_LETRA = re.compile(
+    r"\b(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci\w+|veint\w+|treinta"
+    r"|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|\w+cientos|quinientos|mil|miles|millar(?:es)?"
+    r"|mill[oó]n(?:es)?|mitad|doble|triple|tercio|cuarto|quinto)\b", re.I)
+# Literales ENTEROS con una cifra: se admiten tal como están escritos, y lo que afirman se comprueba en
+# `_cifras_que_sostienen_las_claves()`. Un fragmento admitido dejaría pasar cualquier frase que lo contuviera.
+_LITERALES_CON_CIFRA = frozenset((
+    'Un informe dice «en Bogotá hay 5.7 colegios por km²». ¿Qué le falta para ser una afirmación completa?',
+    ' entre las dos.',
+    'Ayuda, pero no arregla el problema: el número de sedes apenas cambia entre las dos ventanas, sube un ',
+    'Dos patrones tienen exactamente el mismo χ² en el test de cuadrantes. ¿Qué se puede concluir?',
+    'El χ² resume los conteos en un número, y números iguales salen de conteos distintos: intercambiar el contenido de dos celdas de igual área no lo mueve. Y con los mismos conteos tampoco dice nada de lo que hay dentro: el módulo 5 construye dos patrones con χ² = ',
+    'Poco: solo que los dos tienen la misma intensidad media',
+    'No. El χ² no compara los dos patrones entre sí: cada uno se mide contra su propia esperanza, y dos patrones con n muy distintos pueden dar el mismo número. Módulo 5.',
+    'Que los dos colocan sus puntos de una manera muy parecida',
+    'No: los dos patrones del módulo 5 dan el mismo χ², y su distancia media al vecino se multiplica por ',
+    'Que los dos son compatibles con una intensidad constante',
+    'No se puede concluir, ni en un sentido ni en el otro. Que los dos χ² coincidan no dice si son grandes o pequeños; y aunque lo dijera, el test no separa una intensidad variable de un agrupamiento: rechazar no demuestra la primera, y no rechazar no demuestra una intensidad constante. Módulo 5.',
+    'Módulo 5: dos patrones distintos pueden dar el mismo estadístico.',
+    'El test de cuadrantes sobre las sedes de Bogotá con una rejilla 10×10 rechaza con un p-valor minúsculo, y R avisa de que algunas esperanzas son pequeñas. Con esa salida y nada más, ¿qué afirmaciones están justificadas?',
+    'La nula que se rechaza pide dos cosas a la vez.',
+    'Sobre las secuoyas, el test de cuadrantes rechaza con rejilla de tres por tres y no rechaza con la de dos por dos. ¿Qué se hace con eso?',
+    'Eso es: G sube antes que la referencia, porque cada punto halla pronto un vecino, y F sube después, porque hay sitios lejos de todo punto. Las dos apuntan a lo mismo aunque vayan a lados opuestos.',
+    'Aleatorio: las dos curvas acaban subiendo igual que la del azar',
+    ', se tomó un metro cuadrado como diez decímetros cuadrados, y son cien. La tolerancia admite redondear a tres o dos decimales.',
+    'En la rejilla de dos por dos sobre la ventana urbana, las celdas tienen ',
+    'Se ensancha, porque su nivel puntual 2/(nsim+1) ha cambiado',
+))
+
+
+def _expresion_js(bloque: str, campo: str) -> str:
+    """La expresión de `campo:` tal como está escrita, hasta la coma que la cierra."""
+    m = re.search(rf"\b{campo}\s*:\s*", bloque)
+    if not m:
+        return ""
+    j, hondo, comilla = m.end(), 0, None
+    while j < len(bloque):
+        c = bloque[j]
+        if comilla:
+            if c == "\\":
+                j += 2
+                continue
+            if c == comilla:
+                comilla = None
+        elif c in "'\"":
+            comilla = c
+        elif c in "([{":
+            hondo += 1
+        elif c in ")]}":
+            if hondo == 0:
+                break
+            hondo -= 1
+        elif c == "," and hondo == 0:
+            break
+        j += 1
+    return bloque[m.end():j].strip()
+
+
+def _sumandos_js(expr: str) -> list[str]:
+    """Los trozos de una concatenación, partidos por los «+» de primer nivel."""
+    trozos, ini, hondo, comilla, j = [], 0, 0, None, 0
+    while j < len(expr):
+        c = expr[j]
+        if comilla:
+            if c == "\\":
+                j += 2
+                continue
+            if c == comilla:
+                comilla = None
+        elif c in "'\"":
+            comilla = c
+        elif c in "([{":
+            hondo += 1
+        elif c in ")]}":
+            hondo -= 1
+        elif c == "+" and hondo == 0:
+            trozos.append(expr[ini:j].strip())
+            ini = j + 1
+        j += 1
+    trozos.append(expr[ini:].strip())
+    return [t for t in trozos if t]
+
+
+def _dato_js(ruta: str):
+    """`D4.a.b[0].c` o `D4.a.length`, leído de D."""
+    m = re.fullmatch(r"D4((?:\.\w+|\[\d+\])+)", ruta.strip())
+    if not m:
+        raise ValueError(ruta)
+    o = D
+    for clave, indice in re.findall(r"\.(\w+)|\[(\d+)\]", m.group(1)):
+        o = len(o) if clave == "length" else o[clave] if clave else o[int(indice)]
+    return o
+
+
+def _numero_js(v) -> str:
+    return str(int(v)) if float(v).is_integer() else repr(float(v))
+
+
+def _pinta_js(expr: str) -> str:
+    """El texto que el navegador pinta para una expresión de las que usa el quiz."""
+    fuera = []
+    for t in _sumandos_js(expr):
+        if len(t) >= 2 and t[0] == "'" and t[-1] == "'":
+            fuera.append(re.sub(r"\\(.)", r"\1", t[1:-1]))
+            continue
+        m = re.fullmatch(r"n5\(([\w.\[\]]+)(?:,\s*(\d+))?\)", t)
+        if m:
+            fuera.append(f"{float(_dato_js(m.group(1))):.{int(m.group(2) or 5)}f}")
+            continue
+        m = re.fullmatch(r"miles4\(([\w.\[\]]+)\)", t)
+        if m:
+            fuera.append(f"{round(float(_dato_js(m.group(1)))):,}".replace(",", "\u202f"))
+            continue
+        m = re.fullmatch(r"([\w.\[\]]+)\.join\('([^']*)'\)", t)
+        if m:
+            fuera.append(m.group(2).join(_numero_js(x) for x in _dato_js(m.group(1))))
+            continue
+        v = _dato_js(t)
+        if isinstance(v, (dict, list, bool)):
+            raise ValueError(t)
+        fuera.append(v if isinstance(v, str) else _numero_js(v))
+    return _plano("".join(fuera))
+
+
+def _modulos_de(doc: str) -> list[str]:
+    return re.findall(r'<template id="module-\d+">(.*?)</template>', doc, re.S)
+
+
+def preguntas_del_quiz(doc: str) -> tuple[dict[str, list[dict]], list[str]]:
+    """Las preguntas de cada autoevaluación del documento, ya pintadas."""
+    quices, problemas = {}, []
+    for m in re.finditer(r"\n    AUTOEVALUACIONES\['([^']+)'\] = \[", doc):
+        clave = m.group(1)
+        ini = doc.index("[", m.end() - 1)
+        region = "\n".join(l for l in doc[ini:_fin(doc, ini)].splitlines() if not l.lstrip().startswith("//"))
+        lista = []
+        for k, (a, b) in enumerate(_bloques(region, 1, len(region) - 1), 1):
+            bloque = region[a:b]
+            ref = f"{clave} #{k}"
+            p = {"ref": ref, "bloque": bloque,
+                 "tipo": (re.search(r"\btipo:\s*'(\w+)'", bloque) or [None, "opcion"])[1],
+                 "modulo": int((re.search(r"\bmodulo:\s*(\d+)", bloque) or [0, 0])[1]),
+                 "opciones": [], "retros": []}
+            for campo in ("pregunta", "pista", "retroFallo", "retroAcierto"):
+                expr = _expresion_js(bloque, campo)
+                try:
+                    p[campo] = _pinta_js(expr) if expr else ""
+                except (ValueError, KeyError, IndexError, TypeError):
+                    problemas.append(f"T5.1: {ref}: no sé pintar el campo {campo} (`{expr[:70]}`); solo entiendo "
+                                     "literales, D4, n5(), miles4() y join()")
+                    p[campo] = ""
+            mo = re.search(r"\bopciones\s*:\s*\[", bloque)
+            if mo:
+                oi = bloque.index("[", mo.end() - 1)
+                of = _fin(bloque, oi)
+                for oa, ob in _bloques(bloque, oi + 1, of - 1):
+                    op = bloque[oa:ob]
+                    ok = bool(re.search(r"\bcorrecta\s*:\s*true\b", op))
+                    try:
+                        texto, retro = _pinta_js(_expresion_js(op, "texto")), _pinta_js(_expresion_js(op, "retro"))
+                    except (ValueError, KeyError, IndexError, TypeError):
+                        problemas.append(f"T5.1: {ref}: no sé pintar la opción `{op.strip()[:70]}`")
+                        continue
+                    p["opciones"].append((texto, ok))
+                    p["retros"].append((ok, retro))
+            p["se_pregunta"] = (p["pregunta"] + " " + " ".join(t for t, _ in p["opciones"])).lower()
+            lista.append(p)
+        quices[clave] = lista
+    return quices, problemas
+
+
+def _al_fallar(p: dict) -> list[str]:
+    """Lo que lee quien falla, según el motor de la plantilla."""
+    if p["tipo"] in ("opcion", "grafico"):
+        return [r for ok, r in p["retros"] if not ok] + [p["retroFallo"]]
+    if p["tipo"] == "multiple":
+        return [p["retroFallo"]] + [r for _, r in p["retros"]]
+    return [p["retroFallo"]]
+
+
+def _cifras_que_sostienen_las_claves() -> list[str]:
+    """Lo que cada clave y cada retroalimentación afirman, contra el dato que lo mide. Si R cambia, PARA aquí."""
+    fallos = []
+
+    def exige_q(cond, que):
+        try:
+            bien = bool(cond())
+        except (KeyError, IndexError, TypeError, ValueError, ZeroDivisionError):
+            bien = False
+        if not bien:
+            fallos.append(f"T5.1: la clave {que}, y el dato ya no lo sostiene")
+
+    q = D["quiz"]
+    banda = D["m4"]["R_csr"]
+    m1, m3, m5, m6, m7 = D["m1"], D["m3"], D["m5"], D["m6"], D["m7"]
+    m8, m9, m10, m11 = D["m8"], D["m9"], D["m10"], D["m11"]
+    exige_q(lambda: f"{m1['urbana']['lambda_km2']:.1f}" == "5.7" and 4 < m1["factor_lambda"] < 5
+            and m1["urbana"]["n"] < m1["sedes_total"],
+            "de la ventana dice que hay 5.7 sedes por km² en la urbana y que la intensidad se cuadruplica")
+    exige_q(lambda: m5["nn_cociente"] > 1.2 and m5["original"]["chi2"] == m5["rebarajado"]["chi2"],
+            "de los dos patrones dice que comparten χ² y no la distancia al vecino")
+    exige_q(lambda: D["m2"]["urbana"]["celdas_esperanza_baja"] > 0 and D["m2"]["urbana"]["p_valor"] < 1e-6
+            and q["regla_esperada"] == 5,
+            "de la salida del test sobre Bogotá dice que rechaza y que hay esperanzas pequeñas")
+    r = m6["redwood"]
+    exige_q(lambda: (r["nx"][0], r["nx"][1]) == (2, 3) and (r["rechaza"][0], r["rechaza"][1]) == (0, 1)
+            and r["celdas_esperanza_baja"][1] == 0 and m6["redwood_rechazos"] == len(m6["nxs"]) - 1,
+            "de las secuoyas dice que la rejilla de 2×2 no rechaza y la de 3×3, que cumple la regla, sí")
+    g = m7["redwood"]
+    exige_q(lambda: g["g_mediana"] < g["csr_mediana"] < g["f_mediana"],
+            "de la figura de G y F dice que el patrón es agregado respecto del azar")
+    exige_q(lambda: q["lr"]["l_menos_r"] > 0.02 and q["lr"]["g"] < 1,
+            "de la figura de L − r dice que hay más parejas acumuladas y no sobran parejas a esa distancia")
+    k = m8["redwood"]
+    exige_q(lambda: min(k["l_menos_r"]) < 0 and k["r"][k["l_menos_r"].index(min(k["l_menos_r"]))] < 0.05,
+            "del texto alternativo de L − r dice que la curva baja de cero solo en las distancias más cortas")
+    c = m9["cells"]
+    exige_q(lambda: q["g_cells"]["r_hueco"] < c["r_g_max"] and c["g_max"] > 1.5
+            and max(y for x, y in zip(c["r"], c["g_obs"]) if x <= q["g_cells"]["r_hueco"]) < 0.1,
+            "de la figura de g dice que casi no hay parejas muy cercanas")
+    e = q["envolvente"]
+    exige_q(lambda: 0 < e["nodos"] < e["total"] / 3 and e["sim"] == D["fig"]["envolvente"]["resaltada"]
+            and e["nsim"] == m11["nsim"] and q["banda_pct"] == 95,
+            "de la figura de la banda dice que una simulación del azar se sale en un tramo corto")
+    lam = q["lambda"]
+    exige_q(lambda: abs(lam["por_m2"] - lam["n"] / lam["area_m2"]) < 1e-5 and abs(lam["area_dm2"] - 100 * lam["area_m2"]) < 1e-6,
+            "de los pinos suecos da una intensidad por metro cuadrado")
+    exige_q(lambda: m3["cells"]["clark_evans"] > banda["q975"] and m3["redwood"]["clark_evans"] < banda["q025"]
+            < m3["japanesepines"]["clark_evans"] < banda["q975"],
+            "de los tres mapas dice cuál R es de cuál y que la del reparto sin orden cae en la banda")
+    exige_q(lambda: banda["q025"] < q["csr"]["r"] < 1 < banda["media"] and q["csr"]["n"] == D["m4"]["lambda"],
+            "de la R menor que uno dice que cae dentro de la banda del azar")
+    ch = q["chi"]
+    exige_q(lambda: abs(ch["chi2"] - ch["chi2_redondeado"]) < 0.5 < abs(ch["chi2"] - ch["sobre_observado"])
+            and abs(ch["chi2"] - ch["iguales"]) > 0.5,
+            "del χ² sobre la rejilla de 2×2 da un valor que las fracciones redondeadas permiten")
+    nx, baja = m6["nxs"], m6["bogota"]["celdas_esperanza_baja"]
+    exige_q(lambda: baja[nx.index(q["rejillas"]["baja"])] > 0 and baja[nx.index(q["rejillas"]["limpia"])] == 0
+            and q["rejillas"]["baja"] < q["rejillas"]["limpia"],
+            "de la rejilla sobre Bogotá dice que la más gruesa rompe la regla y la más fina no")
+    exige_q(lambda: abs(m7["duplicados"]["g_empirica_en_cero"] * m7["bogota"]["n"] - m7["bogota"]["coincidentes"]) < 0.5,
+            "de los duplicados dice que la G en el origen es su fracción")
+    exige_q(lambda: min(m8["bogota"]["l_menos_r"]) >= 0 and max(m8["bogota"]["l_menos_r"]) > 0,
+            "de la L − r de Bogotá dice que no baja de cero")
+    exige_q(lambda: m10["sesgo_max_pct"] > 0 and abs(m10["r_sesgo_max"] - m10["r"][-1]) < 1,
+            "del borde dice que el déficit es máximo en el último r")
+    esc = m11["escala_nsim"]
+    exige_q(lambda: all(x["nrank_defecto"] == 1 and abs(x["nivel_defecto"] - 2 / (x["nsim"] + 1)) < 1e-4 for x in esc)
+            and esc[3]["ancho_defecto"] > esc[1]["ancho_defecto"] > esc[0]["ancho_defecto"],
+            "de envelope() dice que la banda por defecto es el mínimo-máximo y se ensancha")
+    return fallos
+
+
+def _en_escalera(quices: dict) -> list[str]:
+    """Las autoevaluaciones cuyas claves de una sola respuesta salen en orden seguido."""
+    malas = []
+    for clave, pregs in quices.items():
+        pos = [next((i for i, (_, ok) in enumerate(p["opciones"]) if ok), -1)
+               for p in pregs if p["tipo"] not in ("multiple", "numerica")]
+        pasos = {b - a for a, b in zip(pos, pos[1:])}
+        if len(pos) >= 3 and pasos in ({1}, {-1}):
+            malas.append(clave)
+    return malas
+
+
+def _buen_reparto(candidato: str) -> bool:
+    quices = preguntas_del_quiz(candidato)[0]
+    return not posiciones_cargadas(quices) and not _en_escalera(quices)
+
+
+def guardas_del_quiz(doc: str) -> list[str]:
+    quices, problemas = preguntas_del_quiz(doc)
+    mods = _modulos_de(doc)
+    prosa = {k + 1: _plano(re.sub(r"<pre\b.*?</pre>", " ", c, flags=re.S)).lower() for k, c in enumerate(mods)}
+    if set(quices) != set(TEMAS_QUIZ):
+        problemas.append(f"T5.1: las autoevaluaciones son {sorted(quices)} y TEMAS_QUIZ declara {sorted(TEMAS_QUIZ)}")
+    for clave, temas in TEMAS_QUIZ.items():
+        pregs = quices.get(clave, [])
+        if len(pregs) != len(temas):
+            problemas.append(f"T5.1: «{clave}» tiene {len(pregs)} preguntas y TEMAS_QUIZ declara el tema de {len(temas)}")
+        larga = corta = unas = 0
+        for p, (modulo, tema, ancla, claves) in zip(pregs, temas):
+            ref = p["ref"]
+            if not p["modulo"]:
+                problemas.append(f"T5.1: {ref} no declara `modulo`")
+            elif p["modulo"] != modulo:
+                problemas.append(f"T5.1: {ref} declara `modulo: {p['modulo']}` y TEMAS_QUIZ la pone en el módulo {modulo}")
+            if not p["pista"]:
+                problemas.append(f"T5.1: {ref} no trae `pista`")
+            manda: dict[int, int] = {}
+            for texto in _al_fallar(p):
+                for g in re.findall(r"módulos?\s+(\d+(?:\s+y\s+\d+)?)", texto, re.I):
+                    for k in re.findall(r"\d+", g):
+                        manda[int(k)] = manda.get(int(k), 0) + 1
+            if not manda:
+                problemas.append(f"T5.1: nada de lo que se lee al fallar {ref} manda repasar un módulo")
+            elif p["tipo"] == "multiple":
+                if f"Módulo {p['modulo']}" not in p["retroFallo"]:
+                    problemas.append(f"T5.1: la frase de fallo de {ref} no nombra el módulo {p['modulo']} que declara")
+            elif manda.get(p["modulo"], 0) < max(manda.values()):
+                problemas.append(f"T5.1: {ref} declara `modulo: {p['modulo']}` y lo que se lee al fallarla manda sobre "
+                                 f"todo al módulo {max(manda, key=manda.get)}: «módulos por repasar» apuntaría mal")
+            if tema.lower() not in p["se_pregunta"]:
+                problemas.append(f"T5.1: ni el enunciado ni las opciones de {ref} hablan ya de «{tema}»")
+            if ancla.lower() not in p["pregunta"].lower():
+                problemas.append(f"T5.1: el enunciado de {ref} ya no dice «{ancla}»: si cambió de caso, hay que revisar "
+                                 f"su clave y su fila de TEMAS_QUIZ")
+            if tema.lower() not in prosa.get(p["modulo"], ""):
+                problemas.append(f"T5.1: {ref} remite al módulo {p['modulo']}, que no trata «{tema}»")
+            if p["modulo"] > MODULO_QUIZ.get(clave, 0):
+                problemas.append(f"T5.1: {ref} pregunta por el módulo {p['modulo']} antes de que se haya leído")
+            if p["tipo"] == "grafico":
+                if not re.search(r"\bdibujar\s*:", p["bloque"]):
+                    problemas.append(f"T5.1: {ref} es de tipo «grafico» y no trae `dibujar`: no se pinta ningún gráfico")
+                if not re.search(r"\bdescripcionGrafico\s*:", p["bloque"]):
+                    problemas.append(f"T5.1: {ref} es de tipo «grafico» y no trae `descripcionGrafico`")
+            ops = p["opciones"]
+            if p["tipo"] == "numerica":
+                if (_expresion_js(p["bloque"], "respuesta"),) != claves:
+                    problemas.append(f"T5.1: la clave de {ref} se movió: responde `{_expresion_js(p['bloque'], 'respuesta')}` "
+                                     f"y TEMAS_QUIZ declara {list(claves)}")
+                continue
+            buenas = [t for t, ok in ops if ok]
+            malas_t = [t for t, ok in ops if not ok]
+            if (len(buenas) != len(claves) or any(sum(c in t for t in buenas) != 1 for c in claves)
+                    or any(c in t for c in claves for t in malas_t)):
+                problemas.append(f"T5.1: la clave de {ref} se movió: las marcadas como correctas son "
+                                 f"{[t[:40] for t in buenas]} y TEMAS_QUIZ declara {list(claves)}")
+            if p["tipo"] == "multiple" and (len(malas_t) < 2 or len(buenas) < 2):
+                problemas.append(f"T5.1: {ref} es de varias respuestas con {len(buenas)} ciertas y {len(malas_t)} falsas: "
+                                 f"hacen falta al menos dos de cada")
+            if len(ops) < 3 or not malas_t or not buenas:
+                continue
+            malas = sorted(len(t) for t in malas_t)
+            mediana = (malas[len(malas) // 2] if len(malas) % 2
+                       else (malas[len(malas) // 2 - 1] + malas[len(malas) // 2]) / 2)
+            for t in buenas:
+                if abs(len(t) - mediana) > HOLGURA_LONGITUD * mediana:
+                    problemas.append(f"T5.1: {ref}: la opción correcta «{t[:50]}» mide {len(t)} caracteres y la mediana "
+                                     f"de las incorrectas es {mediana:g}: delata por su longitud")
+            con_abs = [t for t in malas_t if _ABSOLUTO.search(t)]
+            if len(con_abs) >= 2 and not any(_ABSOLUTO.search(t) for t in buenas):
+                problemas.append(f"T5.1: {ref}: {len(con_abs)} opciones falsas llevan un absoluto y ninguna cierta")
+            if p["tipo"] in ("opcion", "grafico") and len(buenas) == 1:
+                unas += 1
+                larga += len(buenas[0]) > malas[-1]
+                corta += len(buenas[0]) < malas[0]
+        for veces, cual in ((larga, "larga"), (corta, "corta")):
+            if unas and veces * 3 > unas:
+                problemas.append(f"T5.1: en «{clave}» la correcta es la opción más {cual} en {veces} de las {unas} "
+                                 f"preguntas de una respuesta (tope: un tercio)")
+    problemas += posiciones_cargadas(quices)
+    problemas += [f"T5.1: en «{c}» las claves salen en escalera (a, b, c, d…)" for c in _en_escalera(quices)]
+
+    final = {p["modulo"] for p in quices.get("cap4-quiz", [])}
+    if final != set(range(1, _N_CONTENIDO + 1)):
+        problemas.append(f"T5.1: el cuestionario final cubre los módulos {sorted(final)} y los de contenido son del 1 "
+                         f"al {_N_CONTENIDO}")
+
+    en_letra = {v: q for q, v in _EN_LETRA.items()}
+    for clave, k in MODULO_QUIZ.items():
+        pregs = quices.get(clave, [])
+        cubre = _tramos(p["modulo"] for p in pregs) if pregs else ""
+        cuerpo = mods[k - 1] if len(mods) >= k else ""
+        m = re.search(rf'<div class="quiz" data-quiz="{clave}">\s*<h4>(.*?)</h4>.*?<p[^>]*>(.*?)</p>', cuerpo, re.S)
+        if not m:
+            problemas.append(f"T5.1: no encuentro la entradilla de «{clave}» en el módulo {k}")
+            continue
+        anuncio = _plano(m.group(2))
+        dichas = [int(w) if w.isdigit() else en_letra[w.lower()]
+                  for w in re.findall(r"\b(\d+|[a-záéíóú]+)\s+(?:preguntas|trampas)\b", anuncio, re.I)
+                  if w.isdigit() or w.lower() in en_letra]
+        if not dichas or any(x != len(pregs) for x in dichas):
+            problemas.append(f"T5.1: el módulo {k} anuncia {dichas or 'sin número'} preguntas y «{clave}» tiene {len(pregs)}")
+        if f"módulos {cubre}" not in anuncio:
+            problemas.append(f"T5.1: la entradilla de «{clave}» no dice qué módulos cubre, que son {cubre}: «{anuncio}»")
+
+    dicho = TITULOS[11][1].split()[0].lower()
+    if dicho != _EN_LETRA.get(len(quices.get("cap4-quiz", []))):
+        problemas.append(f"T5.1: el menú anuncia «{dicho}» preguntas en el módulo 12 y «cap4-quiz» tiene "
+                         f"{len(quices.get('cap4-quiz', []))}")
+
+    js = "\n".join(l for l in QUIZ_JS.splitlines() if not l.lstrip().startswith("//"))
+    cuerpos = [js[js.index("[", m.end() - 1):_fin(js, js.index("[", m.end() - 1))]
+               for m in re.finditer(r"\n    AUTOEVALUACIONES\['[^']+'\] = \[", js)]
+    for cuerpo in cuerpos:
+        for lit in _LITERAL_JS.findall(cuerpo):
+            texto = lit[1:-1]
+            if texto in _LITERALES_CON_CIFRA:
+                continue
+            if _CIFRA_SUELTA.search(_DIGITOS_PERMITIDOS.sub(" ", texto)):
+                problemas.append(f"T5.1: un texto del quiz lleva una cifra escrita a mano: «{texto[:80]}»")
+            hallada = _CIFRA_EN_LETRA.search(texto)
+            if hallada:
+                problemas.append(f"T5.1: un texto del quiz lleva la cifra en letra «{hallada.group(0)}» fuera de las "
+                                 f"frases comprobadas: «{texto[:80]}»")
+        sin_lit = _LITERAL_JS.sub("''", cuerpo)
+        sin_lit = re.sub(r"\b(?:modulo|alto|tolerancia):\s*[\d.]+|\[\d+\]|,\s*\d+\)", " ", sin_lit)
+        for num in re.findall(r"(?<![\w.])\d[\d.]*", sin_lit):
+            problemas.append(f"T5.1: el quiz calcula o escribe el número {num} fuera de un texto")
+    problemas += _cifras_que_sostienen_las_claves()
+    return problemas
+
+
+SEMILLA_CONOCIDA = "cap4-r5-35"
+
+
 def main() -> int:
     doc = PLANTILLA.read_text(encoding="utf-8")
     print(f"\n=== ensambla_cap4.py ===\nplantilla: {len(doc)/1024:.0f} KB\n")
@@ -5525,7 +6300,8 @@ def main() -> int:
     # El orden de las opciones se decide en `baraja_opciones.py`, y es la
     # corrección del 2026-09-02: escritas de una en una, las 51 preguntas de
     # los cinco capítulos tenían la correcta la PRIMERA, y el motor no baraja.
-    doc = baraja_documento(doc, "cap4")
+    doc = baraja_repartida(doc, "cap4", semilla_conocida=SEMILLA_CONOCIDA, donde="ensambla_cap4.py",
+                           reparte=_buen_reparto)
 
     doc = aplica_boton(doc, PUBLICADO, RAIZ, "franja")
     doc = completa_entorno(doc)
@@ -5558,7 +6334,7 @@ def main() -> int:
     preguntas_sim = len(SIM["preguntas"])
     print(f"  {simulacros} simulacro con {preguntas_sim} preguntas (variante {SIM['variante']}, sin clave)")
 
-    problemas = guardas_de_r3(doc)
+    problemas = guardas_de_r3(doc) + guardas_del_quiz(doc)
     if mods != 13:
         problemas.append(f"módulos: {mods} (se esperan 13)")
     if simulacros != 1:
@@ -5571,8 +6347,8 @@ def main() -> int:
             problemas.append(f"el simulacro publica «{pista}»")
     if ejercicios != 5:
         problemas.append(f"ejercicios: {ejercicios} (la desviación declarada son 5)")
-    if quices != 2:
-        problemas.append(f"autoevaluaciones: {quices} (se esperan 2: trampas y quiz)")
+    if quices != 3:
+        problemas.append(f"autoevaluaciones: {quices} (se esperan 3: trampas, curvas y quiz)")
     if bl_r != bl_py:
         problemas.append(f"R y Python descuadrados: {bl_r} y {bl_py}")
     if lienzos != con_alt:
