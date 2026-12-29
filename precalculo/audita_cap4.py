@@ -683,6 +683,11 @@ salida$e3 <- lapply(list(sedes$estrato_txt == "No indica estrato", sedes$caracte
     mean(apply(d, 1, min)) * 2 * sqrt(n / L^2) })
   list(banda = unname(quantile(sim, c(0.025, 0.5, 0.975))), menores = sum(sim <= obs), sin_borde = median(plano))
 })
+# E4
+jp <- reg[reg$patron == "japanesepines", ]
+set.seed(2026)
+salida$e4 <- unname(quantile(sapply(1:999, function(i) { p <- runifpoint(nrow(jp), square(1))
+  mean(vecino(p$x, p$y)) * 2 * sqrt(nrow(jp)) }), c(0.025, 0.975)))
 # E5
 k <- which(sedes$caracter == "Tecnico"); k <- k[inside.owin(XY[k, 1], XY[k, 2], W)]
 p <- ppp(XY[k, 1], XY[k, 2], window = W)
@@ -693,7 +698,7 @@ x <- c(2, 2.3, 7, 7.4, 5, 1); y <- c(2, 2.4, 4, 4.3, 1, 5)
 Kde <- function(x, y, r) { s <- numeric(length(r))
   for (i in 1:6) for (j in 1:6) if (i != j) {
     dx <- abs(x[i] - x[j]); dy <- abs(y[i] - y[j])
-    s <- s + (sqrt(dx^2 + dy^2) <= r) * 60 / ((10 - dx) * (6 - dy)) }
+    s <- s + (round(sqrt(dx^2 + dy^2), 9) <= r) * 60 / ((10 - dx) * (6 - dy)) }
   60 / 30 * s }
 r2 <- seq(0.51, 1.5, 0.01); K6 <- Kde(x, y, 0.6); K15 <- Kde(x, y, 1.5)
 set.seed(2026)
@@ -712,10 +717,9 @@ q <- ppp(XY[k, 1], XY[k, 2], window = W)
 D <- as.matrix(dist(cbind(q$x, q$y))); diag(D) <- Inf
 par <- which(D <= 3000, arr.ind = TRUE)
 w <- edge.Trans(q[par[, 1]], q[par[, 2]], W = W, paired = TRUE)
-DC <- as.owin(st_geometry(st_read("entrega/datos/cap4_ventana_dc.gpkg", quiet = TRUE)))
-lim <- bdist.points(ppp(q$x, q$y, window = DC))
-salida$e10 <- lapply(c(500, 1000, 3000), function(r) { s <- D[par] <= r; en <- lim[par[, 1]] > r
-  list(trans = sum(w[s]) / npoints(q), trans_c = sum(w[s & en]) / sum(lim > r)) })
+al_w <- bdist.points(q)
+salida$e10 <- lapply(c(500, 1000, 3000), function(r) { s <- D[par] <= r; en <- al_w[par[, 1]] > r
+  list(trans = sum(w[s]) / npoints(q), restringida = sum(w[s & en]) / sum(al_w > r)) })
 # E11
 d <- reg[reg$patron == "swedishpines", ]
 p <- ppp(d$x, d$y, window = owin(c(0, 96), c(0, 100)))
@@ -729,7 +733,10 @@ for (nm in c("L", "K")) {
   pv <- function(h) { m <- r <= h; t <- function(f) sum((f[m] - e$theo[m])^2)
                       (1 + sum(apply(sim, 2, t) >= t(e$obs))) / 1000 }
   o <- apply(sim, 1, sort)
-  e11[[nm]] <- list(p12 = pv(12), p24 = pv(24), sd = apply(sim[match(c(3, 12, 24), r), ], 1, sd),
+  suma <- function(f, h) sum((f[r <= h] - e$theo[r <= h])^2)
+  s12 <- apply(sim, 2, suma, h = 12); s24 <- apply(sim, 2, suma, h = 24)
+  e11[[nm]] <- list(lejos = 1 - sum(s12) / sum(s24), q95 = unname(c(quantile(s12, 0.95), quantile(s24, 0.95))),
+                    p12 = pv(12), p24 = pv(24), sd = apply(sim[match(c(3, 12, 24), r), ], 1, sd),
                     fuera = which(e$obs < o[25, ] | e$obs > o[975, ]) - 1, abajo = sum(e$obs < o[25, ]))
 }
 salida$e11 <- e11
@@ -831,6 +838,15 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
             dif = next((f"{h} contra {w}" for h, w in zip(hay, v) if h != w), f"{len(hay)} cifras contra {len(v)}")
             a.cierto(hay == v, f"E{i}: las cifras de su {campo}", dif)
 
+    def sentido(i, cifra, dice, no_dice):
+        """El sentido de la lectura, atado a la cifra que lo sostiene: con la cifra a favor, la frase que concluye
+        está y la contraria no."""
+        lec = S[f"e{i}"]["lectura"]
+        faltan = [f for f in dice if f not in lec]
+        hay = [f for f in no_dice if f in lec]
+        a.cierto(bool(cifra) and not faltan and not hay, f"E{i}: la lectura concluye lo que su cifra sostiene",
+                 f"cifra {bool(cifra)}; faltan {faltan}; sobran {hay}")
+
     # --- E1 -------------------------------------------------------------
     casco = shapely.MultiPoint(ofi).convex_hull
     v = []
@@ -839,10 +855,16 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
         v.append((n, w.area / 1e6, n / (w.area / 1e6)))
     fuera_km2 = casco.difference(dc).area / 1e6
     razon = casco.area / dc.area
-    filas(1, [x[0] for x in v] + [x[1] for x in v] + [x[2] for x in v] + ["perímetro urbano", razon, fuera_km2])
+    est = int(sed.dane_est[(sed.sector == "Oficial").values][dentro(urb, ofi)].nunique())
+    filas(1, [x[0] for x in v] + [x[1] for x in v] + [x[2] for x in v] + ["perímetro urbano", est, est / v[0][1], razon,
+                                                                          fuera_km2])
+    a.cierto(est < v[0][0], "E1: hay establecimientos con más de una sede")
     a.cierto(len(ofi) == v[2][0] and v[2][1] > v[1][1], "E1: la envolvente las contiene y es mayor que el D.C.")
     textos(1, ["9377", "tres", "tres", f"{v[0][2]:.1f}"], [],
-           [f"{v[0][2]:.1f}", _mil(v[0][0]), f"{v[1][2]:.2f}", "cuatro", _mil(fuera_km2)])
+           ["dos", f"{v[0][2]:.1f}", _mil(v[0][0]), _mil(v[0][0]), _mil(est), f"{est / v[0][1]:.2f}", f"{v[1][2]:.2f}",
+            "cuatro", _mil(fuera_km2)])
+    sentido(1, est < v[0][0] and v[1][2] < v[0][2], ["solo vale con el perímetro urbano y contando sedes"],
+            ["vale con el Distrito"])
     # --- E2 -------------------------------------------------------------
     en_u, en_d = dentro(urb, ofi), dentro(dc, ofi)
     Au, Ad = urb.area / 1e6, dc.area / 1e6
@@ -865,7 +887,10 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
               _junta(O), _junta(f"{x:.1f}" for x in E), ind, ref, X2, f"{pX:.1e}"])
     textos(2, ["dos", "dos", "2", "2", "cuatro", "1", "1", "dos"], ["1", "dos"],
            [f"{lam[0] / lam[1]:.1f}", f"{lam[2]:.2f}", "dos", O.min(), O.max(), f"{E.min():.1f}", f"{E.max():.1f}",
-            f"{ind:.2f}", f"{ref:.2f}", "5"])
+            f"{ind:.2f}", f"{ref:.2f}", "5", "dos"])
+    lec = S["e2"]["lectura"]
+    a.cierto("cambie de un lugar a otro" in lec and "se agrupen" in lec and "Lo que falta" not in lec,
+             "E2: la lectura nombra las dos explicaciones del rechazo")
     # --- E3 -------------------------------------------------------------
     g = []
     for k, sel in enumerate((sed.estrato_txt == "No indica estrato", sed.caracter == "Tecnico")):
@@ -879,6 +904,9 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
     textos(3, ["dos", "2", "1", "999", "2026", "2.5", "50", "97.5", "1", "dos"], ["1"],
            ["dos", "1", "1", "dos", f"{g[0]['R']:.2f}", f"{g[1]['R']:.2f}", g[1]["menores"], "999",
             f"{g[0]['banda'][1]:.2f}", "1", f"{g[0]['sin_borde']:.2f}"])
+    sentido(3, ver == ["dentro de la banda", "por debajo de la banda"],
+            ["está dentro de la banda", "está por debajo de lo que produce el azar", "no prueba CSR"],
+            ["está por encima de lo que produce el azar"])
     # --- E4 -------------------------------------------------------------
     pa = patron("japanesepines")
     centro = (np.minimum(np.floor(3 * pa), 2) + 0.5) / 3
@@ -891,10 +919,15 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
         q.append((o, esp, x2, 2 * min(stats.chi2.sf(x2, 8), stats.chi2.cdf(x2, 8)), float(nn(z).mean()), Rce(z, 1)))
     a.cierto(np.array_equal(q[0][0], q[1][0]), "E4: el patrón contraído conserva los conteos")
     filas(4, [_junta(int(x) for x in np.sort(q[0][0])), q[0][1], q[0][2], q[0][3], q[0][4], q[1][4], q[0][5], q[1][5],
-              "una medida de distancias, contra su referencia"])
-    textos(4, ["0", "1", "0", "1", "3", "3", "mitad", "0.5", "dos", "dos", "dos"], ["dos"],
+              _junta(f"{x:.3f}" for x in R["e4"]), "una medida de distancias, contra su referencia"])
+    banda4 = R["e4"]
+    a.cierto(q[1][5] < banda4[0] < q[0][5] < banda4[1], "E4: la banda del azar separa los dos patrones")
+    textos(4, ["0", "1", "0", "1", "3", "3", "mitad", "0.5", "dos", "dos", "dos", "999", "2026",
+               f"{banda4[0]:.2f}", f"{banda4[1]:.2f}", "2.5", "97.5"], ["dos"],
            [f"{q[0][2]:.2f}", f"{q[0][3]:.3f}", "mitad", f"{q[0][4]:.3f}", f"{q[1][4]:.3f}", f"{q[0][5]:.2f}",
-            f"{q[1][5]:.2f}", "nueve", "4"])
+            f"{q[1][5]:.2f}", "nueve", f"{q[1][5]:.2f}", f"{banda4[0]:.2f}", f"{banda4[1]:.2f}", "4"])
+    sentido(4, q[1][5] < banda4[0], ["contesta otra pregunta", "queda por debajo de la banda del azar"],
+            ["compatible con el azar"])
     # --- E5 -------------------------------------------------------------
     t = XY[(sed.caracter == "Tecnico").values]
     t = t[dentro(urb, t)]
@@ -931,6 +964,8 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
     a.cierto([k for k, x in zip(range(2, 7), emin) if x >= 5] == [2], "E5: solo la 2×2 cumple la regla")
     textos(5, ["dos", "2", "2", "3", "3", "4", "4", "5", "5", "6", "6", "5", "9999", "2026", "5"], [],
            ["2", "2", f"{emin[0]:.2f}", "dos", f"{pv[0]:.4f}", f"{mc[0]:.4f}", "4", "4", "6", "6", "2", "2"])
+    sentido(5, pv[0] < 0.05 and mc[0] < 0.05, ["Se publica la 2×2", "La rejilla no se elige por su p"],
+            ["Se publica la 4×4"])
     # --- E6 -------------------------------------------------------------
     p6 = patron("swedishpines")
     gx, gy = np.meshgrid(np.arange(0.5, 96, 1), np.arange(0.5, 100, 1))
@@ -946,14 +981,29 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
     C = 1 - np.exp(-lam6 * math.pi * rr ** 2)
     k6 = [8, 16, 24, 32]
     J = (1 - G[k6]) / (1 - F[k6])
-    rF = float(rr[np.flatnonzero((F <= C) & (rr > 0)).max() + 1])
+    mG, mF, mC = float(np.median(al_v)), float(np.median(al_p)), math.sqrt(math.log(2) / (math.pi * lam6))
+    malla = lambda xs, ys: np.array([(x, y) for y in ys for x in xs], float)
+    rejillas = [sit, malla(np.arange(0.25, 96, 0.5), np.arange(0.25, 100, 0.5)), malla(range(97), range(101))]
+    dif, J2 = [], []
+    for z in rejillas:
+        d, b = cKDTree(p6).query(z)[0], borde(z)
+        f2_6 = [(d[b > u] <= u).mean() for u in (2, 6)]
+        dif.append([f - (1 - math.exp(-lam6 * math.pi * u ** 2)) for f, u in zip(f2_6, (2, 6))])
+        J2.append((1 - G[8]) / (1 - f2_6[0]))
+    d2, d6 = [x[0] for x in dif], [x[1] for x in dif]
     filas(6, [_junta(f"{x:.4f}" for x in Z[k6]) for Z in (G, F, C)] +
-             ["regular: G por debajo y F por encima", _junta(f"{x:.2f}" for x in J[:3]), rF, float(al_v.min()),
-              float(np.median(al_v))])
+             ["regular: G por debajo y F por encima", float(al_v.min()), _junta(f"{x:.2f}" for x in J[:3]), mG, mF, mC,
+              _junta(len(z) for z in rejillas), _junta(_men(x, 4) for x in d2), _junta(_men(x, 4) for x in d6)])
     a.cierto(bool(np.all(G[1:] <= C[1:])), "E6: G queda bajo la CSR en todo el tramo")
+    a.cierto(d2[0] < 0 < min(d2[1:]) and min(d6) > 0.1, "E6: F − CSR cambia de signo en r = 2 y no en r = 6")
+    a.cierto(G[8] == 0 and min(J2) > 1, "E6: J en r = 2 es mayor que 1 con las tres rejillas porque G es 0")
+    a.cierto(mF < mC < mG, "E6: las dos medianas apuntan a regularidad")
     textos(6, ["0", "96", "0", "100", "9600", "1", "0.5", "95.5", "0.5", "99.5", "dos", "1", "0", "12", "0.25", "2",
-               "4", "6", "8", "1", "1", "2", "4", "6", "2"], [],
-           [f"{al_v.min():.1f}", "mitad", f"{np.median(al_v):.1f}", f"{rF:g}", "dos", "1", "2", "11"])
+               "4", "6", "8", "1", "1", "2", "4", "6", "2", "dos", "0.5", "0.25", "1", "0", "2", "6", "tres", "2"], [],
+           [f"{al_v.min():.1f}", "mitad", f"{mG:.1f}", f"{mC:.1f}", "mitad", f"{mF:.1f}", "dos", "1", "2",
+            _men(d2[0], 4), "1", f"{d2[1]:.4f}", f"{d2[2]:.4f}", "dos", "6", f"{min(d6):.3f}",
+            f"{max(d6):.3f}", "2", "1", "tres", "0", "11", "11"])
+    sentido(6, mF < mC < mG, ["apuntan a regularidad", "el signo lo pone la rejilla"], ["apuntan a agrupamiento"])
     # --- E7 -------------------------------------------------------------
     s7 = sed[(sed.sector == "No oficial").values]
     z = np.c_[s7.geometry.x.values, s7.geometry.y.values]
@@ -970,13 +1020,15 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
               float(np.median(d7)), float(np.median(d7u)), len(U), l7, l7u])
     textos(7, ["0"], ["dos", "cero"], [len(rep), len(grupos), f"{100 * G0:.1f}", "cero", _mil(np.median(d7)),
                                        _mil(np.median(d7u)), f"{l7:.2f}", f"{l7u:.2f}"])
+    sentido(7, int((grupos > 1).sum()) == len(grupos), ["se conservan", "colapsar quitaría", "si se ignoran los pesos"],
+            ["se colapsan"])
     # --- E8 -------------------------------------------------------------
     px = np.array([2, 2.3, 7, 7.4, 5, 1.]); py = np.array([2, 2.4, 4, 4.3, 1, 5.])
     mx, my = px.copy(), py.copy(); mx[1], my[1] = 3.5, 3
 
     def K6(x, y, r):
         dx, dy = np.abs(x[:, None] - x[None, :]), np.abs(y[:, None] - y[None, :])
-        d = np.hypot(dx, dy)
+        d = np.round(np.hypot(dx, dy), 9)
         w = 60 / ((10 - dx) * (6 - dy))
         s = (d <= r) & ~np.eye(6, dtype=bool)
         return int(s.sum()), float(w[s].sum()), float(2 * w[s].sum()), d[~np.eye(6, dtype=bool)]
@@ -987,14 +1039,15 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
     r_max, L_max = max(curva, key=lambda par: par[1])
     az = R["e8_azar"]
     filas(8, [c06[0], c06[1], c06[2], c15[2], math.pi * 0.36, math.pi * 2.25, LmR(c06[2], 0.6), LmR(c15[2], 1.5),
-              entre, L_max, float(r_max), m06[0], m06[2], LmR(m06[2], 0.6), LmR(m15[2], 1.5), az[0], az[1], az[2],
+              entre, L_max, f"{r_max:.2f}", m06[0], m06[2], LmR(m06[2], 0.6), LmR(m15[2], 1.5), az[0], az[1], az[2],
               "no, a partir de la curva sola"])
     textos(8, ["seis", "0", "10", "0", "6", "2", "2", "2.3", "2.4", "7", "4", "7.4", "4.3", "5", "1", "1", "5", "1",
                "1", "0.6", "1.5", "0.05", "1.5", "0.01", "0.6", "1.5", "3.5", "3", "seis", "cero",
-               f"{r_max:.2f}", "1.5", "9999", "6", "2026", "0.6", "1.5", "cero", f"{r_max:.2f}", "1.5"], [],
+               "0.51", "1.5", "9999", "6", "2026", "0.6", "1.5", "cero", "0.51", "1.5"], [],
            ["cero", "dos", "0.5", "mitad", f"{c06[2] - m06[2]:.2f}", f"{c06[2]:.2f}", "1.5", "1.5", "seis",
             round(10 * az[1]), "10", "cero", round(100 * az[2]), "100", "0.6", round(1000 * az[0]), "1000", "11",
             "dos", "0.5", "1.5", "cuarto"])
+    sentido(8, az[0] < 0.02 and az[1] > 0.3, ["no se puede escribir a partir de la curva"], ["sí se puede escribir"])
     # --- E9 -------------------------------------------------------------
     p9 = patron("swedishpines")
     dx = np.abs(p9[:, None, 0] - p9[None, :, 0]); dy = np.abs(p9[:, None, 1] - p9[None, :, 1])
@@ -1010,11 +1063,14 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
     an = [anillos(k) for k in (1, 2, 3)]
     en3 = [float(g[hi >= 3][0]) for hi, g in an]
     max9 = [float(g[hi <= 9].max()) for hi, g in an]
-    filas(9, [_junta(f"{x:.3f}" for x in an[1][1]), float(d.min()), int((d <= 5).sum() // 2),
+    filas(9, [_junta(f"{x:.3f}" for x in an[1][1][k:k + 4]) for k in (0, 4, 8)] + [float(d.min()), int((d <= 5).sum() // 2),
               _junta(f"{x:.3f}" for x in en3), _junta(f"{x:.3f}" for x in max9)])
     textos(9, ["96", "100", "1", "0", "24", "1", "2", "3", "2", "dos", "5", "3", "mitad", "3", "tres", "tres"], ["0"],
-           ["mitad", "3", f"{en3[0]:.2f}", f"{en3[1]:.2f}", f"{en3[2]:.2f}", "tres", f"{d.min():.1f}",
+           ["mitad", "3", f"{en3[0]:.2f}", f"{en3[1]:.2f}", f"{en3[2]:.2f}", int((d <= 5).sum() // 2), "5", "tres",
+            f"{d.min():.1f}",
             _mil(10 * d.min()), "9", f"{max(max9):.2f}", "11"])
+    sentido(9, max(max9) < 1, ["hay menos parejas que las esperadas", "lo decide un test global"],
+            ["más parejas que las esperadas"])
     # --- E10 ------------------------------------------------------------
     n10 = len(u_ofi)
     pts = shapely.points(u_ofi)
@@ -1045,39 +1101,57 @@ def audita_ejercicios(a, S, w_urb, w_dc) -> None:
         real = np.array([len(v) - 1 for v in arb_t.query_ball_point(u_ofi, r)])
         s = dist <= r
         tr = 2 * peso[s].sum() / n10
-        tr_c = (peso[s] * (comp[pares[s, 0]].astype(float) + comp[pares[s, 1]])).sum() / comp.sum()
-        a.cierto(abs(tr / R["e10"][k]["trans"] - 1) < 2e-3 and abs(tr_c / R["e10"][k]["trans_c"] - 1) < 2e-3,
+        tr_c = (peso[s] * (cen[pares[s, 0]].astype(float) + cen[pares[s, 1]])).sum() / cen.sum()
+        a.cierto(abs(tr / R["e10"][k]["trans"] - 1) < 2e-3 and abs(tr_c / R["e10"][k]["restringida"] - 1) < 2e-3,
                  f"E10: la traslación a {r} m, por otra vía",
-                 f"{tr:.3f}/{tr_c:.3f} contra {R['e10'][k]['trans']:.3f}/{R['e10'][k]['trans_c']:.3f}")
+                 f"{tr:.3f}/{tr_c:.3f} contra {R['e10'][k]['trans']:.3f}/{R['e10'][k]['restringida']:.3f}")
         p10.append(dict(r=r, completas=int(comp.sum()), incompletas=int((~comp).sum()), centros=int(cen.sum()),
                         crudo=den.mean(), borde=den[cen].mean(), archivo=real.mean(), crudo_c=den[comp].mean(),
                         reales_c=real[comp].mean(), reales_borde=real[cen].mean(), **R["e10"][k]))
     tres = lambda c: _junta(f"{q[c]:.3f}" for q in p10)
     q3 = p10[2]
     filas(10, [tres("crudo"), tres("borde"), _junta(q["centros"] for q in p10), tres("trans"), tres("archivo"),
-               float(al_per.max()), _junta(q["completas"] for q in p10), _junta(q["incompletas"] for q in p10),
-               tres("crudo_c"), tres("trans_c"), tres("reales_c"),
+               int(round(float(al_per.max()))), _junta(q["completas"] for q in p10), _junta(q["incompletas"] for q in p10),
+               tres("crudo_c"), tres("reales_c"), q3["centros"],
+               f"{q3['borde']:.1f} · {q3['restringida']:.1f}",
                f"al menos {q3['archivo']:.1f}; {q3['reales_c']:.1f} donde se puede contar",
                "una corregida, igual en el dato y en las simulaciones"])
     l_resto, l_urb = lam[1], lam[0]
-    textos(10, [_mil(n10), "500", "1000", "3000", "cuatro", "3"], ["cuatro"],
+    textos(10, [_mil(n10), "500", "1000", "3000", "cuatro", "3000", "3"], ["cuatro"],
            [f"{q3['reales_c']:.1f}", "3", q3["completas"], _mil(n10), q3["incompletas"], f"{q3['archivo']:.1f}",
-            f"{q3['crudo_c']:.1f}", f"{q3['trans_c']:.1f}", f"{l_resto:.2f}", f"{l_urb:.2f}", "2", q3["centros"],
+            q3["completas"], f"{q3['crudo_c']:.1f}", _mil(n10), f"{q3['trans']:.1f}", f"{q3['archivo']:.1f}",
+            q3["centros"], "3", f"{q3['borde']:.1f}", f"{q3['restringida']:.1f}", q3["centros"],
             f"{q3['borde']:.1f}", f"{q3['archivo']:.1f}", f"{q3['reales_c']:.1f}", q3["completas"]])
+    a.cierto(q3["restringida"] > 1.15 * q3["borde"],
+             "E10: la traslación restringida se pasa de lo que cuentan sus centros")
+    sentido(10, q3["incompletas"] > 0 and q3["archivo"] < q3["reales_c"],
+            ["es una cota inferior", "no es una cuenta de vecinas que existan", "no de si a ese centro le falta disco"],
+            ["cota superior"])
+    a.cierto("solo es real donde el archivo llega" in S["e10"]["pista"],
+             "E10: la pista dice hasta dónde es real una cuenta")
     # --- E11 ------------------------------------------------------------
     eL, eK = R["e11"]["L"], R["e11"]["K"]
     obsK = {u: 9600 / (len(p9) * (len(p9) - 1)) * w[d <= u].sum() for u in (3, 12, 24)}
     desvK = [obsK[u] - math.pi * u ** 2 for u in (3, 12, 24)]
     desvL = [math.sqrt(obsK[u] / math.pi) - u for u in (3, 12, 24)]
     fuera = [i * 0.25 for i in eL["fuera"]]
+    rr11 = np.arange(97) / 4
+    obs_t = np.array([9600 / (len(p9) * (len(p9) - 1)) * w[d <= u].sum() for u in rr11])
+    o12, o24 = (float(((obs_t - math.pi * rr11 ** 2)[rr11 <= h] ** 2).sum()) for h in (12, 24))
     filas(11, [len(fuera), f"{min(fuera):g} · {max(fuera):g}", eL["p12"], eL["p24"], eK["p12"], eK["p24"],
                _junta(f"{x:.3f}" for x in eK["sd"]), _junta(_men(x) for x in desvK),
-               _junta(f"{x:.3f}" for x in eL["sd"]), _junta(_men(x) for x in desvL), "no: se rotula exploratorio"])
+               _junta(f"{x:.3f}" for x in eL["sd"]), _junta(_men(x) for x in desvL),
+               f"{100 * (1 - o12 / o24):.0f} % · {100 * eK['lejos']:.0f} %", _junta(f"{x:.0f}" for x in eK["q95"]),
+               f"{o12:.0f} · {o24:.0f}", "no: se rotula exploratorio"])
     a.cierto(len(fuera) == eL["abajo"], "E11: la banda solo se sale por debajo")
     textos(11, ["0", "12", "999", "71", "2026", "95", "25", "999", "0", "0.25", "24", "97", "0", "24", "0", "12", "0",
                 "24", "5", "3", "12", "24", "6", "9"], [],
            [f"{eL['p12']:.3f}", "tres", "cuatro", "0", "24", round(eK["sd"][2] / eK["sd"][0]), "24", "3",
-            f"{eL['sd'][2] / eL['sd'][0]:.1f}", "24", "12", "0", "24", "6", "9"])
+            f"{eL['sd'][2] / eL['sd'][0]:.1f}", "0", "24", f"{100 * eK['lejos']:.0f}", "12",
+            f"{100 * (1 - o12 / o24):.0f}", "0", "12", "0", "24", "95", f"{eK['q95'][1] / eK['q95'][0]:.1f}",
+            f"{o24 / o12:.2f}", "6", "9"])
+    sentido(11, eK["p24"] > 0.1 and eK["lejos"] > 0.85 and o24 / o12 < 1.5,
+            ["El p se rotula exploratorio", "no la señal"], ["sigue siendo confirmatorio"])
     # --- Lo que antes decían dos ejercicios y ahora dice la prosa -------
     mc11 = S["m11_celulas"]
     for clave, k in (("dclf_K_completo", "completo"), ("dclf_K_corto", "corto"), ("dclf_L", "L")):

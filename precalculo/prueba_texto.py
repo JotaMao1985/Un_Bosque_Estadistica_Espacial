@@ -2050,7 +2050,7 @@ def defectos_cap4() -> list[tuple[str, str, str]]:
         ("el titular del ejercicio 1 vuelve a la coma",
          "hay 1.9 colegios oficiales por kilómetro", "hay 1,9 colegios oficiales por kilómetro"),
         ("el titular del quiz vuelve a la coma",
-         "«en Bogotá hay 5.7 colegios por km²»", "«en Bogotá hay 5,7 colegios por km²»"),
+         "«en Bogotá hay 5.7 sedes educativas por km²»", "«en Bogotá hay 5,7 sedes educativas por km²»"),
     ]
 
 

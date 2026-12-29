@@ -4316,6 +4316,9 @@ solucion_cap4 <- function() {
      "E1: la envolvente ya no abarca más área que el D.C. ni suelo fuera de él")
   veces <- v1$urbana$lambda_km2 / v1$distrito$lambda_km2
   si(veces > 3.5 && veces < 4.5, "E1: la lectura dice que la cifra del Distrito es unas cuatro veces menor")
+  est1 <- length(unique(sedes$dane_est[sedes$sector == "Oficial"][dentro_de(ofi, URB)]))
+  lam_est1 <- est1 / v1$urbana$area_km2
+  si(est1 < v1$urbana$n, "E1: ya no hay establecimientos con más de una sede")
   E$e1 <- uno("La ventana de las sedes oficiales", 1,
     paste("Las sedes oficiales son las filas de `taller2_sedes.gpkg` con `sector == \"Oficial\"` (EPSG:9377,",
           "metros). Calcula su intensidad, en sedes por km², con tres ventanas: el perímetro urbano",
@@ -4323,7 +4326,7 @@ solucion_cap4 <- function() {
           "propias sedes oficiales (todas, también las de fuera del Distrito). En cada ventana cuenta solo las sedes",
           "que caen en ella, con las del contorno dentro. (a) Da n, el área y λ en las tres ventanas. (b) Un informe",
           sprintf("dice «en Bogotá hay %s colegios oficiales por kilómetro cuadrado».", f1(v1$urbana$lambda_km2)),
-          "¿Qué ventana sostiene la frase? Reescríbela para que sea verdadera. (c) La envolvente convexa no deja",
+          "¿Qué ventana sostiene la cifra, y qué cuenta? Reescríbela para que sea verdadera. (c) La envolvente convexa no deja",
           "fuera ninguna sede. ¿Por qué eso no la hace la ventana neutral? Compara su área con la del Distrito y",
           "mide cuánta queda fuera de él."),
     "Antes de dividir, cuenta cuántas sedes quedan en cada recinto: el numerador también cambia. El contorno de la envolvente lo ponen los puntos.",
@@ -4337,15 +4340,19 @@ solucion_cap4 <- function() {
          fila("(a) λ del Distrito", v1$distrito$lambda_km2),
          fila("(a) λ de la envolvente", v1$convexa$lambda_km2),
          fila("(b) Ventana que sostiene la frase", "perímetro urbano"),
+         fila("(b) Establecimientos (`dane_est`) distintos en el perímetro urbano", est1),
+         fila("(b) Establecimientos por km² en el perímetro urbano", r10(lam_est1)),
          fila("(c) Área de la envolvente entre la del Distrito", razon),
          fila("(c) Área de la envolvente fuera del Distrito (km²)", fuera_dc_km2)),
     list(urbana = v1$urbana, distrito = v1$distrito, convexa = v1$convexa, razon_area = razon,
-         fuera_dc_km2 = fuera_dc_km2),
-    paste(sprintf(paste("La frase solo vale con el perímetro urbano, y tiene que decirlo: %s sedes oficiales por km²",
-                        "de suelo urbano, contando las %s que caen dentro."), f1(v1$urbana$lambda_km2),
-                  mil(v1$urbana$n)),
-          sprintf(paste("Con el Distrito la cifra es %s, unas cuatro veces menor, sin que haya cambiado ningún",
-                        "colegio."), f2(v1$distrito$lambda_km2)),
+         fuera_dc_km2 = fuera_dc_km2, establecimientos = est1, lambda_est_km2 = r10(lam_est1)),
+    paste(sprintf(paste("La cifra solo vale con el perímetro urbano y contando sedes, y la frase tiene que decir las dos",
+                        "cosas: %s sedes oficiales por km² de suelo urbano, contando las %s que caen dentro."),
+                  f1(v1$urbana$lambda_km2), mil(v1$urbana$n)),
+          sprintf(paste("«Colegios» es otra cosa: esas %s sedes son de %s establecimientos (`dane_est`), que darían %s",
+                        "por km²."), mil(v1$urbana$n), mil(est1), f2(lam_est1)),
+          sprintf(paste("Con el Distrito la cifra es %s, unas cuatro veces menor, sin que haya cambiado ninguna",
+                        "sede."), f2(v1$distrito$lambda_km2)),
           sprintf(paste("La envolvente parece no decidir nada porque las contiene todas, pero su contorno lo fijan las",
                         "sedes más extremas: abarca más área que el propio Distrito, y %s km² de ella caen fuera de",
                         "él. Una ventana dice dónde se buscó, y eso no sale de los puntos."), mil(fuera_dc_km2))))
@@ -4390,10 +4397,10 @@ solucion_cap4 <- function() {
     paste(sprintf(paste("No hay una λ que describa el Distrito: la urbana es %s veces la del resto, y el promedio (%s)",
                         "no es la intensidad de ninguna de las dos partes."), f1(lam2[1] / lam2[2]), f2(lam2[3])),
           "La λ de cada recinto es un promedio sobre él, y por eso se publica por partes, diciendo de qué recinto es cada una.",
-          sprintf(paste("Dentro del perímetro ese promedio tampoco describe las celdas (de %d a %d sedes, con esperadas",
-                        "de %s a %s): el índice (%s) supera a su referencia (%s) y el χ² rechaza el Poisson homogéneo."),
+          sprintf(paste("Dentro del perímetro las celdas van de %d a %d sedes, con esperadas de %s a %s: el índice (%s)",
+                        "supera a su referencia (%s) y el χ² rechaza el Poisson homogéneo."),
                   min(O2), max(O2), f1(min(X2e)), f1(max(X2e)), f2(ind2), f2(ref2)),
-          "Lo que falta ahí es una λ que varíe de un lugar a otro, que es el capítulo 5. El rechazo no dice si además las sedes se agrupan."))
+          "No basta, pues, con un Poisson de una sola λ, y el rechazo no dice más: puede que λ cambie de un lugar a otro (capítulo 5) o que las sedes se agrupen con λ constante, o las dos cosas; los conteos no dicen cuál."))
 
   # -------------------------------------------------------------------
   # E3 · módulos 3 y 4 · dos cocientes cercanos a 1
@@ -4470,14 +4477,21 @@ solucion_cap4 <- function() {
   xy4 <- c(d4$x, d4$y)
   si(!any(abs(3 * xy4 - round(3 * xy4)) < 1e-9 & xy4 > 0 & xy4 < 1), "E4: hay un pino sobre una línea de la rejilla")
   si(s4$contraido$dist < 0.6 * s4$original$dist, "E4: la distancia media ya no cae casi a la mitad")
+  set.seed(SEMILLA)
+  sim4 <- replicate(999, R_ing(runifpoint(npoints(pa), square(1))))
+  banda4 <- unname(quantile(sim4, c(0.025, 0.975)))
+  si(s4$contraido$R < banda4[1] && s4$original$R > banda4[1] && s4$original$R < banda4[2],
+     "E4: la banda del azar ya no separa los dos patrones")
   E$e4 <- uno("El mismo χ², otro patrón", 5,
     paste("Con los pinos japoneses (`cap4_regimenes.csv`, `patron == \"japanesepines\"`, ventana [0, 1]×[0, 1]) y la",
           "rejilla 3×3 de celdas iguales, construye un segundo patrón sin sortear nada: acerca cada pino al centro de",
           "su celda hasta la mitad de la distancia, p′ = c + 0.5·(p − c). (a) Comprueba los conteos por celda y el",
           "número esperado, y calcula el χ² y su p (dos colas) para los dos. (b) Calcula para los dos la distancia",
           "media al vecino más próximo y la R de Clark-Evans sin corregir. (c) Un informe dice «el test de cuadrantes",
-          "no rechaza, así que el segundo patrón es compatible con el azar». ¿Qué pondrías al lado del χ² para que no",
-          "se pueda leer así?"),
+          "no rechaza, así que el segundo patrón es compatible con el azar».",
+          sprintf(paste("En 999 patrones de CSR con el mismo n en el mismo cuadrado (semilla 2026), la R sin corregir queda",
+                        "entre %s y %s (cuantiles 2.5 %% y 97.5 %%)."), f2(banda4[1]), f2(banda4[2])),
+          "Lee contra esa banda la R del segundo patrón: ¿qué pondrías al lado del χ² para que no se pueda leer así?"),
     "El χ² solo lee cuántos puntos hay en cada celda. Dibuja los dos patrones con la rejilla encima antes de contestar (c).",
     list(fila("(a) Conteos por celda, de menor a mayor (iguales en los dos)", junta(sort(s4$original$conteos))),
          fila("(a) Esperados por celda", s4$original$esperado),
@@ -4485,13 +4499,16 @@ solucion_cap4 <- function() {
          fila("(b) Distancia media al vecino, original", s4$original$dist),
          fila("(b) Distancia media al vecino, contraído", s4$contraido$dist),
          fila("(b) R, original", s4$original$R), fila("(b) R, contraído", s4$contraido$R),
+         fila("(c) R del azar con el mismo n (2.5 % · 97.5 %)", junta(f3(banda4))),
          fila("(c) Lo que se reporta al lado", "una medida de distancias, contra su referencia")),
-    list(original = s4$original, contraido = s4$contraido),
+    list(original = s4$original, contraido = s4$contraido, banda = I(r10(banda4))),
     paste(sprintf(paste("El χ² es idéntico (%s) porque los conteos lo son, y en ninguno rechaza (p = %s). La distancia",
                         "media al vecino cae casi a la mitad, de %s a %s, y la R pasa de %s a %s: el segundo patrón son",
                         "nueve grumos, puestos ahí a propósito."), f2(s4$original$chi2), f3(s4$original$p_valor),
                   f3(s4$original$dist), f3(s4$contraido$dist), f2(s4$original$R), f2(s4$contraido$R)),
-          "El test no está mal: contesta otra pregunta. Al lado hay que poner algo que mida distancias, leído contra su referencia (una R sola tampoco decide: módulo 4)."))
+          sprintf(paste("El test no está mal: contesta otra pregunta. Al lado hay que poner algo que mida distancias, leído",
+                        "contra su referencia: la R de %s queda por debajo de la banda del azar (%s a %s), y una R sin su",
+                        "referencia tampoco decide (módulo 4)."), f2(s4$contraido$R), f2(banda4[1]), f2(banda4[2]))))
 
   # -------------------------------------------------------------------
   # E5 · módulo 6 · la rejilla que decide
@@ -4558,43 +4575,67 @@ solucion_cap4 <- function() {
   csr6 <- 1 - exp(-lam6 * pi * r6^2)
   J <- (1 - G) / (1 - Fr)
   en <- match(c(2, 4, 6, 8), r6)
-  # desde qué r F queda por encima de la CSR en todo lo que sigue
-  r_F <- r6[max(which(Fr <= csr6 & r6 > 0)) + 1]
+  # tres rejillas de sitios: la del enunciado y dos más, para ver qué signo de F − CSR aguanta el cambio
+  rejillas <- list(sitios, expand.grid(x = seq(0.25, 95.75, 0.5), y = seq(0.25, 99.75, 0.5)),
+                   expand.grid(x = 0:96, y = 0:100))
+  reja <- lapply(rejillas, function(s) {
+    d <- nncross(ppp(s$x, s$y, window = W6), p6, what = "dist")
+    b <- pmin(s$x, 96 - s$x, s$y, 100 - s$y)
+    F26 <- sapply(c(2, 6), function(u) mean(d[b > u] <= u))
+    G2 <- mean(al_vecino[borde_p > 2] <= 2)
+    list(n = nrow(s), dif = F26 - csr6[match(c(2, 6), r6)], J2 = (1 - G2) / (1 - F26[1]))
+  })
+  n_reja <- sapply(reja, `[[`, "n")
+  dif2 <- sapply(reja, function(z) z$dif[1]); dif6 <- sapply(reja, function(z) z$dif[2])
+  dmin <- min(al_vecino); med_g <- median(al_vecino); med_f <- median(al_punto)
+  med_c <- sqrt(log(2) / (pi * lam6))
   si(all(G[-1] <= csr6[-1]) && G[en[1]] == 0, "E6: G ya no queda bajo la CSR en todo el tramo")
-  si(r_F >= 3.5 && r_F <= 4.5, "E6: la lectura y el enunciado cuentan con F sobre la CSR desde unos 4 dm")
-  si(Fr[en[1]] < csr6[en[1]], "E6: F en r = 2 ya no queda por debajo de la CSR")
+  si(dif2[1] < 0 && all(dif2[2:3] > 0), "E6: el signo de F − CSR en r = 2 ya no cambia con la rejilla")
+  si(all(dif6 > 0.1), "E6: F ya no queda claramente sobre la CSR en r = 6 con las tres rejillas")
+  si(all(sapply(reja, `[[`, "J2") > 1), "E6: J en r = 2 ya no es mayor que 1 con las tres rejillas")
   si(all(J[r6 > 0 & Fr <= 0.9] >= 1), "E6: J ya no es 1 o más mientras F no pasa de 0.9")
-  dmin <- min(al_vecino); med_g <- median(al_vecino)
-  si(dmin > 2.2 && med_g > 8 && med_g < 8.5, "E6: la lectura dice que no hay vecinos a menos de 2.2 dm y la mitad lo encuentra hacia los 8")
+  si(med_f < med_c && med_c < med_g, "E6: las medianas ya no apuntan las dos a regularidad")
+  men <- function(x) gsub("-", "\u2212", x, fixed = TRUE)
   E$e6 <- uno("G y F en los pinos suecos", 7,
     paste("Toma los pinos suecos (`patron == \"swedishpines\"`), ventana [0, 96]×[0, 100] decímetros. Calcula G con las",
           "distancias de cada pino a su vecino y F con las de 9600 sitios (los centros de celdas de 1 dm: x = 0.5, …,",
           "95.5; y = 0.5, …, 99.5) al pino más próximo, las dos por muestra reducida: en cada r solo cuentan los",
           "pinos, o sitios, a más de r del borde. No uses `Fest()`, `Jest()` ni `distmap()` de un `ppp`. (a) Dibuja",
           "G, F y 1 − exp(−λπr²) para r de 0 a 12 dm (paso 0.25) y da sus valores en r = 2, 4, 6 y 8. (b) Di desde",
-          "dónde mide cada curva y a qué régimen apunta. (c) Calcula J = (1 − G)/(1 − F) en r = 2, 4 y 6. ¿Desde qué r",
-          "se puede leer el régimen en F, y por qué no basta mirar r = 2?"),
-    "Una curva que arranca tarde dice que los vecinos están lejos; una que sube pronto desde sitios cualesquiera, que hay pocos huecos grandes. Compara sobre un tramo, no en un punto.",
+          "dónde mide cada curva y a qué régimen apunta. (c) Calcula J = (1 − G)/(1 − F) en r = 2, 4 y 6, y compara las",
+          "medianas de las distancias de G y de F con la de la CSR, √(ln 2/(πλ)). Repite F con dos rejillas de sitios",
+          "más, los centros de celdas de 0.5 dm (desde 0.25) y los nodos cada 1 dm (desde 0, con el contorno), cuenta",
+          "cuántos sitios tiene cada una y da F − CSR en r = 2 y en r = 6 con las tres. ¿Por qué no basta mirar r = 2?"),
+    "Cada curva se compara con la de la CSR sobre un tramo y no en un punto. Antes de leer un signo, pregúntate de dónde salen los sitios de F.",
     list(fila("(a) G en r = 2, 4, 6, 8 dm", junta(f4(G[en]))), fila("(a) F en r = 2, 4, 6, 8 dm", junta(f4(Fr[en]))),
          fila("(a) CSR en r = 2, 4, 6, 8 dm", junta(f4(csr6[en]))),
          fila("(b) Régimen al que apuntan", "regular: G por debajo y F por encima"),
+         fila("(b) Distancia mínima entre dos pinos (dm)", r10(dmin)),
          fila("(c) J en r = 2, 4, 6 dm", junta(f2(J[en[1:3]]))),
-         fila("(c) r desde el que F queda por encima de la CSR (dm)", r10(r_F)),
-         fila("(c) Distancia mínima entre dos pinos (dm)", r10(dmin)),
-         fila("(c) Mediana de la distancia al vecino (dm)", r10(med_g))),
+         fila("(c) Mediana de la distancia al vecino, G (dm)", r10(med_g)),
+         fila("(c) Mediana de la distancia de sitio a pino, F (dm)", r10(med_f)),
+         fila("(c) Mediana de la CSR (dm)", r10(med_c)),
+         fila("(c) Sitios: centros de 1 dm · centros de 0.5 dm · nodos", junta(n_reja)),
+         fila("(c) F − CSR en r = 2 dm, con las tres rejillas", junta(men(f4(dif2)))),
+         fila("(c) F − CSR en r = 6 dm, con las tres rejillas", junta(men(f4(dif6))))),
     list(r = I(c(2, 4, 6, 8)), G = I(r10(G[en])), F = I(r10(Fr[en])), csr = I(r10(csr6[en])), J = I(r10(J[en[1:3]])),
-         r_F = r10(r_F), dmin = r10(dmin), mediana_G = r10(med_g), mediana_F = r10(median(al_punto)),
-         mediana_csr = r10(sqrt(log(2) / (pi * lam6))), n_sitios = nrow(sitios)),
+         dmin = r10(dmin), mediana_G = r10(med_g), mediana_F = r10(med_f), mediana_csr = r10(med_c),
+         n_sitios = nrow(sitios), rejillas_n = I(as.integer(n_reja)), dif_r2 = I(r10(dif2)), dif_r6 = I(r10(dif6))),
     paste(sprintf(paste("G mide desde los pinos y queda bajo la CSR en todo el tramo: no hay ningún vecino a menos de",
-                        "%s dm y la mitad de los pinos solo lo encuentra a unos %s dm."), f1(dmin), f1(med_g)),
-          sprintf(paste("F mide desde sitios que no son pinos y, desde %s dm, queda por encima: quedan menos huecos",
-                        "grandes que al azar. Las dos apuntan a regularidad, y J es mayor que 1."), r_F),
-          "En r = 2 dm F está apenas por debajo de la CSR: en distancias tan cortas esa diferencia no dice nada. Que la separación sea más que azar lo decide una envolvente (ejercicio 11)."))
+                        "%s dm, y la mitad de los pinos solo lo encuentra a unos %s dm, cuando al azar serían %s."),
+                  f1(dmin), f1(med_g), f1(med_c)),
+          sprintf(paste("F mide desde sitios que no son pinos, y la mitad de ellos llega a un pino en %s dm, antes que al",
+                        "azar: quedan menos huecos grandes. Las dos apuntan a regularidad, y J es mayor que 1."), f1(med_f)),
+          sprintf(paste("En r = 2 dm F − CSR vale %s con los centros de 1 dm, y %s y %s con las otras dos rejillas: el",
+                        "signo lo pone la rejilla de sitios. En r = 6 dm va de %s a %s",
+                        "y no cambia de signo."), men(f4(dif2[1])), f4(dif2[2]), f4(dif2[3]), f3(min(dif6)), f3(max(dif6))),
+          "J en r = 2 es mayor que 1 con las tres porque ahí G vale 0: eso lo aporta G, no F.",
+          "Si la separación es más que azar lo decide un test global hecho con la propia función (módulo 11); el del ejercicio 11 es de L, no de G ni de F."))
 
   # -------------------------------------------------------------------
-  # E7 · módulo 7 · dos colegios en la misma coordenada
+  # E7 · módulo 7 · dos sedes en la misma coordenada
   # -------------------------------------------------------------------
-  message("  E7 · dos colegios en la misma coordenada")
+  message("  E7 · dos sedes en la misma coordenada")
   s7 <- sedes[sedes$sector == "No oficial", ]
   xy7 <- st_coordinates(s7); k7 <- dentro_de(xy7, URB); s7 <- s7[k7, ]; xy7 <- xy7[k7, ]
   p7 <- ppp(xy7[, 1], xy7[, 2], window = URB)
@@ -4608,13 +4649,13 @@ solucion_cap4 <- function() {
   l7 <- npoints(p7) / area.owin(URB) * 1e6; l7u <- npoints(u7) / area.owin(URB) * 1e6
   si(distintos == sitios7, "E7: ya hay un sitio con sedes del mismo establecimiento")
   si(R7u > R7 && m7u > m7a, "E7: al colapsar ya no suben R y la mediana")
-  E$e7 <- uno("Dos colegios en la misma coordenada", 7,
+  E$e7 <- uno("Dos sedes en la misma coordenada", 7,
     paste("Toma las sedes con `sector == \"No oficial\"` dentro del perímetro urbano. (a) ¿Cuántas comparten",
           "coordenada exacta con otra del mismo grupo, en cuántos sitios, y cuánto vale la G sin corregir en r = 0?",
           "(b) Mira `dane_est` en esos sitios: ¿son el mismo establecimiento o distintos? (c) Calcula la R de",
           "Clark-Evans sin corregir y la mediana de la distancia al vecino con todas las sedes y dejando una por",
           "coordenada. Calcula también las sedes por km² contando sedes y contando sitios. Decide: para estudiar a qué",
-          "distancia de un colegio privado hay otro, ¿colapsas, ponderas o conservas? ¿Y si la pregunta fuera sobre",
+          "distancia de una sede privada hay otra, ¿colapsas, ponderas o conservas? ¿Y si la pregunta fuera sobre",
           "edificios?"),
     "Dos filas en la misma coordenada son vecinas a distancia cero. Antes de borrar una, averigua qué es cada una.",
     list(fila("(a) Sedes no oficiales en el perímetro", npoints(p7)),
@@ -4633,13 +4674,13 @@ solucion_cap4 <- function() {
          mediana_unicas = r10(m7u), n_unicas = npoints(u7), lambda = r10(l7), lambda_sitios = r10(l7u)),
     paste(sprintf(paste("Las %d sedes que comparten coordenada son de establecimientos distintos en los %d sitios: no",
                         "son registros repetidos."), sum(rep7), sitios7),
-          sprintf(paste("Para la pregunta sobre colegios se conservan y se declara el %s %% a distancia cero; colapsar",
-                        "quitaría colegios que existen y subiría la mediana de %s a %s m."), f1(100 * G0),
+          sprintf(paste("Para la pregunta sobre sedes se conservan y se declara el %s %% a distancia cero; colapsar",
+                        "quitaría sedes que existen y subiría la mediana de %s a %s m."), f1(100 * G0),
                   mil(m7a), mil(m7u)),
           sprintf(paste("Ponderar (un punto por sitio con peso igual a su número de sedes) conserva la cuenta, %s sedes",
-                        "por km² y no %s, pero las distancias se miden entre sitios: la mediana y la R son las de «una",
-                        "por coordenada», porque un peso no dice a qué distancia está el vecino. Ponderar sirve para",
-                        "contar (λ, cuadrantes), no para la distancia entre colegios."), f2(l7), f2(l7u)),
+                        "por km² y no %s. Las distancias se miden entre sitios: si se ignoran los pesos, la mediana y la R",
+                        "son las de «una por coordenada». Ponderar sirve aquí para contar (λ, cuadrantes); una distancia",
+                        "ponderada sería otra cifra, que no se calcula."), f2(l7), f2(l7u)),
           "Si la pregunta es por edificios o locales, se cuenta una vez por coordenada, pero el archivo no dice si una coordenada compartida es un mismo edificio o una ubicación aproximada, y eso también se declara."))
 
   # -------------------------------------------------------------------
@@ -4649,7 +4690,7 @@ solucion_cap4 <- function() {
   a8 <- 10; b8 <- 6
   curva <- function(x, y, r) {
     n <- length(x)
-    dx <- abs(outer(x, x, "-")); dy <- abs(outer(y, y, "-")); d <- sqrt(dx^2 + dy^2)
+    dx <- abs(outer(x, x, "-")); dy <- abs(outer(y, y, "-")); d <- round(sqrt(dx^2 + dy^2), 9)
     w <- a8 * b8 / ((a8 - dx) * (b8 - dy)); s <- row(d) != col(d) & d <= r
     list(parejas = sum(s), suma = sum(w[s]), K = a8 * b8 / (n * (n - 1)) * sum(w[s]), d = d[row(d) != col(d)])
   }
@@ -4658,7 +4699,7 @@ solucion_cap4 <- function() {
   LmR <- function(K, r) sqrt(K / pi) - r
   c06 <- curva(x8, y8, 0.6); c15 <- curva(x8, y8, 1.5); m06 <- curva(x8b, y8b, 0.6); m15 <- curva(x8b, y8b, 1.5)
   entre <- sum(c06$d > 0.6 & c06$d <= 1.5)
-  rr <- seq(0.05, 1.5, 0.01)
+  rr <- round(seq(0.05, 1.5, 0.01), 2)
   Lr <- sapply(rr, function(u) LmR(curva(x8, y8, u)$K, u))
   imax <- which.max(Lr); r_max <- rr[imax]
   set.seed(SEMILLA)
@@ -4672,15 +4713,15 @@ solucion_cap4 <- function() {
   })
   azar <- rowMeans(res)
   si(isTRUE(all.equal(c06$K, c15$K)) && entre == 0, "E8: la lectura y la tabla cuentan con que entre 0.6 y 1.5 no entra ninguna pareja")
-  si(all(Lr[rr >= 0.51 - 1e-9] > 0) && all(diff(Lr[imax:length(Lr)]) < 0) && abs(r_max - 0.51) < 1e-9,
-     "E8: L − r ya no hace su máximo en 0.51 y baja sin volver a cero")
+  si(all(Lr[rr >= 0.51 - 1e-9] > 0) && all(diff(Lr[imax:length(Lr)]) < 0) && abs(r_max - 0.5) < 1e-9,
+     "E8: L − r ya no hace su máximo en 0.50 y baja sin volver a cero")
   si(m06$K < 0.55 * c06$K && LmR(m15$K, 1.5) < 0, "E8: con B movido ya no se pierde la mitad de K ni cambia de signo L − r en 1.5")
   si(azar[1] < 0.02 && azar[2] > 0.3 && azar[2] < 0.5 && azar[3] > 0.05 && azar[3] < 0.12,
      "E8: las frecuencias bajo CSR se salen de lo que dice la lectura")
   E$e8 <- uno("K a mano con seis puntos", 8,
     paste("Seis puntos (metros) en la ventana [0, 10]×[0, 6]: A(2, 2), B(2.3, 2.4), C(7, 4), D(7.4, 4.3), E(5, 1) y",
-          "F(1, 5). Usa K̂(r) = |W|/(n(n−1)) · Σ w_ij·1{d_ij ≤ r} sobre parejas ordenadas, con el peso de traslación",
-          "w_ij = ab/((a − |Δx|)(b − |Δy|)). (a) Calcula K̂ y L − r en r = 0.6 m y r = 1.5 m, anotando las parejas que",
+          "F(1, 5). Usa \\(\\hat K(r) = \\frac{|W|}{n(n-1)} \\sum w_{ij}\\,\\mathbf{1}\\{d_{ij} \\le r\\}\\) sobre parejas",
+          "ordenadas, con el peso de traslación \\(w_{ij} = \\frac{ab}{(a-|\\Delta x|)(b-|\\Delta y|)}\\). (a) Calcula K̂ y L − r en r = 0.6 m y r = 1.5 m, anotando las parejas que",
           "entran, y dibuja L − r de 0.05 a 1.5 m (paso 0.01). ¿Cuántas parejas tienen distancia entre 0.6 y 1.5 m?",
           "(b) Mueve solo B a (3.5, 3) y repite. ¿Cuánto de K̂ ponía esa pareja? (c) Con los seis puntos originales,",
           "L − r está sobre cero en todo el tramo de 0.51 a 1.5 m, y alguien escribe «el patrón está agrupado».",
@@ -4694,7 +4735,7 @@ solucion_cap4 <- function() {
          fila("(a) π r² en 0.6 m", r10(pi * 0.6^2)), fila("(a) π r² en 1.5 m", r10(pi * 1.5^2)),
          fila("(a) L − r en 0.6 m", r10(LmR(c06$K, 0.6))), fila("(a) L − r en 1.5 m", r10(LmR(c15$K, 1.5))),
          fila("(a) Parejas con distancia entre 0.6 y 1.5 m", as.integer(entre)),
-         fila("(a) Máximo de L − r (m)", r10(Lr[imax])), fila("(a) r del máximo (m)", r10(r_max)),
+         fila("(a) Máximo de L − r (m)", r10(Lr[imax])), fila("(a) r del máximo (m)", f2(r_max)),
          fila("(b) Con B movido: parejas ordenadas en 0.6 m", as.integer(m06$parejas)),
          fila("(b) Con B movido: K̂ (m²)", r10(m06$K)),
          fila("(b) Con B movido: L − r en 0.6 m", r10(LmR(m06$K, 0.6))),
@@ -4746,18 +4787,20 @@ solucion_cap4 <- function() {
           "«a 3 dm hay menos de la mitad de las parejas que al azar». Lee g en el anillo que contiene los 3 dm con los",
           "tres anchos y decide qué frase sobre las distancias cortas se sostiene con los tres."),
     "g = 0 en un anillo dice que no se observó ninguna pareja, no que sea imposible. El ancho del anillo es una decisión: cámbialo y mira cuánto se mueve el número.",
-    list(fila("(a) g en los anillos de 2 dm, de 0 a 24", junta(f3(g2))),
+    list(fila("(a) g en los anillos de 2 dm, de 0 a 8", junta(f3(g2[1:4]))),
+         fila("(a) g en los anillos de 2 dm, de 8 a 16", junta(f3(g2[5:8]))),
+         fila("(a) g en los anillos de 2 dm, de 16 a 24", junta(f3(g2[9:12]))),
          fila("(b) Distancia mínima entre dos pinos (dm)", r10(dmin9)),
          fila("(b) Parejas a 5 dm o menos", as.integer(cerca5)),
          fila("(c) g en el anillo que contiene 3 dm: anchos 1 · 2 · 3 dm", junta(f3(en3))),
          fila("(c) Mayor g en los anillos que terminan en 9 dm o antes: anchos 1 · 2 · 3", junta(f3(max9)))),
     list(g2 = I(r10(g2)), dmin = r10(dmin9), parejas5 = as.integer(cerca5), en3 = I(r10(en3)), max9 = I(r10(max9))),
-    paste(sprintf(paste("«Menos de la mitad» depende del anillo: a 3 dm g vale %s, %s o %s según el ancho, porque las",
-                        "parejas son muy pocas."), f2(en3[1]), f2(en3[2]), f2(en3[3])),
+    paste(sprintf(paste("«Menos de la mitad» depende del anillo: a 3 dm g vale %s, %s o %s según el ancho, y ahí hay muy",
+                        "pocas parejas: %d a 5 dm o menos."), f2(en3[1]), f2(en3[2]), f2(en3[3]), as.integer(cerca5)),
           sprintf(paste("Lo que aguanta los tres anchos: no se observa ningún par a menos de %s dm (%s cm), y en todos los",
                         "anillos que terminan en 9 dm o antes hay menos parejas que las esperadas bajo CSR (g ≤ %s);",
                         "cuánto menos no se puede decir con una sola cifra."), f1(dmin9), mil(10 * dmin9), f2(max(max9))),
-          "Que no se observe ningún par no quiere decir que no pueda haberlo. Si el déficit es más que azar lo decide una envolvente (ejercicio 11)."))
+          "Que no se observe ningún par no quiere decir que no pueda haberlo. Si el déficit es más que azar lo decide un test global sobre las simulaciones (ejercicio 11)."))
 
   # -------------------------------------------------------------------
   # E10 · módulo 10 · las vecinas que el archivo no trae
@@ -4772,18 +4815,20 @@ solucion_cap4 <- function() {
     cp <- closepairs(p10, r)
     w <- edge.Trans(p10[cp$i], p10[cp$j], W = URB, paired = TRUE)
     dentro <- tabulate(cp$i, n10)
+    restr <- sum(w[centros[cp$i]]) / sum(centros)
     real <- sapply(seq_len(n10), function(k) sum((ofi[, 1] - p10$x[k])^2 + (ofi[, 2] - p10$y[k])^2 <= r^2) - 1)
     list(r = r, completas = sum(completas), incompletas = sum(!completas), centros = sum(centros),
          crudo = r10(mean(dentro)), borde = r10(mean(dentro[centros])), trans = r10(sum(w) / n10),
          archivo = r10(mean(real)), crudo_c = r10(mean(dentro[completas])),
-         trans_c = r10(sum(w[completas[cp$i]]) / sum(completas)), reales_c = r10(mean(real[completas])),
+         restringida = r10(restr), reales_c = r10(mean(real[completas])),
          reales_borde = r10(mean(real[centros])), borde_en_completas = sum(centros & !completas) == 0)
   })
   c10 <- function(c) sapply(b10, `[[`, c)
   lam_resto <- E$e2$solucion$lambda_km2[2]; lam_urb <- E$e2$solucion$lambda_km2[1]
-  si(all(c10("crudo_c") <= c10("reales_c")) && all(c10("reales_c") < c10("trans_c")) &&
-     all(abs(c10("crudo_c") - c10("reales_c")) < abs(c10("trans_c") - c10("reales_c"))),
-     "E10: en las sedes completas la sin corregir ya no queda más cerca que la traslación")
+  si(all(c10("crudo_c") <= c10("reales_c")) && all(c10("reales_c") - c10("crudo_c") < 1),
+     "E10: en las sedes completas la sin corregir ya no queda junto a la real")
+  si(c10("restringida")[3] > 1.15 * c10("borde")[3] && c10("trans")[3] > c10("archivo")[3],
+     "E10: la traslación restringida ya no se pasa de lo que cuentan sus centros")
   si(all(abs(c10("borde") - c10("reales_borde")) < 1e-9) && all(c10("borde_en_completas")),
      "E10: la de borde ya no coincide con lo que hay en sus centros")
   si(c10("borde")[3] > c10("reales_c")[3], "E10: los centros de borde ya no tienen más vecinas que las completas")
@@ -4795,22 +4840,25 @@ solucion_cap4 <- function() {
           "El archivo trae las sedes de Bogotá, no las de los municipios de al lado. Para r = 500, 1000 y 3000 m",
           "calcula el número medio de vecinas oficiales por sede: (i) sin corregir (solo las de dentro del perímetro);",
           "(ii) de borde (solo como centros las sedes a más de r del contorno del perímetro); (iii) de traslación: la",
-          "suma de los pesos de las parejas ordenadas entre el número de centros; (iv) las que trae el archivo,",
+          "suma de los pesos de las parejas ordenadas de todas las sedes entre su número; (iv) las que trae el archivo,",
           "incluidas las de fuera del perímetro. (a) Calcula las cuatro sobre todas las sedes (la de borde, con los",
           "centros que le queden) y da la distancia más allá de la cual la de borde no existe. (b) ¿Para cuántas sedes",
-          "cabe entero el disco de radio r dentro del Distrito Capital? Repite (i), (iii) y (iv) solo sobre ellas.",
-          "¿Qué es la cifra (iv) para las demás? (c) Decide qué escribes como «colegios oficiales que tiene a 3 km, en",
-          "promedio, un colegio oficial», y qué cifra usarías para comparar contra CSR dentro del perímetro."),
-    "Una cuenta de vecinas «reales» solo es real donde el archivo llega. Las cuatro cifras se comparan sobre los mismos centros.",
+          "cabe entero el disco de radio r dentro del Distrito Capital? Repite (i) y (iv) solo sobre ellas. ¿Qué es",
+          "la cifra (iv) para las demás? Aplica además la (iii) solo a las sedes cuyo disco de 3000 m cabe entero en",
+          "el perímetro, a las que no les falta ninguna vecina, y compárala con lo que cuentan. (c) Decide qué escribes como «sedes oficiales que tiene a 3 km, en",
+          "promedio, una sede oficial», y qué cifra usarías para comparar contra CSR dentro del perímetro."),
+    "Una cuenta de vecinas «reales» solo es real donde el archivo llega. De las cuatro cifras, mira cuáles se pueden restringir a unos centros y cuál solo vale para todos.",
     list(fila("(a) Sin corregir, todas (500 · 1000 · 3000 m)", trio("crudo")),
          fila("(a) De borde", trio("borde")), fila("(a) Centros de la de borde", junta(c10("centros"))),
          fila("(a) Traslación, todas", trio("trans")), fila("(a) Las que trae el archivo, todas", trio("archivo")),
-         fila("(a) Mayor distancia de una sede al contorno (m)", r10(max(al_per))),
+         fila("(a) Mayor distancia de una sede al contorno (m)", as.integer(round(max(al_per)))),
          fila("(b) Sedes con el disco entero en el Distrito", junta(c10("completas"))),
          fila("(b) Sedes con el disco cortado", junta(c10("incompletas"))),
          fila("(b) En las de disco entero: sin corregir", trio("crudo_c")),
-         fila("(b) En las de disco entero: traslación", trio("trans_c")),
          fila("(b) En las de disco entero: reales", trio("reales_c")),
+         fila("(b) Sedes con el disco de 3 km dentro del perímetro", c10("centros")[3]),
+         fila("(b) En ellas: vecinas contadas · «traslación» solo sobre ellas",
+              junta(f1(c(c10("borde")[3], c10("restringida")[3])))),
          fila("(c) Para escribir, a 3 km", sprintf("al menos %s; %s donde se puede contar",
                                                    f1(c10("archivo")[3]), f1(c10("reales_c")[3]))),
          fila("(c) Para comparar contra CSR dentro del perímetro", "una corregida, igual en el dato y en las simulaciones")),
@@ -4819,14 +4867,19 @@ solucion_cap4 <- function() {
                         "de las %s."), f1(c10("reales_c")[3]), mil(c10("completas")[3]), mil(n10)),
           sprintf("Para las otras %s la cuenta es una cota inferior, y por eso el %s de todas es un «al menos».",
                   mil(c10("incompletas")[3]), f1(c10("archivo")[3])),
-          sprintf(paste("Sobre las mismas sedes, la sin corregir (%s) queda cerca de la real y la traslación (%s) muy por",
-                        "encima: la traslación supone que al otro lado del perímetro sigue habiendo sedes como dentro, y",
-                        "fuera del perímetro, dentro del Distrito, hay %s sedes oficiales por km² contra %s dentro",
-                        "(ejercicio 2)."), f1(c10("crudo_c")[3]), f1(c10("trans_c")[3]), f2(lam_resto), f2(lam_urb)),
-          "Eso no convierte a la sin corregir en buen estimador de K: aquí acierta porque fuera hay muy poco.",
+          sprintf("En las mismas %s, la sin corregir (%s) queda junto a la real.", mil(c10("completas")[3]),
+                  f1(c10("crudo_c")[3])),
+          sprintf(paste("La traslación, sobre las %s, da %s: no es una cuenta de vecinas que existan, sino lo que habría",
+                        "si el patrón siguiera igual fuera del perímetro, y el archivo solo da «al menos %s»."),
+                  mil(n10), f1(c10("trans")[3]), f1(c10("archivo")[3])),
+          sprintf(paste("Tampoco se restringe a unos centros: en las %s sedes cuyo disco de 3 km cabe en el perímetro no",
+                        "falta nada y se cuentan %s vecinas, y la «traslación» aplicada solo a ellas da %s. El peso depende",
+                        "del desplazamiento de la pareja, no de si a ese centro le falta disco: la corrección vale para la",
+                        "suma sobre todas las sedes."), c10("centros")[3], f1(c10("borde")[3]), f1(c10("restringida")[3])),
+          "La sin corregir no queda por eso como buen estimador de K: la comparación es de estas sedes y de este archivo.",
           sprintf(paste("La de borde cuenta bien en sus %d centros (coincide con la real), pero son sedes interiores, con más",
                         "vecinas (%s), y no representan a las demás."), c10("centros")[3], f1(c10("borde")[3])),
-          sprintf("Se escribe: «al menos %s en promedio; %s en las %s sedes en que se puede contar».",
+          sprintf("Se escribe: «al menos %s sedes oficiales en promedio; %s en las %s sedes en que se puede contar».",
                   f1(c10("archivo")[3]), f1(c10("reales_c")[3]), mil(c10("completas")[3])),
           "Para contrastar contra CSR dentro del perímetro se usa una cifra corregida, la misma en el dato y en las simulaciones, porque ahí la pregunta es por el patrón dentro de esa ventana."))
 
@@ -4853,6 +4906,15 @@ solucion_cap4 <- function() {
     list(sd = I(r10(apply(sim[k, ], 1, sd))), desv = I(r10((e$obs - e$theo)[k])))
   }
   aK <- azar_de(K11); aL <- azar_de(L11)
+  # la suma de cuadrados de K, partida en r <= 12 y r > 12: lo observado frente a las 999 simulaciones
+  simK <- as.matrix(as.data.frame(attr(K11, "simfuns")))[, -1]
+  suma_K <- function(f, h) { m <- K11$r <= h; sum((f[m] - K11$theo[m])^2) }
+  obs12 <- suma_K(K11$obs, 12); obs24 <- suma_K(K11$obs, 24)
+  sim12 <- apply(simK, 2, suma_K, h = 12); sim24 <- apply(simK, 2, suma_K, h = 24)
+  lejos_obs <- 1 - obs12 / obs24; lejos_sim <- 1 - sum(sim12) / sum(sim24)
+  q95 <- c(quantile(sim12, 0.95, names = FALSE), quantile(sim24, 0.95, names = FALSE))
+  si(lejos_obs < 0.3 && lejos_sim > 0.85 && q95[2] / q95[1] > 10 && obs24 / obs12 < 1.5,
+     "E11: las distancias largas ya no agrandan el umbral sin agrandar lo observado")
   si(sum(fuera) == sum(bajo) && sum(bajo) > 0, "E11: la banda puntual ya no se sale solo por debajo")
   si(p_L12 < 0.01 && p_L24 < 0.05 && p_K12 < 0.05 && p_K24 > 0.1, "E11: las cuatro versiones del DCLF ya no dan 3 rechazos y una K completa que no")
   si(aK$sd[3] / aK$sd[1] > 8 && aL$sd[3] / aL$sd[1] < 2 && abs(aK$desv[3]) < abs(aK$desv[2]),
@@ -4876,17 +4938,24 @@ solucion_cap4 <- function() {
          fila("(c) K observada − teórica en esos r", junta(menos(f3(aK$desv)))),
          fila("(c) Desviación típica de L, en r = 3 · 12 · 24", junta(f3(aL$sd))),
          fila("(c) L observada − teórica en esos r", junta(menos(f3(aL$desv)))),
+         fila("(c) Parte de la suma de K que ponen las r mayores que 12 dm: observado · simulaciones",
+              sprintf("%.0f %% · %.0f %%", 100 * lejos_obs, 100 * lejos_sim)),
+         fila("(c) Cuantil 95 de la suma de K entre simulaciones: [0, 12] · [0, 24]", junta(sprintf("%.0f", q95))),
+         fila("(c) Suma de K observada: [0, 12] · [0, 24]", junta(sprintf("%.0f", c(obs12, obs24)))),
          fila("(d) ¿Vale como declaración previa?", "no: se rotula exploratorio")),
     list(fuera = as.integer(sum(fuera)), por_debajo = as.integer(sum(bajo)), r_desde = r10(min(r11[fuera])),
          r_hasta = r10(max(r11[fuera])), p_L12 = signif(p_L12, 6), p_L24 = signif(p_L24, 6),
          p_K12 = signif(p_K12, 6), p_K24 = signif(p_K24, 6), sd_K = aK$sd, desv_K = aK$desv, sd_L = aL$sd,
-         desv_L = aL$desv, nsim = 999L),
+         desv_L = aL$desv, lejos_obs = r10(lejos_obs), lejos_sim = r10(lejos_sim), q95 = I(r10(q95)),
+         suma_obs = I(r10(c(obs12, obs24))), nsim = 999L),
     paste(sprintf(paste("Con el análisis fijado, p = %s, y L queda por debajo de lo que da CSR, en la dirección de la",
                         "regularidad. Tres de las cuatro versiones rechazan; K sobre [0, 24] no."), f3(p_L12)),
           sprintf(paste("La causa se ve medida: la desviación típica de K entre simulaciones es %s veces mayor en r = 24",
-                        "que en r = 3 (la de L, %s veces), y en r = 24 lo observado se aparta menos que en r = 12, así que",
-                        "la suma de cuadrados de [0, 24] la dominan distancias con poca señal."),
-                  round(aK$sd[3] / aK$sd[1]), f1(aL$sd[3] / aL$sd[1])),
+                        "que en r = 3 (la de L, %s veces). En [0, 24] el %s %% de la suma de las simulaciones lo ponen las r",
+                        "mayores que 12 dm, y en lo observado solo el %s %%. Al pasar de [0, 12] a [0, 24], el cuantil 95 de las",
+                        "simulaciones se multiplica por %s y lo observado por %s. Las distancias largas agrandan la vara con que se mide, no la señal."),
+                  round(aK$sd[3] / aK$sd[1]), f1(aL$sd[3] / aL$sd[1]), sprintf("%.0f", 100 * lejos_sim),
+                  sprintf("%.0f", 100 * lejos_obs), f1(q95[2] / q95[1]), f2(obs24 / obs12)),
           "(d) No: quien hizo los ejercicios 6 y 9 ya sabe que el patrón es regular y a qué distancias, y el orden en que aparecen las líneas en la pantalla no lo borra. El p se rotula exploratorio. Para confirmarlo haría falta otra parcela del mismo tipo de bosque, no vista, con este mismo análisis escrito antes y corrido una vez.",
           "El test no dice por qué los árboles guardan distancia, y contar valores fuera de la banda no es un contraste."))
 

@@ -360,9 +360,12 @@ def defectos():
     paso(4, 6, 0.0471717171)
     paso(5, 6, "0.0070 · 0.0102 · 0.1717 · 0.0048 · 0.0704")
     paso(6, 7, 3.17)
+    paso(6, 11, "−0.0035 · −0.0035 · 0.0025")
+    paso(1, 11, 398)
+    paso(4, 9, "0.917 · 1.193")
     paso(7, 9, 171.7171717171)
     paso(8, 18, 0.1717171717)
-    paso(9, 4, "0.766 · 0.748 · 0.517")
+    paso(9, 6, "0.766 · 0.748 · 0.517")
     paso(10, 4, "2.299 · 9.505 · 71.717")
     paso(11, 6, 0.0431717)
     for i, campo, busca, pone in (
@@ -372,12 +375,30 @@ def defectos():
             (4, "enunciado", "0.5", "0.7"), (4, "pista", "dos", "tres"), (4, "lectura", "nueve", "ocho"),
             (5, "enunciado", "9999", "9998"), (5, "lectura", "7.90", "7.17"),
             (6, "enunciado", "9600", "9700"), (6, "lectura", "8.2", "7.2"),
+            (1, "lectura", "388", "398"), (2, "lectura", "se agrupen", "se junten"), (4, "enunciado", "1.19", "1.17"),
+            (6, "lectura", "0.0025", "0.0027"), (6, "enunciado", "0.25)", "0.75)"),
             (7, "enunciado", "r = 0", "r = 1"), (7, "pista", "cero", "tres"), (7, "lectura", "166", "176"),
             (8, "enunciado", "2.3", "2.7"), (8, "lectura", "4 de cada", "5 de cada"),
             (9, "enunciado", "96", "97"), (9, "pista", "g = 0", "g = 1"), (9, "lectura", "22 cm", "27 cm"),
             (10, "enunciado", "3000", "4000"), (10, "pista", "cuatro", "tres"), (10, "lectura", "237", "273"),
             (11, "enunciado", "999", "998"), (11, "lectura", "13 veces", "17 veces")):
         texto(i, campo, busca, pone)
+    paso(10, 12, "67.4 · 71.7")
+    paso(11, 11, "20 % · 71 %")
+    paso(9, 1, "0.000 · 0.748 · 0.132 · 0.171")
+    paso(8, 11, "0.51")
+    # el sentido de cada lectura, sin mover una sola cifra
+    for i, busca, pone in (
+            (1, "y contando sedes", "y contando colegios"), (2, "se agrupen", "se junten"),
+            (3, "no prueba CSR", "prueba CSR"), (4, "contesta otra pregunta", "contesta la misma pregunta"),
+            (5, "La rejilla no se elige por su p", "La rejilla se elige por su p"),
+            (6, "apuntan a regularidad", "apuntan a agrupamiento"), (7, "se conservan", "se colapsan"),
+            (8, "no se puede escribir", "sí se puede escribir"),
+            (9, "hay menos parejas que las esperadas", "hay más parejas que las esperadas"),
+            (10, "es una cota inferior", "es una cota superior"),
+            (11, "El p se rotula exploratorio", "El p sigue siendo confirmatorio")):
+        texto(i, "lectura", busca, pone)
+    texto(10, "pista", "solo es real donde el archivo llega", "es real aunque el archivo no llegue")
     obj("E· un ejercicio se queda sin lectura", "soluciones", lambda s: s["e3"].__setitem__("lectura", ""))
     obj("E· un ejercicio se queda sin pista", "soluciones", lambda s: s["e2"].__setitem__("pista", ""))
     obj("E· un ejercicio declara otro módulo", "soluciones", lambda s: s["e4"].__setitem__("modulos", [6]))
