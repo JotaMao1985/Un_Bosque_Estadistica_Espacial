@@ -4340,7 +4340,7 @@ solucion_cap4 <- function() {
          fila("(a) λ del Distrito", v1$distrito$lambda_km2),
          fila("(a) λ de la envolvente", v1$convexa$lambda_km2),
          fila("(b) Ventana que sostiene la frase", "perímetro urbano"),
-         fila("(b) Establecimientos (`dane_est`) distintos en el perímetro urbano", est1),
+         fila("(b) Establecimientos (dane_est) distintos en el perímetro urbano", est1),
          fila("(b) Establecimientos por km² en el perímetro urbano", r10(lam_est1)),
          fila("(c) Área de la envolvente entre la del Distrito", razon),
          fila("(c) Área de la envolvente fuera del Distrito (km²)", fuera_dc_km2)),

@@ -3460,21 +3460,16 @@ def valor_paso(v):
     return str(v)
 
 
-def esc_celda(t):
-    """El rótulo de un paso, escapado antes de entrar en el `<th>`.
-
-    Los rótulos vienen de `genera_soluciones.R` y se volcaban crudos. Uno
-    traía `r <= 20 % del rango`: se renderiza bien por pura suerte —el
-    tokenizador de HTML5 no abre etiqueta con `<` seguido de un carácter que
-    no es letra— y bastaba un rótulo que empezara por `<a` para partir la
-    tabla. El rótulo ya dice `≤`; esto es el cinturón.
-    """
-    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-
 def _codigo(texto):
-    """El texto de un ejercicio, escapado, con sus `trozos de código` marcados como código."""
-    return re.sub(r"`([^`]+)`", r"<code>\1</code>", _html.escape(texto, quote=False))
+    """El texto de un ejercicio, escapado, con sus `trozos de código` marcados como código.
+
+    El gorro de K̂ (U+0302, combinante) se pierde o se corre en negrita según la fuente del sistema: va en TeX,
+    como en los capítulos 3 y 5. Otra letra con gorro para el ensamblado en vez de publicarse a medias.
+    """
+    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", _html.escape(texto, quote=False)).replace("K\u0302", r"\(\hat K\)")
+    if "\u0302" in t:
+        sys.exit("PARADO: un ejercicio lleva un gorro combinante que no es el de K: " + t[max(0, t.index("\u0302") - 40):][:60])
+    return t
 
 
 # Las tablas de los ejercicios, con la receta del capítulo 3: el rótulo parte renglón y queda fijo, y una celda de
@@ -3484,7 +3479,7 @@ TABLA_EJERCICIO = ('<table class="tabla-ejercicio" style="position:relative; ove
 
 def fila_ejercicio(paso, valor):
     return ('                <tr><th scope="row" style="position:sticky; left:0; z-index:1; max-width:none;">'
-            f'<span style="display:block;">{esc_celda(paso)}</span></th>'
+            f'<span style="display:block;">{_codigo(paso)}</span></th>'
             f'<td><span style="display:block; max-width:44cqw;">{valor_paso(valor)}</span></td></tr>\n')
 
 
