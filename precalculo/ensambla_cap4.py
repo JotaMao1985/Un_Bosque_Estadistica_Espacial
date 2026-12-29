@@ -53,6 +53,7 @@ import pathlib
 import sys
 from baraja_opciones import baraja_documento
 from motores import lee_motor
+import genera_referencias  # noqa: E402  (R4: las citas y las listas, generadas)
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 from pon_boton_indice import aplica as aplica_boton
@@ -164,6 +165,16 @@ def cabecera(num, titulo, ingles, objetivo):
 CIERRE = """    </div>
   </template>
 """
+
+# R4 · T4.1, el molde de los capítulos 1 a 3. La lista de fuentes de cada módulo que cita la escribe
+# `genera_referencias.genera()` entre los dos marcadores, con las obras de las <cite class="cita"> de ESE módulo.
+FUENTES_MODULO = """
+      <aside class="fuentes-modulo" style="margin-top:1.5rem; border-top:1px solid #d9e2dd; padding-top:0.75rem;">
+        <h4 style="margin:0;">Fuentes citadas en este módulo</h4>
+        <!--FUENTES-MODULO:inicio--><!--FUENTES-MODULO:fin-->
+      </aside>
+"""
+CIERRE_FUENTES = FUENTES_MODULO + CIERRE
 
 
 def tabs(etiqueta, r_code, py_code):
@@ -486,9 +497,9 @@ TITULOS = (
     ("El tamaño del cuadrante", "Esto es el MAUP otra vez", "18 min"),
     ("Las funciones G y F", "Distancias al vecino y al espacio vacío, y su cociente J", "27 min"),
     ("La función K de Ripley", "Sus piezas, la L de Besag, y qué ve y qué no", "28 min"),
-    ("La correlación de pares g(r)", "Por qué g es más legible que K, y los ocho resúmenes lado a lado", "27 min"),
+    ("La correlación de pares g(r)", "Por qué g es más legible que K, y los ocho resúmenes lado a lado", "28 min"),
     ("Efectos de borde", "Tres correcciones, y lo que cuestan", "19 min"),
-    ("Envolventes de simulación", "Qué NO es un p-valor de envolvente", "18 min"),
+    ("Envolventes de simulación", "Qué NO es un p-valor de envolvente", "20 min"),
     ("Autoevaluación y ejercicios", "Doce preguntas y cinco ejercicios guiados", "14 min"),
     ("Simulacro del quiz", "Diez preguntas cronometradas, sin corrección", "2 min"),
 )
@@ -549,10 +560,10 @@ MOD1 = cabecera(
 
       <div class="definition" id="proceso-y-patron">
         <h3>Proceso puntual y patrón puntual</h3>
-        <p>Un <strong>proceso puntual</strong> es el mecanismo aleatorio que produce localizaciones en
-          el plano: cada vez que actúa sale un conjunto de puntos distinto y, en general, cuántos son
-          también es aleatorio. Un <strong>patrón puntual</strong> es una realización de ese proceso, es decir, un
-          conjunto concreto de localizaciones observadas dentro de una región W.</p>
+        <p><span data-afirma="c4-m1-01">Un <strong>proceso puntual</strong> es el mecanismo aleatorio que produce localizaciones en
+          el plano: cada vez que actúa sale un conjunto de puntos y, en general, tanto dónde caen como cuántos
+          son es aleatorio <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 129"></cite></span>. <span data-afirma="c4-m1-02">Un <strong>patrón puntual</strong> es una realización de ese proceso, es decir, un
+          conjunto concreto de localizaciones observadas dentro de una región W <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 129; p. 144"></cite></span>.</p>
         <p style="margin-bottom:0;">Del proceso no se ve nada más que el patrón. Todo lo que se diga del
           mecanismo —con cuánta densidad reparte los puntos, si se atraen o se apartan— se infiere de un
           solo patrón, que es el problema de la única realización del módulo 6 del capítulo 1.</p>
@@ -577,14 +588,16 @@ MOD1 = cabecera(
 
       <p>El objeto que representa un patrón puntual en R es un <code>ppp</code>, y tiene dos partes que
         conviene no separar nunca: las coordenadas y la <strong>ventana de
-        observación</strong>. La ventana es la región donde se buscó. No es el marco del
+        observación</strong>. <span data-afirma="c4-m1-03">La ventana es la región donde se buscó <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 144"></cite></span>. No es el marco del
         dibujo ni un adorno del mapa: es la afirmación de que en ese recinto, y solo en
         ese, se habría visto un punto de haberlo.</p>
 
       <p>El archivo trae {firma(ent(m1['sedes_total']))} sedes educativas de Bogotá georreferenciadas
-        —las mismas del capítulo 1, ahora usadas como lo que son—. La pregunta que abre el
+        —las mismas del capítulo 1, ahora usadas como lo que son—. <span data-afirma="c4-m1-04">Las publica la Secretaría de
+        Educación del Distrito en Datos Abiertos Bogotá, con licencia CC BY-SA 4.0 <cite class="cita" data-ref="datosbogota-colegios"></cite></span>. La pregunta que abre el
         capítulo no es sobre ellas sino sobre el recinto: ¿dónde se buscó? Hay dos
-        respuestas defendibles, y las dos están dibujadas abajo.</p>
+        respuestas defendibles, y las dos están dibujadas abajo: <span data-afirma="c4-m1-05">el perímetro urbano del plan de ordenamiento <cite class="cita" data-ref="datosbogota-perimetro"></cite></span>
+        y el Distrito Capital completo, que aquí se arma uniendo sus localidades <cite class="cita" data-ref="datosbogota-localidad"></cite>.</p>
 
 {mapa_html('cap4-urbano', 'Las sedes dentro del perímetro urbano')}
 {mapa_html('cap4-dc', 'Las mismas sedes en el Distrito Capital completo')}
@@ -616,8 +629,8 @@ MOD1 = cabecera(
       </div>
 
       <p>Y ese descarte tiene una propiedad que conviene tener presente: lo hace
-        <code>ppp()</code> por su cuenta, con un aviso que nadie lee. Los cálculos ignoran esas
-        sedes sin fallar, y solo <code>plot()</code> las sigue dibujando —{ent(m1['plot_rechazados'])}
+        <code>ppp()</code> por su cuenta, con un aviso fácil de pasar por alto. <span data-afirma="c4-m1-06">Los cálculos ignoran esas
+        sedes sin fallar, y solo <code>plot()</code> las sigue dibujando <cite class="cita" data-ref="baddeley2021spatstatgeom"></cite></span> —{ent(m1['plot_rechazados'])}
         sobre el perímetro urbano, con otro aviso—, así que el dibujo no delata que el recuento ya
         es otro. <strong>Cambia n sin que nada falle.</strong> Ahí empieza a decidirse el
         resultado, y es la primera de las cuatro decisiones: la ventana.</p>
@@ -689,7 +702,7 @@ print([round(float(dentro_urb.sum() / (v_urb.area / 1e6)), 4),
         {firma(n(m1['urbana']['perimetro_km'], 5), ' km')} para
         {n(m1['urbana']['area_km2'], 5)} km² de superficie. Buena parte del tiempo de cómputo de
         este capítulo sale de esos vértices (módulo 10).</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -733,8 +746,8 @@ MOD2 = cabecera(
     2, "La intensidad λ", "Intensity",
     "Estimar la intensidad por conteo, y ver que un único número solo describe el "
     "patrón si λ es constante — cosa que casi nunca es."
-) + f"""      <p>La intensidad dice cuántos puntos cabe esperar por unidad de área, y puede cambiar de un
-        sitio a otro, así que se define lugar por lugar. Se llama N(A) al número de puntos que el
+) + f"""      <p><span data-afirma="c4-m2-01">La intensidad dice cuántos puntos cabe esperar por unidad de área, y puede cambiar de un
+        sitio a otro, así que se define lugar por lugar <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 162"></cite> <cite class="cita" data-ref="cressie1993statistics" data-loc="p. 623"></cite></span>. Se llama N(A) al número de puntos que el
         proceso pone en una región A de área |A|, y se toma un trozo pequeño du, de área |du|,
         alrededor de un lugar u. La <strong>intensidad en u</strong> es</p>
 
@@ -742,29 +755,29 @@ MOD2 = cabecera(
         $$\\lambda(u) = \\lim_{{|du| \\to 0}} \\frac{{\\mathbb{{E}}[N(du)]}}{{|du|}}$$
       </div>
 
-      <p>Sumada sobre una región da lo que se espera contar en ella,
-        \\(\\mathbb{{E}}[N(A)] = \\int_A \\lambda(u)\\,du\\). Si la intensidad es la misma en todas
-        partes, \\(\\lambda(u) = \\lambda\\), la integral vale \\(\\lambda|A|\\), y por eso la división de
+      <p><span data-afirma="c4-m2-02">Sumada sobre una región da lo que se espera contar en ella,
+        \\(\\mathbb{{E}}[N(A)] = \\int_A \\lambda(u)\\,du\\) <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 162"></cite></span>. Si la intensidad es la misma en todas
+        partes, \\(\\lambda(u) = \\lambda\\), la integral vale \\(\\lambda|A|\\), <span data-afirma="c4-m2-03">y por eso la división de
         n entre el área |W| de la ventana W —los puntos observados por unidad de área— estima λ: su
-        esperanza es λ.
+        esperanza es λ <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 160"></cite></span>.
         Sobre el perímetro urbano da
         {firma(n(m2['lambda_urbana_km2'], 5), ' sedes/km²')}, que es la cifra que el módulo 1
         ya publicó.</p>
 
       <div class="definition" id="estacionariedad">
         <h3>Estacionariedad e isotropía</h3>
-        <p>Un proceso es <strong>estacionario</strong> si trasladarlo no cambia su distribución: las
+        <p><span data-afirma="c4-m2-04">Un proceso es <strong>estacionario</strong> si trasladarlo no cambia su distribución: las
           configuraciones de puntos que pueden aparecer en una región A, y con qué probabilidad, son las
           mismas que en A desplazada a cualquier otro sitio. Es <strong>isotrópico</strong> si tampoco
-          cambia al girarlo. Es la misma idea que el módulo 6 del capítulo 1 aplicó a un campo, pero
+          cambia al girarlo <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 146–147"></cite> <cite class="cita" data-ref="cressie1993statistics" data-loc="p. 628"></cite></span>. Es la misma idea que el módulo 6 del capítulo 1 aplicó a un campo, pero
           aquí se pide más. Allí bastaba con que la media fuera la misma en todo el espacio y que la
           covarianza dependiera solo de la separación; aquí es todo el comportamiento del proceso el que
           no puede depender de dónde se mire (ni, con isotropía, de hacia dónde).</p>
-        <p style="margin-bottom:0;">De la estacionariedad se sigue que λ es constante: una región y su
-          desplazada esperan el mismo número de puntos. Lo contrario no se sigue. Un plano cuya mitad
+        <p style="margin-bottom:0;"><span data-afirma="c4-m2-05">De la estacionariedad se sigue que λ es constante: una región y su
+          desplazada esperan el mismo número de puntos <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 146–147"></cite></span>. Lo contrario no se sigue. Un plano cuya mitad
           izquierda sea un Poisson homogéneo y la derecha un proceso agrupado de la misma intensidad
           tiene λ constante en todas partes y no es estacionario, porque la manera de agruparse cambia
-          de un lado al otro. El Poisson homogéneo del módulo 4 es estacionario e isotrópico.</p>
+          de un lado al otro. <span data-afirma="c4-m2-06">El Poisson homogéneo del módulo 4 es estacionario e isotrópico <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 147"></cite></span>.</p>
       </div>
 
       <p>Esa misma intensidad se puede escribir en otras unidades:
@@ -798,8 +811,8 @@ MOD2 = cabecera(
         {firma(ent(m2['urbana']['maximo']))} y hay {firma(ent(m2['urbana']['vacios']))} con
         cero.</p>
 
-      <p>El paso siguiente, en casi todos los libros, es el <strong>índice de
-        dispersión</strong>: la varianza de los conteos dividida por su media. Aquí vale
+      <p>El paso siguiente es el <span data-afirma="c4-m2-07"><strong>índice de
+        dispersión</strong>: la varianza de los conteos dividida por su media <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 200–201"></cite></span>. Aquí vale
         {firma(n(m2['urbana']['dispersion'], 5))}, y la frase que suele venir detrás —«bajo
         Poisson valdría 1»— <strong>aquí sería falsa</strong>. Vale la pena ver por qué,
         porque el motivo reaparece en el resto del capítulo.</p>
@@ -819,7 +832,7 @@ MOD2 = cabecera(
       <p>Las esperanzas desiguales se ven. En el mapa de abajo, cada cuadrado de la rejilla está recortado
         contra el perímetro urbano, y solo se rellena el trozo que queda dentro: las celdas del centro están
         enteras y las del borde son astillas. La cifra de cada celda es la que diga el primer mando —las sedes
-        observadas, las esperadas λ|A<sub>j</sub>| o el residuo de Pearson (O − E)/√E, que es cuánto se aparta
+        observadas, las esperadas λ|A<sub>j</sub>| <span data-afirma="c4-m2-08">o el residuo de Pearson (O − E)/√E <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 166"></cite></span>, que es cuánto se aparta
         la celda en desviaciones típicas de Poisson—; el deslizador recorre las celdas y la marca con un borde
         grueso, y también se puede pulsar sobre el mapa. La cifra se escribe solo donde cabe dentro del trozo;
         la de las astillas se lee debajo, al marcarlas.</p>
@@ -840,7 +853,7 @@ MOD2 = cabecera(
         de media sobre esa misma rejilla es, <em>aproximadamente</em>,
         <strong>1 + S²(E)/Ē</strong>: uno, más la varianza
         de esas esperanzas dividida por su media. Cuando todas las celdas miden lo mismo esa
-        varianza es cero y se recupera el 1 de los libros; aquí no lo es, y la referencia sube
+        varianza es cero y se recupera el 1 de Poisson; aquí no lo es, y la referencia sube
         hasta {n(m2['urbana']['dispersion_nula'], 2)}. Así que el
         {n(m2['urbana']['dispersion'], 2)} observado no se compara con 1, sino con ese
         {n(m2['urbana']['dispersion_nula'], 2)}, y lo único que el patrón tiene que explicar es
@@ -901,7 +914,7 @@ MOD2 = cabecera(
             </li>
           </ol>
           <p class="derivacion-resultado">Dos lecturas y una advertencia. La primera: si todas
-            las celdas esperan lo mismo, \\(S^2(E) = 0\\) y vuelve el 1 de los libros —la fórmula
+            las celdas esperan lo mismo, \\(S^2(E) = 0\\) y vuelve el 1 de Poisson —la fórmula
             no sustituye a la regla conocida, la contiene—. La segunda: como cada punto cae en
             alguna celda viva, las esperanzas suman \\(n\\), y por tanto \\(\\bar{{E}}\\) es la
             media de los conteos, los {n(m2['urbana']['media'], 5)} de arriba; el primer sumando
@@ -920,20 +933,19 @@ MOD2 = cabecera(
       </div>
 
       <p>El estadístico χ² del test de cuadrantes <strong>no</strong> arrastra ese problema,
-        y por eso es el que se publica: en vez de comparar los conteos entre sí, compara cada
+        y por eso es el que se publica: en vez de comparar los conteos entre sí, <span data-afirma="c4-m2-09">compara cada
         conteo con la esperanza de su propia celda, λ|A<sub>j</sub>|, donde |A<sub>j</sub>| es
-        el área de esa celda <em>ya recortada</em> contra la ventana. Vale
+        el área de esa celda <em>ya recortada</em> contra la ventana <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 165"></cite></span>. Vale
         {firma(n(m2['urbana']['chi2'], 2))} con {ent(m2['urbana']['gl'])} grados de libertad y
         un p-valor de {sci(m2['urbana']['p_valor'])}: el test
         <strong>rechaza</strong>, y con un margen enorme. Ese p-valor, como todos los que este
-        capítulo saca de <code>quadrat.test()</code>, es a <strong>dos colas</strong>, que es la
-        opción por defecto: cuenta como raros tanto unos conteos demasiado desiguales como unos
+        capítulo saca de <code>quadrat.test()</code>, <span data-afirma="c4-m2-10">es a <strong>dos colas</strong>, que es la
+        opción por defecto <cite class="cita" data-ref="baddeley2022spatstatexplore"></cite></span>: cuenta como raros tanto unos conteos demasiado desiguales como unos
         demasiado parejos. Qué es exactamente lo que queda
         rechazado —y por qué no basta con decir «λ no es constante»— lo precisa el módulo 5.</p>
 
       <p>Antes de dar por bueno ese rechazo hay una advertencia, que el módulo 6 desarrolla. El χ²
-        da por supuesto que ninguna celda tiene una esperanza minúscula —la regla de andar por
-        casa pide al menos 5 puntos esperados en cada una—, y aquí
+        da por supuesto que ninguna celda tiene una esperanza minúscula —<span data-afirma="c4-m2-11">la regla tradicional pide más de 5 puntos esperados en cada una <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 165"></cite></span>—, y aquí
         {firma(ent(m2['urbana']['celdas_esperanza_baja']))} de las
         {ent(m2['urbana']['celdas'])} celdas vivas tienen esperanza menor que 5, otra vez
         porque la ventana las recorta. Esa regla no es una frontera exacta, como mide el módulo
@@ -1007,7 +1019,7 @@ print(round(obs[vivas].var(ddof=1) / obs[vivas].mean(), 4))
         de estar mal: el resultado parece correcto y no lo es. El módulo 5 vuelve sobre esto, y
         allí el convenio decide la demostración entera.</p>
 
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1025,29 +1037,33 @@ MOD3 = cabecera(
     3, "Los tres regímenes", "The three regimes",
     "Reconocer a ojo y con una cifra los tres comportamientos básicos —aleatorio, "
     "regular y agregado— sobre los patrones canónicos de la literatura."
-) + f"""      <p>Antes de medir hace falta saber qué se está buscando. Un patrón puntual puede
+) + f"""      <p>Antes de medir hace falta saber qué se está buscando. <span data-afirma="c4-m3-01">Un patrón puntual puede
         comportarse de tres maneras —<strong>regular</strong>, <strong>aleatorio</strong> y
-        <strong>agregado</strong>—, y esas tres palabras son las que el resto del capítulo va
-        a usar para todo. Los tres conjuntos de abajo son los que la literatura emplea para
-        enseñarlas desde hace cincuenta años. La diferencia se ve antes de leer
+        <strong>agregado</strong>— <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 199"></cite></span>, y esas tres palabras son las que el resto del capítulo va
+        a usar para todo. Los tres conjuntos de abajo vienen con spatstat y se usan
+        mucho para enseñarlas: <span data-afirma="c4-m3-02">su documentación llama a las células un ejemplo
+        clásico de patrón ordenado, a las secuoyas un ejemplo clásico de agregado, y a los pinos
+        japoneses, un ejemplo habitual del manual de Diggle <cite class="cita" data-ref="baddeley2017spatstatdata"></cite></span>. La diferencia se ve antes de leer
         cifra alguna.</p>
 
 {mapa_html('cap4-cells', 'Regular: células biológicas')}
-{mapa_html('cap4-japanesepines', 'Aleatorio: pinos japoneses')}
+{mapa_html('cap4-japanesepines', 'Régimen aleatorio (compatibles con CSR): pinos japoneses')}
 {mapa_html('cap4-redwood', 'Agregado: plántulas de secuoya')}
 
       <p>En el primero los puntos guardan distancia entre sí, como si cada uno apartara a los
         demás: quedan más separados de lo que el azar daría, y eso es un patrón
         <strong>regular</strong>. En el tercero aparecen grumos, como si unos puntos atrajeran a
-        otros: ése es el <strong>agregado</strong>. El del medio no hace ni una cosa ni la otra, y
-        es el <strong>aleatorio</strong>: cada punto se coloca sin mirar dónde están los demás.
+        otros: ése es el <strong>agregado</strong>. El del medio no hace ni una cosa ni la otra: es el ejemplo
+        del régimen <strong>aleatorio</strong>, en el que cada punto se coloca sin mirar dónde están los demás.
+        De un patrón observado solo se puede decir que es <em>compatible</em> con eso, y el módulo 11 lo
+        contrasta.
         Los «como si» importan: la figura enseña la forma del patrón, no el mecanismo que la
         produjo.</p>
 
-      <p>La cifra que los ordena es el índice de Clark-Evans: la distancia media al vecino
+      <p><span data-afirma="c4-m3-03">La cifra que los ordena es el índice de Clark-Evans: la distancia media al vecino
         más próximo, dividida por la que daría el azar. Bajo aleatoriedad esa distancia
-        esperada vale 1/(2√λ), así que el cociente queda cerca de 1; por debajo hay agregación y por
-        encima, regularidad.</p>
+        esperada vale 1/(2√λ) <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 258"></cite></span>, <span data-afirma="c4-m3-04">así que el cociente queda cerca de 1; por debajo hay agregación y por
+        encima, regularidad <cite class="cita" data-ref="clark1954distance" data-loc="p. 447"></cite></span>.</p>
 
       <div class="formula">
         $$\\begin{{gathered}}
@@ -1071,7 +1087,9 @@ MOD3 = cabecera(
       <p>La tabla de abajo lleva un cuarto canónico que no está dibujado arriba, los
         <strong>pinos suecos</strong>. Son un segundo
         patrón regular, y el único de los cuatro cuya ventana <em>no</em> es el cuadrado unidad: su
-        superficie es de {ent(m3['swedishpines']['area'])} unidades cuadradas y no de 1, y por
+        superficie es de {ent(m3['swedishpines']['area'])} unidades cuadradas y no de 1
+        —<span data-afirma="c4-m3-05">sus coordenadas vienen en decímetros <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 160"></cite></span>, así que son
+        {ent(m3['swedishpines']['area_m2'])} m²—, y por
         eso sus distancias se leen en otra escala —{n(m3['swedishpines']['nn_media'], 3)} frente a las
         centésimas de los demás— sin que su R deje de ser comparable. Ahí se ve de un vistazo
         que R es un cociente entre dos distancias y por tanto <strong>no tiene unidades</strong>,
@@ -1120,7 +1138,7 @@ MOD3 = cabecera(
         los cinco puede enseñar, porque cada uno es una sola realización, es cuánto se mueve un patrón que NO
         cambia de naturaleza. Eso lo mide el módulo siguiente, y es el problema central del capítulo.</p>
 
-      <p>Los pinos japoneses, que son los aleatorios, no dan una R de 1 exacto. Podría
+      <p>Los pinos japoneses, el ejemplo del régimen aleatorio, no dan una R de 1 exacto. Podría
         ser que el patrón no sea del todo aleatorio, o podría ser que el azar, sin más, no
         entregue nunca un 1 clavado. Con una sola realización de cada proceso no hay manera
         de saber cuál de las dos. El módulo siguiente simula dos mil y lo zanja.</p>
@@ -1154,7 +1172,7 @@ for nm in ("cells", "japanesepines", "redwood"):
         módulo siguiente enseña que esa R no está centrada en 1, y el 10
         va a decir por qué.</p>
 
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1174,15 +1192,15 @@ MOD4 = cabecera(
     "Separar las DOS propiedades que definen la aleatoriedad completa, y medir "
     "cuánto se mueve un patrón aleatorio sin dejar de serlo."
 ) + f"""      <p>«Aleatorio» no es una impresión visual: es un modelo, y tiene nombre. El proceso
-        de Poisson homogéneo —<em>Complete Spatial Randomness</em>, CSR— es la referencia
-        contra la que se comparan todos los patrones, y se define por <strong>dos</strong>
+        de Poisson homogéneo —<em>Complete Spatial Randomness</em>, CSR— <span data-afirma="c4-m4-01">es la referencia
+        contra la que se compara un patrón <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 132"></cite></span>, y se define por <strong>dos</strong>
         cosas. La segunda se recuerda siempre; la primera se olvida siempre. Con este modelo se toma
         la segunda de las cuatro decisiones: la referencia contra la que se compara.</p>
 
       <div class="key-insight">
-        <p style="margin:0;"><strong>(1)</strong> El <em>número</em> de puntos en cualquier
+        <p style="margin:0;"><span data-afirma="c4-m4-02"><strong>(1)</strong> El <em>número</em> de puntos en cualquier
         región A sigue una Poisson de media λ|A|. <strong>(2)</strong> <em>Dado</em> ese
-        número, las posiciones son uniformes e independientes. La primera propiedad dice que
+        número, las posiciones son uniformes e independientes <cite class="cita" data-ref="cressie1993statistics" data-loc="p. 634"></cite> <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 136"></cite></span>. La primera propiedad dice que
         dos realizaciones del mismo proceso <strong>no tienen por qué tener el mismo n</strong>.
         Quien solo recuerda la segunda espera patrones que siempre tengan el mismo número de
         puntos, y se sorprende de lo que ve.</p>
@@ -1211,7 +1229,9 @@ MOD4 = cabecera(
         ese algo sea λ|W| —la intensidad por el área de la ventana, que es lo que abrevian
         esas dos barras verticales—, es la <strong>firma de Poisson</strong>. Otras dos distribuciones
         de conteos se apartan de ella hacia lados opuestos: la binomial tiene siempre la varianza
-        <em>por debajo</em> de la media, y la binomial negativa, <em>por encima</em>. El recorrido va de
+        <em>por debajo</em> de la media, y <span data-afirma="c4-m4-03">la binomial
+        negativa —que resulta de una Poisson cuya media es a su vez aleatoria, con distribución gamma—,
+        <em>por encima</em> <cite class="cita" data-ref="cressie1993statistics" data-loc="p. 432"></cite></span>. El recorrido va de
         {ent(m4['conteo_min'])} a {ent(m4['conteo_max'])} puntos.</p>
 
       <div class="derivacion">
@@ -1287,11 +1307,11 @@ MOD4 = cabecera(
       <p>Esa media no es 1 y debería serlo. El módulo 3 enseñó que bajo
         aleatoriedad R queda cerca de 1, y aquí dos mil realizaciones de aleatoriedad pura la dejan en
         {firma(n(m4['R_csr']['media'], 5))}. No es azar: es <strong>sesgo del
-        estimador</strong>. R usa la distancia observada al vecino más próximo, y a un punto
+        estimador</strong>. <span data-afirma="c4-m4-04">R usa la distancia observada al vecino más próximo, y a un punto
         pegado al borde su vecino de verdad puede caer fuera de la ventana, donde nadie
-        miró; entonces la distancia que se mide es más larga que la real y R sube. El mismo
+        miró; entonces la distancia que se mide es más larga que la real y R sube <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 258–259"></cite> <cite class="cita" data-ref="cressie1993statistics" data-loc="p. 607"></cite></span>. El mismo
         mecanismo que el módulo 10 va a medir sobre K, visto aquí primero. Por eso los pinos
-        japoneses del módulo 3, que son los aleatorios, dan
+        japoneses del módulo 3, los del régimen aleatorio, dan
         {n(m3['japanesepines']['clark_evans'], 5)}: casi exactamente el centro de esta nube,
         y no el 1 del libro. Corregido el borde, esa misma R baja a
         {n(m3['japanesepines']['clark_evans_donnelly'], 5)}.</p>
@@ -1338,7 +1358,7 @@ print([round(float(conteos.mean()), 3), round(float(conteos.var(ddof=1)), 3)])
         contra qué se compara un patrón; lo que falta es con qué medirlo, y la herramienta más
         antigua es también la que peor ve.</p>
 
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # ---------------------------------------------------------------------
@@ -1536,17 +1556,17 @@ MOD5 = cabecera(
     5, "El test de cuadrantes", "The quadrat test",
     "Usar el χ² de cuadrantes, y ver EXACTAMENTE qué es lo que no mira, con dos "
     "patrones que comparten su χ² hasta el último decimal."
-) + f"""      <p>El test de cuadrantes es el más antiguo y el más fácil de explicar: se parte la
+) + f"""      <p>El test de cuadrantes es el más fácil de explicar: <span data-afirma="c4-m5-01">se parte la
         ventana en celdas, se cuenta cuántos puntos caen en cada una y se compara ese reparto
-        con el que daría el azar. El estadístico es el χ² de siempre.</p>
+        con el que daría el azar. El estadístico es el χ² de siempre <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 165"></cite></span>.</p>
 
-      <p>Conviene decir contra qué se contrasta, porque casi todo el mundo lo dice mal. La
+      <p>Conviene decir contra qué se contrasta, porque casi todo el mundo lo dice mal. <span data-afirma="c4-m5-02">La
         hipótesis nula <strong>no</strong> es «λ es constante»: es el <strong>proceso de
         Poisson homogéneo</strong> del módulo 4, con sus <em>dos</em> propiedades —el número de
         puntos de cada región es Poisson de media λ|A|, con la misma λ en todas partes, y dado
         ese número las posiciones son uniformes e independientes—; en corto, λ constante
         <em>y</em> puntos que no se influyen. Un rechazo dice que algo de ese paquete falla, y
-        <strong>no dice cuál de las dos cosas</strong>: un patrón con λ perfectamente constante
+        <strong>no dice cuál de las dos cosas</strong> <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 165; p. 167; pp. 135–136"></cite></span>: un patrón con λ perfectamente constante
         cuyos puntos se agrupen rechaza igual. El módulo 6 se apoya en esto.</p>
 
       <div class="formula">
@@ -1603,7 +1623,7 @@ MOD5 = cabecera(
         Y deja una pregunta incómoda para el módulo siguiente: si el tamaño de la celda decide
         lo que el test puede ver, <strong>¿quién elige el tamaño?</strong> Y si al cambiarlo
         cambia el veredicto, ¿de quién es el veredicto?</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1648,7 +1668,8 @@ MOD6 = cabecera(
     "la misma pregunta, el mismo dato y un veredicto que depende de la celda."
 ) + f"""      <p>El módulo 5 dejó la pregunta abierta: si el χ² no ve lo que pasa dentro de cada
         celda, ¿qué tamaño se elige? No hay una respuesta técnica, y eso ya se vio en
-        el capítulo 3 con otro nombre. Es la tercera de las cuatro decisiones: la escala. Es el <strong>efecto de escala</strong> del MAUP,
+        el capítulo 3 con otro nombre. Es la tercera de las cuatro decisiones: la escala, porque <span data-afirma="c4-m6-01">elegir el tamaño
+        de la celda es elegir, sin decirlo, una escala espacial <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 167"></cite></span>. Es el <strong>efecto de escala</strong> del MAUP,
         ahora sobre un patrón puntual.</p>
 
       <p>Se repite el test sobre el mismo patrón con rejillas de 2×2 a 20×20 y se anota el χ² y su
@@ -1664,7 +1685,7 @@ MOD6 = cabecera(
 
       <p>Pero el simulador de abajo barre <strong>tres</strong> patrones, y conviene
         recorrerlos los tres antes de sacar la moraleja, porque solo uno se comporta así.
-        Sobre los pinos japoneses —los aleatorios— rechazan
+        Sobre los pinos japoneses —el ejemplo del régimen aleatorio— rechazan
         {firma(ent(m6['japanesepines_rechazos']))} de los {ent(_n_tam)} tamaños. Sobre las sedes
         de Bogotá rechazan los {ent(_n_tam)}, de la rejilla más gruesa a la más fina. En estos
         tres patrones el veredicto solo cambia donde al test le <strong>falta potencia</strong>,
@@ -1673,18 +1694,19 @@ MOD6 = cabecera(
 
       <p>Y en el otro extremo aparece otro problema. El p-valor del test no es exacto: sale de
         aproximar el estadístico por una distribución χ², y la aproximación es buena cuando
-        ninguna celda espera muy pocos puntos. La regla práctica que el módulo 2 dejó anotada
-        pide al menos 5 puntos esperados en cada celda, y afinar la rejilla la incumple, porque
+        ninguna celda espera muy pocos puntos. <span data-afirma="c4-m6-02">La regla práctica que el módulo 2
+        dejó anotada, la tradicional, pide más de 5 puntos esperados en cada celda <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 165"></cite></span>, y afinar la rejilla la incumple, porque
         reparte los mismos puntos entre más celdas. Sobre las secuoyas, a partir de la rejilla
         de {firma(ent(_nx_baja))}×{ent(_nx_baja)} —<code>nx</code> es el número de celdas por
         lado— aparecen celdas con esperanza menor que 5: de las {ent(_n_tam)} rejillas, solo las
         dos más gruesas la cumplen. Pero es una guía, no una frontera: protege sobre todo la
-        <em>cifra</em> del p-valor, no necesariamente el veredicto. Calculado por Monte Carlo,
-        que no usa la aproximación —<code>quadrat.test(..., method = "MonteCarlo")</code>, con
+        <em>cifra</em> del p-valor, no necesariamente el veredicto. <span data-afirma="c4-m6-03">Calculado por Monte Carlo,
+        que no usa la aproximación <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 166"></cite></span> —<code>quadrat.test(..., method = "MonteCarlo")</code>, con
         {ent(m6['redwood']['nsim_mc'])} simulaciones—, el p rechaza en
         {firma(ent(m6['redwood']['rechazos_mc']))} de las {ent(_n_tam)} rejillas de las
-        secuoyas. No hay un tamaño «correcto» que la teoría entregue: hay una decisión del
-        analista, que se declara junto con las esperanzas.</p>
+        secuoyas. No hay un tamaño «correcto» que la teoría entregue, porque <span data-afirma="c4-m6-04">la potencia del
+        test depende del tamaño de las celdas y de la escala de lo que se busca <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 167"></cite></span>:
+        hay una decisión del analista, que se declara junto con las esperanzas.</p>
 
 {sim('cap4-barrido', 'El veredicto en función de la celda',
      'Cambia el tamaño de la rejilla sobre los tres patrones. Debajo de cada rejilla dice si rechaza al 5 %; las barras naranjas rechazan, las grises no, y las pálidas no cumplen la regla de las 5 esperadas. Las dos líneas a trazos son los valores críticos del test, que es a dos colas: se rechaza por encima de la superior o por debajo de la inferior. Mira en cuál de los tres cambia el veredicto, y en cuál una rejilla más fina vuelve a cumplir la regla.', 300,
@@ -1758,7 +1780,7 @@ MOD6 = cabecera(
       <p>Las @@N_OPCIONES@@ opciones traen su explicación, así que una fallada deja tanto como una
         acertada. Y con esto cierra la primera mitad del capítulo: hasta aquí se ha contado
         en cajas, y siempre ha habido que elegir la caja. Lo que viene deja de contar y
-        empieza a medir distancias, que es lo que quita esa elección de en medio.</p>""" + CIERRE
+        empieza a medir distancias, que es lo que quita esa elección de en medio.</p>""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -1815,20 +1837,21 @@ MOD7 = cabecera(
         primeras son hermanas y se confunden constantemente, así que conviene fijar la
         diferencia antes de mirar ninguna curva.</p>
 
-      <p><strong>G(r)</strong> mira desde los <em>puntos</em>: es la proporción de puntos
-        cuyo vecino más próximo está a distancia r o menos. El vecino es el <em>otro</em> punto
+      <p><span data-afirma="c4-m7-01"><strong>G(r)</strong> mira desde los <em>puntos</em>: es la probabilidad de que el
+        vecino más próximo de un punto típico del proceso esté a distancia r o menos <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 262"></cite></span>, y se estima con la
+        proporción de puntos del patrón que lo tienen así de cerca. El vecino es el <em>otro</em> punto
         más cercano, porque cada punto está a distancia cero de sí mismo.
         <strong>F(r)</strong> mira desde el <em>espacio vacío</em>: se toman sitios
         cualesquiera de la ventana —no puntos del patrón—, se mide la distancia de cada uno al
         punto más cercano, y F(r) es la proporción de sitios que tienen un punto a r o menos.
-        Dicho de otra manera, es la fracción de la ventana que cubren los discos de radio r
-        centrados en los puntos. Lo que le falta hasta 1 es el hueco.</p>
+        Dicho de otra manera, <span data-afirma="c4-m7-02">es la fracción de la ventana que cubren, en promedio, los
+        discos de radio r centrados en los puntos <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 266"></cite></span>. Lo que le falta hasta 1 es el hueco.</p>
 
-      <p>Las dos se definen para un proceso estacionario: solo así la distribución de esas
-        distancias es la misma se mida donde se mida. En Bogotá ese supuesto no se puede dar por hecho.
+      <p><span data-afirma="c4-m7-03">Las dos se definen para un proceso estacionario, y así la distribución de esas
+        distancias es la misma se mida donde se mida <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 262"></cite></span>. En Bogotá ese supuesto no se puede dar por hecho.
         Los conteos de las sedes no son los de un Poisson homogéneo (módulo 2), y eso admite dos
-        lecturas: si lo que cambia es λ, el proceso no es estacionario; si lo que falla es la
-        independencia entre las sedes, podría serlo. Los conteos no dicen cuál de las dos es, así que
+        lecturas: <span data-afirma="c4-m7-04">si lo que cambia es λ, el proceso no es estacionario; si lo que falla es la
+        independencia entre las sedes, podría serlo <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 146; p. 167"></cite></span>. Los conteos no dicen cuál de las dos es, así que
         las curvas de las sedes se leen como un resumen de lo que hay en la ventana, no como la G y la F
         de un proceso.</p>
 
@@ -1867,18 +1890,18 @@ MOD7 = cabecera(
         disco es una Poisson de media λπr², y la probabilidad de que valga cero es
         e<sup>−λπr²</sup>. Para G el argumento es el mismo por la segunda propiedad: los demás
         puntos se colocan sin saber que ese está ahí, así que mirar desde un punto del patrón
-        es mirar desde un sitio cualquiera. El resultado tiene nombre, teorema de Slivnyak, y
-        la consecuencia es que bajo CSR las dos funciones no se distinguen:</p>
+        es mirar desde un sitio cualquiera. La consecuencia es que <span data-afirma="c4-m7-05">bajo CSR las dos funciones no se distinguen
+        <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 264"></cite></span>:</p>
 
       <div class="formula">
         $$G_{{\\text{{CSR}}}}(r) = F_{{\\text{{CSR}}}}(r) = 1 - e^{{-\\lambda \\pi r^2}}$$
       </div>
 
       <p>Contra esa curva común separan los regímenes en direcciones opuestas, y por eso se
-        enseñan juntas. Un patrón agregado deja mucho hueco: sus puntos tienen vecinos muy
-        cerca, así que G sube pronto, pero hay zonas grandes sin nada y F sube tarde. Un patrón
-        regular hace lo contrario: ningún punto tiene un vecino muy cerca, así que G tarda en
-        despegar, y no quedan huecos grandes, así que F sube antes que la de CSR.</p>
+        enseñan juntas. <span data-afirma="c4-m7-06">Un patrón agregado deja mucho hueco: sus puntos tienen al vecino
+        más cerca que bajo CSR, así que G sube antes, pero quedan zonas grandes sin nada y F sube después. Un patrón
+        regular hace lo contrario: el vecino está más lejos que bajo CSR, así que G tarda en
+        despegar, y los huecos son más pequeños, así que F sube antes <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 266–267"></cite></span>.</p>
 
       <table class="tabla-datos">
         <caption>Las dos funciones de distancia, frente a frente.</caption>
@@ -1900,9 +1923,9 @@ MOD7 = cabecera(
       <p>Falta una palabra de la leyenda del simulador de abajo: <em>corregida</em>. La ventana corta el
         patrón, y a un punto junto al borde le faltan vecinos por observar: el de verdad puede estar al
         otro lado, así que la distancia al más cercano de dentro sale más larga que la real. A un sitio de
-        F le pasa lo mismo. Las curvas corregidas lo compensan —la F por <strong>muestra reducida</strong>
+        F le pasa lo mismo. <span data-afirma="c4-m7-07">Las curvas corregidas lo compensan —la F por <strong>muestra reducida</strong>
         y la G con el estimador de <strong>Kaplan-Meier</strong>, que se explican en el módulo 10 junto con
-        las correcciones de K—. En morado punteado va además la G sin corregir, para que se vea cuánto
+        las correcciones de K— <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 288–289"></cite></span>. En morado punteado va además la G sin corregir, para que se vea cuánto
         mueve la corrección y porque en Bogotá enseña algo que la corregida no.</p>
 
 {sim('cap4-gf', 'G y F sobre los tres regímenes y sobre Bogotá',
@@ -1921,7 +1944,7 @@ MOD7 = cabecera(
         empinada». En las secuoyas el orden se invierte: la mediana de G es
         {n(m7['redwood']['g_mediana'], 5)}, la de CSR {n(m7['redwood']['csr_mediana'], 5)} y la
         de F {n(m7['redwood']['f_mediana'], 5)}. G llega pronto y F tarde, que es lo que la
-        tabla dice del agregado. Y en los pinos japoneses, los aleatorios, las tres casi
+        tabla dice del agregado. Y en los pinos japoneses, los del régimen aleatorio, las tres casi
         coinciden: {n(m7['japanesepines']['g_mediana'], 5)} la de G,
         {n(m7['japanesepines']['f_mediana'], 5)} la de F y
         {n(m7['japanesepines']['csr_mediana'], 5)} la de CSR.</p>
@@ -1969,9 +1992,15 @@ MOD7 = cabecera(
         cero.</p>
       </div>
 
-      <p>Se llama <strong>simple</strong> a un proceso puntual que nunca pone dos puntos en el
-        mismo sitio. CSR lo es, y todos los estimadores de este capítulo lo suponen; un patrón
-        con puntos duplicados <strong>no es un proceso puntual simple</strong>. No se ha
+      <p><span data-afirma="c4-m7-08">Se llama <strong>simple</strong> a un proceso puntual que, con probabilidad 1, no pone dos puntos en el
+        mismo sitio <cite class="cita" data-ref="cressie1993statistics" data-loc="p. 620"></cite></span>. <span data-afirma="c4-m7-09">CSR lo es, y muchos métodos de patrones puntuales exigen que no haya puntos
+        duplicados <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 129; p. 134"></cite></span>. Los de este capítulo se pueden calcular con ellos, pero hay que saber qué les hacen.
+        Dos sedes en la misma coordenada son vecinas a distancia cero. En r = 0 se ve a simple vista: la G sin
+        corregir arranca por encima de cero y la J, por debajo de 1. Y pesan también más lejos, en G, en J y en los
+        conteos de vecinos de los módulos 8 y 9. La R de Clark-Evans sale más baja: con todas las sedes es
+        {n(m3['bogota']['clark_evans'], 5)} y con una sola por coordenada sería
+        {n(m7['duplicados']['clark_evans_sin'], 5)}. La F no cambia, porque un sitio
+        ocupado dos veces cubre lo mismo que ocupado una. Un patrón con puntos duplicados <strong>no es un proceso puntual simple</strong>. No se ha
         corregido —colapsarlos cambiaría n y con él la λ que el módulo 1 publicó— y por tanto
         se declara.</p>
 
@@ -1985,7 +2014,8 @@ MOD7 = cabecera(
         exactamente las coincidentes. Por eso el simulador dibuja las dos.</p>
 
       <p>G y F se leen mejor juntas que por separado, y hay una función que las junta en una
-        sola curva: la <strong>función J</strong> de van Lieshout y Baddeley (1996). Es el
+        sola curva: <span data-afirma="c4-m7-10">la <strong>función J</strong>, que propusieron
+        <cite class="cita" data-ref="vanlieshout1996nonparametric" data-via="baddeley2015spatial" data-loc="p. 275" data-modo="narrativa"></cite></span>. Es el
         cociente entre lo que le falta a cada una para llegar a 1.</p>
 
       <div class="formula">
@@ -1993,13 +2023,13 @@ MOD7 = cabecera(
       </div>
 
       <p>Bajo CSR G y F son la misma curva, así que J vale 1 en todo r, y esa es su ventaja:
-        una referencia plana, igual que la L − r del módulo siguiente, que bajo CSR vale cero. En un patrón
-        agregado casi todos los puntos tienen ya vecino y todavía queda mucho hueco, así que el
-        numerador es pequeño, el denominador grande y J cae por debajo de 1. En uno regular
-        pasa lo contrario y J sube por encima. Para que el cociente compare lo mismo, las dos
+        una referencia plana, igual que la L − r del módulo siguiente, que bajo CSR vale cero. <span data-afirma="c4-m7-11">Un patrón
+        agregado suele tener al vecino cerca y mucho hueco: el
+        numerador es pequeño, el denominador grande y J queda por debajo de 1. En uno regular
+        suele pasar lo contrario. Por eso una J menor que 1 es compatible con agregación y una mayor, con regularidad <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 276"></cite></span>. Para que el cociente compare lo mismo, las dos
         funciones se estiman igual: aquí por muestra reducida, contando solo los puntos y los
         sitios que quedan a más de r del borde. Y se dibuja solo mientras F no pasa de
-        {n(m7['j_umbral_f'], 1)}, que es el tramo que el propio spatstat recomienda leer.</p>
+        {n(m7['j_umbral_f'], 1)}, que es hasta donde <code>Jest()</code> la dibuja por defecto.</p>
 
 {sim('cap4-j', 'La función J sobre los tres regímenes y sobre Bogotá',
      'Elige el patrón: se dibuja J(r) contra la recta J = 1 que da CSR. La lectura dice hacia dónde se aparta, no qué régimen es: eso necesita saber cuánto se aparta el azar.', 300,
@@ -2010,10 +2040,10 @@ MOD7 = cabecera(
         {ent(m7['redwood']['j_bajo_1'])} de sus {ent(m7['redwood']['j_nodos'])} distancias y
         llega a {firma(ent(m7['redwood']['j_min']))}, cero exacto, en r = {n(m7['redwood']['r_j_min'], 5)}:
         a esa distancia todas las plántulas que cuentan tienen ya su vecina, y todavía queda
-        hueco. Ahora los pinos japoneses, los aleatorios: su J va de
+        hueco. Ahora los pinos japoneses, los del régimen aleatorio: su J va de
         {firma(n(m7['japanesepines']['j_min'], 5))} a
         {firma(n(m7['japanesepines']['j_max'], 5))}. Leída con la regla de arriba, llamaría
-        regular a un patrón aleatorio en unas distancias y agregado en otras.</p>
+        regular a un patrón compatible con CSR en unas distancias y agregado en otras.</p>
 
       <p>Es el aviso del módulo 4 otra vez —ninguna función se lee sola—, y con J pesa más,
         porque es un cociente. Cuando F se acerca a su tope el denominador es un resto pequeño y
@@ -2024,8 +2054,8 @@ MOD7 = cabecera(
 
       <p>Y el aviso contrario, que es el del módulo 5 con otro estadístico: una J pegada a 1
         <strong>no certifica que el patrón sea CSR</strong>. CSR da J = 1, pero la implicación
-        no va en la otra dirección. Bedford y van den Berg (1997) construyeron, sobre la recta,
-        procesos que no son de Poisson y tienen J = 1 en todo r; si en una dimensión no basta,
+        no va en la otra dirección. <span data-afirma="c4-m7-12"><cite class="cita" data-ref="bedford1997remark" data-via="baddeley2015spatial" data-loc="p. 276" data-modo="narrativa"></cite> construyeron, sobre la recta,
+        un proceso que no es de Poisson y tiene J = 1 en todo r</span>; si en una dimensión no basta,
         no hay por qué suponer que baste en dos.</p>
 
       <p>Sobre las sedes de Bogotá, J queda por debajo de 1 en las
@@ -2056,7 +2086,7 @@ MOD7 = cabecera(
       <p>Con eso queda descrito lo que pasa en el entorno inmediato de cada punto. G, F y J
         solo miran el punto más cercano: en cuanto r pasa de la mayor de esas distancias, G
         vale 1 y ya no dice nada más. Lo que pasa más allá necesita otra herramienta.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -2139,9 +2169,9 @@ MOD8 = cabecera(
     "Medir la estructura a TODAS las escalas a la vez, saber qué hace cada pieza de su "
     "estimador, leerla con la transformación que la hace comparable contra una recta, y "
     "saber qué puede decir y qué no."
-) + f"""      <p>G y F miran solo al vecino más próximo, que es una escala sola. La función K de
+) + f"""      <p>G y F miran solo al vecino más próximo, que es una escala sola. <span data-afirma="c4-m8-01">La función K de
         Ripley mira todas: para cada distancia \\(r\\) cuenta, alrededor de cada punto del
-        patrón, cuántos otros hay a esa distancia o menos. Tiene tres partes que conviene separar
+        patrón, cuántos otros hay a esa distancia o menos <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 203–204"></cite></span>. Tiene tres partes que conviene separar
         antes de calcular nada —qué cuenta, contra qué se compara y con qué se estima—, y
         cada una lleva su fórmula.</p>
 
@@ -2151,7 +2181,7 @@ MOD8 = cabecera(
         <strong>punto típico</strong>, y se cuentan los <em>otros</em> puntos que quedan a
         distancia \\(r\\) o menos de él, es decir, dentro del disco de radio \\(r\\) centrado
         en él. Se llama \\(N(r)\\) a ese número: son sus <strong>vecinos</strong> a distancia
-        \\(r\\). K es el promedio de \\(N(r)\\) dividido por la intensidad:</p>
+        \\(r\\). <span data-afirma="c4-m8-02">K es el promedio de \\(N(r)\\) dividido por la intensidad <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 205–206"></cite></span>:</p>
 
       <div class="formula">
         $$K(r) = \\frac{{\\mathbb{{E}}\\left[\\,N(r)\\,\\right]}}{{\\lambda}}$$
@@ -2163,22 +2193,21 @@ MOD8 = cabecera(
         una intensidad, K queda en unidades de <strong>área</strong>: metros cuadrados en las
         sedes de Bogotá.</p>
 
-      <p>La definición supone un proceso estacionario: solo entonces el número esperado de vecinos de un
-        punto típico es el mismo esté donde esté. En las sedes ese supuesto no se puede dar por hecho,
+      <p><span data-afirma="c4-m8-03">La definición supone un proceso estacionario, y con eso el número esperado de vecinos de un
+        punto típico es el mismo esté donde esté <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 205"></cite></span>. En las sedes ese supuesto no se puede dar por hecho,
         como dijo el módulo 7, y lo que se calcula sobre ellas es un resumen de los vecinos que hay en la ventana.</p>
 
       <p>La división por \\(\\lambda\\) es lo que hace útil a K, y se ve al calcular su valor
-        bajo CSR. Alrededor de un punto de un patrón CSR los demás siguen repartidos al azar
-        con la misma intensidad —es el teorema de Slivnyak del módulo 7—, así que el número
-        esperado de vecinos en un disco de radio \\(r\\) es la intensidad por el área del
-        disco, \\(\\lambda \\pi r^2\\). Al dividir, \\(\\lambda\\) se cancela:</p>
+        bajo CSR. <span data-afirma="c4-m8-04">Alrededor de un punto de un patrón CSR los demás siguen repartidos al azar
+        con la misma intensidad —la independencia del módulo 4—, así que el número esperado de vecinos en un disco de radio \\(r\\) es la intensidad por el área del
+        disco, \\(\\lambda \\pi r^2\\) <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 206"></cite></span>. Al dividir, \\(\\lambda\\) se cancela:</p>
 
       <div class="formula">
         $$K_{{\\text{{CSR}}}}(r) = \\frac{{\\lambda \\pi r^2}}{{\\lambda}} = \\pi r^2$$
       </div>
 
-      <p>La referencia es la misma con muchos puntos que con pocos, así que las curvas de
-        patrones de densidades distintas se leen contra la misma parábola. Y le da a K una
+      <p><span data-afirma="c4-m8-05">La referencia es la misma con muchos puntos que con pocos, así que las curvas de
+        patrones de densidades distintas se leen contra la misma parábola <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 206"></cite></span>. Y le da a K una
         lectura directa: \\(K(r)\\) es el área del disco que, bajo CSR, contendría en
         promedio los vecinos que el patrón tiene de verdad a distancia \\(r\\). Si
         \\({{K(r) &gt; \\pi r^2}}\\), cada punto tiene a esa distancia más vecinos de los que le
@@ -2208,10 +2237,10 @@ MOD8 = cabecera(
 {PIEZAS_K}        </ul>
       </div>
 
-      <p>A veces el factor de delante se escribe como \\({{1/(\\hat{{\\lambda}}^2 |W|)}}\\).
+      <p><span data-afirma="c4-m8-06">A veces el factor de delante se escribe como \\({{1/(\\hat{{\\lambda}}^2 |W|)}}\\).
         Es el mismo con \\({{\\hat{{\\lambda}}^2 = n(n-1)/|W|^2}}\\), que es como lo calcula
         <code>Kest()</code>: los vecinos de un punto son los otros \\({{n-1}}\\), y su intensidad
-        es \\({{(n-1)/|W|}}\\), no \\({{n/|W|}}\\). En las sedes la diferencia no se ve
+        es \\({{(n-1)/|W|}}\\), no \\({{n/|W|}}\\) <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 204"></cite> <cite class="cita" data-ref="baddeley2022spatstatexplore"></cite></span>. En las sedes la diferencia no se ve
         —{n(_pz['lambda_otros_km2'], 5)} frente a la \\(\\hat{{\\lambda}}\\) =
         {n(m1['urbana']['lambda_km2'], 5)} del módulo 2—; en un patrón de pocos puntos, sí.</p>
 
@@ -2260,8 +2289,8 @@ MOD8 = cabecera(
       <h3>De la parábola a la recta: L</h3>
 
       <p>Bajo CSR, \\({{K(r) = \\pi r^2}}\\) es una parábola, y comparar una curva contra una
-        parábola a ojo es incómodo: la vista juzga mal las curvaturas. De ahí la
-        transformación de Besag, que deshace el cuadrado:</p>
+        parábola a ojo es incómodo: la vista juzga mal las curvaturas. <span data-afirma="c4-m8-07">De ahí la
+        transformación de Besag, que deshace el cuadrado <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 207"></cite></span>:</p>
 
       <div class="formula">
         $$L(r) = \\sqrt{{\\frac{{K(r)}}{{\\pi}}}}$$
@@ -2271,9 +2300,9 @@ MOD8 = cabecera(
         recta de pendiente uno. \\(L\\) es una distancia, en las mismas unidades que
         \\(r\\).</p>
 
-      <p>Se dibuja \\({{L(r) - r}}\\) contra \\(r\\), y entonces CSR es el eje horizontal: por
+      <p><span data-afirma="c4-m8-08">Se dibuja \\({{L(r) - r}}\\) contra \\(r\\), y entonces CSR es el eje horizontal: por
         encima, cada punto tiene más vecinos de los que daría el azar, que es la dirección de
-        la agregación; por debajo, menos, que es la de la regularidad. El simulador enseña las
+        la agregación; por debajo, menos, que es la de la regularidad <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 207"></cite></span>. El simulador enseña las
         dos vistas del mismo cálculo. Su lectura da el mayor apartamiento de \\({{L(r) - r}}\\)
         con su signo, la distancia a la que ocurre y la corrección con que se calculó, que es
         la de traslación de la lista de piezas.</p>
@@ -2288,8 +2317,8 @@ MOD8 = cabecera(
         distancias medidas. Eso es lo que la curva dice, y conviene no hacerle decir más. Que
         esté por encima de la recta en todo \\(r\\) no prueba que haya estructura a todas las
         escalas —el módulo siguiente enseña por qué K no puede decir <em>dónde</em>—, y
-        tampoco prueba que los colegios se atraigan: contra CSR, puntos que se atraen y una
-        intensidad que cambia de un barrio a otro dejan la <strong>misma huella</strong>, y
+        tampoco prueba que los colegios se atraigan: <span data-afirma="c4-m8-09">contra CSR, puntos que se atraen y una
+        intensidad que cambia de un barrio a otro pueden dejar la <strong>misma huella</strong> <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 151–152; p. 210"></cite></span>, y
         nada de lo visto hasta aquí descarta que \\(\\lambda\\) cambie sobre Bogotá. Es la
         advertencia del módulo 5 sobre el χ² —un rechazo no dice cuál de las dos condiciones
         falla—, y aquí vale igual.</p>
@@ -2298,7 +2327,7 @@ MOD8 = cabecera(
         se aparta la curva: {n_signo(m8['cells']['desvio_con_signo'])} en las células,
         {n_signo(m8['japanesepines']['desvio_con_signo'])} en los pinos y
         {n_signo(m8['redwood']['desvio_con_signo'])} en las secuoyas. En los
-        pinos, que son los aleatorios, el desvío es negativo, del mismo signo que el de las
+        pinos, los del régimen aleatorio, el desvío es negativo, del mismo signo que el de las
         células regulares. El signo dice la <em>dirección</em>, no si el apartamiento
         significa algo, y el tamaño solo tampoco lo dice — es la lección del módulo 4, «una R
         sola, sin saber cuánto se mueve el azar, no dice nada», aplicada a una curva entera.
@@ -2347,8 +2376,8 @@ MOD8 = cabecera(
           vecinos tiene un punto típico: {n(_pz['vecinas'], 2)} sedes a 1 km de cada sede,
           frente a las {n(_pz['vecinas_csr'], 2)} que daría el azar. Es la cuenta corregida: supone
           que fuera de la ventana el patrón sigue igual, y el módulo 10 mira qué cambia eso.</li>
-        <li><strong>Los modelos la tienen escrita.</strong> Para los procesos de conglomerados
-          más usados, como el de Thomas, K tiene fórmula cerrada, y eso permite ajustarlos
+        <li><strong>Los modelos la tienen escrita.</strong> <span data-afirma="c4-m8-10">Para varios procesos de conglomerados
+          habituales, como los de Thomas y Matérn, K tiene fórmula cerrada <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 481–482"></cite></span>, y eso permite ajustarlos
           buscando los parámetros cuya K teórica más se parece a la estimada. El módulo 11 del
           capítulo 5 lo hace con <code>kppm</code>.</li>
       </ul>
@@ -2358,14 +2387,14 @@ MOD8 = cabecera(
         <li><strong>Es acumulativa.</strong> Lo que pasa a distancias cortas sigue contado a
           distancias largas, así que K no dice <em>a qué distancia</em> está la estructura. El
           módulo 9 lo enseña con las secuoyas y trae la función que sí lo dice.</li>
-        <li><strong>Supone un proceso estacionario.</strong> Con uno que no lo es, por ejemplo
-          porque \\(\\lambda\\) cambia de una zona a otra, la comparación con CSR no lo distingue:
-          esa intensidad deja la misma huella que la atracción, y
-          que la de las sedes cambie es verosímil, aunque nada de este capítulo lo pruebe. La
+        <li><span data-afirma="c4-m8-11"><strong>Supone un proceso estacionario.</strong> Con uno que no lo es, por ejemplo
+          porque \\(\\lambda\\) cambia de una zona a otra, la comparación con CSR no lo distingue <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 210"></cite></span>:
+          esa intensidad puede dejar la misma huella que la atracción, y
+          que la de las sedes cambie es verosímil, aunque nada de este capítulo lo pruebe. <span data-afirma="c4-m8-12">La
           K inhomogénea del módulo 10 del
-          capítulo 5 compara contra una \\(\\lambda\\) que cambia.</li>
-        <li><strong>Esconde la dirección.</strong> K no pide que el proceso sea
-          <em>isotrópico</em>, pero solo mira distancias, así que un patrón alineado en una
+          capítulo 5 compara contra una \\(\\lambda\\) que cambia <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 243"></cite></span>.</li>
+        <li><strong>Esconde la dirección.</strong> <span data-afirma="c4-m8-16">K no pide que el proceso sea
+          <em>isotrópico</em>, pero solo mira distancias <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 205; p. 241"></cite></span>, así que un patrón alineado en una
           dirección —uno que siguiera una avenida, por ejemplo— se promedia con todas las
           demás direcciones y la alineación no se ve.</li>
         <li><strong>El borde la sesga, y corregirlo cuesta.</strong> Sin los pesos
@@ -2390,16 +2419,18 @@ MOD8 = cabecera(
         <li><strong>No se puede mirar lejos.</strong> <code>Kest()</code> no pasa por
           defecto de un cuarto del lado corto del rectángulo que encierra la ventana
           —{n(m8['cells']['r'][-1], 2)} en el cuadrado unidad, {n(m8['bogota']['r'][-1], 0)} m
-          en Bogotá—, porque más allá la corrección del borde tendría que contar cada pareja
-          por varias. El peso medio, que a 1 km es {n(_pz['peso_medio'], 2)}, llega a
+          en Bogotá—. <span data-afirma="c4-m8-13">spatstat acota a
+          propósito las distancias que estima <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 219"></cite></span>: más allá de ese cuarto, la corrección del borde tendría que contar cada pareja por varias. El peso medio, que a 1 km es {n(_pz['peso_medio'], 2)}, llega a
           {n(_pb['hasta_rmax']['peso_medio'], 2)} en la última décima antes de ese límite, y
           al doble de distancia sería {n(_pb['al_doble']['peso_medio'], 2)}, con alguna pareja
-          contada por {n(_pb['al_doble']['peso_max'], 1)}.</li>
-        <li><strong>No identifica el proceso.</strong> Baddeley y Silverman (1984)
+          contada por {n(_pb['al_doble']['peso_max'], 1)}. Hay un segundo tope, que no viene del borde
+          sino del número de puntos: con {ent(m8['tope']['puntos'])} en el cuadrado unidad, <code>Kest()</code> se
+          detiene en {n(m8['tope']['r_max'], 3)}.</li>
+        <li><strong>No identifica el proceso.</strong> <span data-afirma="c4-m8-14"><cite class="cita" data-ref="baddeley1984cautionary" data-via="baddeley2015spatial" data-loc="p. 211" data-modo="narrativa"></cite>
           construyeron un proceso que no es de Poisson y cuya K es exactamente
-          \\(\\pi r^2\\): parte el plano en celdas y pone en cada una 0, 1 o 10 puntos al
-          azar, con probabilidades elegidas para que las parejas a cada distancia sean, en
-          promedio, las de CSR. Una K pegada a \\(\\pi r^2\\) es compatible con CSR, no la
+          \\(\\pi r^2\\): parte el plano en celdas iguales y pone en cada una, repartidos al azar, un número de puntos
+          aleatorio cuya varianza es igual a su media</span> —<span data-afirma="c4-m8-17"><code>rcell()</code>, de spatstat, pone por defecto 0, 1 o 10 <cite class="cita" data-ref="baddeley2022spatstatrandom"></cite></span>—, de modo que
+          las parejas a cada distancia son, en promedio, las de CSR. Una K pegada a \\(\\pi r^2\\) es compatible con CSR, no la
           prueba —la misma advertencia que la J del módulo 7—, y K solo mira parejas: lo que
           pase en grupos de tres o más puntos no lo ve.</li>
       </ul>
@@ -2408,8 +2439,8 @@ MOD8 = cabecera(
         en el módulo 9; lo que se mueve con \\(r\\), con la L de este mismo módulo; el borde,
         con las correcciones del 10; la pregunta que el signo no respondía —si una desviación
         significa algo—, con la envolvente del 11; y la \\(\\lambda\\) que cambia, con la K
-        inhomogénea del capítulo 5. La dirección se puede mirar contando solo las parejas de un
-        sector de ángulos —en spatstat, <code>Ksector()</code>—, que este curso no usa. Dos no
+        inhomogénea del capítulo 5. <span data-afirma="c4-m8-15">La dirección se puede mirar contando solo las parejas de un
+        sector de ángulos <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 237"></cite>; en spatstat lo hace <code>Ksector()</code> <cite class="cita" data-ref="baddeley2022spatstatexplore"></cite></span>, que este curso no usa. Dos no
         tienen remedio. El alcance lo pone la ventana: para mirar más lejos hace falta una
         ventana más grande, no otra fórmula. Y ninguna de las funciones de este capítulo
         identifica por sí sola el proceso que generó un patrón, así que un resultado se lee
@@ -2421,7 +2452,7 @@ MOD8 = cabecera(
         <p style="margin-bottom:0;">Los módulos 7 a 9 son el tramo largo del capítulo, y éste es un buen
           punto para detenerse antes de la g.</p>
       </div>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 TABS_M9 = nota_datos('regimenes') + tabs(
@@ -2666,13 +2697,13 @@ MOD9 = cabecera(
     "no puede decirlo, y poner los ocho resúmenes del capítulo lado a lado."
 ) + f"""      <p>El primer defecto de la lista del módulo 8 es el que se ve en cuanto se busca: K es
         <strong>acumulativa</strong>.
-        K(r) cuenta todos los vecinos hasta r, así que si un patrón se agrupa a 20 metros,
-        K sigue por encima de la teórica a 500 metros —aunque a 500 metros no pase
-        absolutamente nada—, porque los vecinos de 20 metros siguen contados dentro.</p>
+        <span data-afirma="c4-m9-01">K(r) cuenta todos los vecinos hasta r, así que si un patrón se agrupa a 20 metros,
+        K puede seguir por encima de la teórica a 500 metros aunque a 500 metros no pase
+        nada, porque los vecinos de 20 metros siguen contados dentro <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 212"></cite></span>.</p>
 
-      <p>La correlación de pares g(r) es su derivada normalizada: mira solo el anillo de
+      <p><span data-afirma="c4-m9-02">La correlación de pares g(r) es su derivada normalizada: mira solo el anillo de
         radio r, no el disco. Bajo CSR vale 1 en todo r, y por encima o por debajo indica
-        más o menos parejas de las esperadas <em>a esa distancia concreta</em>. Hereda de K el supuesto
+        más o menos parejas de las esperadas <em>a esa distancia concreta</em> <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 225–226"></cite></span>. Hereda de K el supuesto
         de estacionariedad, y sobre las sedes de Bogotá, donde no se puede dar por hecho, se lee como un
         resumen de las parejas que hay.</p>
 
@@ -2689,6 +2720,22 @@ MOD9 = cabecera(
         CSR: bajo CSR, K es la parábola \\(\\pi r^2\\), su derivada es justo \\(2\\pi r\\) y el
         cociente vale 1 en todo r.</p>
 
+      <p>En un patrón observado la derivada no se puede tomar de la K escalonada: hay que suavizar, y eso
+        pide elegir un <strong>ancho de banda</strong>. <code>pcf()</code> usa por defecto un núcleo de
+        Epanechnikov con semiancho \\(h = {n(m9['ancho']['stoyan'], 2)}/\\sqrt{{\\lambda}}\\),
+        <span data-afirma="c4-m9-03">la regla de Stoyan <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 228–229"></cite></span>:
+        {n(m9['ancho']['redwood'], 3)} en las secuoyas y {n(m9['ancho']['bogota_m'], 0)} m en las sedes. Ese h no es lo
+        que se suaviza a cada lado de r. <span data-afirma="c4-m9-08">La versión {m9['ancho']['version']} de
+        <code>spatstat.explore</code>, la de este capítulo, suaviza en la escala del área del disco y no en la de
+        r <cite class="cita" data-ref="baddeley2022spatstatexplore"></cite></span>. Pasada a distancias, la ventana mide unos ±h hacia la mitad del
+        recorrido de r, es más estrecha al final y mucho más ancha al principio: en r = 0 mezcla las parejas que
+        estén a menos de {n(m9['ancho']['redwood_cero'], 3)} en las secuoyas y a menos de
+        {n(m9['ancho']['bogota_cero_m'], 0)} m en las sedes. Otra versión puede dibujar otra curva.</p>
+
+      <p>Cerca de 0 la g es, además, la parte menos fiable: <span data-afirma="c4-m9-04">hay pocas parejas tan cortas, y con
+        el estimador clásico, que divide por r, la varianza se va a infinito cuando r tiende a 0 en muchos
+        procesos, CSR incluido <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 229"></cite></span>.</p>
+
 {sim('cap4-kg', 'K contra g sobre el mismo patrón',
      'Las dos curvas del mismo dato, cada una dividida por lo que valdría bajo CSR, así que la línea oscura del 1 vale para las dos: mira hasta dónde sigue K separada de su teórica y dónde vuelve g a 1. A distancias más cortas que la pareja más próxima, g puede salir alta sin que haya ninguna pareja: es el suavizado.', 300,
      aria=_ARIA_KG)}
@@ -2701,9 +2748,9 @@ MOD9 = cabecera(
         No es el diámetro de un grumo, y ni siquiera tiene por qué existir. En un proceso de
         Thomas —grumos de puntos alrededor de centros al azar, aquí con
         {ent(m9['thomas']['kappa'])} centros por unidad de área y una dispersión σ =
-        {n(m9['thomas']['sigma'], 2)}— la g teórica vale {n(m9['thomas']['g'][0], 2)} a una
+        {n(m9['thomas']['sigma'], 2)}— <span data-afirma="c4-m9-05">la g teórica vale {n(m9['thomas']['g'][0], 2)} a una
         distancia σ, {n(m9['thomas']['g'][1], 2)} a 2σ y {n(m9['thomas']['g'][2], 2)} a 4σ: se
-        acerca a 1 sin cruzarlo nunca. En una curva estimada, el cruce depende además del azar y
+        acerca a 1 sin cruzarlo nunca <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 482"></cite></span>. En una curva estimada, el cruce depende además del azar y
         del suavizado. K, en cambio, no sabe decir hasta dónde llega el exceso: se despegó al
         principio y arrastra ese despegue hasta el final.</p>
 
@@ -2735,7 +2782,7 @@ MOD9 = cabecera(
         próxima; después sube a {firma(n(m9['cells']['g_max'], 5))} en
         {n(m9['cells']['r_g_max'], 5)}. Ese hueco y ese pico son la regularidad del módulo 3
         vista distancia a distancia, y el «por debajo» de 1 que la definición anunciaba. En los
-        <strong>pinos</strong>, que son aleatorios, g cruza el 1 una y otra vez y acaba, en la
+        <strong>pinos</strong>, los del régimen aleatorio, g cruza el 1 una y otra vez y acaba, en la
         última distancia, en {n(m9['japanesepines']['g_obs'][-1], 5)}: un patrón sin estructura ninguna
         puede quedar lejos de 1 en una distancia suelta, y por eso un valor aislado de g, sin
         saber cuánto lo mueve el azar, no se lee. Las distancias más cortas piden el mismo
@@ -2750,7 +2797,8 @@ MOD9 = cabecera(
         —{n(m9['bogota']['r_g_max'], 0)} m— y de ahí en adelante baja, con vaivenes pequeños
         pero sin volver a acercarse a esa altura. Ese máximo en el borde
         izquierdo <strong>no es una escala característica</strong>: es donde empieza a
-        mirarse, y la estructura fina que habría debajo no se ve porque no se calculó más cerca.
+        mirarse, y la estructura fina que hubiera por debajo no se puede leer ahí, porque el
+        suavizado mezcla en ese punto parejas de hasta unos {n(m9['ancho']['bogota_cero_m'], 0)} m.
         Para saber hasta dónde llega el exceso tampoco sirve el otro extremo: en la última distancia,
         {n(m9['bogota']['r'][-1], 0)} m, g vale {n(m9['bogota']['g_obs'][-1], 5)}, y los
         {ent(m9['bogota']['tramo']['nsim'])} patrones de CSR simulados en la misma ventana dan
@@ -2771,9 +2819,9 @@ MOD9 = cabecera(
         zonas con pocas, cada una repartida al azar dentro de la suya. Contra CSR las dos
         dejan exactamente esta huella, y nada de lo visto hasta aquí descarta que λ cambie
         sobre Bogotá: una intensidad que cambia a escala de kilómetros produce por sí sola un exceso
-        de parejas a escala de kilómetros, sin que ningún colegio atraiga a otro. Con un solo
-        patrón y sin otras variables, las dos lecturas <strong>no se pueden separar sin añadir un
-        supuesto</strong>: una λ estimada de las mismas sedes se queda con más o con menos
+        de parejas a escala de kilómetros, sin que ningún colegio atraiga a otro. <span data-afirma="c4-m9-06">Con un solo
+        patrón, las dos lecturas <strong>pueden ser imposibles de separar si no se añade un
+        supuesto</strong> <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 151–152"></cite></span>: una λ estimada de las mismas sedes se queda con más o con menos
         agrupamiento según cuánto se suavice. El capítulo 5 estima cómo cambia λ y compara contra
         eso, declarando el supuesto. Hasta entonces, lo honesto es llamarlo exceso de parejas, no
         atracción.</p>
@@ -2884,17 +2932,17 @@ MOD9 = cabecera(
         como hace su código.</p>
 
       <p>Y hay tres cosas que ninguna de las ocho dice. La primera es <strong>por qué</strong>
-        se aparta el patrón: sobre Bogotá lo explicó este mismo módulo más arriba, porque una
-        intensidad que cambia de una zona a otra deja la misma huella que unos colegios que se
-        atraen, y con un solo patrón las dos no se separan sin un supuesto, que es por donde
+        se aparta el patrón: sobre Bogotá lo explicó este mismo módulo más arriba, porque <span data-afirma="c4-m9-07">una
+        intensidad que cambia de una zona a otra puede dejar la misma huella que unos colegios que se
+        atraen, y con un solo patrón puede no haber manera de separarlas sin un supuesto <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 151–152"></cite></span>, que es por donde
         empieza el capítulo 5. La segunda es si el desvío es
-        mayor que el que produce el azar: los pinos japoneses son aleatorios y su L − r se
+        mayor que el que produce el azar: los pinos japoneses son compatibles con CSR y su L − r se
         aparta hacia el lado regular, como enseñó el módulo 8, y la manera de medir cuánto se
         mueve el azar es la envolvente del módulo 11. La tercera es cuánto les cambia el borde:
         las seis curvas se estiman dentro de una ventana que corta el patrón. Con los ocho
         resúmenes el patrón ya está descrito; lo que sigue es saber si las curvas son creíbles,
         y la respuesta empieza por el borde de la ventana.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -2914,9 +2962,9 @@ MOD10 = cabecera(
     "supone corregirlo; y cuánto cuesta sobre una ventana de verdad."
 ) + f"""      <p>Es la cuarta de las cuatro decisiones: la corrección del borde. Todo lo anterior tiene una
         grieta. Un punto pegado al borde de la ventana puede tener
-        vecinos <em>fuera</em>, y lo que no entra en la ventana no se cuenta. Sin corregir, el
+        vecinos <em>fuera</em>, y lo que no entra en la ventana no se cuenta. <span data-afirma="c4-m10-01">Sin corregir, el
         estimador de K solo puede contar de menos: los vecinos que cuenta están, pero le faltan
-        los de fuera.</p>
+        los de fuera <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 214"></cite></span>.</p>
 
       <div class="key-insight">
         <p style="margin:0;">Por eso ignorar el efecto de borde no añade ruido, <strong>añade
@@ -2969,14 +3017,14 @@ MOD10 = cabecera(
         {n(m10['sin_corregir_csr']['j'], 3)}.</p>
 
       <p>Hay tres correcciones clásicas. La de <strong>traslación</strong> y la
-        <strong>isotrópica</strong> eligen el peso w<sub>ij</sub> de la fórmula del módulo 8. La
+        <strong>isotrópica</strong> eligen el peso w<sub>ij</sub> de la fórmula del módulo 8. <span data-afirma="c4-m10-02">La
         primera desplaza la ventana por el vector que une los dos puntos de la pareja y mide
-        cuánto se solapa con la original: cuanto menos solape, más pesa la pareja, porque parejas
-        así tenían más difícil caer dentro. La isotrópica, de Ripley, traza el círculo centrado
+        cuánto se solapa con la original: cuanto menos solape, más pesa la pareja <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 219"></cite></span>, porque parejas
+        así tenían más difícil caer dentro. <span data-afirma="c4-m10-03">La isotrópica, de Ripley, traza el círculo centrado
         en uno de los dos puntos que pasa por el otro, y pesa según qué fracción de esa
-        circunferencia queda dentro de la ventana. La corrección <strong>de borde</strong> hace
+        circunferencia queda dentro de la ventana <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 216–217"></cite></span>. <span data-afirma="c4-m10-04">La corrección <strong>de borde</strong> hace
         otra cosa y tiene su propia fórmula: solo toma como centros los puntos cuyo disco de
-        radio r cabe entero en la ventana, y divide por cuántos son.</p>
+        radio r cabe entero en la ventana, y divide por cuántos son y por la intensidad <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 215; ec. 7.15"></cite></span>.</p>
 
       <div class="formula">
         $$\\begin{{aligned}} \\hat{{K}}_{{\\text{{borde}}}}(r) &amp;= \\frac{{|W|}}{{n\\,c(r)}} \\\\
@@ -3030,25 +3078,25 @@ MOD10 = cabecera(
 
       <h3>Las correcciones de G y de F</h3>
 
-      <p>G y F, que miden una distancia por punto o por sitio, se corrigen de dos maneras. La primera
+      <p>G y F, que miden una distancia por punto o por sitio, se corrigen de dos maneras. <span data-afirma="c4-m10-05">La primera
         descarta: para cada r cuenta solo los puntos, o los sitios, que quedan a más de r del borde,
         porque su disco de radio r cabe entero en la ventana y la respuesta no depende de lo que haya
-        fuera. Es la <strong>muestra reducida</strong>, la de la F del módulo 7. La segunda no descarta
+        fuera <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 288"></cite></span>. Es la <strong>muestra reducida</strong>, la de la F del módulo 7. La segunda no descarta
         ninguno: de un punto cuyo vecino queda más lejos que el borde sabe al menos que su distancia
         verdadera es mayor que la del borde, y aprovecha ese dato a medias, como el análisis de
-        supervivencia aprovecha a un paciente que deja el estudio antes del desenlace. Es el estimador
-        de <strong>Kaplan-Meier</strong>, el de la G del módulo 7.</p>
+        supervivencia aprovecha a un paciente que deja el estudio antes del desenlace. <span data-afirma="c4-m10-06">Es el estimador
+        de <strong>Kaplan-Meier</strong>, el de la G del módulo 7 <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 289"></cite></span>.</p>
 
       <h3>Qué supone la corrección: marco de muestreo o frontera real</h3>
 
-      <p>Las tres correcciones de K reparan lo mismo con el mismo supuesto de fondo: que fuera de la
-        ventana el patrón sigue como dentro, con la misma intensidad y la misma manera de agruparse. La
+      <p><span data-afirma="c4-m10-09">Las tres correcciones de K reparan lo mismo con el mismo supuesto de fondo: que fuera de la
+        ventana el patrón sigue como dentro, con la misma intensidad y la misma manera de agruparse <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 218–219"></cite></span>. <span data-afirma="c4-m10-07">La
         isotrópica pide algo más, que el proceso sea isotrópico (módulo 2), porque da por hecho que en la
-        parte del círculo que se sale hay lo mismo que en la que se ve, mire hacia donde mire. No
+        parte del círculo que se sale hay lo mismo que en la que se ve, mire hacia donde mire <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 216"></cite></span>. No
         recuperan ninguna vecina concreta: estiman la K de un proceso que seguiría igual más
-        allá del borde. Eso tiene sentido cuando la ventana es un <strong>marco de
+        allá del borde. <span data-afirma="c4-m10-08">Eso tiene sentido cuando la ventana es un <strong>marco de
         muestreo</strong>, como una parcela de bosque: se dejó de mirar en una línea que trazó
-        quien midió, y al otro lado hay árboles que nadie contó. El perímetro urbano de Bogotá
+        quien midió, y al otro lado hay árboles que nadie contó <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 143; p. 145"></cite></span>. El perímetro urbano de Bogotá
         es otra cosa: es, en buena parte de su recorrido, una <strong>frontera real</strong>,
         donde la ciudad se acaba y empieza el suelo rural. Y lo que hay al otro lado sí está en
         el dato: son las {firma(ent(m10['frontera']['sedes_fuera']))} sedes que
@@ -3082,8 +3130,8 @@ MOD10 = cabecera(
         {ent(m1['dc']['fuera'])}); en esos tramos sí falta
         información, y la cuenta de parejas reales se queda corta.</p>
 
-      <p>Los libros de texto hacen estas cuentas sobre rectángulos. La ventana urbana de
-        Bogotá tiene
+      <p>En un rectángulo el solape de la traslación tiene una fórmula directa. La ventana urbana de
+        Bogotá no es uno: tiene
         {firma(ent(m10['ventana']['piezas']))} piezas,
         {ent(m10['ventana']['agujeros'])} agujeros y
         {firma(ent(m10['ventana']['vertices']))} vértices. Sobre ella, una sola estimación de
@@ -3135,7 +3183,7 @@ MOD10 = cabecera(
         reproducibles: dependen de la máquina. Se anuncia la <em>relación</em>, que es lo que el
         módulo afirma, y se invita a medir los tiempos en la máquina de cada cual. Con el borde
         corregido, las curvas ya son creíbles.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -3166,6 +3214,11 @@ if not (_jp['sale'] == 1 and _jp['sale_r_hasta'] - _jp['sale_r_desde'] < 0.02):
     sys.exit(f"PARADO: el módulo 11 dice que la observada de los pinos se sale de la banda "
              f"en un tramo corto; el precálculo dice {_jp['sale_r_desde']}–{_jp['sale_r_hasta']}")
 _jp_sale = (_jp['sale_r_desde'] + _jp['sale_r_hasta']) / 2
+# «No es ruido» y «menos de medio punto»: lo que la frase dice de la medición del nivel (R4).
+_nv = m11['nivel']
+if not (_nv['dif_en_ee'] > 3 and 0 < _nv['nominal_pct'] - _nv['libre_pct'] < 0.5
+        and abs(_nv['fijo_pct'] - _nv['nominal_pct']) < 2 * _nv['ee_fijo_pct']):
+    sys.exit(f"PARADO: el módulo 11 describe el nivel del DCLF con n libre y con n fijo; el precálculo dice {_nv}")
 MOD11 = cabecera(
     11, "Envolventes de simulación", "Simulation envelopes",
     "Construir la banda de referencia que hace interpretable una curva, y saber "
@@ -3181,7 +3234,7 @@ MOD11 = cabecera(
         sobre todo para decir por qué, y el recuadro de más abajo mide cuánto.</p>
 
       <p>La figura se dibuja en L(r) − r y no en K, porque en K la curva y la banda se confunden a r pequeño.
-        L crece con K, así que una curva que está por debajo de otra en K también lo está en L: la banda que
+        <span data-afirma="c4-m11-04">L crece con K, así que una curva que está por debajo de otra en K también lo está en L <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 392"></cite></span>: la banda que
         se dibuja es la de K transformada, y en cada r el veredicto es exactamente el mismo. (Recalcular los
         cuantiles sobre L − r en vez de transformarlos, que interpola entre otros valores, apartaría la banda
         como mucho {sci(FIG['lmr']['bogota']['dif_cuantil_max'], 'm')} en Bogotá y no cambiaría el veredicto
@@ -3192,10 +3245,12 @@ MOD11 = cabecera(
      aria=_ARIA_ENVOLVENTE)}
 
       <div class="key-insight">
-        <p style="margin:0;">La banda puntual es un intervalo al 95 % <strong>para cada r por
-        separado</strong>. Mirar la curva entera y decir «se sale en algún sitio, luego
+        <p style="margin:0;"><span data-afirma="c4-m11-05">La banda puntual es una banda de <strong>aceptación</strong> (de no rechazo)
+        al 95 % <strong>para cada r por separado</strong>: reúne los valores que a esa distancia no se tendrían
+        por distintos de CSR. No es un intervalo de confianza, que se centraría en la K estimada y diría con
+        cuánta precisión se conoce la verdadera <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 208"></cite></span>. <span data-afirma="c4-m11-06">Mirar la curva entera y decir «se sale en algún sitio, luego
         p &lt; 0.05» es hacer {ent(m11['tasa_salida_bogota']['nodos_r'])} contrastes relacionados
-        entre sí, uno por cada r evaluado, y quedarse con el peor. ¿Cuánto
+        entre sí, uno por cada r evaluado, y quedarse con el peor <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 392"></cite></span>. ¿Cuánto
         importa? Se mide: de las {ent(m11['tasa_salida_bogota']['nsim'])} simulaciones de CSR
         <em>puro</em> usadas para construir la banda de las sedes,
         {firma(ent(m11['tasa_salida_bogota']['fuera']))} —el
@@ -3240,19 +3295,19 @@ MOD11 = cabecera(
         simulaciones nulas se sale en algún r.</p>
 
       <p>La salida correcta es un <strong>test de desviación global</strong>, que resume la
-        curva entera en un número antes de compararla. El de Diggle-Cressie-Loosmore-Ford
+        curva entera en un número antes de compararla. <span data-afirma="c4-m11-07">El de Diggle-Cressie-Loosmore-Ford
         (DCLF) integra a lo largo de r el cuadrado de la separación entre la curva observada
         y la de referencia —contra CSR, <code>dclf.test()</code> usa la teórica
         \\(\\pi r^2\\) y no la media de las simuladas—; el MAD —máxima desviación absoluta— se queda con la
-        mayor de esas separaciones. Sobre las sedes, el DCLF da
+        mayor de esas separaciones <cite class="cita" data-ref="baddeley2015spatial" data-loc="pp. 392–394"></cite> <cite class="cita" data-ref="baddeley2022spatstatexplore"></cite></span>. Sobre las sedes, el DCLF da
         p = {firma(n(m11['test_global']['dclf_bogota_p'], 5))} y el MAD, {n(m11['test_global']['mad_bogota_p'], 5)}; sobre los pinos japoneses,
         {n(m11['test_global']['dclf_japanesepines_p'], 5)} y
         {n(m11['test_global']['mad_japanesepines_p'], 5)}.</p>
 
-      <p>El test global obliga a dos decisiones que la banda escondía: <strong>qué
+      <p><span data-afirma="c4-m11-08">El test global obliga a dos decisiones que la banda escondía: <strong>qué
         estadístico</strong> —el DCLF o el MAD, que no miden lo mismo— y <strong>sobre qué
         intervalo de r</strong> se calcula, porque la separación se integra o se maximiza
-        entre dos distancias que alguien elige. Aquí las dos versiones coinciden en lo que
+        entre dos distancias que alguien elige <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 408"></cite></span>. Aquí las dos versiones coinciden en lo que
         dicen; no tienen por qué, y por eso las dos elecciones se declaran. El ejercicio 4 lo
         comprueba sobre las células: sin cambiar el patrón ni sus
         {ent(S['e4']['solucion']['nsim'])} simulaciones, el DCLF sobre K da
@@ -3260,6 +3315,33 @@ MOD11 = cabecera(
         {n(S['e4']['solucion']['tramos'][1]['dclf_p'], 5)} si se acorta a las distancias cortas
         y {n(S['e4']['solucion']['dclf_L'], 5)} si se calcula sobre L en vez de sobre K. De no
         rechazar a rechazar al máximo, solo por dos elecciones.</p>
+
+      <h3>Qué hipótesis se está simulando</h3>
+
+      <p>Las simulaciones se hacen «con la misma intensidad», y eso esconde algo. La λ de la nula no se conoce: se estima del propio patrón,
+        \\(n/|W|\\), y cada simulación saca además su propio número de puntos. CSR con λ estimada no es una
+        hipótesis que fije del todo el proceso —se llama <strong>compuesta</strong>—, y entonces
+        <span data-afirma="c4-m11-01">el contraste de Monte Carlo no es exacto: en rigor no tiene el nivel que
+        anuncia, y suele ser <strong>conservador</strong>, es decir, rechaza CSR menos veces de lo que dice
+        <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 388"></cite></span>. El remedio es simular con el mismo número de puntos que el dato,
+        <code>envelope(..., fix.n = TRUE)</code>: <span data-afirma="c4-m11-02">dado n, las posiciones no
+        dependen de λ, y el contraste condicionado a n sí es exacto <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 390"></cite></span>.</p>
+
+      <p>Cuánto pesa se puede medir. Se generaron {ent(m11['nivel']['replicas'])} patrones de CSR del tamaño
+        de los pinos japoneses ({ent(m11['nivel']['n'])} puntos en promedio) y a cada uno se le pasó el test
+        DCLF al {n(m11['nivel']['nominal_pct'], 0)} %, con {ent(m11['nivel']['nsim'])}
+        simulaciones, de las dos maneras. Con n libre rechaza CSR el
+        {firma(n(m11['nivel']['libre_pct'], 2), ' %')} de las veces; con n fijo, el
+        {firma(n(m11['nivel']['fijo_pct'], 2), ' %')} (el error de Monte Carlo de cada cifra es de
+        {n(m11['nivel']['ee_libre_pct'], 2)} puntos, y el de su diferencia, que compara los mismos patrones,
+        de {n(m11['nivel']['ee_dif_pct'], 2)}). La diferencia va en la dirección anunciada y
+        no es ruido —{n(m11['nivel']['dif_en_ee'], 1)} veces su error—, pero aquí es pequeña: con λ estimada el test pierde menos de medio
+        punto de su nivel. <span data-afirma="c4-m11-03">Con otros modelos y pocos datos el efecto
+        puede ser severo <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 388"></cite></span>. Para leer un «no se rechaza» obtenido con n libre:
+        el p publicado puede ser algo mayor que el verdadero, así que el test es un poco menos sensible de lo
+        que anuncia; y, con cualquiera de las dos maneras, no rechazar no demuestra que el patrón sea CSR. Las
+        envolventes y los contrastes DCLF y MAD de este capítulo simulan con n libre, <span data-afirma="c4-m11-12">que es lo que hace
+        <code>envelope()</code> por defecto <cite class="cita" data-ref="baddeley2022spatstatexplore"></cite></span>.</p>
 
       <p>Queda el otro malentendido, el de cuántas simulaciones hacen falta. La respuesta
         empieza por una cifra que sorprende: con {ent(m11['nsim'])} simulaciones el p-valor
@@ -3269,15 +3351,15 @@ MOD11 = cabecera(
         p-valor mínimo es 1/(nsim+1) —nsim es el número de simulaciones— y no es una
         convención: es aritmética.</p>
 
-      <p>Y aquí está la trampa que casi todo el mundo pisa. La banda que <code>envelope()</code>
-        dibuja por defecto es el <em>mínimo y el máximo</em> de las simulaciones. La del
+      <p>Y aquí está la trampa que casi todo el mundo pisa. <span data-afirma="c4-m11-09">La banda que <code>envelope()</code>
+        dibuja por defecto es el <em>mínimo y el máximo</em> de las simulaciones <cite class="cita" data-ref="baddeley2022spatstatexplore"></cite></span>. La del
         simulador de arriba no es esa: es la del 95 % en cada r, la misma contra la que se
         midió el {n(m11['tasa_salida_bogota']['pct'], 1)} %. En general
         se puede tomar la k-ésima más baja y la k-ésima más alta en vez de los extremos: ese k
-        es el <strong>rango</strong> —el argumento <code>nrank</code>—, y con rango k el nivel
-        puntual de la banda es 2k/(nsim+1). Por defecto k vale 1, así que el nivel vale
-        2/(nsim+1). Con {ent(_e39['nsim'])} simulaciones eso es un contraste al
-        {n(_e39['nivel_defecto'], 5)}; con {ent(_e999['nsim'])}, al
+        es el <strong>rango</strong> —el argumento <code>nrank</code>—, y <span data-afirma="c4-m11-11">con rango k el nivel
+        puntual de la banda es 2k/(nsim+1) <cite class="cita" data-ref="baddeley2022spatstatexplore"></cite></span>. <span data-afirma="c4-m11-10">Por defecto k vale 1, así que el nivel vale
+        2/(nsim+1) <cite class="cita" data-ref="baddeley2015spatial" data-loc="p. 391; p. 397"></cite></span>. Con {ent(_e39['nsim'])} simulaciones eso es un contraste con nivel nominal de
+        {n(_e39['nivel_defecto'], 5)}; con {ent(_e999['nsim'])}, de
         {n(_e999['nivel_defecto'], 5)}. <strong>Subir nsim sin tocar nada más no afina la
         misma banda: cambia de contraste</strong>, y por eso la banda se ENSANCHA
         —{n(m11['escala_resumen']['veces_defecto'], 5)} veces de {ent(ESC[19]['nsim'])} a {ent(_e999['nsim'])} simulaciones— en vez
@@ -3328,7 +3410,7 @@ MOD11 = cabecera(
         distancias. Sale una fracción menor —mira menos distancias y otro patrón—, pero ni de
         lejos el 5 %. Con esto están las cuatro decisiones del
         módulo 1 —ventana, referencia, escala y corrección del borde—, y lo que queda es usarlas.</p>
-""" + CIERRE
+""" + CIERRE_FUENTES
 
 
 # =====================================================================
@@ -4305,7 +4387,7 @@ SIMULADORES_JS = r"""
         ['rejilla', q.nx + ' × ' + q.ny],
         ['celdas vivas', q.celdas],
         ['índice de dispersión', n5(q.dispersion, 3)],
-        // LA NULA CORRECTA, y no el 1 de los libros. Esta fila decía «bajo
+        // LA NULA CORRECTA, y no el 1 de Poisson. Esta fila decía «bajo
         // Poisson valdría 1» sobre una rejilla recortada donde vale 15,23: es
         // el defecto R1 del A.30.3, que se arregló en la prosa y en el quiz y
         // se quedó vivo AQUÍ. Tres superficies para una misma afirmación —el
@@ -5447,6 +5529,9 @@ def main() -> int:
 
     doc = aplica_boton(doc, PUBLICADO, RAIZ, "franja")
     doc = completa_entorno(doc)
+    # Capa de fuentes (R4 · T4.1): el texto de las <cite class="cita"> y las listas de fuentes de cada módulo los
+    # escribe genera_referencias.py desde la instantánea de Zotero; audita_citas.py (F02) vigila que no se desfasen.
+    doc = genera_referencias.genera(doc, *genera_referencias.carga_biblioteca())
     DESTINO.write_text(doc, encoding="utf-8")
 
     # --- El recuento, contado y no recordado --------------------------

@@ -260,7 +260,7 @@ El error de la opción 3 es exactamente el que desmonta el módulo 4: comparar R
 
 # Contar en cajas: el test de cuadrantes {seccion=modulo-5}
 
-> Es el test más antiguo y el más fácil de explicar. También el que más se equivoca al decir qué contrasta.
+> Es el test más fácil de explicar. También el que más se equivoca al decir qué contrasta.
 
 ???
 Transición: ya tenemos una referencia, CSR. El primer test la compara con los conteos en celdas.
@@ -343,7 +343,7 @@ El veredicto depende de la celda cuando al test le falta potencia en alguna reji
 | 20×20 | 505.74 | 0.00045 |
 :::
 
-Solo las dos rejillas más gruesas tienen **al menos 5 puntos esperados por celda**. La regla no es una frontera: por Monte Carlo, que no usa la aproximación, se rechaza en 9 de las 10.
+Solo las dos rejillas más gruesas tienen **más de 5 puntos esperados por celda**. La regla no es una frontera: por Monte Carlo, que no usa la aproximación, se rechaza en 9 de las 10.
 
 ::: tip Interpretación
 Con esperanzas tan pequeñas la aproximación falla: por simulación, el p de 20×20 sale **0.00326**, unas **7** veces el de arriba.
@@ -417,7 +417,7 @@ $$G_{\text{CSR}}(r) = F_{\text{CSR}}(r) = 1 - e^{-\lambda \pi r^2}$$
 Un patrón agregado tiene vecinos cerca (G sube pronto) y deja huecos grandes (F sube tarde). Uno regular hace lo contrario.
 :::
 
-<small>Fuente: módulo 7 (teorema de Slivnyak, según el capítulo).</small>
+<small>Fuente: módulo 7.</small>
 
 ???
 Por qué son la misma: que un sitio no tenga ningún punto a distancia r es que el disco de radio r esté vacío, y por la primera propiedad de CSR esa probabilidad es e a la menos λπr². Para G el argumento es el mismo por la segunda propiedad. En la tabla, en la fila del patrón regular, lo que se lee es cuándo despega cada curva.
@@ -452,7 +452,7 @@ F usa 160 000 sitios y solo **62 762** caen dentro de la ventana: solo esos vale
 |||
 
 ::: tip Interpretación
-Exceso de vecinos cercanos y de huecos respecto de CSR. Una λ que cambia de zona en zona deja esa misma huella.
+Exceso de vecinos cercanos y de huecos respecto de CSR. Una λ que cambia de zona en zona puede dejar esa misma huella.
 :::
 
 ::: warn Criterio
@@ -462,7 +462,7 @@ Léelo como exceso de vecinos y de huecos, no como prueba de atracción. Un siti
 <small>Fuente: módulo 7 · `datos › m7.bogota`.</small>
 
 ???
-Es la lección del módulo 1 aplicada a los sitios de F: contar como hueco un sitio que cae fuera de la ventana hundiría la F. Y es la primera vez que aparece la cautela que se repetirá en K y en g: contra CSR, atracción y λ variable dejan la misma huella.
+Es la lección del módulo 1 aplicada a los sitios de F: contar como hueco un sitio que cae fuera de la ventana hundiría la F. Y es la primera vez que aparece la cautela que se repetirá en K y en g: contra CSR, atracción y λ variable pueden dejar la misma huella.
 
 ## La G sin corregir vale 0.037494 en r = 0: ¿cuántas sedes comparten coordenada con otra? {.pregunta}
 
@@ -486,15 +486,15 @@ Pide que lo calculen a mano: la G sin corregir en r = 0 es exactamente la fracci
 $$J(r) = \frac{1 - G(r)}{1 - F(r)} \qquad J = 1\ \text{bajo CSR} \quad J<1\ \text{agregado} \quad J>1\ \text{regular}$$
 
 ::: info Dato
-Pinos japoneses (aleatorios): J va de **0.29192** a **1.50037**. Bogotá: J queda por debajo de 1 en las **67** distancias.
+Pinos japoneses (régimen aleatorio): J va de **0.29192** a **1.50037**. Bogotá: J queda por debajo de 1 en las **67** distancias.
 :::
 
 ::: tip Interpretación
-Con esa regla, J llamaría regular a un patrón aleatorio en unas distancias y agregado en otras: ninguna función se lee sola.
+Con esa regla, J llamaría regular a un patrón compatible con CSR en unas distancias y agregado en otras: ninguna función se lee sola.
 :::
 
 ::: warn Criterio
-J = 1 no prueba CSR: Bedford y van den Berg (1997) construyeron, sobre la recta, procesos que no son de Poisson con J = 1.
+J = 1 no prueba CSR: Bedford y van den Berg (1997) construyeron, sobre la recta, un proceso que no es de Poisson y tiene J = 1.
 :::
 
 <small>Fuente: módulo 7 · `datos › m7`. J: van Lieshout y Baddeley (1996).</small>
@@ -526,7 +526,7 @@ La referencia no depende de la densidad: células (42 puntos), pinos japoneses (
 <small>Fuente: módulo 8 · `datos › m3`, `m8`.</small>
 
 ???
-Elige un punto del patrón sin mirar dónde está —el «punto típico»— y cuenta sus vecinos. Por el teorema de Slivnyak, alrededor de un punto de un patrón CSR los demás siguen repartidos al azar, y λ se cancela. Esa cancelación es lo que hace útil a K.
+Elige un punto del patrón sin mirar dónde está —el «punto típico»— y cuenta sus vecinos. Por la independencia de CSR, alrededor de un punto de un patrón CSR los demás siguen repartidos al azar, y λ se cancela. Esa cancelación es lo que hace útil a K.
 
 ## A 1 km la sede típica tiene 25.87 vecinas y el azar le daría 17.88 {columnas=1:1}
 
@@ -570,7 +570,7 @@ Es un punto de la curva; K lo da para cada r. La tabla del módulo 8 desmonta la
 :::
 
 ::: tip Interpretación
-Los pinos, aleatorios, tienen signo negativo como las células regulares: el signo da la dirección, no la significancia. Sobre los pinos el test global da p = 0.30000: nada que rechazar.
+Los pinos, del régimen aleatorio, tienen signo negativo como las células regulares: el signo da la dirección, no la significancia. Sobre los pinos el test global da p = 0.30000: nada que rechazar.
 :::
 
 <small>Fuente: módulos 8 y 11 · `datos › m8`, `m11.test_global`.</small>
@@ -623,7 +623,7 @@ Bajo CSR g vale 1 en todo r. g es la derivada de K normalizada: mira solo el ani
 
 ::: warn Lo que no
 - Es acumulativa: no dice a qué distancia está la estructura.
-- Supone un proceso estacionario: una λ que cambia deja la huella de la atracción. Y solo mira distancias, no direcciones.
+- Supone un proceso estacionario: una λ que cambia puede dejar la huella de la atracción. Y solo mira distancias, no direcciones.
 - No mira lejos: `Kest()` llega a un cuarto del lado corto de la ventana (5868 m en Bogotá).
 - No identifica el proceso: Baddeley y Silverman (1984) construyeron uno que no es de Poisson y tiene K = πr².
 :::
@@ -665,7 +665,7 @@ Primera mitad de la síntesis de los módulos 3 a 9 (la tabla del módulo 9 pone
 :::
 
 ::: tip Interpretación
-Ninguno de los ocho dice **por qué** se aparta el patrón: una λ que cambia deja la misma huella que la atracción.
+Ninguno de los ocho dice **por qué** se aparta el patrón: una λ que cambia puede dejar la misma huella que la atracción.
 :::
 
 ::: warn Criterio
@@ -703,7 +703,7 @@ Hay tres correcciones clásicas —de borde, de traslación e isotrópica—. La
 
 ## Una banda al 95 % por punto no contrasta la curva: la mitad del azar puro se sale
 
-![Pinos japoneses (aleatorios): banda del 95 % en cada r, de 999 simulaciones de CSR, y la observada, en L(r) − r](recursos/cap4/m11-1.png){alto=230}
+![Pinos japoneses (régimen aleatorio): banda del 95 % en cada r, de 999 simulaciones de CSR, y la observada, en L(r) − r](recursos/cap4/m11-1.png){alto=230}
 
 ::: info Dato
 De 999 simulaciones de CSR puro, se salen de su banda en algún r: **52.2523 %** en las sedes, **52.1522 %** en las secuoyas y **51.0511 %** en los pinos. La observada de los pinos se sale por muy poco cerca de r = **0.15**, y el test global no rechaza (p = **0.30000**).

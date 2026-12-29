@@ -576,7 +576,7 @@ R("1977", E("Ripley (1977): subconjunto de `redwood` reescalado al cuadrado unid
 R("1984", E("Baddeley y Silverman (1984), Biometrics 40, 1089–1094: el «cell process» con K = πr²", URL_BS))
 R(["40", "1089", "1094"], E("volumen y páginas de Baddeley y Silverman (1984), cotejados por búsqueda web", URL_BS), en=(E6,))
 R("1996", E("van Lieshout y Baddeley (1996), Statistica Neerlandica 50(3), 344–361: la función J", URL_VLB))
-R("1997", E("Bedford y van den Berg (1997), Advances in Applied Probability 29, 19–25: procesos con J ≡ 1", URL_BVB))
+R("1997", E("Bedford y van den Berg (1997), Advances in Applied Probability 29, 19–25: un proceso con J ≡ 1", URL_BVB))
 R(["50", "3", "344", "361", "29", "19", "25"],
   E("volumen, número y páginas de las dos referencias de la diapositiva de J (cotejados por búsqueda web)", URL_VLB), en=(D6,))
 R("1.67168", I("m3.cells.clark_evans", "ce:cells"), en=(B2,))
@@ -605,7 +605,7 @@ R("456.12", J("m2.urbana.chi2"), en=(C1,))
 R("64", J("m2.urbana.gl"), en=(C1,))
 R("12", J("m2.urbana.celdas_esperanza_baja"), en=(C1,))
 R("5", T("barra de escala: 5 km", desc="leyenda de los dos mapas del módulo 1"), en=(A2,), cx=r"barra")
-R("5", T("al menos 5 puntos esperados", desc="regla del capítulo: al menos 5 puntos esperados por celda"), en=(C1, C3, C4), cx=r"puntos")
+R("5", T("más de 5 puntos esperados", desc="regla del capítulo: más de 5 puntos esperados por celda"), en=(C1, C3, C4), cx=r"puntos")
 R("5", P("nivel de significancia del 5 %", fn=lambda: 5), en=(C3, F4), cx=r"5 %")
 R("0.05", P("umbral convencional de significancia (p < 0.05)", fn=lambda: 0.05), en=(F2,))
 R("64.612903", [I("m5.original.chi2", "chi2:redwood:5"), J("m5.rebarajado.chi2"),
@@ -754,7 +754,7 @@ R("3x3", A(lambda: [nx for nx, eb, rz in zip(D["m6"]["nxs"], D["m6"]["redwood"][
 
 # ---- G · R1b (2026-12-27) ----------------------------------------------------------------
 R("65", J("m4.lambda"), en=("Una R de 0.95",))
-R("5", P("regla práctica del χ²: al menos 5 puntos esperados por celda", fn=lambda: 5), en=(C4, "Sobre las secuoyas"))
+R("5", P("regla práctica del χ²: más de 5 puntos esperados por celda", fn=lambda: 5), en=(C4, "Sobre las secuoyas"))
 R("9", J("m6.redwood.rechazos_mc"), en=(C4,))
 R("10", A(lambda: len(D["m6"]["nxs"]), "rejillas barridas en el módulo 6"), en=(C4,))
 R("4000", J("m9.bogota.tramo.desde"), en=(E5, E8))

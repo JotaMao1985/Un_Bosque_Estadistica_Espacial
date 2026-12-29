@@ -163,7 +163,7 @@
     "author": [
       {
         "family": "Baddeley",
-        "given": "A. J."
+        "given": "Adrian"
       },
       {
         "family": "Silverman",
@@ -182,7 +182,7 @@
       ]
     },
     "journalAbbreviation": "Biometrics",
-    "page": "1089",
+    "page": "1089-1094",
     "source": "DOI.org (Crossref)",
     "title": "A Cautionary Example on the Use of Second-Order Methods for Analyzing Point Patterns",
     "type": "article-journal",
@@ -316,6 +316,142 @@
     "version": "3.1.9"
   },
   {
+    "DOI": "10.32614/cran.package.spatstat.geom",
+    "URL": "https://CRAN.R-project.org/package=spatstat.geom",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          28
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Baddeley",
+        "given": "Adrian"
+      },
+      {
+        "family": "Turner",
+        "given": "Rolf"
+      },
+      {
+        "family": "Rubak",
+        "given": "Ege"
+      }
+    ],
+    "id": "baddeley2021spatstatgeom",
+    "issued": {
+      "date-parts": [
+        [
+          "2021",
+          1,
+          15
+        ]
+      ]
+    },
+    "note": "Versión instalada y leída: 3.7.2 (ayuda local de R, 2026-12-28).",
+    "publisher": "The R Foundation",
+    "source": "DOI.org (Crossref)",
+    "title": "spatstat.geom: Geometrical Functionality of the 'spatstat' Family",
+    "title-short": "spatstat.geom",
+    "type": "software",
+    "version": "3.7.2"
+  },
+  {
+    "DOI": "10.32614/cran.package.spatstat.explore",
+    "URL": "https://CRAN.R-project.org/package=spatstat.explore",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          28
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Baddeley",
+        "given": "Adrian"
+      },
+      {
+        "family": "Turner",
+        "given": "Rolf"
+      },
+      {
+        "family": "Rubak",
+        "given": "Ege"
+      }
+    ],
+    "id": "baddeley2022spatstatexplore",
+    "issued": {
+      "date-parts": [
+        [
+          "2022",
+          11,
+          4
+        ]
+      ]
+    },
+    "note": "Versión instalada y leída: 3.8.0 (ayuda local de R, 2026-12-28).",
+    "publisher": "The R Foundation",
+    "source": "DOI.org (Crossref)",
+    "title": "spatstat.explore: Exploratory Data Analysis for the 'spatstat' Family",
+    "title-short": "spatstat.explore",
+    "type": "software",
+    "version": "3.8.0"
+  },
+  {
+    "DOI": "10.32614/cran.package.spatstat.random",
+    "URL": "https://CRAN.R-project.org/package=spatstat.random",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          28
+        ]
+      ]
+    },
+    "author": [
+      {
+        "family": "Baddeley",
+        "given": "Adrian"
+      },
+      {
+        "family": "Turner",
+        "given": "Rolf"
+      },
+      {
+        "family": "Rubak",
+        "given": "Ege"
+      },
+      {
+        "family": "Davies",
+        "given": "Tilman"
+      }
+    ],
+    "id": "baddeley2022spatstatrandom",
+    "issued": {
+      "date-parts": [
+        [
+          "2022",
+          1,
+          6
+        ]
+      ]
+    },
+    "note": "Versión instalada y leída: 3.4.5 (ayuda local de R, 2026-12-28).",
+    "publisher": "The R Foundation",
+    "source": "DOI.org (Crossref)",
+    "title": "spatstat.random: Random Generation Functionality for the 'spatstat' Family",
+    "title-short": "spatstat.random",
+    "type": "software",
+    "version": "3.4.5"
+  },
+  {
     "DOI": "10.2307/1427858",
     "ISSN": "0001-8678, 1475-6064",
     "URL": "https://www.cambridge.org/core/product/identifier/S0001867800027762/type/journal_article",
@@ -334,7 +470,7 @@
         "given": "T."
       },
       {
-        "family": "Van Den Berg",
+        "family": "van den Berg",
         "given": "J."
       }
     ],
@@ -865,6 +1001,108 @@
     "note": "La pagina no trae fecha.",
     "title": "Estratificación socioeconómica para servicios públicos domiciliarios",
     "type": "webpage"
+  },
+  {
+    "URL": "https://datosabiertos.bogota.gov.co/dataset/colegios-bogota-d-c",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          28
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "Secretaría de Educación del Distrito"
+      }
+    ],
+    "citation-key": "datosbogota-colegios",
+    "id": "datosbogota-colegios",
+    "issued": {
+      "date-parts": [
+        [
+          "2026",
+          10,
+          20
+        ]
+      ]
+    },
+    "language": "es",
+    "license": "CC BY-SA 4.0",
+    "note": "Ficha de la API CKAN: organización Secretaría de Educación del Distrito - SED; ficha modificada el 2026-10-20. El curso usa el recurso 157d4822-d1d5-4d71-8c3e-1ac27e7421cb (GeoJSON 12.25).",
+    "publisher": "Datos Abiertos Bogotá",
+    "title": "Colegios. Bogotá D.C.",
+    "type": "dataset"
+  },
+  {
+    "URL": "https://datosabiertos.bogota.gov.co/dataset/localidad-bogota-d-c",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          28
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "Secretaría Distrital de Planeación"
+      }
+    ],
+    "citation-key": "datosbogota-localidad",
+    "id": "datosbogota-localidad",
+    "issued": {
+      "date-parts": [
+        [
+          "2023",
+          2,
+          28
+        ]
+      ]
+    },
+    "language": "es",
+    "license": "CC BY 4.0",
+    "note": "Ficha de la API CKAN: organización Secretaría Distrital de Planeación - SDP; ficha modificada el 2023-02-28. El curso usa el recurso 497b8756-0927-4aee-8da9-ca4e32ca3a8a (GeoJSON).",
+    "publisher": "Datos Abiertos Bogotá",
+    "title": "Localidad. Bogotá D.C",
+    "type": "dataset"
+  },
+  {
+    "URL": "https://datosabiertos.bogota.gov.co/dataset/perimetro-urbano-bogota-d-c",
+    "accessed": {
+      "date-parts": [
+        [
+          "2026",
+          12,
+          28
+        ]
+      ]
+    },
+    "author": [
+      {
+        "literal": "Secretaría Distrital de Planeación"
+      }
+    ],
+    "citation-key": "datosbogota-perimetro",
+    "id": "datosbogota-perimetro",
+    "issued": {
+      "date-parts": [
+        [
+          "2026",
+          8,
+          11
+        ]
+      ]
+    },
+    "language": "es",
+    "license": "CC BY 4.0",
+    "note": "Ficha de la API CKAN: organización Secretaría Distrital de Planeación - SDP; ficha modificada el 2026-08-11. El curso usa el recurso 2b5ed242-8e16-4afb-9f85-13790170f874 (GeoJSON).",
+    "publisher": "Datos Abiertos Bogotá",
+    "title": "Perímetro urbano. POT Bogotá D.C.",
+    "type": "dataset"
   },
   {
     "URL": "https://www.datos.gov.co/d/kgxf-xxbe",

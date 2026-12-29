@@ -58,6 +58,27 @@
       "tipo": "computerProgram",
       "zotero": "9FFF47WQ"
     },
+    "baddeley2021spatstatgeom": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "computerProgram",
+      "zotero": "QPT5Z57C"
+    },
+    "baddeley2022spatstatexplore": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "computerProgram",
+      "zotero": "9K957AHA"
+    },
+    "baddeley2022spatstatrandom": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "computerProgram",
+      "zotero": "BHY79G9A"
+    },
     "bedford1997remark": {
       "adjuntos": [],
       "etiquetas": [],
@@ -164,6 +185,27 @@
       "rol": "datos",
       "tipo": "webpage",
       "zotero": "A89LKGSG"
+    },
+    "datosbogota-colegios": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "dataset",
+      "zotero": "J32CQELE"
+    },
+    "datosbogota-localidad": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "dataset",
+      "zotero": "RUSCHRQ4"
+    },
+    "datosbogota-perimetro": {
+      "adjuntos": [],
+      "etiquetas": [],
+      "rol": "datos",
+      "tipo": "dataset",
+      "zotero": "6YDZ7QNV"
     },
     "datosgov-kgxf-xxbe": {
       "adjuntos": [],

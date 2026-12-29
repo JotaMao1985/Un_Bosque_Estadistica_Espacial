@@ -1,0 +1,1533 @@
+# Registro de contraste del capítulo 4 (norma común «Capa de fuentes»).
+# R4 de la mejora del cap. 4, 2026-12-28: inventario → redactor (Opus) → cuatro verificadores
+# de contexto limpio (Sonnet, tandas A, B, C y D) que no recibieron el veredicto esperado ni las
+# citas del redactor; lo que se reescribió o cambió de localizador después lo leyó otra tanda a ciegas (R).
+# Cada `cita` es literal (≤ 25 palabras) y audita_citas.py la busca en el corpus.
+capitulo: 4
+afirmaciones:
+- id: c4-m1-01
+  tipo: definicion
+  afirmacion: 'Un proceso puntual es el mecanismo aleatorio que produce localizaciones en el plano: cada vez que
+    actúa sale un conjunto de puntos y, en general, tant'
+  hash_texto: 25560282810ca9c7
+  veredicto: respaldada
+  nota: Respalda el mecanismo aleatorio; la misma página dice que el número de puntos no se fija de antemano (dicho
+    del patrón) y que se trata de R2.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 129
+    clase: PDF
+    pagina_pdf: 148
+    cita: random mechanism whose outcomes are point patterns
+- id: c4-m1-02
+  tipo: definicion
+  afirmacion: Un patrón puntual es una realización de ese proceso, es decir, un conjunto concreto de localizaciones
+    observadas dentro de una región W
+  hash_texto: 9555823d059a6bed
+  veredicto: respaldada
+  nota: La p. 129 da el patrón como resultado del proceso; la p. 144 (PDF 163) da la observación dentro de la ventana
+    W.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 129; p. 144
+    clase: PDF
+    pagina_pdf: 148
+    cita: whose outcomes are point patterns
+- id: c4-m1-03
+  tipo: definicion
+  afirmacion: La ventana es la región donde se buscó
+  hash_texto: 7cede4798199d77d
+  veredicto: respaldada
+  nota: La obra define la ventana de muestreo como la región donde los puntos pudieron haberse registrado.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 144
+    clase: PDF
+    pagina_pdf: 163
+    cita: the limits of the sampling region
+- id: c4-m1-04
+  tipo: definicion
+  afirmacion: Las publica la Secretaría de Educación del Distrito en Datos Abiertos Bogotá, con licencia CC BY-SA
+    4.0
+  hash_texto: c12bde96a90445af
+  veredicto: respaldada
+  nota: La ficha da la licencia CC BY-SA 4.0 y como organización la «Secretaría de Educación del Distrito - SED»,
+    en el portal datosabiertos.bogota.gov.co.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: datosbogota-colegios
+    loc: ''
+    clase: WEB
+    instantanea: ficha
+    sin_secciones: true
+    cita: '"license_id": "CC-BY-SA-4.0", "license_title": "Creative Commons Attribution Share-Alike 4.0",'
+- id: c4-m1-05
+  tipo: definicion
+  afirmacion: el perímetro urbano del plan de ordenamiento
+  hash_texto: aae3e472e619b84d
+  veredicto: respaldada
+  nota: La ficha titula la capa «Perímetro urbano. POT Bogotá D.C.», de la Secretaría Distrital de Planeación.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: datosbogota-perimetro
+    loc: ''
+    clase: WEB
+    instantanea: ficha
+    sin_secciones: true
+    cita: En el marco del Decreto 555 de 2021 \"Plan de Ordenamiento Territorial de Bogotá D.C\". Límite que define
+      la zona urbana
+- id: c4-m1-06
+  tipo: definicion
+  afirmacion: Los cálculos ignoran esas sedes sin fallar, y solo plot() las sigue dibujando
+  hash_texto: a69ab3468616cbe6
+  veredicto: respaldada
+  nota: La ayuda (versión 3.7-2, la misma que cita el capítulo) dice que las demás funciones ignoran los puntos
+    rechazados y que plot.ppp no; el aviso se emite al crear el ppp. No habla del aviso de plot().
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2021spatstatgeom
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-ppp-3.7.2
+    sin_secciones: true
+    cita: rejected points in a point pattern will be ignored by all other functions except plot.ppp.
+- id: c4-m2-01
+  tipo: definicion
+  afirmacion: La intensidad dice cuántos puntos cabe esperar por unidad de área, y puede cambiar de un sitio a otro,
+    así que se define lugar por lugar
+  hash_texto: e59189277677ce9d
+  veredicto: respaldada
+  nota: Define λ(u) lugar por lugar, con el número esperado en una vecindad pequeña por unidad de área; advierte
+    además que hay procesos sin función de intensidad. Define la intensidad de primer orden λ(s) como límite de
+    E[N(ds)]/ν(ds), si el límite existe.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 162
+    clase: PDF
+    pagina_pdf: 181
+    cita: the intensity value λ is spatially varying
+  - clave: cressie1993statistics
+    loc: p. 623
+    clase: PDF
+    pagina_pdf: 633
+    cita: Let ds and du be small regions located at s and u, respectively. Then the first-order intensity is defined
+      by
+- id: c4-m2-02
+  tipo: definicion
+  afirmacion: Sumada sobre una región da lo que se espera contar en ella, \mathbb{E}[N(A)] = \int_A \lambda(u)\,du
+  hash_texto: fb8b7a3be4fd174d
+  veredicto: respaldada
+  nota: La ec. 6.3 es E[n(X∩B)] = ∫_B λ(u) du.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 162
+    clase: PDF
+    pagina_pdf: 181
+    cita: the integral of the intensity function
+- id: c4-m2-03
+  tipo: resultado
+  afirmacion: 'y por eso la división de n entre el área |W| de la ventana W —los puntos observados por unidad de
+    área— estima λ: su esperanza es λ'
+  hash_texto: 3680e825164d6633
+  veredicto: respaldada
+  nota: n(x)/|W| es estimador insesgado de λ bajo intensidad homogénea, el mismo supuesto de la prosa.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 160
+    clase: PDF
+    pagina_pdf: 179
+    cita: unbiased estimate of the true intensity
+- id: c4-m2-04
+  tipo: definicion
+  afirmacion: 'Un proceso es estacionario si trasladarlo no cambia su distribución: las configuraciones de puntos
+    que pueden aparecer en una región A, y con qué prob'
+  hash_texto: a96915e3d785c1a0
+  veredicto: respaldada
+  nota: Estacionariedad en la p. 146 e isotropía en la p. 147 (PDF 166). La obra advierte además que un proceso
+    puede ser isotrópico (respecto del origen) sin ser estacionario. Define estacionariedad como invariancia por
+    traslación e isotropía como invariancia por rotaciones alrededor del origen.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 146–147
+    clase: PDF
+    pagina_pdf: 165
+    cita: X and X + v are identical
+  - clave: cressie1993statistics
+    loc: p. 628
+    clase: PDF
+    pagina_pdf: 638
+    cita: A point process N is stationary if N and Ns are identically distributed for all
+- id: c4-m2-05
+  tipo: resultado
+  afirmacion: 'De la estacionariedad se sigue que λ es constante: una región y su desplazada esperan el mismo número
+    de puntos'
+  hash_texto: 7908a322a4ebb105
+  veredicto: respaldada
+  nota: La deducción (mismo número medio de puntos en B y en B desplazada, luego λ|B|) termina en la p. 147 (PDF
+    166).
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 146–147
+    clase: PDF
+    pagina_pdf: 165
+    cita: X must have homogeneous intensity
+- id: c4-m2-06
+  tipo: resultado
+  afirmacion: El Poisson homogéneo del módulo 4 es estacionario e isotrópico
+  hash_texto: 29fc59712b67254c
+  veredicto: respaldada
+  nota: Lo dice de forma literal.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 147
+    clase: PDF
+    pagina_pdf: 166
+    cita: is a stationary and isotropic point
+- id: c4-m2-07
+  tipo: resultado
+  afirmacion: 'índice de dispersión: la varianza de los conteos dividida por su media'
+  hash_texto: de540f627c0a51cf
+  veredicto: respaldada
+  nota: La p. 201 lo nombra «index of dispersion» (s²/media de los conteos), con cuadrantes de igual área.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 200–201
+    clase: PDF
+    pagina_pdf: 219
+    cita: the sample variance divided by the sample mean
+- id: c4-m2-08
+  tipo: definicion
+  afirmacion: o el residuo de Pearson (O − E)/√E
+  hash_texto: 6301cd7a1d80a2af
+  veredicto: respaldada
+  nota: Da el residuo de Pearson r_j = (n_j − e_j)/√e_j (la fórmula sale partida en el texto extraído).
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 166
+    clase: PDF
+    pagina_pdf: 185
+    cita: and Pearson residuals
+- id: c4-m2-09
+  tipo: dato
+  afirmacion: compara cada conteo con la esperanza de su propia celda, λ|Aj|, donde |Aj| es el área de esa celda
+    ya recortada contra la ventana
+  hash_texto: fc7a58634e7b9a71
+  veredicto: respaldada
+  nota: El χ² compara cada conteo con λ a_j, donde a_j es el área de su cuadrante dentro de la ventana que se divide.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 165
+    clase: PDF
+    pagina_pdf: 184
+    cita: the expected count in quadrat
+- id: c4-m2-10
+  tipo: definicion
+  afirmacion: es a dos colas, que es la opción por defecto
+  hash_texto: 7f1e7d28d69177c3
+  veredicto: respaldada
+  nota: 'Ayuda de la versión 3.8-0: dos colas por defecto.'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2022spatstatexplore
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-quadrat.test-3.8.0
+    sin_secciones: true
+    cita: The default is to compute the two-sided p-value, so that the test will be declared significant if X^2
+      is either very large or very small.
+- id: c4-m2-11
+  tipo: regla
+  afirmacion: la regla tradicional pide más de 5 puntos esperados en cada una
+  hash_texto: ad8edc57fdba3c50
+  veredicto: respaldada
+  nota: 'La obra da la regla tradicional: esperados e_j mayores que 5 en todos los cuadrantes.'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 165
+    clase: PDF
+    pagina_pdf: 184
+    cita: are greater than 5
+- id: c4-m3-01
+  tipo: definicion
+  afirmacion: Un patrón puntual puede comportarse de tres maneras —regular, aleatorio y agregado—
+  hash_texto: aa5df39d6a36e0c0
+  veredicto: respaldada
+  nota: 'Presenta la tricotomía clásica: regular, independiente (CSR) y agrupado.'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 199
+    clase: PDF
+    pagina_pdf: 218
+    cita: three archetypal point patterns
+- id: c4-m3-02
+  tipo: historica
+  afirmacion: su documentación llama a las células un ejemplo clásico de patrón ordenado, a las secuoyas un ejemplo
+    clásico de agregado, y a los pinos japoneses, un
+  hash_texto: 52dedf366cecd2ab
+  veredicto: respaldada
+  nota: 'cells: ejemplo canónico «ordered»; redwood: «canonical example of a clustered point pattern»; japanesepines:
+    ejemplo estándar en el libro de Diggle (2003). Las tres ayudas son 3.1-9.'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2017spatstatdata
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-cells-3.1.9
+    sin_secciones: true
+    cita: They are often used as a canonical example of an ‘ordered’ point pattern.
+- id: c4-m3-03
+  tipo: definicion
+  afirmacion: 'La cifra que los ordena es el índice de Clark-Evans: la distancia media al vecino más próximo, dividida
+    por la que daría el azar. Bajo aleatoriedad es'
+  hash_texto: fadece973cdd1952
+  veredicto: respaldada
+  nota: Define R como distancia media al vecino más próximo entre E[D] = 1/(2√λ) bajo CSR.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 258
+    clase: PDF
+    pagina_pdf: 277
+    cita: the average of the nearest-neighbour distances
+- id: c4-m3-04
+  tipo: regla
+  afirmacion: así que el cociente queda cerca de 1; por debajo hay agregación y por encima, regularidad
+  hash_texto: 85c0190d6e05acb8
+  veredicto: respaldada
+  nota: La p. 447 da R = 1 en el azar, 0 en agregación máxima y 2.1491 en espaciamiento uniforme; de ahí el sentido
+    de R < 1 y R > 1.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: clark1954distance
+    loc: p. 447
+    clase: PDF
+    pagina_pdf: 3
+    cita: bution,     R=1. Under conditions of maximum
+- id: c4-m3-05
+  tipo: dato
+  afirmacion: sus coordenadas vienen en decímetros
+  hash_texto: 951de8ed8dc34d2f
+  veredicto: respaldada
+  nota: La unidad de swedishpines es 0.1 m (decímetro). Las áreas 9 600 y 96 m² son cálculo del curso.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 160
+    clase: PDF
+    pagina_pdf: 179
+    cita: returns “0.1 metres”
+- id: c4-m4-01
+  tipo: definicion
+  afirmacion: es la referencia contra la que se compara un patrón
+  hash_texto: 6166b3587cbd7f7d
+  veredicto: respaldada
+  nota: CSR como referencia contra la que se comparan otros patrones.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 132
+    clase: PDF
+    pagina_pdf: 151
+    cita: against which other patterns can be compared
+- id: c4-m4-02
+  tipo: definicion
+  afirmacion: (1) El número de puntos en cualquier región A sigue una Poisson de media λ|A|. (2) Dado ese número,
+    las posiciones son uniformes e independientes
+  hash_texto: 6a3fc3590760c014
+  veredicto: respaldada
+  nota: 'Da N(B) Poisson de media λ|B| y, condicionado a n, posiciones i.i.d. uniformes; las presenta como consecuencias
+    de tres axiomas infinitesimales, no como la definición. En la receta de simulación: N Poisson de media λ|B|
+    y puntos colocados independientes y uniformes.'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: cressie1993statistics
+    loc: p. 634
+    clase: PDF
+    pagina_pdf: 644
+    cita: Moreover, conditional on N(B) = n, events in Β occur at i.i.d. uniform (over B) locations
+  - clave: baddeley2015spatial
+    loc: p. 136
+    clase: PDF
+    pagina_pdf: 155
+    cita: independently in B with a uniform distribution
+- id: c4-m4-03
+  tipo: resultado
+  afirmacion: la binomial negativa —que resulta de una Poisson cuya media es a su vez aleatoria, con distribución
+    gamma—, por encima
+  hash_texto: 2a17ea82e9b51522
+  veredicto: respaldada
+  nota: Binomial negativa como mezcla Poisson-gamma, con varianza mayor que la media.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: cressie1993statistics
+    loc: p. 432
+    clase: PDF
+    pagina_pdf: 444
+    cita: Consider a Poisson distribution with mean λ, which is itself a gamma random
+- id: c4-m4-04
+  tipo: resultado
+  afirmacion: R usa la distancia observada al vecino más próximo, y a un punto pegado al borde su vecino de verdad
+    puede caer fuera de la ventana, donde nadie miró;
+  hash_texto: a535ccf160f92d25
+  veredicto: con-matiz
+  nota: 'Sesgo positivo de R por el borde: el vecino verdadero puede estar fuera y las distancias observadas tienden
+    a ser mayores (sigue en p. 259, PDF 278). Respalda el mecanismo de borde y que los estadísticos de vecino más
+    próximo quedan sesgados. Diferencia: no dice que R suba, y compara las distancias de puntos cercanos al borde
+    con las de puntos centrales.'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda A
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 258–259
+    clase: PDF
+    pagina_pdf: 277
+    cita: R will be positively biased
+  - clave: cressie1993statistics
+    loc: p. 607
+    clase: PDF
+    pagina_pdf: 617
+    cita: expected nearest-neighbor distances will be greater for events (points)
+- id: c4-m5-01
+  tipo: definicion
+  afirmacion: se parte la ventana en celdas, se cuenta cuántos puntos caen en cada una y se compara ese reparto
+    con el que daría el azar. El estadístico es el χ² de
+  hash_texto: 76976e0811a5c68a
+  veredicto: respaldada
+  nota: La p. 165 describe la partición en celdas, el conteo, la comparación con lo esperado bajo CSR y la prueba
+    χ².
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda B
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 165
+    clase: PDF
+    pagina_pdf: 184
+    cita: divide the window W into quadrats
+- id: c4-m5-02
+  tipo: resultado
+  afirmacion: 'La hipótesis nula no es «λ es constante»: es el proceso de Poisson homogéneo del módulo 4, con sus
+    dos propiedades —el número de puntos de cada región'
+  hash_texto: 863b8978abf4b798
+  veredicto: con-matiz
+  nota: La p. 165 formula la nula como «la intensidad es homogénea» (con Poisson supuesto provisionalmente, lo que
+    da CSR), justo lo que la frase niega; la p. 167 sí respalda que H1 es «no es Poisson homogéneo» y que el rechazo
+    no dice qué falla. «Uniformes e independientes» dado n está en la p. 136 (PDF 155), no en las páginas citadas
+    salvo el arranque en la p. 135.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 165; p. 167; pp. 135–136
+    clase: PDF
+    pagina_pdf: 184
+    cita: the intensity is homogeneous
+- id: c4-m6-01
+  tipo: regla
+  afirmacion: elegir el tamaño de la celda es elegir, sin decirlo, una escala espacial
+  hash_texto: 903ea569d1c03ce5
+  veredicto: respaldada
+  nota: Literal.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda B
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 167
+    clase: PDF
+    pagina_pdf: 186
+    cita: an implicit choice of spatial scale
+- id: c4-m6-02
+  tipo: regla
+  afirmacion: La regla práctica que el módulo 2 dejó anotada, la tradicional, pide más de 5 puntos esperados en
+    cada celda
+  hash_texto: 58c2a053fd03a5c6
+  veredicto: respaldada
+  nota: Coincide el umbral (más de 5), en todas las celdas, y su carácter tradicional.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda B
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 165
+    clase: PDF
+    pagina_pdf: 184
+    cita: are greater than 5 for all quadrats
+- id: c4-m6-03
+  tipo: definicion
+  afirmacion: Calculado por Monte Carlo, que no usa la aproximación
+  hash_texto: e540f94fd7cab7eb
+  veredicto: respaldada
+  nota: La opción method="MonteCarlo" sustituye la aproximación χ². Las cifras (19 999 simulaciones, rejillas) son
+    de R y no se contrastan.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda B
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 166
+    clase: PDF
+    pagina_pdf: 185
+    cita: using Monte Carlo simulation instead
+- id: c4-m6-04
+  tipo: regla
+  afirmacion: la potencia del test depende del tamaño de las celdas y de la escala de lo que se busca
+  hash_texto: 8f1697e49685fba0
+  veredicto: respaldada
+  nota: La misma página dice que la potencia depende del tamaño de las celdas y de la escala de las desviaciones.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda B
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 167
+    clase: PDF
+    pagina_pdf: 186
+    cita: power also depends on the alternative hypothesis
+- id: c4-m7-01
+  tipo: definicion
+  afirmacion: 'G(r) mira desde los puntos: es la probabilidad de que el vecino más próximo de un punto típico del
+    proceso esté a distancia r o menos'
+  hash_texto: 4d478aa23fb0a91e
+  veredicto: respaldada
+  nota: Definición de G en un punto típico de un proceso estacionario.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 262
+    clase: PDF
+    pagina_pdf: 281
+    cita: at a typical point of X
+- id: c4-m7-02
+  tipo: definicion
+  afirmacion: es la fracción de la ventana que cubren, en promedio, los discos de radio r centrados en los puntos
+  hash_texto: 69a3b17836769d22
+  veredicto: respaldada
+  nota: El conjunto de nivel es la unión de discos de radio r centrados en los puntos; el libro habla de fracción
+    media de área, sin nombrar la ventana.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 266
+    clase: PDF
+    pagina_pdf: 285
+    cita: average fraction of area occupied
+- id: c4-m7-03
+  tipo: definicion
+  afirmacion: Las dos se definen para un proceso estacionario, y así la distribución de esas distancias es la misma
+    se mida donde se mida
+  hash_texto: 3d3c1294a077a28c
+  veredicto: respaldada
+  nota: F y G se definen para procesos estacionarios y no dependen del lugar.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 262
+    clase: PDF
+    pagina_pdf: 281
+    cita: does not depend on u
+- id: c4-m7-04
+  tipo: regla
+  afirmacion: si lo que cambia es λ, el proceso no es estacionario; si lo que falla es la independencia entre las
+    sedes, podría serlo
+  hash_texto: 94870813ca6f3f1e
+  veredicto: respaldada
+  nota: La p. 146 da que estacionario implica λ homogénea; la p. 167 separa las dos causas (intensidad no homogénea
+    o dependencia). El «podría serlo» es inferencia prudente.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 146; p. 167
+    clase: PDF
+    pagina_pdf: 165
+    cita: X must have homogeneous intensity
+- id: c4-m7-05
+  tipo: atribucion
+  afirmacion: bajo CSR las dos funciones no se distinguen
+  hash_texto: 08f10655da208094
+  veredicto: respaldada
+  nota: Gpois ≡ Fpois para el Poisson homogéneo.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda B
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 264
+    clase: PDF
+    pagina_pdf: 283
+    cita: same as that of the empty space
+- id: c4-m7-06
+  tipo: resultado
+  afirmacion: 'Un patrón agregado deja mucho hueco: sus puntos tienen al vecino más cerca que bajo CSR, así que
+    G sube antes, pero quedan zonas grandes sin nada y F '
+  hash_texto: 378e23b6689b9ada
+  veredicto: con-matiz
+  nota: El libro lee en sentido curva→patrón y con «consistent with» (compatible con agregación o regularidad) sobre
+    tres ejemplos; la frase afirma en general que todo patrón agregado hace G antes y F después, y el regular al
+    revés, sin «suele».
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 266–267
+    clase: PDF
+    pagina_pdf: 286
+    cita: shorter than expected for a completely random pattern
+- id: c4-m7-07
+  tipo: definicion
+  afirmacion: Las curvas corregidas lo compensan —la F por muestra reducida y la G con el estimador de Kaplan-Meier,
+    que se explican en el módulo 10 junto con las c
+  hash_texto: 8e496bfce9e767cb
+  veredicto: respaldada
+  nota: La p. 288 da la muestra reducida (borde) para F y la p. 289 el estimador de Kaplan-Meier para G, ambos como
+    correcciones de borde. La remisión al módulo 10 es interna.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda B
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 288–289
+    clase: PDF
+    pagina_pdf: 307
+    cita: or ‘reduced sample’
+- id: c4-m7-08
+  tipo: definicion
+  afirmacion: Se llama simple a un proceso puntual que, con probabilidad 1, no pone dos puntos en el mismo sitio
+  hash_texto: 65d78c58bf9e80d3
+  veredicto: respaldada
+  nota: «Casi todas las realizaciones» equivale a probabilidad 1; multiplicidad 0 o 1 en cada sitio.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: cressie1993statistics
+    loc: p. 620
+    clase: PDF
+    pagina_pdf: 630
+    cita: A spatial point process Ν is said to be simple if <£({s}) e {0,1}, for all s ε A* and almost all ψ ε Φ.
+- id: c4-m7-09
+  tipo: regla
+  afirmacion: CSR lo es, y muchos métodos de patrones puntuales exigen que no haya puntos duplicados
+  hash_texto: daafe22bba3e60ba
+  veredicto: respaldada
+  nota: La p. 134 da que en CSR (con orderliness) no pueden coincidir dos puntos; la p. 129, el requisito de no
+    duplicados («muchos métodos de este libro»).
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 129; p. 134
+    clase: PDF
+    pagina_pdf: 148
+    cita: there should be no duplicated points
+- id: c4-m7-10
+  tipo: atribucion
+  afirmacion: la función J, que propusieron Van Lieshout y Baddeley (1996, citado en Baddeley et al., 2016, p. 275)
+  hash_texto: 1c09bbe9103c8794
+  veredicto: respaldada
+  nota: La referencia [663] es Van Lieshout y Baddeley (1996), según la bibliografía del libro (archivo p0807).
+    Cita de segunda mano correcta.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda B
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 275
+    clase: PDF
+    pagina_pdf: 294
+    segunda_mano_de: vanlieshout1996nonparametric
+    cita: is the J-function [663]
+- id: c4-m7-11
+  tipo: resultado
+  afirmacion: 'Un patrón agregado suele tener al vecino cerca y mucho hueco: el numerador es pequeño, el denominador
+    grande y J queda por debajo de 1. En uno regular'
+  hash_texto: 7a5eb6d777e63c1c
+  veredicto: respaldada
+  nota: Respalda la lectura compatible; el libro añade «a escalas menores o iguales que r», que la frase no dice.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 276
+    clase: PDF
+    pagina_pdf: 295
+    cita: J(r) < 1 is consistent with clustering
+- id: c4-m7-12
+  tipo: atribucion
+  afirmacion: 'Bedford y van den Berg (1997, citado en Baddeley et al., 2016, p. 276) construyeron, sobre la recta,
+    un proceso que no es de Poisson y tiene J = 1 en '
+  hash_texto: ff55834e1c4b5e5e
+  veredicto: respaldada
+  nota: La obra leída dice que J ≡ 1 no garantiza CSR y que el contraejemplo en una dimensión está en [86], que
+    la bibliografía (PDF 775) identifica como Bedford y van den Berg, 1997.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 276
+    clase: PDF
+    pagina_pdf: 295
+    segunda_mano_de: bedford1997remark
+    cita: counterexample in one-dimensional space
+- id: c4-m8-01
+  tipo: atribucion
+  afirmacion: 'La función K de Ripley mira todas: para cada distancia r cuenta, alrededor de cada punto del patrón,
+    cuántos otros hay a esa distancia o menos'
+  hash_texto: ced9853af570a4d3
+  veredicto: respaldada
+  nota: K cuenta por cada punto los vecinos a distancia r o menos (promedio, corregido y dividido por la intensidad).
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 203–204
+    clase: PDF
+    pagina_pdf: 223
+    cita: within a distance r of a typical data point
+- id: c4-m8-02
+  tipo: definicion
+  afirmacion: K es el promedio de N(r) dividido por la intensidad
+  hash_texto: 26151cc4348cbbf8
+  veredicto: respaldada
+  nota: Definición de la p. 205 y Definition 7.1 en la p. 206 (p0225). El 'promedio' es la esperanza condicionada
+    a un punto típico.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda C
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 205–206
+    clase: PDF
+    pagina_pdf: 224
+    cita: the expected number of r-neighbours
+- id: c4-m8-03
+  tipo: definicion
+  afirmacion: La definición supone un proceso estacionario, y con eso el número esperado de vecinos de un punto
+    típico es el mismo esté donde esté
+  hash_texto: 6381b2b94bda9e94
+  veredicto: respaldada
+  nota: Supone estacionariedad; una nota al pie de la p. 205 añade que bastan supuestos algo más débiles.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 205
+    clase: PDF
+    pagina_pdf: 224
+    cita: does not depend on the location u
+- id: c4-m8-04
+  tipo: resultado
+  afirmacion: 'Alrededor de un punto de un patrón CSR los demás siguen repartidos al azar con la misma intensidad
+    —la independencia del módulo 4—, así que el número '
+  hash_texto: 01c05a05cd065410
+  veredicto: respaldada
+  nota: Da la independencia y el número esperado λπr² en el disco de radio r. La referencia al módulo 4 es interna.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda C
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 206
+    clase: PDF
+    pagina_pdf: 225
+    cita: since the points are independent
+- id: c4-m8-05
+  tipo: resultado
+  afirmacion: La referencia es la misma con muchos puntos que con pocos, así que las curvas de patrones de densidades
+    distintas se leen contra la misma parábola
+  hash_texto: d2de72fba7956394
+  veredicto: respaldada
+  nota: K de Poisson = πr² sea cual sea la intensidad, y es la referencia contra la que se dibuja la K empírica
+    en la misma página.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda C
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 206
+    clase: PDF
+    pagina_pdf: 225
+    cita: regardless of the intensity
+- id: c4-m8-06
+  tipo: definicion
+  afirmacion: A veces el factor de delante se escribe como {1/(\hat{\lambda}^2 |W|)}. Es el mismo con {\hat{\lambda}^2
+    = n(n-1)/|W|^2}, que es como lo calcula Kest(
+  hash_texto: b8fd73e4d579e5b1
+  veredicto: con-matiz
+  nota: 'La p. 204 da |W|/(n(n−1)) y dice que «puede ser más apropiado» dividir por (n−1)/|W|; la frase lo afirma
+    categóricamente («no n/|W|»), y el propio libro usa n/|W| en otras fórmulas. La forma 1/(λ̂²|W|) no aparece:
+    es álgebra del texto. La fórmula de la ayuda 3.8-0 es a/(n(n−1)) por la suma ponderada sobre parejas ordenadas;
+    no habla de λ̂², que se sigue por álgebra.'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 204
+    clase: PDF
+    pagina_pdf: 223
+    cita: more appropriate to divide by
+  - clave: baddeley2022spatstatexplore
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-Kest-3.8.0
+    sin_secciones: true
+    cita: a is the area of the window, n is the number of data points, and the sum is taken over all ordered pairs
+      of points
+- id: c4-m8-07
+  tipo: atribucion
+  afirmacion: De ahí la transformación de Besag, que deshace el cuadrado
+  hash_texto: 319f40c20707c647
+  veredicto: respaldada
+  nota: L = raíz de K/π, que convierte la parábola de Poisson en la recta L(r) = r.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda C
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 207
+    clase: PDF
+    pagina_pdf: 226
+    cita: proposed by Besag [103] is the L-function
+- id: c4-m8-08
+  tipo: regla
+  afirmacion: 'Se dibuja {L(r) - r} contra r, y entonces CSR es el eje horizontal: por encima, cada punto tiene
+    más vecinos de los que daría el azar, que es la direc'
+  hash_texto: 5eae3b6b8257f778
+  veredicto: respaldada
+  nota: La dirección (encima, más vecinos, agregación; debajo, menos, regularidad) la da la obra para K frente a
+    πr² en la misma página ('consistent with'); para L−r se sigue de la transformación. La obra solo menciona L(r)−r
+    como gráfica que otros usan.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda C
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 207
+    clase: PDF
+    pagina_pdf: 226
+    cita: the centred version L(r) − r
+- id: c4-m8-09
+  tipo: resultado
+  afirmacion: contra CSR, puntos que se atraen y una intensidad que cambia de un barrio a otro pueden dejar la misma
+    huella
+  hash_texto: 2e5b0958d76bee82
+  veredicto: respaldada
+  nota: La p. 210 atribuye la desviación posible a variaciones de intensidad; las pp. 151–152 dan la confusión y
+    el ejemplo de agregación ilusoria.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 151–152; p. 210
+    clase: PDF
+    pagina_pdf: 229
+    cita: not necessarily evidence of interpoint interaction
+- id: c4-m8-10
+  tipo: resultado
+  afirmacion: Para varios procesos de conglomerados habituales, como los de Thomas y Matérn, K tiene fórmula cerrada
+  hash_texto: 7d5ec0203d1dabd9
+  veredicto: respaldada
+  nota: En la p. 482 están las expresiones cerradas de K para Matérn (12.23) y Thomas (12.25); el proceso de Matérn
+    se nombra al final de la p. 481.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 481–482
+    clase: PDF
+    pagina_pdf: 501
+    cita: For the stationary Thomas process
+- id: c4-m8-11
+  tipo: regla
+  afirmacion: Supone un proceso estacionario. Con uno que no lo es, por ejemplo porque \lambda cambia de una zona
+    a otra, la comparación con CSR no lo distingue
+  hash_texto: 4f9972613ea2736f
+  veredicto: respaldada
+  nota: La misma página dice que, sin estacionariedad, las desviaciones no son necesariamente prueba de interacción
+    porque pueden deberse a la intensidad.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda C
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 210
+    clase: PDF
+    pagina_pdf: 229
+    cita: assumption that the point process is stationary
+- id: c4-m8-12
+  tipo: definicion
+  afirmacion: La K inhomogénea del módulo 10 del capítulo 5 compara contra una \lambda que cambia
+  hash_texto: 24b900d32bd2c7fc
+  veredicto: respaldada
+  nota: K inhomogénea con pesos 1/λ(x); su referencia es un Poisson inhomogéneo con intensidad λ(u). La obra exige
+    (7.47), correlación estacionaria. El módulo del capítulo 5 es referencia interna.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda C
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 243
+    clase: PDF
+    pagina_pdf: 262
+    cita: For an inhomogeneous Poisson process
+- id: c4-m8-16
+  tipo: resultado
+  afirmacion: K no pide que el proceso sea isotrópico, pero solo mira distancias
+  hash_texto: b176bb0352a395fd
+  veredicto: respaldada
+  nota: La p. 205 define K solo con estacionariedad; la p. 241 da K como integral de g(v) sobre el disco en el caso
+    anisótropo, es decir, promedia direcciones.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 205; p. 241
+    clase: PDF
+    pagina_pdf: 260
+    cita: stationary, anisotropic point process
+- id: c4-m8-13
+  tipo: dato
+  afirmacion: spatstat acota a propósito las distancias que estima
+  hash_texto: 9205ac3083d20fb9
+  veredicto: respaldada
+  nota: La obra da como razón la varianza inflada a grandes distancias. Describe el spatstat de 2016 y la frase
+    habla en presente. La explicación que sigue fuera del span (pesos) no la juzga esta fila.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda C
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 219
+    clase: PDF
+    pagina_pdf: 238
+    cita: to restrict the range of r values
+- id: c4-m8-14
+  tipo: atribucion
+  afirmacion: 'Baddeley y Silverman (1984, citado en Baddeley et al., 2016, p. 211) construyeron un proceso que
+    no es de Poisson y cuya K es exactamente \pi r^2: par'
+  hash_texto: 7294bb98fced60d5
+  veredicto: respaldada
+  nota: La p. 211 describe el proceso de celdas (no Poisson, misma K) y cita [69], Baddeley y Silverman 1984 (PDF
+    774); la figura lo llama Baddeley-Silverman.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 211
+    clase: PDF
+    pagina_pdf: 230
+    segunda_mano_de: baddeley1984cautionary
+    cita: whose variance is equal to its mean
+- id: c4-m8-17
+  tipo: definicion
+  afirmacion: rcell(), de spatstat, pone por defecto 0, 1 o 10
+  hash_texto: 876820beaf51fe93
+  veredicto: respaldada
+  nota: Ayuda de rcell, spatstat.random 3.4-5, la misma versión de la cita (3.4.5). Son puntos por celda.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda C
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2022spatstatrandom
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-rcell-3.4.5
+    sin_secciones: true
+    cita: By default, there are either 0, 1 or 10 points, with probabilities 1/10, 8/9 and 1/90 respectively.
+- id: c4-m8-15
+  tipo: definicion
+  afirmacion: La dirección se puede mirar contando solo las parejas de un sector de ángulos; en spatstat lo hace
+    Ksector()
+  hash_texto: c3f660205ef27cad
+  veredicto: respaldada
+  nota: El texto está en dos columnas; la página da la K de sector y que Ksector la calcula. La cita corta antes
+    de «tor» por el salto de columna. La ayuda 3.8-0 documenta Ksector como función K de sector.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 237
+    clase: PDF
+    pagina_pdf: 256
+    cita: points lying within
+  - clave: baddeley2022spatstatexplore
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-Ksector-3.8.0
+    sin_secciones: true
+    cita: A directional counterpart of Ripley's K function, in which pairs of points are counted only when the vector
+      joining the pair happens to lie in
+- id: c4-m9-01
+  tipo: resultado
+  afirmacion: K(r) cuenta todos los vecinos hasta r, así que si un patrón se agrupa a 20 metros, K puede seguir
+    por encima de la teórica a 500 metros aunque a 500 m
+  hash_texto: 313ebd8858cb39f9
+  veredicto: respaldada
+  nota: El libro da el mismo ejemplo (agrupamiento a escala menor que persiste a 10 m); las cifras de la frase son
+    ilustrativas.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 212
+    clase: PDF
+    pagina_pdf: 231
+    cita: the K-function is cumulative
+- id: c4-m9-02
+  tipo: definicion
+  afirmacion: 'La correlación de pares g(r) es su derivada normalizada: mira solo el anillo de radio r, no el disco.
+    Bajo CSR vale 1 en todo r, y por encima o por de'
+  hash_texto: 2ebb384550af2095
+  veredicto: respaldada
+  nota: g = K'/(2πr), anillo entre r y r+h, y lectura de valores sobre y bajo 1.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 225–226
+    clase: PDF
+    pagina_pdf: 245
+    cita: consistent with complete spatial randomness
+- id: c4-m9-03
+  tipo: dato
+  afirmacion: la regla de Stoyan
+  hash_texto: d5fa093ffd18cecb
+  veredicto: respaldada
+  nota: Semiancho w = c/√λ̂ con c = 0,15 (el libro reserva h para la desviación estándar, w/√5). El libro describe
+    el pcf de 2016; la ayuda 3.8-0 mantiene Epanechnikov y stoyan = 0,15, pero cambia el estimador por defecto.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 228–229
+    clase: PDF
+    pagina_pdf: 248
+    cita: Stoyan’s rule of thumb
+- id: c4-m9-08
+  tipo: definicion
+  afirmacion: La versión 3.8.0 de spatstat.explore, la de este capítulo, suaviza en la escala del área del disco
+    y no en la de r
+  hash_texto: 20c63e11dc499c3e
+  veredicto: respaldada
+  nota: 'Ayuda 3.8-0: con divisor="a", primero en el uso divisor=c("a","r","d","t") y por tanto el predeterminado,
+    se suaviza en la escala del área. La ayuda no lo dice con la palabra «default».'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2022spatstatexplore
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-pcf.ppp-3.8.0
+    sin_secciones: true
+    cita: If divisor="a" then the improved method of Baddeley, Davies and Hazelton (2025) is used. The distances
+      d_{ij} are first converted to disc areas
+- id: c4-m9-04
+  tipo: dato
+  afirmacion: hay pocas parejas tan cortas, y con el estimador clásico, que divide por r, la varianza se va a infinito
+    cuando r tiende a 0 en muchos procesos, CSR i
+  hash_texto: 601b544b73884e97
+  veredicto: respaldada
+  nota: 'La página respalda las tres partes: pocas observaciones a distancias cortas, varianza infinita cuando r
+    tiende a 0 en muchos procesos (CSR incluido) y causa en el factor 1/r de (7.26).'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 229
+    clase: PDF
+    pagina_pdf: 248
+    cita: becomes infinite, for many point processes
+- id: c4-m9-05
+  tipo: definicion
+  afirmacion: 'la g teórica vale 4.44 a una distancia σ, 2.63 a 2σ y 1.08 a 4σ: se acerca a 1 sin cruzarlo nunca'
+  hash_texto: 6b07ec586f7f883c
+  veredicto: respaldada
+  nota: La ec. 12.24, g = 1 + exp(−r²/4σ²)/(4πκσ²), tiene esos factores; con κ = 20 y σ = 0.03 da 4.44, 2.63 y 1.08
+    (cálculo propio) y es siempre mayor que 1.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 482
+    clase: PDF
+    pagina_pdf: 501
+    cita: the pair correlation function is
+- id: c4-m9-06
+  tipo: regla
+  afirmacion: Con un solo patrón, las dos lecturas pueden ser imposibles de separar si no se añade un supuesto
+  hash_texto: c8d79ef445bc68ad
+  veredicto: con-matiz
+  nota: Respalda la no identificabilidad con una sola realización; la salida que nombra el libro es tener réplicas
+    auténticas, no «añadir un supuesto», que estas páginas no enuncian.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 151–152
+    clase: PDF
+    pagina_pdf: 170
+    cita: distributionally equivalent and hence unidentifiable
+- id: c4-m9-07
+  tipo: regla
+  afirmacion: una intensidad que cambia de una zona a otra puede dejar la misma huella que unos colegios que se
+    atraen, y con un solo patrón puede no haber manera d
+  hash_texto: 42ee32c5887543bf
+  veredicto: con-matiz
+  nota: Respalda la confusión entre intensidad y atracción; la salida que nombra el libro son las réplicas auténticas,
+    no «un supuesto».
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 151–152
+    clase: PDF
+    pagina_pdf: 170
+    cita: impossible to distinguish between clustering and spatial
+- id: c4-m10-01
+  tipo: resultado
+  afirmacion: 'Sin corregir, el estimador de K solo puede contar de menos: los vecinos que cuenta están, pero le
+    faltan los de fuera'
+  hash_texto: ca5553ad61fd5afa
+  veredicto: respaldada
+  nota: La página da la función sin corregir como subestimación clara y sesgada. La obra dice «typically less»;
+    «solo puede contar de menos» es correcto para el conteo (nunca se cuentan de más).
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 214
+    clase: PDF
+    pagina_pdf: 233
+    cita: typically less than the true number
+- id: c4-m10-02
+  tipo: definicion
+  afirmacion: 'La primera desplaza la ventana por el vector que une los dos puntos de la pareja y mide cuánto se
+    solapa con la original: cuanto menos solape, más pes'
+  hash_texto: 9c5c6946548a1e4a
+  veredicto: respaldada
+  nota: 'La ec. 7.19 usa |W|/|W ∩ (W − (xj − xi))|: ventana desplazada por el vector de la pareja y peso mayor cuanto
+    menor el solape.'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 219
+    clase: PDF
+    pagina_pdf: 238
+    cita: reciprocal of the fraction of window area
+- id: c4-m10-03
+  tipo: definicion
+  afirmacion: La isotrópica, de Ripley, traza el círculo centrado en uno de los dos puntos que pasa por el otro,
+    y pesa según qué fracción de esa circunferencia que
+  hash_texto: d09b47a06238a385
+  veredicto: respaldada
+  nota: p. 216 define la fracción de longitud de la circunferencia dentro de W y la atribuye a Ripley; p. 217 (Figura
+    7.17) confirma la construcción y el peso 1/p.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 216–217
+    clase: PDF
+    pagina_pdf: 236
+    cita: drawing a circle through
+- id: c4-m10-04
+  tipo: definicion
+  afirmacion: 'La corrección de borde hace otra cosa y tiene su propia fórmula: solo toma como centros los puntos
+    cuyo disco de radio r cabe entero en la ventana, y '
+  hash_texto: dbe9dcf2719124d1
+  veredicto: respaldada
+  nota: Centros a distancia ≥ r del borde, dividido por λ̂ y por cuántos son. La ec. 7.15 usa ≥; la fórmula que
+    el capítulo escribe debajo usa >.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 215; ec. 7.15
+    clase: PDF
+    pagina_pdf: 234
+    cita: restricting attention to data points
+- id: c4-m10-05
+  tipo: definicion
+  afirmacion: 'La primera descarta: para cada r cuenta solo los puntos, o los sitios, que quedan a más de r del
+    borde, porque su disco de radio r cabe entero en la v'
+  hash_texto: 273165b821bf7c50
+  veredicto: respaldada
+  nota: La página cubre F (sitios en W⊖r) y G (puntos cuyo disco cabe) y que la distancia se observa bien. La obra
+    usa bi ≥ r; la prosa dice «a más de r» (diferencia solo en el empate).
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 288
+    clase: PDF
+    pagina_pdf: 307
+    cita: lies entirely inside W
+- id: c4-m10-06
+  tipo: definicion
+  afirmacion: Es el estimador de Kaplan-Meier, el de la G del módulo 7
+  hash_texto: ab5da54b433c56fb
+  veredicto: respaldada
+  nota: p. 289 presenta la corrección de estilo Kaplan-Meier para distancias y empieza el estimador para G (ec.
+    8.41), con la censura en el borde.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 289
+    clase: PDF
+    pagina_pdf: 308
+    cita: is the Kaplan-Meier estimator
+- id: c4-m10-09
+  tipo: definicion
+  afirmacion: 'Las tres correcciones de K reparan lo mismo con el mismo supuesto de fondo: que fuera de la ventana
+    el patrón sigue como dentro, con la misma intensid'
+  hash_texto: 466b4b2e8dd9d05c
+  veredicto: respaldada
+  nota: La p. 218 parte de estacionariedad para la traslación y la p. 219 la presupone al comparar correcciones;
+    la afirmación general para K está en la p. 210, y la de borde se apoya en la p. 212.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 218–219
+    clase: PDF
+    pagina_pdf: 238
+    cita: the assumption of stationarity is violated
+- id: c4-m10-07
+  tipo: definicion
+  afirmacion: La isotrópica pide algo más, que el proceso sea isotrópico (módulo 2), porque da por hecho que en
+    la parte del círculo que se sale hay lo mismo que en
+  hash_texto: 13bfe6c2b7c5e1fd
+  veredicto: respaldada
+  nota: La página exige isotropía (además de la estacionariedad) para que el segundo punto pueda caer igual de probablemente
+    en cualquier parte de la circunferencia; la obra lo matiza con «roughly speaking».
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 216
+    clase: PDF
+    pagina_pdf: 235
+    cita: equally likely to lie anywhere on this circle
+- id: c4-m10-08
+  tipo: regla
+  afirmacion: 'Eso tiene sentido cuando la ventana es un marco de muestreo, como una parcela de bosque: se dejó
+    de mirar en una línea que trazó quien midió, y al otr'
+  hash_texto: 35d856061d92556f
+  veredicto: respaldada
+  nota: La p. 143 da el muestreo por ventana con la parcela; la p. 145, la pérdida de información fuera y la alternativa
+    del mundo pequeño.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 143; p. 145
+    clase: PDF
+    pagina_pdf: 162
+    cita: within a much larger forest
+- id: c4-m11-04
+  tipo: historica
+  afirmacion: L crece con K, así que una curva que está por debajo de otra en K también lo está en L
+  hash_texto: 1fed966b44362e6a
+  veredicto: respaldada
+  nota: La frase dice que el resultado puntual no cambia al pasar de K a L (empieza al pie de p. 391 y sigue en
+    p. 392).
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 392
+    clase: PDF
+    pagina_pdf: 411
+    cita: any monotone increasing transformation
+- id: c4-m11-05
+  tipo: resultado
+  afirmacion: 'La banda puntual es una banda de aceptación (de no rechazo) al 95 % para cada r por separado: reúne
+    los valores que a esa distancia no se tendrían por'
+  hash_texto: 8f8a9913c24b3293
+  veredicto: respaldada
+  nota: La página opone intervalo de aceptación (centrado en la K de CSR, para r fijo) a intervalo de confianza
+    (centrado en la estimación, precisión). El 95 % corresponde al nivel 0.05 de la figura 7.9.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 208
+    clase: PDF
+    pagina_pdf: 227
+    cita: not significantly different from the hypothesised
+- id: c4-m11-06
+  tipo: regla
+  afirmacion: Mirar la curva entera y decir «se sale en algún sitio, luego p < 0.05» es hacer 513 contrastes relacionados
+    entre sí, uno por cada r evaluado, y queda
+  hash_texto: 2acd9f146619fb36
+  veredicto: respaldada
+  nota: La página lo trata como comparación múltiple cuando no se fija r de antemano; el 513 es cifra del capítulo.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 392
+    clase: PDF
+    pagina_pdf: 411
+    cita: is very much higher than 0.05
+- id: c4-m11-07
+  tipo: definicion
+  afirmacion: El de Diggle-Cressie-Loosmore-Ford (DCLF) integra a lo largo de r el cuadrado de la separación entre
+    la curva observada y la de referencia —contra CSR
+  hash_texto: 2feb08fc35bb30c6
+  veredicto: respaldada
+  nota: MAD en pp. 392–393 y DCLF, integral del cuadrado, en p. 394. Ayuda 3.8-0; que con CSR y un patrón se use
+    la teórica por defecto lo dice ayuda-envelope-3.8.0 (use.theory=TRUE si Y es un patrón).
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: pp. 392–394
+    clase: PDF
+    pagina_pdf: 413
+    cita: integrated squared deviation from the theoretical
+  - clave: baddeley2022spatstatexplore
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-dclf.test-3.8.0
+    sin_secciones: true
+    cita: In the simplest case, the test statistic for dclf.test is the integrated squared deviation
+- id: c4-m11-08
+  tipo: regla
+  afirmacion: 'El test global obliga a dos decisiones que la banda escondía: qué estadístico —el DCLF o el MAD,
+    que no miden lo mismo— y sobre qué intervalo de r se '
+  hash_texto: 911a3f53258e1904
+  veredicto: respaldada
+  nota: La página dice que la potencia depende del estadístico (DCLF o MAD) y del largo R del intervalo. Habla de
+    un largo R (no de dos extremos) y menciona además la elección de la función resumen.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 408
+    clase: PDF
+    pagina_pdf: 427
+    cita: choice of summary function S
+- id: c4-m11-01
+  tipo: regla
+  afirmacion: 'el contraste de Monte Carlo no es exacto: en rigor no tiene el nivel que anuncia, y suele ser conservador,
+    es decir, rechaza CSR menos veces de lo que'
+  hash_texto: fb36425b963514e6
+  veredicto: respaldada
+  nota: La página dice además que no tiene el nivel anunciado, define conservador y señala que ocurre incluso al
+    contrastar CSR con λ estimada.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 388
+    clase: PDF
+    pagina_pdf: 407
+    cita: strictly invalid, and usually conservative
+- id: c4-m11-02
+  tipo: regla
+  afirmacion: dado n, las posiciones no dependen de λ, y el contraste condicionado a n sí es exacto
+  hash_texto: 102fa70486dd313a
+  veredicto: respaldada
+  nota: La página respalda que dado n las posiciones son uniformes independientes sea cual sea λ.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 390
+    clase: PDF
+    pagina_pdf: 409
+    cita: is exact (non-conservative)
+- id: c4-m11-03
+  tipo: regla
+  afirmacion: Con otros modelos y pocos datos el efecto puede ser severo
+  hash_texto: a37051be6e296eb6
+  veredicto: respaldada
+  nota: Severo y problema de muestra pequeña (la obra lo atribuye a sus experimentos [40]); «otros modelos» concuerda
+    con p. 390, que dice que con modelos más complejos el efecto puede ser mayor.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 388
+    clase: PDF
+    pagina_pdf: 407
+    cita: the conservatism effect can be severe
+- id: c4-m11-12
+  tipo: definicion
+  afirmacion: que es lo que hace envelope() por defecto
+  hash_texto: c1469cfdc02caab7
+  veredicto: respaldada
+  nota: 'Con simulate=NULL se simula Poisson uniforme con la misma intensidad y fix.n=FALSE en el uso: n libre por
+    defecto. Versión 3.8-0.'
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2022spatstatexplore
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-envelope-3.8.0
+    sin_secciones: true
+    cita: then we generate nsim simulations of Complete Spatial Randomness (i.e. nsim simulated point patterns each
+      being a realisation of the uniform Poisson
+- id: c4-m11-09
+  tipo: definicion
+  afirmacion: La banda que envelope() dibuja por defecto es el mínimo y el máximo de las simulaciones
+  hash_texto: 17cf0de0b0a00572
+  veredicto: respaldada
+  nota: El uso muestra nrank=1 por defecto, y las envolventes puntuales son por defecto (global=FALSE).
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2022spatstatexplore
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-envelope-3.8.0
+    sin_secciones: true
+    cita: A rank of 1 means that the minimum and maximum simulated values will be used.
+- id: c4-m11-11
+  tipo: definicion
+  afirmacion: con rango k el nivel puntual de la banda es 2k/(nsim+1)
+  hash_texto: 34e8e15520e8c6b4
+  veredicto: respaldada
+  nota: La ayuda da 2k/(nsim+1) para un r fijado de antemano (contraste bilateral), que es el «nivel puntual».
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda D
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2022spatstatexplore
+    loc: ''
+    clase: WEB
+    instantanea: ayuda-envelope-3.8.0
+    sin_secciones: true
+    cita: This test has exact significance level alpha = 2 * nrank/(1 + nsim).
+- id: c4-m11-10
+  tipo: definicion
+  afirmacion: Por defecto k vale 1, así que el nivel vale 2/(nsim+1)
+  hash_texto: 757610a94fdcfa2e
+  veredicto: respaldada
+  nota: La p. 391 da 2/(m+1) para los extremos con r fijo; la tabla 10.1 (p. 397) da nrank = 1 por defecto.
+  redactado_por: redactor de R4 del cap. 4 (Opus 5.6)
+  verificado_por: verificador de contexto limpio (Sonnet), tanda R
+  fecha: 2026-12-28
+  fuentes:
+  - clave: baddeley2015spatial
+    loc: p. 391; p. 397
+    clase: PDF
+    pagina_pdf: 410
+    cita: significance level α = 2/(m + 1)

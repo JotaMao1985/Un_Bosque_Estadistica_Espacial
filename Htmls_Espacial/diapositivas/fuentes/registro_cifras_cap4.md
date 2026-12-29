@@ -204,7 +204,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `64` | cuerpo | …otá, rejilla : χ² = **456.12** con **64** grados de libertad y un p-v… | datos › m2.urbana.gl = 64 | CONTRASTADA · salida de R (JSON) |
 | `12` | cuerpo | …l orden de . El test **rechaza**. **12** de las 65 celdas vivas espe… | datos › m2.urbana.celdas_esperanza_baja = 12 | CONTRASTADA · salida de R (JSON) |
 | `65` | cuerpo | …. El test **rechaza**. **12** de las 65 celdas vivas esperan menos de… | datos › m2.urbana.celdas = 65 | CONTRASTADA · salida de R (JSON) |
-| `5` | cuerpo | …las 65 celdas vivas esperan menos de 5 puntos: el χ² se apoya en un… | regla del capítulo: al menos 5 puntos esperados por celda | CONTRASTADA · texto del capítulo |
+| `5` | cuerpo | …las 65 celdas vivas esperan menos de 5 puntos: el χ² se apoya en un… | regla del capítulo: más de 5 puntos esperados por celda | CONTRASTADA · texto del capítulo |
 | `12` | notas | …omogéneo del . La advertencia de las 12 celdas la cobra el , dos dia… | datos › m2.urbana.celdas_esperanza_baja = 12 | CONTRASTADA · salida de R (JSON) |
 
 ### Diapositiva 19 · Dos patrones con el mismo χ² hasta el último decimal: 64.612903
@@ -234,7 +234,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `20x20` | cuerpo | …yas: χ² por lado de rejilla, de 2×2 a 20×20. Gris: no rechaza al 5 %. … | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
 | `2x2` | cuerpo | …*10**. ::: ::: tip Interpretación El 2×2 de las secuoyas no rechaza po… | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
 | `5` | cuerpo | …ejilla, de a . Gris: no rechaza al 5 %. Naranja: rechaza. Pálido:… | nivel de significancia del 5 % = 5 | PARÁMETRO de diseño |
-| `5` | cuerpo | …Pálido: alguna celda espera menos de 5 puntos. A trazos: los dos val… | regla del capítulo: al menos 5 puntos esperados por celda | CONTRASTADA · texto del capítulo |
+| `5` | cuerpo | …Pálido: alguna celda espera menos de 5 puntos. A trazos: los dos val… | regla del capítulo: más de 5 puntos esperados por celda | CONTRASTADA · texto del capítulo |
 | `10` | cuerpo | …: info Dato Rejillas que rechazan, de 10 tamaños: secuoyas **9**, pino… | número de tamaños de rejilla barridos = 10 | VERIFICADA · aritmética sobre el JSON |
 | `9` | cuerpo | …e rechazan, de 10 tamaños: secuoyas **9**, pinos japoneses **0**, sed… | datos › m6.redwood_rechazos = 9 | CONTRASTADA · salida de R (JSON) |
 | `10` | cuerpo | …os japoneses **0**, sedes de Bogotá **10**. ::: ::: tip Interpretació… | soluciones › e3.solucion.rechazos_urbana = 10 | CONTRASTADA · salida de R (JSON) |
@@ -252,7 +252,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
-| `5` | titulo | …r la rejilla incumple la regla de las 5 esperadas: su p-valor deja de… | regla práctica del χ²: al menos 5 puntos esperados por celda = 5 | PARÁMETRO de diseño |
+| `5` | titulo | …r la rejilla incumple la regla de las 5 esperadas: su p-valor deja de… | regla práctica del χ²: más de 5 puntos esperados por celda = 5 | PARÁMETRO de diseño |
 | `2x2` | cuerpo | …illa \| χ² \| p-valor \| \|---\|---\|---\| \| 2×2 \| 6.52 \| 0.17806 \… | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
 | `5x5` | cuerpo | …-\|---\|---\| \| 2×2 \| 6.52 \| 0.17806 \| \| 5×5 \| 64.61 \| 0.00003 … | rejilla 5×5 del módulo 5 = [5] | PARÁMETRO de diseño |
 | `10x10` | cuerpo | …0.17806 \| \| 5×5 \| 64.61 \| 0.00003 \| \| 10×10 \| 202.52 \| 0.00000… | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
@@ -267,13 +267,13 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `0.00000` | cuerpo | …\| 64.61 \| 0.00003 \| \| \| 202.52 \| 0.00000 \| \| \| 505.74 \| 0.00… | datos › m6.redwood.p_valor (nx = 10) = 8.4482e-09; recómputo independiente «p:redwood:10» = 8.4482e-09 (\|Δ\| ≤ 1e-06 respecto de 8.4482e-09) | VERIFICADA · recómputo independiente |
 | `505.74` | cuerpo | …0003 \| \| \| 202.52 \| 0.00000 \| \| \| 505.74 \| 0.00045 \| ::: Solo… | datos › m6.redwood.chi2 (nx = 20) = 505.7419355; recómputo independiente «chi2:redwood:20» = 505.7419355 | VERIFICADA · recómputo independiente |
 | `0.00045` | cuerpo | …\| 202.52 \| 0.00000 \| \| \| 505.74 \| 0.00045 \| ::: Solo las dos re… | datos › m6.redwood.p_valor (nx = 20) = 0.000449415; recómputo independiente «p:redwood:20» = 0.0004494149746 | VERIFICADA · recómputo independiente |
-| `5` | cuerpo | …ejillas más gruesas tienen **al menos 5 puntos esperados por celda**.… | regla del capítulo: al menos 5 puntos esperados por celda | CONTRASTADA · texto del capítulo |
+| `5` | cuerpo | …rejillas más gruesas tienen **más de 5 puntos esperados por celda**.… | regla del capítulo: más de 5 puntos esperados por celda | CONTRASTADA · texto del capítulo |
 | `9` | cuerpo | …no usa la aproximación, se rechaza en 9 de las 10. ::: tip Interpret… | datos › m6.redwood.rechazos_mc = 9 | CONTRASTADA · salida de R (JSON) |
 | `10` | cuerpo | …aproximación, se rechaza en 9 de las 10. ::: tip Interpretación Con… | rejillas barridas en el módulo 6 = 10 | VERIFICADA · aritmética sobre el JSON |
 | `0.00326` | cuerpo | …lla: por simulación, el p de sale **0.00326**, unas **7** veces el de … | datos › m6.redwood_fina.p_mc = 0.00326 | CONTRASTADA · salida de R (JSON) |
 | `7` | cuerpo | …n, el p de sale **0.00326**, unas **7** veces el de arriba. ::: F… | datos › m6.redwood_fina.veces_mc = 7.253874481 \| p de Monte Carlo / p de la tabla (nx = 20) = 7.253874481 | VERIFICADA · aritmética sobre el JSON |
 | `20x20` | notas | …los grumos quedan pocas —13 en la de 20×20, cuando el azar daría 4.7—,… | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
-| `5` | notas | …ejemplo. Qué ilustra: la regla de las 5 esperadas, incumplida. De dón… | regla práctica del χ²: al menos 5 puntos esperados por celda = 5 | PARÁMETRO de diseño |
+| `5` | notas | …ejemplo. Qué ilustra: la regla de las 5 esperadas, incumplida. De dón… | regla práctica del χ²: más de 5 puntos esperados por celda = 5 | PARÁMETRO de diseño |
 | `1975` | notas | …De dónde sale: las secuoyas (Strauss, 1975; Ripley, 1977), 62 puntos e… | Strauss (1975): `redwood`; 62 plántulas (subconjunto de Ripley) · https://rdrr.io/cran/spatstat.data/man/redwood.html | REFERENCIA externa cotejada |
 | `1977` | notas | …las secuoyas (Strauss, 1975; Ripley, 1977), 62 puntos en el cuadrado u… | Ripley (1977): subconjunto de `redwood` reescalado al cuadrado unidad · https://rdrr.io/cran/spatstat.data/man/redwood.html | REFERENCIA externa cotejada |
 | `62` | notas | …cuoyas (Strauss, 1975; Ripley, 1977), 62 puntos en el cuadrado unidad.… | datos › m3.redwood.n = 62; recómputo independiente «n:redwood» = 62 | VERIFICADA · recómputo independiente |
@@ -287,7 +287,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 |---|---|---|---|---|
 | `3x3` | titulo | …obre las secuoyas el test rechaza con 3×3 y no con 2×2: ¿qué se hace c… | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
 | `2x2` | titulo | …oyas el test rechaza con 3×3 y no con 2×2: ¿qué se hace con eso?… | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
-| `5` | cuerpo | …que es la que cumple la regla de las 5 esperadas. ::: respuesta :… | regla práctica del χ²: al menos 5 puntos esperados por celda = 5 | PARÁMETRO de diseño |
+| `5` | cuerpo | …que es la que cumple la regla de las 5 esperadas. ::: respuesta :… | regla práctica del χ²: más de 5 puntos esperados por celda = 5 | PARÁMETRO de diseño |
 | `2x2` | notas | …ora, porque cumple la regla, pero con 2×2 no se rechaza un patrón que … | rejillas barridas en el módulo 6 = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20] | PARÁMETRO de diseño |
 
 ### Diapositiva 26 · En los patrones de libro las medianas de G y F se separan de la de CSR como dice la teoría
@@ -332,17 +332,17 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
-| `0.29192` | cuerpo | …nos japoneses (aleatorios): J va de **0.29192** a **1.50037**. Bogotá:… | datos › m7.japanesepines.j_min = 0.291919 | CONTRASTADA · salida de R (JSON) |
-| `1.50037` | cuerpo | …(aleatorios): J va de **0.29192** a **1.50037**. Bogotá: J queda por d… | datos › m7.japanesepines.j_max = 1.50037 | CONTRASTADA · salida de R (JSON) |
+| `0.29192` | cuerpo | …oneses (régimen aleatorio): J va de **0.29192** a **1.50037**. Bogotá:… | datos › m7.japanesepines.j_min = 0.291919 | CONTRASTADA · salida de R (JSON) |
+| `1.50037` | cuerpo | …n aleatorio): J va de **0.29192** a **1.50037**. Bogotá: J queda por d… | datos › m7.japanesepines.j_max = 1.50037 | CONTRASTADA · salida de R (JSON) |
 | `67` | cuerpo | …otá: J queda por debajo de 1 en las **67** distancias. ::: ::: tip In… | datos › m7.bogota.j_bajo_1 = 67 | CONTRASTADA · salida de R (JSON) |
-| `1997` | cuerpo | …o prueba CSR: Bedford y van den Berg (1997) construyeron, sobre la rec… | Bedford y van den Berg (1997), Advances in Applied Probability 29, 19–25: procesos con J ≡ 1 · https://www.cambridge.org/core/journals/advances-in-applied-probability/article/abs/remark-on-the-van-lieshout-and-baddeley-jfunction-f | REFERENCIA externa cotejada |
+| `1997` | cuerpo | …o prueba CSR: Bedford y van den Berg (1997) construyeron, sobre la rec… | Bedford y van den Berg (1997), Advances in Applied Probability 29, 19–25: un proceso con J ≡ 1 · https://www.cambridge.org/core/journals/advances-in-applied-probability/article/abs/remark-on-the-van-lieshout-and-baddeley-jfunction | REFERENCIA externa cotejada |
 | `1996` | cuerpo | …e: · . J: van Lieshout y Baddeley (1996).… | van Lieshout y Baddeley (1996), Statistica Neerlandica 50(3), 344–361: la función J · https://arxiv.org/pdf/1008.4504 | REFERENCIA externa cotejada |
 | `1996` | notas | …liográficas: van Lieshout y Baddeley (1996), Statistica Neerlandica 50… | van Lieshout y Baddeley (1996), Statistica Neerlandica 50(3), 344–361: la función J · https://arxiv.org/pdf/1008.4504 | REFERENCIA externa cotejada |
 | `50` | notas | …ddeley (1996), Statistica Neerlandica 50(3), 344–361; Bedford y van de… | volumen, número y páginas de las dos referencias de la diapositiva de J (cotejados por búsqueda web) · https://arxiv.org/pdf/1008.4504 | REFERENCIA externa cotejada |
 | `3` | notas | …ley (1996), Statistica Neerlandica 50(3), 344–361; Bedford y van den… | volumen, número y páginas de las dos referencias de la diapositiva de J (cotejados por búsqueda web) · https://arxiv.org/pdf/1008.4504 | REFERENCIA externa cotejada |
 | `344` | notas | …(1996), Statistica Neerlandica 50(3), 344–361; Bedford y van den Berg … | volumen, número y páginas de las dos referencias de la diapositiva de J (cotejados por búsqueda web) · https://arxiv.org/pdf/1008.4504 | REFERENCIA externa cotejada |
 | `361` | notas | …6), Statistica Neerlandica 50(3), 344–361; Bedford y van den Berg (199… | volumen, número y páginas de las dos referencias de la diapositiva de J (cotejados por búsqueda web) · https://arxiv.org/pdf/1008.4504 | REFERENCIA externa cotejada |
-| `1997` | notas | …(3), 344–361; Bedford y van den Berg (1997), Advances in Applied Proba… | Bedford y van den Berg (1997), Advances in Applied Probability 29, 19–25: procesos con J ≡ 1 · https://www.cambridge.org/core/journals/advances-in-applied-probability/article/abs/remark-on-the-van-lieshout-and-baddeley-jfunction-f | REFERENCIA externa cotejada |
+| `1997` | notas | …(3), 344–361; Bedford y van den Berg (1997), Advances in Applied Proba… | Bedford y van den Berg (1997), Advances in Applied Probability 29, 19–25: un proceso con J ≡ 1 · https://www.cambridge.org/core/journals/advances-in-applied-probability/article/abs/remark-on-the-van-lieshout-and-baddeley-jfunction | REFERENCIA externa cotejada |
 | `29` | notas | …997), Advances in Applied Probability 29, 19–25. J es un cociente, y c… | volumen, número y páginas de las dos referencias de la diapositiva de J (cotejados por búsqueda web) · https://arxiv.org/pdf/1008.4504 | REFERENCIA externa cotejada |
 | `19` | notas | …, Advances in Applied Probability 29, 19–25. J es un cociente, y cuand… | volumen, número y páginas de las dos referencias de la diapositiva de J (cotejados por búsqueda web) · https://arxiv.org/pdf/1008.4504 | REFERENCIA externa cotejada |
 | `25` | notas | …dvances in Applied Probability 29, 19–25. J es un cociente, y cuando F… | volumen, número y páginas de las dos referencias de la diapositiva de J (cotejados por búsqueda web) · https://arxiv.org/pdf/1008.4504 | REFERENCIA externa cotejada |
@@ -485,8 +485,8 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
 | `95` | titulo | …Una banda al 95 % por punto no contrasta la c… | nivel puntual de la banda = 0.95 = 95 | VERIFICADA · aritmética sobre el JSON |
-| `95` | cuerpo | …nos japoneses (aleatorios): banda del 95 % en cada r, de 999 simulacio… | nivel puntual de la banda = 0.95 = 95 | VERIFICADA · aritmética sobre el JSON |
-| `999` | cuerpo | …torios): banda del 95 % en cada r, de 999 simulaciones de CSR, y la ob… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
+| `95` | cuerpo | …oneses (régimen aleatorio): banda del 95 % en cada r, de 999 simulacio… | nivel puntual de la banda = 0.95 = 95 | VERIFICADA · aritmética sobre el JSON |
+| `999` | cuerpo | …atorio): banda del 95 % en cada r, de 999 simulaciones de CSR, y la ob… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
 | `999` | cuerpo | …ervada, en L(r) − r ::: info Dato De 999 simulaciones de CSR puro, se… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
 | `52.2523` | cuerpo | …o, se salen de su banda en algún r: **52.2523 %** en las sedes, **52.1… | datos › m11.tasa_salida_bogota.pct = 52.2523 \| fuera / nsim · 100 = 52.25225… = 52.25225225 | VERIFICADA · aritmética sobre el JSON |
 | `52.1522` | cuerpo | …lgún r: **52.2523 %** en las sedes, **52.1522 %** en las secuoyas y **… | datos › m11.tasa_salida_redwood.pct = 52.1522 \| fuera / nsim · 100 = 52.15215… = 52.15215215 | VERIFICADA · aritmética sobre el JSON |

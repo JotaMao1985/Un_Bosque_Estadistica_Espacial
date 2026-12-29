@@ -2396,6 +2396,157 @@ local({
                               r_g_max = r6((bordes[which.max(cruda)] + bordes[which.max(cruda) + 1]) / 2))
 })
 
+# =====================================================================
+# R4 · T4.1: lo que las fuentes obligan a medir o a comprobar
+# =====================================================================
+message("R4. nivel del DCLF bajo CSR y comprobaciones de las definiciones")
+
+# --- M11 · el nivel REAL del DCLF al 5 % cuando λ se estima -----------
+# envelope() simula CSR con la λ estimada de los datos y con n aleatorio: la
+# nula es compuesta y el contraste de Monte Carlo no es exacto. Con n fijo sí.
+# Se mide sobre patrones CSR del tamaño de los pinos, con las MISMAS
+# realizaciones para los dos esquemas (comparación pareada). La K es la de
+# traslación en el cuadrado unidad escrita a mano (el solape es
+# (1-|dx|)(1-|dy|)), porque hacen falta R·(1+2·nsim) curvas; se comprueba
+# contra Kest() y contra dclf.test(). Cada réplica fija su propia semilla, así
+# que el resultado no depende de cuántos núcleos haya.
+SEM_NIVEL <- 5000000L
+local({
+  antes <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
+  rr <- seq(0, 0.25, length.out = 101L); teo <- pi * rr^2
+  K <- function(x, y) {
+    n <- length(x)
+    i <- sequence(seq_len(n - 1L)); j <- rep(2:n, seq_len(n - 1L))
+    dx <- abs(x[i] - x[j]); dy <- abs(y[i] - y[j]); d <- sqrt(dx * dx + dy * dy)
+    s <- d <= 0.25
+    b <- findInterval(d[s], rr, left.open = TRUE) + 1L
+    w <- 2 / ((1 - dx[s]) * (1 - dy[s]))           # cada pareja, en sus dos órdenes
+    cs <- cumsum(w[order(b)]); cm <- cumsum(tabulate(b, 101L))
+    c(0, cs)[cm + 1L] / (n * (n - 1))
+  }
+  est <- function(x, y) sum((K(x, y) - teo)^2)
+  lam <- as.numeric(npoints(japanesepines))
+  m <- 39L; R <- 100000L; alfa <- 0.05
+
+  set.seed(SEM_NIVEL)
+  X <- rpoispp(lam)
+  exige(max(abs(K(X$x, X$y) - Kest(X, r = rr, correction = "translate")$trans)) < 1e-9,
+        "la K escrita a mano para medir el nivel del DCLF coincide con la de Kest()")
+  sims <- lapply(seq_len(m), function(i) runifpoint(npoints(X)))
+  p_mano <- (1 + sum(vapply(sims, function(z) est(z$x, z$y), 0) >= est(X$x, X$y))) / (m + 1)
+  p_dclf <- dclf.test(X, Kest, nsim = m, correction = "translate", r = rr,
+                      simulate = sims, use.theory = TRUE, verbose = FALSE)$p.value
+  exige(abs(p_mano - p_dclf) < 1e-12, "el estadístico escrito a mano da el p de dclf.test()")
+
+  res <- cacheado(sprintf("dclf_nivel_%d_%d_%d_%d", as.integer(lam), m, R, SEM_NIVEL), {
+    una <- function(k) {
+      set.seed(SEM_NIVEL + k)
+      n <- rpois(1L, lam); x <- runif(n); y <- runif(n); t0 <- est(x, y)
+      libre <- sum(vapply(seq_len(m), function(j) { q <- rpois(1L, n); est(runif(q), runif(q)) }, 0) >= t0)
+      fijo  <- sum(vapply(seq_len(m), function(j) est(runif(n), runif(n)), 0) >= t0)
+      c((1 + libre) / (m + 1), (1 + fijo) / (m + 1)) <= alfa + 1e-9
+    }
+    nucleos <- if (.Platform$OS.type == "windows") 1L else max(1L, parallel::detectCores() - 1L)
+    matrix(unlist(parallel::mclapply(seq_len(R), una, mc.cores = nucleos)), nrow = 2L)
+  })
+  libre <- mean(res[1, ]); fijo <- mean(res[2, ])
+  ee <- function(p) sqrt(p * (1 - p) / R)
+  ee_dif <- sd(res[2, ] - res[1, ]) / sqrt(R)
+  exige(abs(fijo - alfa) < 3 * ee(fijo), "con n fijo el DCLF rechaza CSR el 5 % de las veces")
+  D$m11$nivel <<- list(n = as.integer(lam), nsim = m, replicas = R, nominal_pct = 100 * alfa,
+                       libre_pct = r6(100 * libre), fijo_pct = r6(100 * fijo),
+                       ee_libre_pct = r6(100 * ee(libre)), ee_fijo_pct = r6(100 * ee(fijo)),
+                       ee_dif_pct = r6(100 * ee_dif), dif_en_ee = r6((fijo - libre) / ee_dif))
+  message(sprintf("  DCLF al 5 %% con n=%d: n libre %.2f %% · n fijo %.2f %% (ee %.2f)",
+                  as.integer(lam), 100 * libre, 100 * fijo, 100 * ee(libre)))
+  if (!is.null(antes)) assign(".Random.seed", antes, globalenv())
+})
+
+local({
+  antes <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
+
+  # --- M2 y M6 · «más de 5» (Baddeley p. 165) contra el < 5 que se cuenta -
+  for (p in list(redwood, japanesepines, p_urb)) for (k in c(10L, D$m6$nxs)) {
+    e <- suppressWarnings(quadrat.test(p, nx = k, ny = k))$expected
+    exige(all(abs(e - 5) > 1e-6), "ninguna celda espera exactamente 5: «menos de 5» y «no más de 5» cuentan lo mismo")
+  }
+
+  # --- M3 · la unidad de los pinos suecos --------------------------------
+  u <- unitname(swedishpines)
+  exige(u$singular == "metres" || u$plural == "metres", "la unidad de swedishpines es un múltiplo del metro")
+  exige(abs(u$multiplier - 0.1) < 1e-12, "las coordenadas de swedishpines vienen en decímetros")
+  D$m3$swedishpines$area_m2 <<- r6(area(Window(swedishpines)) * u$multiplier^2)
+
+  # --- M7 · Jest() dibuja por defecto hasta F = 0.9 ----------------------
+  j <- Jest(redwood)
+  Fk <- Fest(redwood, r = j$r)$km
+  exige(abs(attr(j, "alim")[2] - max(j$r[Fk <= D$m7$j_umbral_f])) < 1e-9,
+        "Jest() dibuja por defecto J hasta donde F no pasa de 0.9, el mismo umbral del capítulo")
+
+  # --- M7 · qué les hacen los duplicados a las demás medidas --------------
+  sin <- unique(p_urb)
+  ce_sin <- clarkevans(sin)[["naive"]]
+  exige(npoints(sin) == D$m7$duplicados$distintos && ce_sin > D$m3$bogota$clark_evans + 0.01,
+        "sin las sedes repetidas la R de Clark y Evans sube")
+  g_con <- mean(nndist(p_urb) <= 150); g_sin <- mean(nndist(sin) <= 150)
+  exige(g_con > g_sin, "los duplicados pesan en G lejos de r = 0")
+  q <- gridcentres(Window(p_urb), 60, 60)
+  exige(max(abs(nncross(ppp(q$x, q$y, Window(p_urb), check = FALSE), p_urb, what = "dist") -
+                nncross(ppp(q$x, q$y, Window(p_urb), check = FALSE), sin, what = "dist"))) < 1e-9,
+        "las distancias de F no cambian al quitar los duplicados")
+  D$m7$duplicados$clark_evans_sin <<- r6(ce_sin)
+
+  # --- M8 · el segundo tope de r de Kest(): el número de puntos ----------
+  n_tope <- 10000L
+  set.seed(SEM_NIVEL)
+  X <- runifpoint(n_tope)
+  r_tope <- max(Kest(X, correction = "none")$r)
+  exige(r_tope < 0.25 && abs(r_tope - sqrt(1000 / (pi * n_tope))) < 1e-6,
+        "con muchos puntos Kest() se queda antes del cuarto del lado, en sqrt(1000 / (pi lambda))")
+  D$m8$tope <<- list(puntos = n_tope, r_max = r6(r_tope))
+
+  # --- M8 · el proceso de celdas de rcell(): 0, 1 o 10, media = varianza --
+  k <- spatstat.random:::rcellnumber(1e6L, 10)
+  exige(identical(sort(unique(k)), c(0, 1, 10)) && abs(mean(k) - 1) < 0.01 && abs(var(k) - 1) < 0.02,
+        "rcell() pone 0, 1 o 10 puntos por celda, con la media igual a la varianza")
+
+  # --- M9 · con qué suaviza pcf() ----------------------------------------
+  h <- function(p) {
+    g <- pcf(p, correction = "translate")
+    i <- attr(g, "info")
+    exige(identical(i$divisor, "a") && grepl("epanechnikov", i$kernel) &&
+          abs(i$h.calc - 0.15 / sqrt(intensity(p))) < 1e-9 * i$h.calc,
+          "pcf() usa Epanechnikov, h = 0.15 / sqrt(lambda) y suaviza en la escala del area")
+    # h no se aplica sobre r sino sobre el área pi d^2, con semiancho pi * rmax * h: en distancias la
+    # ventana va de sqrt(r^2 - rmax h) a sqrt(r^2 + rmax h), y en r = 0 llega a sqrt(rmax h).
+    exige(abs(attr(g, "bw") * sqrt(5) / (pi * i$rmax * i$h.calc) - 1) < 1e-9,
+          "pcf() suaviza el area con semiancho pi * rmax * h")
+    c(h = i$h.calc, cero = sqrt(i$rmax * i$h.calc))
+  }
+  hr <- h(redwood); hb <- h(p_urb)
+  # Lo mismo sin leer el código: una sola pareja a distancia d solo levanta g dentro de esa ventana.
+  for (d0 in c(0.02, 0.145, 0.24)) {
+    g <- pcf(ppp(c(0.3, 0.3 + d0), c(0.3, 0.3), square(1)), r = seq(0, 0.25, length.out = 513),
+             correction = "translate", h = hr[["h"]])
+    v <- range(g$r[is.finite(g$trans) & abs(g$trans) > 1e-9])
+    t <- sqrt(pmax(0, d0^2 + c(-1, 1) * hr[["cero"]]^2))
+    exige(all(abs(v - t) < 0.002), "una pareja a distancia d levanta g solo en la ventana deducida")
+  }
+  D$m9$ancho <<- list(stoyan = 0.15, redwood = r6(hr[["h"]]), bogota_m = r6(hb[["h"]]),
+                      redwood_cero = r6(hr[["cero"]]), bogota_cero_m = r6(hb[["cero"]]),
+                      version = as.character(packageVersion("spatstat.explore")))
+
+  # --- M10 · la K de borde del capítulo es la de Kest() ------------------
+  r0 <- D$m10$borde_formula$r
+  b <- bdist.points(redwood); d <- pairdist(redwood); diag(d) <- Inf
+  mano <- area(Window(redwood)) / (npoints(redwood) * sum(b > r0)) * sum(d[b > r0, ] <= r0)
+  kb <- Kest(redwood, r = seq(0, 0.25, 0.001), correction = "border")
+  exige(abs(mano - kb$border[which.min(abs(kb$r - r0))]) < 1e-9,
+        "la fórmula de borde del módulo 10, con n·c(r), es la que calcula Kest()")
+
+  if (!is.null(antes)) assign(".Random.seed", antes, globalenv())
+})
+
 # R3 · T3.3: lo que los bloques del capítulo necesitan, publicado en entrega/datos/. Va después de los CSV,
 # porque comprueba que el de regímenes sea el de precalculo/salidas.
 source(file.path(AQUI, "genera_datos_cap4.R"))

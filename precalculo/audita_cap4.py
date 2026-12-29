@@ -100,6 +100,7 @@ import geopandas as gpd
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import pdist
 from scipy.stats import chi2 as chi2_dist, poisson
+import shapely
 from shapely.geometry import Point, box
 from shapely.prepared import prep
 
@@ -241,6 +242,77 @@ def clark_evans_ingenuo(x, y, area):
 # =====================================================================
 # LAS FIGURAS (R2). Todo lo que las figuras nuevas y corregidas pintan o
 # leen, rehecho por otro camino.
+def audita_r4(a, D, XY, w_urb, n_urb):
+    """R4: el nivel del DCLF, repetido con numpy, y las cifras que acompañan a las definiciones."""
+    a.titulo("16 · R4: nivel del DCLF, unidad de swedishpines, tope de r y ancho de g")
+    nv = D["m11"]["nivel"]
+    R = nv["replicas"]
+    for clave in ("libre", "fijo"):
+        p = nv[f"{clave}_pct"] / 100
+        a.cerca(100 * math.sqrt(p * (1 - p) / R), nv[f"ee_{clave}_pct"], f"nivel: el error de Monte Carlo ({clave})", 1e-4)
+    a.cerca((nv["fijo_pct"] - nv["libre_pct"]) / nv["ee_dif_pct"], nv["dif_en_ee"],
+            "nivel: la diferencia medida en errores", 1e-3)
+    reg = pd.read_csv(SALIDAS / "cap4_regimenes.csv")
+    a.cierto(nv["n"] == int((reg.patron == "japanesepines").sum()) and nv["nsim"] == 39,
+             "nivel: el tamaño es el de los pinos japoneses y las simulaciones son 39")
+
+    # Otro generador, otra semilla y otra implementación de la K de traslación.
+    rr = np.linspace(0, 0.25, 101)
+    teo = math.pi * rr ** 2
+    rng = np.random.default_rng(271828)
+
+    def T(n):
+        P = rng.random((n, 2))
+        i, j = np.triu_indices(n, 1)
+        dx, dy = np.abs(P[i, 0] - P[j, 0]), np.abs(P[i, 1] - P[j, 1])
+        d = np.hypot(dx, dy)
+        s = d <= 0.25
+        o = np.argsort(d[s])
+        cs = np.concatenate([[0], np.cumsum((2 / ((1 - dx[s]) * (1 - dy[s])))[o])])
+        K = cs[np.searchsorted(d[s][o], rr, side="right")] / (n * (n - 1))
+        return float(((K - teo) ** 2).sum())
+
+    M, m = 2500, nv["nsim"]
+    lib = fij = 0
+    for _ in range(M):
+        n = int(rng.poisson(nv["n"]))
+        t0 = T(n)
+        # Con m = 39, rechazar al 5 % es que a lo sumo una simulada alcance a la observada.
+        for esquema in ("libre", "fijo"):
+            llegan = 0
+            for _k in range(m):
+                llegan += T(int(rng.poisson(n)) if esquema == "libre" else n) >= t0
+                if llegan > 1:
+                    break
+            if llegan <= 1:
+                if esquema == "libre":
+                    lib += 1
+                else:
+                    fij += 1
+    for clave, x in (("libre", lib), ("fijo", fij)):
+        p = nv[f"{clave}_pct"] / 100
+        ee = math.sqrt(p * (1 - p) * (1 / M + 1 / R))
+        a.cierto(abs(x / M - p) < 3.5 * ee, f"nivel: numpy mide la misma tasa con n {clave}",
+                 f"{100 * x / M:.2f} % frente a {100 * p:.2f} %")
+
+    a.cerca(9600 * 0.1 ** 2, D["m3"]["swedishpines"]["area_m2"], "swedishpines: 9600 unidades de 0.1 m son 96 m²", 1e-9)
+    t = D["m8"]["tope"]
+    a.cerca(math.sqrt(1000 * 1.0 / (math.pi * t["puntos"])), t["r_max"], "el tope de r por número de puntos", 1e-5)
+    a.cierto(t["r_max"] < 0.25, "con muchos puntos el tope baja del cuarto del lado")
+    an = D["m9"]["ancho"]
+    n_red = int((reg.patron == "redwood").sum())
+    a.cerca(an["stoyan"] / math.sqrt(n_red), an["redwood"], "ancho de g en las secuoyas", 1e-5)
+    a.cerca(an["stoyan"] / math.sqrt(n_urb / w_urb.area), an["bogota_m"], "ancho de g en Bogotá (m)", 1e-3)
+    # La R sin las sedes repetidas, con un solo punto por coordenada.
+    xy = np.asarray(XY)[:, :2]
+    uno = np.unique(xy[shapely.contains_xy(w_urb, xy[:, 0], xy[:, 1])], axis=0)
+    a.cerca(clark_evans_ingenuo(uno[:, 0], uno[:, 1], w_urb.area)[0], D["m7"]["duplicados"]["clark_evans_sin"],
+            "R de Clark-Evans con una sede por coordenada", 1e-4)
+    a.cerca(math.sqrt(0.25 * an["redwood"]), an["redwood_cero"], "hasta dónde mezcla g en r = 0, secuoyas", 1e-5)
+    a.cerca(math.sqrt(D["m8"]["bogota"]["r"][-1] * an["bogota_m"]), an["bogota_cero_m"],
+            "hasta dónde mezcla g en r = 0, Bogotá (m)", 1e-4)
+
+
 def audita_r3(a, D, XY):
     """R3: el sesgo sin corregir deducido, la g cruda de Python y el extracto publicado."""
     a.titulo("15 · R3: sesgo de borde, g cruda y el extracto")
@@ -1948,6 +2020,8 @@ def main() -> int:
     audita_figuras(a, D, M, XU, XY, dentro_urb, w_urb, w_dc)
 
     audita_r3(a, D, XY)
+
+    audita_r4(a, D, XY, w_urb, D["m1"]["urbana"]["n"])
 
     # -----------------------------------------------------------------
     a.titulo("14 · Formato")
