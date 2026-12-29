@@ -169,6 +169,26 @@ MUTANTES = [
     ("T5.1 · el simulacro vuelve a decir Carya", "# El archivo del simulacro lo escribe un generador",
      'SIM["preguntas"][0]["enunciado"] += " Carya"\n# El archivo del simulacro lo escribe un generador',
      "vuelve a decir «Carya»"),
+    # R5 · T5.1, verificación: lo que se pinta y lo que la clave da por cierto.
+    ("T5.1 · los cuadros B y C se permutan",
+     "{ letra: 'B', dx: 1.15, dy: 1.2, x: rw.x, y: rw.y.map(v => v + 1) },",
+     "{ letra: 'B', dx: 1.15, dy: 1.2, x: ce.x, y: ce.y.map(v => v + 1) },", "el código de la figura `MAPAS_QUIZ4`"),
+    ("T5.1 · la figura de G y F pinta otro patrón", "const m = D4.m7.redwood;", "const m = D4.m7.cells;",
+     "la figura `gfQuiz4` lee"),
+    ("T5.1 · la figura de L − r pinta otro patrón", "const m = D4.m8.redwood;", "const m = D4.m8.cells;",
+     "la figura `lrQuiz4` lee"),
+    ("T5.1 · la figura de g pinta otro patrón", "const gAnilloQuiz4 = canvas => {\n      const m = D4.m9.cells;",
+     "const gAnilloQuiz4 = canvas => {\n      const m = D4.m9.redwood;",
+     "la figura `gAnilloQuiz4` lee"),
+    ("T5.1 · la figura de la banda pinta otra realización", "s = E.sims[D4.quiz.envolvente.sim - 1];",
+     "s = E.sims[D4.quiz.envolvente.sim];", "el código de la figura `bandaQuiz4`"),
+    ("T5.1 · una retro correcta atribuye la causa",
+     "'Eso es exactamente lo que dice el test, ni más ni menos: la nula es el Poisson homogéneo, y se rechaza.'",
+     "'Eso es: rechazar demuestra que las sedes se atraen.'", "atribuye una causa"),
+    ("T5.1 · el dato de G en el origen cambia", ANTES_DE_LA_TABLA,
+     'D["quiz"]["gf"]["g_desde"] = 0.001\n' + ANTES_DE_LA_TABLA, "desde qué r deja de valer cero"),
+    ("T5.1 · los dos juegos de conteos dejan de empatar", ANTES_DE_LA_TABLA,
+     'D["quiz"]["empate"]["b"] = [1, 1, 3, 1]\n' + ANTES_DE_LA_TABLA, "dos juegos de conteos distintos"),
 ]
 
 # La copia vive en un directorio temporal: sus dos rutas relativas a

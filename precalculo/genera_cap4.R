@@ -2630,7 +2630,28 @@ local({
   exige(banda_pct == 95 && b$k == NSIM_ENV && min(unlist(D$m8$bogota$l_menos_r)) >= 0,
         "la banda publicada es del 95 % y la L - r de Bogota no baja de cero")
 
+  # --- M5 · conteos distintos con el mismo chi2 (retro de la trampa 2) -------
+  chi_iguales <- function(o) sum((o - mean(o))^2 / mean(o))
+  empate <- list(a = c(0L, 3L, 3L, 0L), b = c(1L, 1L, 4L, 0L))
+  exige(sum(empate$a) == sum(empate$b) && !identical(sort(empate$a), sort(empate$b)) &&
+        abs(chi_iguales(empate$a) - chi_iguales(empate$b)) < 1e-12,
+        "dos juegos de conteos distintos, en celdas iguales, dan el mismo chi2")
+  empate$chi2 <- r6(chi_iguales(empate$a))
+
+  # --- M7 · desde donde G de las secuoyas deja de valer cero -----------------
+  g_desde <- min(unlist(m$r_g)[unlist(m$g_obs) > 0])
+  i <- which.min(abs(unlist(m$r_g) - g_desde))
+  exige(g_desde > 0.01 && m$g_teo[[i]] > 0.02 && m$g_obs[[i]] > m$g_teo[[i]],
+        "G de las secuoyas vale cero en las primeras distancias y despues pasa por encima de CSR")
+
+  # --- M1 · los puntos que ppp() rechaza se pueden contar --------------------
+  # p_urb se construyo con todas las sedes: el objeto los guarda y print() los anota.
+  exige(length(attr(p_urb, "rejects")$x) == D$m1$urbana$fuera &&
+        any(grepl("rejects", capture.output(print(p_urb)))),
+        "ppp() guarda los puntos rechazados en attr(, \"rejects\") y print() lo anota")
+
   D$quiz <<- list(regla_esperada = regla, banda_pct = banda_pct,
+                  empate = empate, gf = list(g_desde = r6(g_desde)),
                   rejillas = list(baja = 4L, limpia = 5L),
                   lambda = lam, csr = csr, chi = chi, lr = lr,
                   g_cells = list(r_hueco = r_hueco),

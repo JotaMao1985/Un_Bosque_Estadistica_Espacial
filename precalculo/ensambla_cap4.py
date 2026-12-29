@@ -45,6 +45,7 @@ Uso:  python3 precalculo/ensambla_cap4.py
 """
 from __future__ import annotations
 
+import hashlib
 import html as _html
 import json
 import math
@@ -6130,11 +6131,24 @@ QUIZ_JS = r"""
     });
     // Las curvas llevan alto fijo (el de `alto` en la pregunta): con proporción fija, en el teléfono la leyenda y los
     // títulos de los ejes se comían el gráfico.
-    const curvasQuiz4 = (canvas, series, ejeY, tope) => {
-      canvas.parentElement.style.maxWidth = '540px';
+    const curvasQuiz4 = (canvas, series, ejeY, tope, limY) => {
+      const caja = canvas.parentElement;
+      caja.style.maxWidth = '540px';
       const escalas = ejesXY('r (lados de la ventana)', ejeY);
       escalas.x.min = 0; escalas.x.max = tope;
+      if (limY) { escalas.y.min = limY[0]; escalas.y.max = limY[1]; }
       escalas.x.ticks = { stepSize: 0.05 };
+      // En el teléfono el marco sale a ras de la pregunta y los rótulos se achican: el ancho es para el trazado.
+      if (window.innerWidth < 640) {
+        caja.style.margin = '0 -0.8rem 0.85rem';
+        caja.style.padding = '0.2rem';
+        [escalas.x, escalas.y].forEach(e => {
+          e.ticks = Object.assign({}, e.ticks, { font: { size: 10 } });
+          e.title = Object.assign({}, e.title, { font: { size: 10 }, padding: 1 });
+        });
+        escalas.y.ticks.maxTicksLimit = 6;
+        escalas.x.ticks.maxRotation = 0;
+      }
       return new Chart(canvas, { type: 'line', data: { datasets: series }, options: opcionesQuiz4(escalas) });
     };
 
@@ -6169,11 +6183,10 @@ QUIZ_JS = r"""
       return new Chart(canvas, { type: 'scatter', data: { datasets: series }, options: opciones, plugins: [rotulos] });
     };
     const descripcionMapasQuiz4 = () => {
-      const n = MAPAS_QUIZ4().map(m => m.x.length);
-      return 'Tres ventanas cuadradas con los puntos de tres patrones. A, ' + n[0] + ' puntos: repartidos sin orden aparente, '
-        + 'con huecos y algunas parejas muy juntas. B, ' + n[1] + ' puntos: reunidos en unos pocos grupos apretados, con '
-        + 'grandes zonas vacías. C, ' + n[2] + ' puntos: separados entre sí, sin parejas pegadas, cubriendo la ventana de '
-        + 'forma pareja.';
+      const cuadros = [['A', D4.m3.japanesepines], ['B', D4.m3.redwood], ['C', D4.m3.cells]];
+      return 'Tres ventanas cuadradas de lado uno con los puntos de tres patrones. ' + cuadros.map(c => c[0] + ': '
+        + c[1].n + ' puntos, a una distancia media de ' + n5(c[1].nn_media, 3) + ' lados de su vecino más próximo')
+        .join('. ') + '.';
     };
 
     const gfQuiz4 = canvas => {
@@ -6188,8 +6201,8 @@ QUIZ_JS = r"""
       const m = D4.m7.redwood, en = (rs, ys) => n5(ys[rs.findIndex(r => r >= 0.05)], 2);
       return 'Curvas G (línea continua), F (línea de puntos) y la referencia CSR (a rayas), contra la distancia r en lados '
         + 'de la ventana. En r = ' + n5(m.r_g[m.r_g.findIndex(r => r >= 0.05)], 3) + ', G vale ' + en(m.r_g, m.g_obs)
-        + ', F vale ' + en(m.r_f, m.f_obs) + ' y la referencia ' + en(m.r_g, m.g_teo) + '. G va por encima de la referencia '
-        + 'en las distancias cortas y F por debajo.';
+        + ', F vale ' + en(m.r_f, m.f_obs) + ' y la referencia ' + en(m.r_g, m.g_teo) + '. G vale cero hasta r = '
+        + n5(D4.quiz.gf.g_desde, 3) + ' y desde ahí va por encima de la referencia en las distancias cortas; F queda por debajo.';
     };
 
     const lrQuiz4 = canvas => {
@@ -6227,15 +6240,18 @@ QUIZ_JS = r"""
         serie4(Object.assign({ label: 'Banda del azar', data: curva4(E.r, b.hi) }, borde)),
         Object.assign(serie4(Object.assign({ label: ' ', data: curva4(E.r, b.lo) }, borde)),
           { fill: 0, backgroundColor: 'rgba(138,138,138,0.22)' }),
-        serie4({ label: 'Patrón observado', data: curva4(E.r, s), borderColor: '#111827', borderWidth: 2.5 })
-      ], 'L(r) − r', E.r[E.r.length - 1]);
+        serie4({ label: 'Patrón observado', data: curva4(E.r, s), borderColor: '#111827', borderWidth: 2.5 }),
+        { label: 'Fuera de la banda', data: curva4(E.r, s).filter((p, i) => s[i] > b.hi[i] || s[i] < b.lo[i]),
+          showLine: false, pointStyle: 'triangle', pointRadius: 5, borderColor: '#111827', backgroundColor: '#fff',
+          borderWidth: 1.5 }
+      ], 'L(r) − r', E.r[E.r.length - 1], [-0.03, 0.03]);
     };
     const descripcionBandaQuiz4 = () => {
       const q = D4.quiz.envolvente;
       return 'Curva L(r) − r de un patrón (línea continua) y banda puntual del ' + D4.quiz.banda_pct + ' % del azar '
         + '(zona sombreada), con r en lados de la ventana. La curva va dentro de la banda casi todo el recorrido y queda '
         + 'por encima de ella en ' + q.nodos + ' de los ' + q.total + ' valores de r calculados, todos entre r = '
-        + n5(q.desde, 3) + ' y r = ' + n5(q.hasta, 3) + '.';
+        + n5(q.desde, 3) + ' y r = ' + n5(q.hasta, 3) + ', marcados con triángulos.';
     };
 
     AUTOEVALUACIONES['cap4-trampas'] = [
@@ -6249,7 +6265,7 @@ QUIZ_JS = r"""
           { texto: 'Nada, porque la intensidad es un rasgo del dato',
             retro: 'No lo es. La intensidad es n dividido por el área de la ventana, y la ventana la elige quien analiza. Módulo 1.' },
           { texto: 'Decir cuántos colegios hay en total en la ciudad',
-            retro: 'Ayuda, pero no arregla el problema: el número de sedes apenas cambia entre las dos ventanas, sube un ' + n5(D4.m1.aumento_n_pct, 1) + ' %, y la intensidad se cuadruplica. Módulo 1.' },
+            retro: 'Ayuda, pero no arregla el problema: al pasar de la ventana urbana al Distrito Capital las sedes suben un ' + n5(D4.m1.aumento_n_pct, 1) + ' % y la intensidad se divide por ' + n5(D4.m1.factor_lambda, 2) + '. Módulo 1.' },
           { texto: 'Usar hectáreas, que es la unidad de la escala urbana',
             retro: 'La unidad no cambia el problema: la misma cifra en hectáreas es ' + n5(D4.m2.lambda_urbana_ha, 4) + ', y sigue dependiendo de qué ventana se usó. Módulo 1.' }
         ],
@@ -6260,11 +6276,11 @@ QUIZ_JS = r"""
         pista: 'El estadístico resume muchos conteos en un solo número.',
         opciones: [
           { texto: 'Poco: ni siquiera que sus conteos por celda coincidan', correcta: true,
-            retro: 'El χ² resume los conteos en un número, y números iguales salen de conteos distintos: intercambiar el contenido de dos celdas de igual área no lo mueve. Y con los mismos conteos tampoco dice nada de lo que hay dentro: el módulo 5 construye dos patrones con χ² = ' + n5(D4.m5.original.chi2, 4) + ' cuya distancia media al vecino se multiplica por ' + n5(D4.m5.nn_cociente, 2) + '. Lo único que comparten, si la rejilla es la misma, es el veredicto.' },
+            retro: 'El χ² resume los conteos en un número, y números iguales salen de conteos distintos: en una rejilla de celdas iguales, los conteos ' + D4.quiz.empate.a.join(', ') + ' y los conteos ' + D4.quiz.empate.b.join(', ') + ' dan el mismo χ² = ' + n5(D4.quiz.empate.chi2, 0) + '. Y el módulo 5 construye dos patrones con χ² = ' + n5(D4.m5.original.chi2, 4) + ' cuya distancia media al vecino se multiplica por ' + n5(D4.m5.nn_cociente, 2) + '.' },
           { texto: 'Poco: solo que los dos tienen la misma intensidad media',
             retro: 'No. El χ² no compara los dos patrones entre sí: cada uno se mide contra su propia esperanza, y dos patrones con n muy distintos pueden dar el mismo número. Módulo 5.' },
           { texto: 'Que los dos colocan sus puntos de una manera muy parecida',
-            retro: 'No: los dos patrones del módulo 5 dan el mismo χ², y su distancia media al vecino se multiplica por ' + n5(D4.m5.nn_cociente, 2) + '. El χ² no ve cómo se colocan los puntos dentro de cada celda, ni, si las celdas son iguales, en cuál está cada conteo.' },
+            retro: 'No: los dos patrones del módulo 5 dan el mismo χ², y su distancia media al vecino se multiplica por ' + n5(D4.m5.nn_cociente, 2) + '. Al estadístico solo le llegan los conteos, y ni siquiera estos quedan determinados por su valor.' },
           { texto: 'Que los dos son compatibles con una intensidad constante',
             retro: 'No se puede concluir, ni en un sentido ni en el otro. Que los dos χ² coincidan no dice si son grandes o pequeños; y aunque lo dijera, el test no separa una intensidad variable de un agrupamiento: rechazar no demuestra la primera, y no rechazar no demuestra una intensidad constante. Módulo 5.' }
         ],
@@ -6309,7 +6325,7 @@ QUIZ_JS = r"""
         pista: 'G parte de los puntos del patrón; F, de sitios cualesquiera de la ventana.',
         opciones: [
           { texto: 'Agregado: vecinos más cerca y huecos mayores que bajo el azar', correcta: true,
-            retro: 'Eso es: G sube antes que la referencia, porque cada punto halla pronto un vecino, y F sube después, porque hay sitios lejos de todo punto. Las dos apuntan a lo mismo aunque vayan a lados opuestos.' },
+            retro: 'Eso es: desde r = ' + n5(D4.quiz.gf.g_desde, 3) + ', donde deja de valer cero, G sube antes que la referencia, porque muchos puntos hallan pronto un vecino, y F sube después, porque hay sitios lejos de todo punto. Las dos apuntan a lo mismo aunque vayan a lados opuestos.' },
           { texto: 'Regular: G va por encima del azar y los puntos se reparten bien',
             retro: 'G por encima significa que el vecino aparece antes que bajo el azar, que es lo contrario de un reparto parejo. Módulo 7.' },
           { texto: 'No se concluye: G dice agregado y F, al revés, dice regular',
@@ -6353,7 +6369,7 @@ QUIZ_JS = r"""
       {
         tipo: 'grafico', modulo: 11,
         pregunta: 'La figura compara la L(r) − r de un patrón con la banda puntual del ' + D4.quiz.banda_pct + ' % de ' + miles4(D4.quiz.envolvente.nsim) + ' simulaciones del azar. ¿Qué se puede afirmar?',
-        dibujar: bandaQuiz4, alto: 300, descripcionGrafico: descripcionBandaQuiz4(),
+        dibujar: bandaQuiz4, alto: 370, descripcionGrafico: descripcionBandaQuiz4(),
         pista: 'Pregunta para cuántos valores de r se calculó el nivel de la banda.',
         opciones: [
           { texto: 'Poco aún: la banda es puntual y para la curva entera falta un test global', correcta: true,
@@ -6375,11 +6391,11 @@ QUIZ_JS = r"""
         pista: 'La ventana dice dónde se ha mirado.',
         opciones: [
           { texto: 'Quedan fuera del patrón, y R lo avisa con una advertencia', correcta: true,
-            retro: 'Eso es: el objeto se construye con las de dentro, y la advertencia es la única señal. Por eso n depende de la ventana: aquí son ' + miles4(D4.m1.urbana.n) + ' de ' + miles4(D4.m1.sedes_total) + '.' },
+            retro: 'Eso es: el objeto se construye con las de dentro. La advertencia lo dice al construirlo, y al imprimir el patrón se anota cuántas quedaron en attr(, "rejects"). Por eso n depende de la ventana: aquí son ' + miles4(D4.m1.urbana.n) + ' de ' + miles4(D4.m1.sedes_total) + '.' },
           { texto: 'Se conservan en el patrón y cuentan para la intensidad',
             retro: 'No cuentan: un punto fuera de la ventana no entra en n ni en la intensidad. Módulo 1.' },
           { texto: 'R se detiene con un error y no llega a construir el patrón',
-            retro: 'No se detiene, y por eso el descarte pasa desapercibido si no se lee la advertencia. Módulo 1.' },
+            retro: 'No se detiene: sigue con las de dentro, así que conviene leer la advertencia y mirar cuántos puntos quedaron. Módulo 1.' },
           { texto: 'Se desplazan al punto más cercano de la frontera urbana',
             retro: 'No se mueve ninguna coordenada: las de fuera se rechazan. Módulo 1.' }
         ],
@@ -6409,11 +6425,11 @@ QUIZ_JS = r"""
         retroFallo: 'Módulo 3: el índice de Clark-Evans crece cuando los vecinos están lejos.' },
       {
         tipo: 'opcion', modulo: 4,
-        pregunta: 'Un patrón de ' + D4.quiz.csr.n + ' puntos en el cuadrado unidad da un índice de Clark-Evans de ' + n5(D4.quiz.csr.r, 2) + '. En ' + miles4(D4.m4.R_csr.n) + ' realizaciones de azar puro con λ = ' + D4.m4.lambda + ', el tramo central del ' + D4.quiz.banda_pct + ' % del índice va de ' + n5(D4.m4.R_csr.q025, 3) + ' a ' + n5(D4.m4.R_csr.q975, 3) + '. ¿Qué se decide?',
+        pregunta: 'Un patrón de ' + D4.quiz.csr.n + ' puntos en el cuadrado unidad da un índice de Clark-Evans de ' + n5(D4.quiz.csr.r, 2) + '. Como referencia se simularon ' + miles4(D4.m4.R_csr.n) + ' realizaciones de azar puro con λ = ' + D4.m4.lambda + ', cuyo número de puntos cambia de una a otra; en ellas el tramo central del ' + D4.quiz.banda_pct + ' % del índice va de ' + n5(D4.m4.R_csr.q025, 3) + ' a ' + n5(D4.m4.R_csr.q975, 3) + '. ¿Qué se decide?',
         pista: 'Compara el valor con lo que produce el azar, no con un número fijo.',
         opciones: [
           { texto: 'No hay motivo para rechazar el azar: el valor cae en la banda', correcta: true,
-            retro: 'De esas realizaciones, ' + miles4(D4.m4.R_csr.bajo_1) + ' quedaron por debajo de uno. No rechazar tampoco demuestra que el patrón sea azar puro; aquí, además, lo era.' },
+            retro: 'De esas realizaciones, ' + miles4(D4.m4.R_csr.bajo_1) + ' quedaron por debajo de uno. No rechazar tampoco demuestra que el patrón sea azar puro.' },
           { texto: 'El patrón está agregado, porque su índice quedó por debajo de uno',
             retro: 'Ese es justo el error que el módulo 4 desmonta: comparar el índice con uno sin saber cuánto se mueve el azar.' },
           { texto: 'La banda está mal calculada, porque no queda centrada en uno',
@@ -6446,11 +6462,11 @@ QUIZ_JS = r"""
         retroFallo: 'Módulo 6: la esperanza de una celda depende de su área recortada.' },
       {
         tipo: 'numerica', modulo: 7,
-        pregunta: 'La G sin corregir de las sedes de Bogotá en la ventana urbana vale ' + n5(D4.m7.duplicados.g_empirica_en_cero, 6) + ' en el origen. ¿Cuántas de esas sedes comparten coordenada exacta con otra?',
+        pregunta: 'La G sin corregir de las sedes de Bogotá en la ventana urbana vale ' + n5(D4.m7.duplicados.g_empirica_en_cero, 6) + ' en el origen. Hay ' + miles4(D4.m1.sedes_total) + ' sedes georreferenciadas y ppp() rechazó ' + D4.m1.urbana.fuera + ' por caer fuera de la ventana. ¿Cuántas de las sedes del patrón comparten coordenada exacta con otra?',
         respuesta: D4.m7.bogota.coincidentes, tolerancia: 0.5, unidad: 'sedes',
         pista: 'G es una proporción: piensa sobre qué total.',
         retroAcierto: 'Son ' + D4.m7.bogota.coincidentes + ' sedes, el ' + n5(D4.m7.bogota.coincidentes_pct, 2) + ' % del patrón, con hasta ' + D4.m7.duplicados.maximo_por_sitio + ' en un mismo punto: sedes distintas registradas en la misma coordenada. Un patrón con duplicados no es un proceso puntual simple, y el salto de la G sin corregir en el origen es exactamente esa fracción.',
-        retroFallo: 'Módulo 7: son ' + D4.m7.bogota.coincidentes + ' = ' + n5(D4.m7.duplicados.g_empirica_en_cero, 6) + ' × ' + miles4(D4.m7.bogota.n) + ', las sedes que caen dentro de la ventana urbana. Si salió ' + D4.m7.duplicados.con_todas_las_sedes + ', se multiplicó por las ' + miles4(D4.m1.sedes_total) + ' georreferenciadas, y ppp() descarta las que quedan fuera.' },
+        retroFallo: 'Módulo 7: son ' + D4.m7.bogota.coincidentes + ' = ' + n5(D4.m7.duplicados.g_empirica_en_cero, 6) + ' × ' + miles4(D4.m7.bogota.n) + ', las sedes que caen dentro de la ventana urbana. Si salió ' + D4.m7.duplicados.con_todas_las_sedes + ', se multiplicó por las ' + miles4(D4.m1.sedes_total) + ' georreferenciadas, sin restar las que ppp() descarta.' },
       {
         tipo: 'opcion', modulo: 8,
         pregunta: 'La L(r) − r de las sedes de Bogotá, estimada con Kest() en la ventana urbana, no baja de cero en todo el recorrido. Sin haber controlado si la intensidad cambia de un sitio a otro, ¿qué se puede afirmar?',
@@ -6502,7 +6518,7 @@ QUIZ_JS = r"""
         pista: 'La banda por defecto es el mínimo y el máximo de las simulaciones.',
         opciones: [
           { texto: 'Se ensancha, porque su nivel puntual 2/(nsim+1) ha cambiado', correcta: true,
-            retro: 'Eso es, y es contraintuitivo. Su ancho medio pasa de ' + n5(D4.m11.escala_nsim[1].ancho_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].ancho_defecto, 3) + ', y en todo el recorrido desde ' + D4.m11.escala_nsim[0].nsim + ' simulaciones se ensancha ×' + n5(D4.m11.escala_resumen.veces_defecto, 2) + '. No es cosa de la semilla: con ' + D4.m11.semillas.n + ' semillas distintas se ensancha en todas. A nivel fijo lo que se gana es otra cosa: la banda deja de cambiar tanto de una semilla a otra.' },
+            retro: 'Eso es, y es contraintuitivo. En los pinos japoneses del módulo 11, el ancho medio de la banda de K(r), en unidades de área (lados de la ventana al cuadrado), pasa de ' + n5(D4.m11.escala_nsim[1].ancho_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].ancho_defecto, 3) + ', y en todo el recorrido desde ' + D4.m11.escala_nsim[0].nsim + ' simulaciones se ensancha ×' + n5(D4.m11.escala_resumen.veces_defecto, 2) + '. No es cosa de la semilla: con ' + D4.m11.semillas.n + ' semillas distintas se ensancha en todas. A nivel fijo lo que se gana es otra cosa: la banda deja de cambiar tanto de una semilla a otra.' },
           { texto: 'Se estrecha, porque hay más información sobre el azar puro',
             retro: 'Es lo que se espera y no es lo que pasa: con el ajuste por defecto el nivel pasa de ' + n5(D4.m11.escala_nsim[1].nivel_defecto, 3) + ' a ' + n5(D4.m11.escala_nsim[3].nivel_defecto, 3) + ', o sea que son contrastes distintos. Módulo 11.' },
           { texto: 'No cambia, porque la fijan el patrón observado y su ventana',
@@ -6799,6 +6815,8 @@ _CIFRA_EN_LETRA = re.compile(
 # Literales ENTEROS con una cifra: se admiten tal como están escritos, y lo que afirman se comprueba en
 # `_cifras_que_sostienen_las_claves()`. Un fragmento admitido dejaría pasar cualquier frase que lo contuviera.
 _LITERALES_CON_CIFRA = frozenset((
+    '. Y el módulo 5 construye dos patrones con χ² = ',
+    ', donde deja de valer cero, G sube antes que la referencia, porque muchos puntos hallan pronto un vecino, y F sube después, porque hay sitios lejos de todo punto. Las dos apuntan a lo mismo aunque vayan a lados opuestos.',
     'Un informe dice «en Bogotá hay 5.7 colegios por km²». ¿Qué le falta para ser una afirmación completa?',
     ' entre las dos.',
     'Ayuda, pero no arregla el problema: el número de sedes apenas cambia entre las dos ventanas, sube un ',
@@ -6988,9 +7006,15 @@ def _cifras_que_sostienen_las_claves() -> list[str]:
     banda = D["m4"]["R_csr"]
     m1, m3, m5, m6, m7 = D["m1"], D["m3"], D["m5"], D["m6"], D["m7"]
     m8, m9, m10, m11 = D["m8"], D["m9"], D["m10"], D["m11"]
-    exige_q(lambda: f"{m1['urbana']['lambda_km2']:.1f}" == "5.7" and 4 < m1["factor_lambda"] < 5
-            and m1["urbana"]["n"] < m1["sedes_total"],
-            "de la ventana dice que hay 5.7 sedes por km² en la urbana y que la intensidad se cuadruplica")
+    exige_q(lambda: f"{m1['urbana']['lambda_km2']:.1f}" == "5.7" and m1["urbana"]["n"] < m1["dc"]["n"]
+            and m1["aumento_n_pct"] > 0 and m1["factor_lambda"] > 1 and m1["dc"]["lambda_km2"] < m1["urbana"]["lambda_km2"]
+            and m1["urbana"]["n"] + m1["urbana"]["fuera"] == m1["sedes_total"],
+            "de la ventana dice que hay 5.7 sedes por km² en la urbana y que al pasar al D.C. suben las sedes y baja λ")
+    emp = q["empate"]
+    exige_q(lambda: sum(emp["a"]) == sum(emp["b"]) and sorted(emp["a"]) != sorted(emp["b"])
+            and all(abs(sum((o - sum(v) / len(v)) ** 2 for o in v) / (sum(v) / len(v)) - emp["chi2"]) < 1e-9
+                    for v in (emp["a"], emp["b"])),
+            "de la trampa del χ² da dos juegos de conteos distintos con el mismo valor")
     exige_q(lambda: m5["nn_cociente"] > 1.2 and m5["original"]["chi2"] == m5["rebarajado"]["chi2"],
             "de los dos patrones dice que comparten χ² y no la distancia al vecino")
     exige_q(lambda: D["m2"]["urbana"]["celdas_esperanza_baja"] > 0 and D["m2"]["urbana"]["p_valor"] < 1e-6
@@ -7000,25 +7024,41 @@ def _cifras_que_sostienen_las_claves() -> list[str]:
     exige_q(lambda: (r["nx"][0], r["nx"][1]) == (2, 3) and (r["rechaza"][0], r["rechaza"][1]) == (0, 1)
             and r["celdas_esperanza_baja"][1] == 0 and m6["redwood_rechazos"] == len(m6["nxs"]) - 1,
             "de las secuoyas dice que la rejilla de 2×2 no rechaza y la de 3×3, que cumple la regla, sí")
-    g = m7["redwood"]
+    g = _rama("gfQuiz4")
+    exige_q(lambda: min(r for r, y in zip(g["r_g"], g["g_obs"]) if y > 0) == q["gf"]["g_desde"],
+            "de la figura de G dice desde qué r deja de valer cero")
     exige_q(lambda: g["g_mediana"] < g["csr_mediana"] < g["f_mediana"],
             "de la figura de G y F dice que el patrón es agregado respecto del azar")
+    k = _rama("lrQuiz4")
+    en_r = lambda xs, ys: ys[min(range(len(xs)), key=lambda i: abs(xs[i] - q["lr"]["r"]))]
+    exige_q(lambda: abs(en_r(k["r"], k["l_menos_r"]) - q["lr"]["l_menos_r"]) < 1e-5
+            and abs(en_r(m9[FIGURAS_QUIZ["lrQuiz4"]["ramas"][0][0].rsplit(".", 1)[1]]["r"],
+                          m9[FIGURAS_QUIZ["lrQuiz4"]["ramas"][0][0].rsplit(".", 1)[1]]["g_obs"]) - q["lr"]["g"]) < 1e-5,
+            "de la figura de L − r cita los valores de la curva que se pinta")
     exige_q(lambda: q["lr"]["l_menos_r"] > 0.02 and q["lr"]["g"] < 1,
             "de la figura de L − r dice que hay más parejas acumuladas y no sobran parejas a esa distancia")
-    k = m8["redwood"]
     exige_q(lambda: min(k["l_menos_r"]) < 0 and k["r"][k["l_menos_r"].index(min(k["l_menos_r"]))] < 0.05,
             "del texto alternativo de L − r dice que la curva baja de cero solo en las distancias más cortas")
-    c = m9["cells"]
+    c = _rama("gAnilloQuiz4")
     exige_q(lambda: q["g_cells"]["r_hueco"] < c["r_g_max"] and c["g_max"] > 1.5
             and max(y for x, y in zip(c["r"], c["g_obs"]) if x <= q["g_cells"]["r_hueco"]) < 0.1,
             "de la figura de g dice que casi no hay parejas muy cercanas")
     e = q["envolvente"]
+    ef = D["fig"]["envolvente"]
+    exige_q(lambda: -0.03 < min(min(ef["sims"][e["sim"] - 1]), min(ef["bandas"][-1]["lo"]))
+            and max(max(ef["sims"][e["sim"] - 1]), max(ef["bandas"][-1]["hi"])) < 0.03,
+            "de la figura de la banda la pinta entera dentro del eje, de -0.03 a 0.03")
     exige_q(lambda: 0 < e["nodos"] < e["total"] / 3 and e["sim"] == D["fig"]["envolvente"]["resaltada"]
             and e["nsim"] == m11["nsim"] and q["banda_pct"] == 95,
             "de la figura de la banda dice que una simulación del azar se sale en un tramo corto")
     lam = q["lambda"]
     exige_q(lambda: abs(lam["por_m2"] - lam["n"] / lam["area_m2"]) < 1e-5 and abs(lam["area_dm2"] - 100 * lam["area_m2"]) < 1e-6,
             "de los pinos suecos da una intensidad por metro cuadrado")
+    cuadros = [D["m3"][nombre] for _, nombre in FIGURAS_QUIZ["MAPAS_QUIZ4"]["ramas"]]
+    exige_q(lambda: [len(_dato_js(rama + ".x")) for rama, _ in FIGURAS_QUIZ["MAPAS_QUIZ4"]["ramas"]]
+            == [c["n"] for c in cuadros]
+            and all(c["area"] == 1 and abs(c["nn_media"] * 2 * c["n"] ** 0.5 - c["clark_evans"]) < 1e-6 for c in cuadros),
+            "de los tres mapas describe cada cuadro con el número de puntos y la distancia al vecino de su patrón")
     exige_q(lambda: m3["cells"]["clark_evans"] > banda["q975"] and m3["redwood"]["clark_evans"] < banda["q025"]
             < m3["japanesepines"]["clark_evans"] < banda["q975"],
             "de los tres mapas dice cuál R es de cuál y que la del reparto sin orden cae en la banda")
@@ -7042,6 +7082,65 @@ def _cifras_que_sostienen_las_claves() -> list[str]:
     exige_q(lambda: all(x["nrank_defecto"] == 1 and abs(x["nivel_defecto"] - 2 / (x["nsim"] + 1)) < 1e-4 for x in esc)
             and esc[3]["ancho_defecto"] > esc[1]["ancho_defecto"] > esc[0]["ancho_defecto"],
             "de envelope() dice que la banda por defecto es el mínimo-máximo y se ensancha")
+    return fallos
+
+
+# Qué rama del JSON pinta cada figura con pregunta, y la huella del código que la pinta: si cambia cualquiera de las
+# dos, el ensamblado para, porque la clave se escribió mirando ESA figura. Tras revisarla, se actualiza aquí.
+# En los mapas la rama va con el patrón cuyas cifras usan la clave y el texto alternativo (cuadros A, B y C).
+FIGURAS_QUIZ = {
+    "MAPAS_QUIZ4": {"ramas": (("D4.fig.pesos", "japanesepines"), ("D4.fig.gf.redwood", "redwood"),
+                              ("D4.fig.gf.cells", "cells")), "huella": "9c6f61ed798f"},
+    "mapasQuiz4": {"ramas": (), "huella": "7a2feba9ef88"},
+    "gfQuiz4": {"ramas": (("D4.m7.redwood", ""),), "huella": "8169bd105a97"},
+    "lrQuiz4": {"ramas": (("D4.m8.redwood", ""),), "huella": "50afb891b3d3"},
+    "gAnilloQuiz4": {"ramas": (("D4.m9.cells", ""),), "huella": "8d7f90bc6c58"},
+    "bandaQuiz4": {"ramas": (("D4.fig.envolvente", ""), ("D4.quiz.envolvente.sim", "")), "huella": "a993ba816a2d"},
+}
+# La función que dibuja cada pregunta con figura: (autoevaluación, posición).
+FIGURA_DE = {("cap4-curvas", 0): "gfQuiz4", ("cap4-curvas", 1): "lrQuiz4", ("cap4-curvas", 2): "gAnilloQuiz4",
+             ("cap4-curvas", 3): "bandaQuiz4", ("cap4-quiz", 2): "mapasQuiz4"}
+# Una clave no atribuye causa: si una retro de opción correcta habla de atracción o de demostrar, tiene que negarlo.
+_CAUSA = re.compile(r"\b(?:atraen|atracci[óo]n|demuestran?|prueba\s+que|a\s+causa\s+de)\b", re.I)
+_NEGACION = re.compile(r"\b(?:no|ni|sin|tampoco|ning[úu]n[oa]?)\b", re.I)
+
+
+def _rama(figura: str):
+    """El bloque del JSON que pinta `figura`, según FIGURAS_QUIZ."""
+    return _dato_js(FIGURAS_QUIZ[figura]["ramas"][0][0])
+
+
+def _funcion_js(doc: str, nombre: str) -> str:
+    m = re.search(rf"\n    const {nombre} = .*?\n    \}};\n", doc, re.S)
+    return m.group(0) if m else ""
+
+
+def _huella(fuente: str) -> str:
+    return hashlib.sha1(" ".join(fuente.split()).encode("utf-8")).hexdigest()[:12]
+
+
+def guardas_de_las_figuras(doc: str, quices: dict) -> list[str]:
+    fallos = []
+    for nombre, f in FIGURAS_QUIZ.items():
+        fuente = _funcion_js(doc, nombre)
+        leidas = [r for r in re.findall(r"D4(?:\.\w+|\[[^\]]*\])+", fuente)]
+        dichas = [r for r, _ in f["ramas"]]
+        if any(not any(l == d or l.startswith(d + ".") for l in leidas) for d in dichas) or \
+           any(not any(l == d or l.startswith(d + ".") for d in dichas) for l in leidas):
+            fallos.append(f"T5.1: la figura `{nombre}` lee {leidas} y FIGURAS_QUIZ declara {dichas}")
+        if _huella(fuente) != f["huella"]:
+            fallos.append(f"T5.1: el código de la figura `{nombre}` cambió (huella {_huella(fuente)}): comprueba que la "
+                          "clave y el texto alternativo sigan valiendo y actualiza FIGURAS_QUIZ")
+    for (clave, i), nombre in FIGURA_DE.items():
+        pregs = quices.get(clave, [])
+        if len(pregs) <= i or not re.search(rf"\bdibujar:\s*{nombre}\b", pregs[i]["bloque"]):
+            fallos.append(f"T5.1: {clave} #{i + 1} ya no dibuja con `{nombre}`")
+    for pregs in quices.values():
+        for p in pregs:
+            textos = [r for ok, r in p["retros"] if ok] + [t for t, ok in p["opciones"] if ok] + [p["retroAcierto"]]
+            for frase in (x for t in textos for x in re.split(r"(?<=[.;:?!])\s+", t)):
+                if _CAUSA.search(frase) and not _NEGACION.search(frase):
+                    fallos.append(f"T5.1: {p['ref']}: lo que se da por cierto atribuye una causa: «{frase[:80]}»")
     return fallos
 
 
@@ -7193,6 +7292,7 @@ def guardas_del_quiz(doc: str) -> list[str]:
         for num in re.findall(r"(?<![\w.])\d[\d.]*", sin_lit):
             problemas.append(f"T5.1: el quiz calcula o escribe el número {num} fuera de un texto")
     problemas += _cifras_que_sostienen_las_claves()
+    problemas += guardas_de_las_figuras(doc, quices)
     return problemas
 
 
