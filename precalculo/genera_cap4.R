@@ -2547,6 +2547,119 @@ local({
   if (!is.null(antes)) assign(".Random.seed", antes, globalenv())
 })
 
+# =====================================================================
+# R5 · T5.1: lo que las autoevaluaciones preguntan y el módulo no publicaba, y lo que sus claves afirman
+# =====================================================================
+message("R5. datos de las autoevaluaciones")
+SEM_QUIZ <- 6100000L
+local({
+  antes <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
+  banda <- c(D$m4$R_csr$q025, D$m4$R_csr$q975)
+
+  # --- M2 · la intensidad de los pinos suecos, con el cambio de unidad ---
+  sp <- D$m3$swedishpines
+  lam <- list(n = sp$n, area_dm2 = r6(sp$area), area_m2 = r6(sp$area_m2),
+              por_m2 = r6(sp$n / sp$area_m2), por_dm2 = r6(sp$n / sp$area),
+              entre_diez = r6(sp$n / (sp$area / 10)))
+  exige(abs(lam$area_dm2 / 100 - lam$area_m2) < 1e-9, "un metro cuadrado son cien decimetros cuadrados")
+
+  # --- M3 · tres mapas y sus R: solo dos quedan fuera de la banda del azar
+  exige(D$m3$cells$clark_evans > banda[2] && D$m3$redwood$clark_evans < banda[1] &&
+        D$m3$japanesepines$clark_evans > banda[1] && D$m3$japanesepines$clark_evans < banda[2],
+        "de las tres R del cuestionario, la de las celulas queda por encima de la banda, la de las secuoyas por debajo y la de los pinos dentro")
+
+  # --- M4 · una realización de CSR con 65 puntos y R por debajo de 1 -----
+  csr <- NULL
+  for (k in seq_len(2000L)) {
+    set.seed(SEM_QUIZ + k)
+    X <- rpoispp(D$m4$lambda)
+    if (npoints(X) != D$m4$lambda) next
+    rc <- clarkevans(X)[["naive"]]
+    if (abs(rc - 0.95) < 0.005) { csr <- list(n = npoints(X), r = r6(rc)); break }
+  }
+  exige(!is.null(csr) && csr$r < 1 && csr$r > banda[1], "hay una realizacion de CSR con R menor que 1 y dentro de la banda")
+
+  # --- M5 · el chi2 de Bogota 2 x 2 y los tres errores al calcularlo -----
+  g <- D$fig$rejilla$por_nx[[1]]
+  o <- unlist(g$obs); e <- unlist(g$esp); pct <- unlist(g$dentro_pct)
+  e_pct <- sum(o) * pct / sum(pct)
+  chi <- list(n = sum(o), chi2 = r6(sum((o - e)^2 / e)), chi2_redondeado = r6(sum((o - e_pct)^2 / e_pct)),
+              iguales = r6(sum((o - sum(o) / 4)^2 / (sum(o) / 4))),
+              sobre_observado = r6(sum((o - e)^2 / o)))
+  exige(g$nx == 2 && g$celdas == 4 && chi$n == D$m2$urbana$n_obs && abs(chi$chi2 - D$m6$bogota$chi2[1]) < 1e-3 &&
+        abs(chi$chi2_redondeado - chi$chi2) < 0.3 && abs(chi$iguales - chi$chi2) > 10 &&
+        abs(chi$sobre_observado - chi$chi2) > 3,
+        "el chi2 de Bogota 2 x 2 sale de los conteos y las fracciones publicadas, y los dos errores dan otra cosa")
+
+  # --- M7 · G y F de las secuoyas -----------------------------------------
+  m <- D$m7$redwood
+  i <- which.min(abs(unlist(m$r_g) - 0.05)); j <- which.min(abs(unlist(m$r_f) - 0.05))
+  exige(m$g_mediana < m$csr_mediana && m$f_mediana > m$csr_mediana && m$g_obs[[i]] > m$g_teo[[i]] &&
+        m$f_obs[[j]] < m$f_teo[[j]], "en las secuoyas G va por encima de CSR y F por debajo")
+
+  # --- M8 y M9 · L - r positiva donde g ya volvio a 1 -----------------------
+  k8 <- D$m8$redwood; k9 <- D$m9$redwood
+  i <- which.min(abs(unlist(k8$r) - 0.2)); j <- which.min(abs(unlist(k9$r) - 0.2))
+  lr <- list(r = r6(k8$r[[i]]), l_menos_r = r6(k8$l_menos_r[[i]]), g = r6(k9$g_obs[[j]]))
+  exige(lr$l_menos_r > 0.02 && lr$g < 1.05 && k9$r_vuelve_a_1 < lr$r,
+        "en r = 0.2 las secuoyas siguen con L - r positiva y g ya no esta por encima de 1")
+
+  # --- M9 · g de las celulas -------------------------------------------------
+  c9 <- D$m9$cells
+  rr <- unlist(c9$r); gg <- unlist(c9$g_obs)
+  r_hueco <- 0.08
+  exige(max(gg[rr <= r_hueco]) < 0.1 && c9$g_max > 1.5 && c9$r_g_max > 0.1 && c9$r_g_max < 0.2,
+        "la g de las celulas es casi cero hasta 0.08 y hace cima entre 0.1 y 0.2")
+
+  # --- M11 · una simulacion de CSR que se sale de la banda en un tramo ------
+  F <- D$fig$envolvente
+  b <- F$bandas[[length(F$bandas)]]
+  s <- unlist(F$sims[[F$resaltada]]); r <- unlist(F$r)
+  sale <- which(s > unlist(b$hi) | s < unlist(b$lo))
+  exige(b$k == D$m11$nsim && length(sale) > 0 && length(sale) < length(r) / 3 && min(r[sale]) > 0.15 &&
+        max(s[sale] - unlist(b$hi)[sale]) > 0.005,
+        "la simulacion resaltada se sale de la banda del 95 % solo en la parte final del recorrido, y se ve")
+
+  # --- M6 · que rejillas de Bogota rompen la regla de las 5 esperadas ------
+  nx <- unlist(D$m6$nxs); baja <- unlist(D$m6$bogota$celdas_esperanza_baja)
+  exige(all(baja[nx %in% c(3, 4, 6)] > 0) && all(baja[nx == 4] > 0) && baja[nx == 5] == 0 && baja[nx == 2] == 0,
+        "sobre Bogota las rejillas 3, 4 y 6 tienen celdas con esperanza menor que 5 y las de 2 y 5 no")
+
+  # --- M2 y M11 · la regla de las esperadas y el nivel de la banda publicada --
+  regla <- 5L; banda_pct <- 100 - D$m11$nivel$nominal_pct
+  exige(banda_pct == 95 && b$k == NSIM_ENV && min(unlist(D$m8$bogota$l_menos_r)) >= 0,
+        "la banda publicada es del 95 % y la L - r de Bogota no baja de cero")
+
+  # --- M5 · conteos distintos con el mismo chi2 (retro de la trampa 2) -------
+  chi_iguales <- function(o) sum((o - mean(o))^2 / mean(o))
+  empate <- list(a = c(0L, 3L, 3L, 0L), b = c(1L, 1L, 4L, 0L))
+  exige(sum(empate$a) == sum(empate$b) && !identical(sort(empate$a), sort(empate$b)) &&
+        abs(chi_iguales(empate$a) - chi_iguales(empate$b)) < 1e-12,
+        "dos juegos de conteos distintos, en celdas iguales, dan el mismo chi2")
+  empate$chi2 <- r6(chi_iguales(empate$a))
+
+  # --- M7 · desde donde G de las secuoyas deja de valer cero -----------------
+  g_desde <- min(unlist(m$r_g)[unlist(m$g_obs) > 0])
+  i <- which.min(abs(unlist(m$r_g) - g_desde))
+  exige(g_desde > 0.01 && m$g_teo[[i]] > 0.02 && m$g_obs[[i]] > m$g_teo[[i]],
+        "G de las secuoyas vale cero en las primeras distancias y despues pasa por encima de CSR")
+
+  # --- M1 · los puntos que ppp() rechaza se pueden contar --------------------
+  # p_urb se construyo con todas las sedes: el objeto los guarda y print() los anota.
+  exige(length(attr(p_urb, "rejects")$x) == D$m1$urbana$fuera &&
+        any(grepl("rejects", capture.output(print(p_urb)))),
+        "ppp() guarda los puntos rechazados en attr(, \"rejects\") y print() lo anota")
+
+  D$quiz <<- list(regla_esperada = regla, banda_pct = banda_pct,
+                  empate = empate, gf = list(g_desde = r6(g_desde)),
+                  rejillas = list(baja = 4L, limpia = 5L),
+                  lambda = lam, csr = csr, chi = chi, lr = lr,
+                  g_cells = list(r_hueco = r_hueco),
+                  envolvente = list(sim = F$resaltada, nsim = b$k, desde = r6(min(r[sale])), hasta = r6(max(r[sale])),
+                                    nodos = length(sale), total = length(r)))
+  if (!is.null(antes)) assign(".Random.seed", antes, globalenv())
+})
+
 # R3 · T3.3: lo que los bloques del capítulo necesitan, publicado en entrega/datos/. Va después de los CSV,
 # porque comprueba que el de regímenes sea el de precalculo/salidas.
 source(file.path(AQUI, "genera_datos_cap4.R"))

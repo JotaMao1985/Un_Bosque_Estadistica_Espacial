@@ -723,8 +723,8 @@ for k in (2, 3, 4, 5):
           como parte del estimador es el módulo 1; la intensidad y el supuesto del χ² —al menos 5
           puntos esperados por celda—, el 2; el test de cuadrantes, el 5; y qué le pasa al veredicto cuando cambias el tamaño de la celda, el 6
           —que es el MAUP otra vez, con otro nombre—. Los cuatro hacen falta aquí, y ninguno de
-          los cinco ejercicios guiados del capítulo responde a esta tarea: el que más se le
-          acerca compara <em>dos ventanas legítimas</em> sobre Bogotá entera, y aquí lo que se
+          los ejercicios guiados del capítulo responde a esta tarea: el que más se le
+          acerca, el 1, compara <em>tres ventanas</em> sobre Bogotá entera, y aquí lo que se
           compara es una ventana correcta contra un defecto de procedimiento sobre
           <strong>una</strong> localidad.</p>
       </div>
@@ -1215,8 +1215,8 @@ MOD5 = cabecera(
         "La envolvente simula CSR. De las <strong>dos</strong> propiedades que definen CSR, ¿cuál "
         "está usando <code>envelope()</code> al generar cada réplica con el mismo \(n\) que el "
         "patrón observado, y cuál está dando por buena <strong>sin comprobarla</strong>?"],
-       "Para (a) y (b): que el sesgo va siempre en la misma dirección ya lo trabajaste en el "
-       "ejercicio 5 del capítulo, así que aquí no se pregunta. Lo que aquí se pregunta es por qué "
+       "Para (a) y (b): que el sesgo va siempre en la misma dirección ya lo explica el "
+       "módulo 10 del capítulo, así que aquí no se pregunta. Lo que aquí se pregunta es por qué "
        "las dos ventanas no lo sufren igual — piensa en un punto pegado al borde y en uno del "
        "centro, y en qué proporción de cada ventana está «pegada al borde». Para (c), la pregunta "
        "no es si el tramo es raro: es en qué orden ocurrieron mirar y elegir, y decir solo que «no "
@@ -1224,11 +1224,11 @@ MOD5 = cabecera(
        "pasa en un nodo no es independiente de lo que pasa en el siguiente.") + f"""
       <div class="note">
         <p style="margin-bottom:0;"><strong>Dónde está esto en el capítulo, y qué NO se repite.</strong>
-          El efecto de borde es el módulo 10 y las envolventes el 11. El ejercicio guiado 5 del
-          capítulo ya te hizo calcular las tres correcciones y explicar por qué el sesgo tiene
+          El efecto de borde es el módulo 10 y las envolventes el 11. El módulo 10
+          ya compara las tres correcciones y explica por qué el sesgo de K tiene
           siempre el mismo signo: <em>eso no se vuelve a preguntar aquí</em>. Lo que aquí se
           pregunta es por qué dos ventanas distintas lo sufren de forma distinta, que es la forma
-          de la ventana y no aparece en ningún ejercicio. Y el ejercicio 4 restringe el rango de
+          de la ventana y no aparece en ningún ejercicio. Y el ejercicio 11 restringe el rango de
           \(r\) <strong>declarándolo de antemano</strong>; el informe de abajo lo restringe
           <strong>después de mirar</strong>, y esa es toda la diferencia.</p>
       </div>
@@ -1493,13 +1493,15 @@ print("focos =", int(n_focos))
 #
 # CADA UNA COTEJADA CONTRA LAS DOS SUPERFICIES PUBLICADAS, que es la regla
 # del §3.7 y la que este plan ya se saltó dos veces: las 12 preguntas de
-# autoevaluación del capítulo 4 Y sus 5 ejercicios guiados. Y con la
+# autoevaluación del capítulo 4 Y sus 5 ejercicios guiados (los de
+# septiembre de 2026; el 2026-12-29 se volvió a cotejar contra las 19
+# preguntas y los 11 ejercicios nuevos, y no se repite ninguna). Y con la
 # ampliación que trajo C5b: se coteja LA PREGUNTA, no el procedimiento —
 # T4(a) pasó el cotejo del §3.5 mirando el procedimiento y preguntaba
 # literalmente lo mismo que el ejercicio 5.
 #
-# Lo que quedó fuera por ese cotejo, y conviene que esté escrito para que
-# no vuelva a entrar:
+# Lo que quedó fuera por ese cotejo (con la numeración de septiembre), y
+# conviene que esté escrito para que no vuelva a entrar:
 #   · «¿qué distingue G de F?» ................. es la pregunta 7
 #   · «¿cuáles son las dos propiedades de CSR?» . es la pregunta 5
 #   · «¿por qué K sigue por encima si la agregación es a 20 m?» . la 9

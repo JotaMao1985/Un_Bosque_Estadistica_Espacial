@@ -105,15 +105,15 @@ Publicar una intensidad sin decir su ventana la deja incompleta: ni verdadera ni
 ???
 Señala el cambio: el numerador sube apenas un 4.79355 %, porque el suelo rural del D.C. casi no tiene colegios, y el denominador se multiplica por 4.41282. Ninguna de las dos cifras es un error; lo sería publicar una sin decir cuál es la ventana. Además `ppp()` descarta en silencio los puntos de fuera: cambia n sin cambiar nada visible.
 
-## Un informe dice «5,7 colegios por km²»: ¿qué le falta para estar completo? {.pregunta}
+## Un informe dice «5,7 sedes educativas por km²»: ¿qué le falta para estar completo? {.pregunta}
 
 1. Decir que la intensidad es una propiedad del dato, no del recinto.
 2. Decir cuál es la ventana de observación usada.
-3. Decir cuántos colegios hay en total en la ciudad.
+3. Decir cuántas sedes hay en total en la ciudad.
 4. Expresarla en hectáreas, la unidad de la escala urbana.
 
 ::: respuesta La 2: decir la ventana
-Con el perímetro urbano salen 5.6932 sedes/km²; con el Distrito Capital entero, 1.3520: mismo dato, factor 4.21. Dar el total no arregla nada: el recuento apenas sube un 4.8 % entre las dos ventanas y la intensidad se cuadruplica.
+Con el perímetro urbano salen 5.6932 sedes/km²; con el Distrito Capital entero, 1.3520: mismo dato, factor 4.21. Dar el total no arregla nada: al pasar del perímetro al Distrito el recuento sube un 4.8 % y la intensidad se divide por 4.21.
 :::
 
 <small>Fuente: módulo 6, autoevaluación `cap4-trampas` · `datos › m1` y `m2`.</small>
@@ -253,7 +253,7 @@ En 2 000 realizaciones de azar puro (λ = 65, cuadrado unidad), R recorrió de *
 Una R sola, sin saber cuánto se mueve el azar, no dice nada.
 :::
 
-<small>Fuente: módulo 4, `cap4-quiz` · `datos › m4.R_csr`, `m3.japanesepines`.</small>
+<small>Fuente: módulo 4 · `datos › m4.R_csr`, `m3.japanesepines`. La R de 0.95 es un valor puesto para la pregunta.</small>
 
 ???
 El error de la opción 3 es exactamente el que desmonta el módulo 4: comparar R con 1 sin saber cuánto se mueve el azar. La media 1.05843 y los pinos japoneses (1.06400) casi coinciden: el «aleatorio» de libro no da 1 exacto. Esa es la razón de ser de las envolventes del módulo 11.
@@ -327,7 +327,7 @@ Rejillas que rechazan, de 10 tamaños: secuoyas **9**, pinos japoneses **0**, se
 El 2×2 de las secuoyas no rechaza por falta de potencia, no de vista: su índice de dispersión ya vale **2.17**, pero con **3** grados de libertad el azar da un χ² así de grande una vez de cada **11**.
 :::
 
-<small>Fuente: módulo 6 · `datos › m6`; `soluciones › e3`.</small>
+<small>Fuente: módulo 6 · `datos › m6`.</small>
 
 ???
 El veredicto depende de la celda cuando al test le falta potencia en alguna rejilla, como a la 2×2 de las secuoyas: 62 plántulas en cuatro celdas. Con 2 107 sedes, Bogotá rechaza en las 10 rejillas; donde no hay nada que ver, como en los pinos japoneses, no rechaza ninguna (0 de 10). El «una vez de cada 11» es la cola de arriba; el p de la 2×2 en la lámina siguiente, 0.17806, cuenta las dos colas, como `quadrat.test()` por defecto, y por eso la dobla. Es el efecto de escala del MAUP del capítulo 3: la escala no es un detalle de implementación, es parte del resultado.
@@ -589,10 +589,10 @@ La transformación de Besag deshace el cuadrado: comparar una curva contra una p
 Los vecinos de 20 m siguen contados dentro del disco de 500 m. Lo arregla g(r), que mira solo el anillo de radio r: \(g(r) = \frac{1}{2\pi r}\frac{dK(r)}{dr}\), y bajo CSR vale 1. Además, el borde va en sentido contrario: sin corregir, K se queda por debajo.
 :::
 
-<small>Fuente: módulo 12, `cap4-quiz`. Las distancias de 20 m y 500 m son las del enunciado de la pregunta, no una medición.</small>
+<small>Fuente: módulos 8 y 9. Las distancias de 20 m y 500 m están puestas para la pregunta, no son una medición.</small>
 
 ???
-Las distancias son hipotéticas: el enunciado del cuestionario las pone para dar la situación. La opción 2 es la tentadora: el borde sí sesga K, pero hacia abajo.
+Las distancias son hipotéticas: se ponen para dar la situación. La opción 2 es la tentadora: el borde sí sesga K, pero hacia abajo.
 
 ## g mira solo el anillo: vuelve a 1 en r = 0.1450 mientras K sigue por encima
 
@@ -649,7 +649,7 @@ Referencia de la última desventaja: Baddeley y Silverman (1984), Biometrics 40,
 No todos se mueven igual: suben el χ² y la curva de G (su mediana llega antes que en CSR); bajan R, J y la curva de F (su mediana llega después).
 :::
 
-<small>Fuente: módulos 3 a 7 · `datos › m3`, `m7`; `soluciones › e3`.</small>
+<small>Fuente: módulos 3 a 7 · `datos › m3`, `m6`, `m7`.</small>
 
 ???
 Primera mitad de la síntesis de los módulos 3 a 9 (la tabla del módulo 9 pone los ocho resúmenes lado a lado). Antes de leer hacia dónde se va una curva hay que saber qué cuenta, por eso la columna «qué cuenta» va antes que el resultado. La segunda mitad, en la diapositiva siguiente, junta K, L − r y g, que miran todas las escalas.
@@ -734,8 +734,7 @@ DCLF integra el cuadrado de la separación respecto de la K teórica; MAD toma l
 | DCLF sobre… | p |
 |---|---|
 | K, todo el rango de r | 0.08100 |
-| K, r hasta el 20 % | 0.04900 |
-| K, r hasta el 40 % | 0.00500 |
+| K, solo distancias cortas | 0.00500 |
 | L, todo el rango | 0.00100 |
 :::
 
@@ -743,10 +742,10 @@ DCLF integra el cuadrado de la separación respecto de la K teórica; MAD toma l
 El estadístico y el rango de r los decide el analista: antes de mirar, y se declaran.
 :::
 
-<small>Fuente: módulo 11 · `datos › m11.test_global`; `soluciones › e4`.</small>
+<small>Fuente: módulo 11 · `datos › m11.test_global`; `soluciones › m11_celulas`.</small>
 
 ???
-Contexto del ejemplo de las células. Qué ilustra: que el veredicto del test global depende de dos elecciones. De dónde sale: las células biológicas (Crick y Ripley; 42 puntos), 999 simulaciones de CSR con corrección de traslación. Por qué importa: toda su señal está a distancias cortas, porque casi no hay parejas de células muy cercanas, y el rango largo la diluye. Es el ejercicio 4 del módulo 12: de no rechazar (0.08100) a rechazar al máximo (0.00100) sin cambiar el patrón ni las simulaciones, solo con dos elecciones. Y el p mínimo no es una convención, es aritmética: la observada quedó más lejos que las 999 simulaciones y el p ya no podía bajar más.
+Contexto del ejemplo de las células. Qué ilustra: que el veredicto del test global depende de dos elecciones. De dónde sale: las células biológicas (Crick y Ripley; 42 puntos), 999 simulaciones de CSR con corrección de traslación. Por qué importa: toda su señal está a distancias cortas, porque casi no hay parejas de células muy cercanas, y el rango largo la diluye. El módulo 11 da estas tres cifras: de no rechazar (0.08100) a rechazar al máximo (0.00100) sin cambiar el patrón ni las simulaciones, solo con dos elecciones. Y el p mínimo no es una convención, es aritmética: la observada quedó más lejos que las 999 simulaciones y el p ya no podía bajar más.
 
 ## De 39 a 999 simulaciones, sin tocar nada más: ¿qué le pasa a la banda por defecto? {.pregunta}
 
@@ -779,21 +778,34 @@ Es la trampa que casi todo el mundo pisa: la banda de `envelope()` por defecto e
 - Una curva sin banda del azar no se lee; el test global obliga a declarar estadístico y rango
 
 ???
-Vuelve sobre la tesis: ventana, escala, borde y referencia. Recuérdales que las cuatro se declaran. Remite al cuestionario del módulo 12 (ocho preguntas más las cuatro del módulo 6) para hacerlo antes de la próxima clase.
+Vuelve sobre la tesis: ventana, escala, borde y referencia. Recuérdales que las cuatro se declaran. Remite al cuestionario del módulo 12 (once preguntas, más las cuatro del módulo 6 y las cuatro del módulo 11) para hacerlo antes de la próxima clase.
 
-## Cinco ejercicios, cinco decisiones que hay que defender
+## Once ejercicios, once decisiones que hay que defender {columnas=1:1}
 
 ::: info Práctica guiada del módulo 12
-| Ejercicio | La decisión que hay que defender |
+| N.º | La decisión |
 |---|---|
-| 1 · La ventana que decides | ¿Qué ventana respalda «5,7 colegios por km²», y qué habría que añadir? |
-| 2 · El χ² que no ve | ¿Qué cifra separa el patrón de los pinos suecos de su versión rebarajada, y cuál no? |
-| 3 · El cuadrante que rechaza por el motivo equivocado | Urbana frente a Distrito Capital: ¿cuál mide sobre todo dónde hay suelo urbano? |
-| 4 · La envolvente dice una cosa y el test otra | ¿Cómo pasa el mismo patrón de no rechazar a rechazar? |
-| 5 · El borde empuja a K siempre hacia el mismo lado | Al ignorar el borde, ¿el patrón parece más agregado o más regular? |
+| 1 | ¿Qué ventana sostiene la cifra, y qué cuenta? |
+| 2 | ¿Basta una λ para las sedes oficiales? |
+| 3 | ¿Qué dice una R cercana a 1? |
+| 4 | ¿Qué se pone al lado del χ²? |
+| 5 | ¿Qué rejilla se publica? |
+| 6 | ¿Por qué no se lee F en una sola distancia? |
 :::
 
-<small>Fuente: módulo 12, ejercicios guiados · `soluciones › e1` a `e5`. Ejemplo del ejercicio 2: pinos suecos (Strand, 1972).</small>
+|||
+
+::: info Práctica guiada del módulo 12
+| N.º | La decisión |
+|---|---|
+| 7 | Dos sedes en un punto: ¿se conservan? |
+| 8 | Con seis puntos, ¿se escribe «agrupado»? |
+| 9 | ¿Qué frase aguanta los tres anillos? |
+| 10 | ¿Qué se dice de las vecinas que faltan? |
+| 11 | ¿Vale un p si ya se miró el patrón? |
+:::
+
+<small>Fuente: módulo 12, ejercicios guiados · `soluciones › e1` a `e11`.</small>
 
 ???
-El enunciado completo, con datos y solución calculada, está en el módulo 12; proyectarlo desde ahí. Los cinco terminan en una decisión que hay que defender, que es lo que el capítulo entrena de verdad. El capítulo 5 recoge el hilo: estima λ como superficie y la modela con covariables, que permite separar atracción de λ variable solo bajo supuestos que hay que declarar.
+El enunciado completo, con datos, pista, solución calculada y código en R y Python, está en el módulo 12; proyectarlo desde ahí. Los once terminan en una decisión que hay que defender, que es lo que el capítulo entrena de verdad. El capítulo 5 recoge el hilo: estima λ como superficie y la modela con covariables, que permite separar atracción de λ variable solo bajo supuestos que hay que declarar.

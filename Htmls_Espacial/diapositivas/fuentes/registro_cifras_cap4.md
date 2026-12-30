@@ -18,13 +18,13 @@ Los enteros 0, 1 y 2 usados como constantes de definición («R < 1», «1 − G
 
 ## Resumen
 
-- 352 apariciones de cifras en 35 diapositivas; 192 cifras distintas.
-- CONTRASTADA · salida de R (JSON): 135
+- 358 apariciones de cifras en 35 diapositivas; 194 cifras distintas.
+- CONTRASTADA · salida de R (JSON): 133
 - VERIFICADA · recómputo independiente: 82
-- VERIFICADA · aritmética sobre el JSON: 59
-- REFERENCIA externa cotejada: 31
-- PARÁMETRO de diseño: 30
-- CONTRASTADA · texto del capítulo: 15
+- VERIFICADA · aritmética sobre el JSON: 67
+- PARÁMETRO de diseño: 38
+- REFERENCIA externa cotejada: 30
+- CONTRASTADA · texto del capítulo: 8
 
 ## Hallazgos en el material del capítulo
 
@@ -78,22 +78,23 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `2107` | cuerpo | …---\|---\|---\|---\| \| Perímetro urbano \| 2 107 \| 370.08982 \| 5.69… | datos › m1.urbana.n = 2107; recómputo independiente «n_bog» = 2107 | VERIFICADA · recómputo independiente |
 | `370.08982` | cuerpo | …---\|---\| \| Perímetro urbano \| 2 107 \| 370.08982 \| 5.69321 \| \| … | datos › m1.urbana.area_km2 = 370.0898165 | CONTRASTADA · salida de R (JSON) |
 | `5.69321` | cuerpo | …erímetro urbano \| 2 107 \| 370.08982 \| 5.69321 \| \| Distrito Capita… | datos › m1.urbana.lambda_km2 = 5.693212583; recómputo independiente «lam_urb» = 5.693212582 | VERIFICADA · recómputo independiente |
-| `2208` | cuerpo | …8982 \| 5.69321 \| \| Distrito Capital \| 2 208 \| 1633.14040 \| 1.352… | datos › m1.dc.n = 2208 \| soluciones › e1.solucion.dc.n = 2208 | CONTRASTADA · salida de R (JSON) |
+| `2208` | cuerpo | …8982 \| 5.69321 \| \| Distrito Capital \| 2 208 \| 1633.14040 \| 1.352… | datos › m1.dc.n = 2208 | CONTRASTADA · salida de R (JSON) |
 | `1633.14040` | cuerpo | ….69321 \| \| Distrito Capital \| 2 208 \| 1633.14040 \| 1.35200 \| Las… | datos › m1.dc.area_km2 = 1633.140399 | CONTRASTADA · salida de R (JSON) |
 | `1.35200` | cuerpo | …strito Capital \| 2 208 \| 1633.14040 \| 1.35200 \| Las dos intensidad… | datos › m1.dc.lambda_km2 = 1.351996437 \| n / área del D.C. = 1.351996437 | VERIFICADA · aritmética sobre el JSON |
 | `4.21097` | cuerpo | …intensidades se llevan un factor de **4.21097**. ::: ::: warn Criterio… | datos › m1.factor_lambda = 4.21096715 \| λ urbana / λ D.C. = 4.21096715 | VERIFICADA · aritmética sobre el JSON |
 | `4.79355` | notas | …l cambio: el numerador sube apenas un 4.79355 %, porque el suelo rural… | datos › m1.aumento_n_pct = 4.793545325 \| (n D.C. − n urbana) / n urbana · 100 = 4.793545325 | VERIFICADA · aritmética sobre el JSON |
 | `4.41282` | notas | …s, y el denominador se multiplica por 4.41282. Ninguna de las dos cifr… | datos › m1.cociente_area = 4.412821769 \| área D.C. / área urbana = 4.412821769 | VERIFICADA · aritmética sobre el JSON |
 
-### Diapositiva 9 · Un informe dice «5,7 colegios por km²»: ¿qué le falta para estar completo?
+### Diapositiva 9 · Un informe dice «5,7 sedes educativas por km²»: ¿qué le falta para estar completo?
 
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
-| `5.7` | titulo | …Un informe dice «5,7 colegios por km²»: ¿qué le fa… | 5,7 = λ urbana (5.6932) redondeada a 1 decimal = 5.693212583 | VERIFICADA · aritmética sobre el JSON |
+| `5.7` | titulo | …Un informe dice «5,7 sedes educativas por km²»: ¿q… | 5,7 = λ urbana (5.6932) redondeada a 1 decimal = 5.693212583 | VERIFICADA · aritmética sobre el JSON |
 | `5.6932` | cuerpo | …ventana Con el perímetro urbano salen 5.6932 sedes/km²; con el Distrit… | datos › m1.urbana.lambda_km2 = 5.693212583 | CONTRASTADA · salida de R (JSON) |
 | `1.3520` | cuerpo | …/km²; con el Distrito Capital entero, 1.3520: mismo dato, factor 4.21.… | datos › m1.dc.lambda_km2 = 1.351996437 | CONTRASTADA · salida de R (JSON) |
 | `4.21` | cuerpo | …al entero, 1.3520: mismo dato, factor 4.21. Dar el total no arregla na… | datos › m1.factor_lambda = 4.21096715 | CONTRASTADA · salida de R (JSON) |
-| `4.8` | cuerpo | …egla nada: el recuento apenas sube un 4.8 % entre las dos ventanas y l… | datos › m1.aumento_n_pct = 4.793545325 | CONTRASTADA · salida de R (JSON) |
+| `4.8` | cuerpo | …metro al Distrito el recuento sube un 4.8 % y la intensidad se divide … | datos › m1.aumento_n_pct = 4.793545325 | CONTRASTADA · salida de R (JSON) |
+| `4.21` | cuerpo | …n 4.8 % y la intensidad se divide por 4.21. ::: Fuente: , autoevaluac… | datos › m1.factor_lambda = 4.21096715 | CONTRASTADA · salida de R (JSON) |
 | `0.0569` | notas | …porque en hectáreas la misma cifra es 0.0569 y sigue dependiendo de la… | datos › m2.lambda_urbana_ha = 0.0569321258 | CONTRASTADA · salida de R (JSON) |
 
 ### Diapositiva 10 · Con λ = 5.6932 sedes/km² no basta: ese número solo sirve si λ es constante
@@ -179,7 +180,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
-| `0.95` | titulo | …Una R de 0.95 en una realización de CSR: ¿q… | R = 0.95 es el valor hipotético del enunciado del cuestionario del capítulo | CONTRASTADA · texto del capítulo |
+| `0.95` | titulo | …Una R de 0.95 en una realización de CSR: ¿q… | R = 0.95 es un valor puesto para la pregunta, dentro del tramo central del azar = 0.95 | PARÁMETRO de diseño |
 | `2000` | cuerpo | …de lo que el azar produce a menudo En 2 000 realizaciones de azar puro… | datos › m4.n_realizaciones = 2000; recómputo independiente «pois:n» = 2000 | VERIFICADA · recómputo independiente |
 | `65` | cuerpo | …2 000 realizaciones de azar puro (λ = 65, cuadrado unidad), R recorrió… | datos › m4.lambda = 65 | CONTRASTADA · salida de R (JSON) |
 | `0.83013` | cuerpo | …65, cuadrado unidad), R recorrió de **0.83013** a **1.34170** (95 % ce… | datos › m4.R_csr.min = 0.8301277262 | CONTRASTADA · salida de R (JSON) |
@@ -191,6 +192,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `1.05843` | cuerpo | …* quedaron por debajo de 1. La media, 1.05843, no es 1: es sesgo de bo… | datos › m4.R_csr.media = 1.058425578 | CONTRASTADA · salida de R (JSON) |
 | `1.06400` | cuerpo | …rregido, los pinos japoneses bajan de 1.06400 a 1.00751. ::: ::: warn … | datos › m3.japanesepines.clark_evans = 1.064002055; recómputo independiente «ce:japanesepines» = 1.064002055 | VERIFICADA · recómputo independiente |
 | `1.00751` | cuerpo | …os pinos japoneses bajan de 1.06400 a 1.00751. ::: ::: warn Criterio U… | datos › m3.japanesepines.clark_evans_donnelly = 1.007507243 | CONTRASTADA · salida de R (JSON) |
+| `0.95` | cuerpo | …nada. ::: Fuente: · , . La R de 0.95 es un valor puesto para la pr… | R = 0.95 es un valor puesto para la pregunta, dentro del tramo central del azar = 0.95 | PARÁMETRO de diseño |
 | `1.05843` | notas | …ber cuánto se mueve el azar. La media 1.05843 y los pinos japoneses (1… | datos › m4.R_csr.media = 1.058425578 | CONTRASTADA · salida de R (JSON) |
 | `1.06400` | notas | …media 1.05843 y los pinos japoneses (1.06400) casi coinciden: el «alea… | datos › m3.japanesepines.clark_evans = 1.064002055; recómputo independiente «ce:japanesepines» = 1.064002055 | VERIFICADA · recómputo independiente |
 
@@ -237,10 +239,10 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `5` | cuerpo | …Pálido: alguna celda espera menos de 5 puntos. A trazos: los dos val… | regla del capítulo: más de 5 puntos esperados por celda | CONTRASTADA · texto del capítulo |
 | `10` | cuerpo | …: info Dato Rejillas que rechazan, de 10 tamaños: secuoyas **9**, pino… | número de tamaños de rejilla barridos = 10 | VERIFICADA · aritmética sobre el JSON |
 | `9` | cuerpo | …e rechazan, de 10 tamaños: secuoyas **9**, pinos japoneses **0**, sed… | datos › m6.redwood_rechazos = 9 | CONTRASTADA · salida de R (JSON) |
-| `10` | cuerpo | …os japoneses **0**, sedes de Bogotá **10**. ::: ::: tip Interpretació… | soluciones › e3.solucion.rechazos_urbana = 10 | CONTRASTADA · salida de R (JSON) |
+| `10` | cuerpo | …os japoneses **0**, sedes de Bogotá **10**. ::: ::: tip Interpretació… | rejillas en que Bogotá rechaza = 10 | VERIFICADA · aritmética sobre el JSON |
 | `2.17` | cuerpo | …ta: su índice de dispersión ya vale **2.17**, pero con **3** grados de… | datos › m6.redwood_gruesa.dispersion = 2.172043011; recómputo independiente «disp:redwood:2» = 2.172043011 | VERIFICADA · recómputo independiente |
 | `3` | cuerpo | …spersión ya vale **2.17**, pero con **3** grados de libertad el azar… | datos › m6.redwood_gruesa.gl = 3 \| celdas de la rejilla 2×2, menos una = 3 | VERIFICADA · aritmética sobre el JSON |
-| `11` | cuerpo | …un χ² así de grande una vez de cada **11**. ::: Fuente: · ; .… | datos › m6.redwood_gruesa.una_de_cada = 11; recómputo independiente «unade:redwood:2» = 11.23234802 | VERIFICADA · recómputo independiente |
+| `11` | cuerpo | …un χ² así de grande una vez de cada **11**. ::: Fuente: · .… | datos › m6.redwood_gruesa.una_de_cada = 11; recómputo independiente «unade:redwood:2» = 11.23234802 | VERIFICADA · recómputo independiente |
 | `62` | notas | …rejilla, como a ×2 de las secuoyas: 62 plántulas en cuatro celdas. C… | datos › m3.redwood.n = 62; recómputo independiente «n:redwood» = 62 | VERIFICADA · recómputo independiente |
 | `2107` | notas | …s: 62 plántulas en cuatro celdas. Con 2 107 sedes, Bogotá rechaza en l… | datos › m1.urbana.n = 2107; recómputo independiente «n_bog» = 2107 | VERIFICADA · recómputo independiente |
 | `10` | notas | …on 2 107 sedes, Bogotá rechaza en las 10 rejillas; donde no hay nada q… | número de tamaños de rejilla barridos = 10 | VERIFICADA · aritmética sobre el JSON |
@@ -389,12 +391,12 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
-| `500` | titulo | …K sigue por encima a 500 m aunque la agregación ocurre… | distancias hipotéticas del enunciado del cuestionario | CONTRASTADA · texto del capítulo |
-| `20` | titulo | …a 500 m aunque la agregación ocurre a 20 m: ¿por qué?… | distancias hipotéticas del enunciado del cuestionario | CONTRASTADA · texto del capítulo |
-| `20` | cuerpo | …ta : K es acumulativa Los vecinos de 20 m siguen contados dentro del… | distancias hipotéticas del enunciado del cuestionario | CONTRASTADA · texto del capítulo |
-| `500` | cuerpo | …m siguen contados dentro del disco de 500 m. Lo arregla g(r), que mira… | distancias hipotéticas del enunciado del cuestionario | CONTRASTADA · texto del capítulo |
-| `20` | cuerpo | …::: Fuente: , . Las distancias de 20 m y 500 m son las del enuncia… | distancias hipotéticas del enunciado del cuestionario | CONTRASTADA · texto del capítulo |
-| `500` | cuerpo | …uente: , . Las distancias de 20 m y 500 m son las del enunciado de la… | distancias hipotéticas del enunciado del cuestionario | CONTRASTADA · texto del capítulo |
+| `500` | titulo | …K sigue por encima a 500 m aunque la agregación ocurre… | distancias puestas para la pregunta | PARÁMETRO de diseño |
+| `20` | titulo | …a 500 m aunque la agregación ocurre a 20 m: ¿por qué?… | distancias puestas para la pregunta | PARÁMETRO de diseño |
+| `20` | cuerpo | …ta : K es acumulativa Los vecinos de 20 m siguen contados dentro del… | distancias puestas para la pregunta | PARÁMETRO de diseño |
+| `500` | cuerpo | …m siguen contados dentro del disco de 500 m. Lo arregla g(r), que mira… | distancias puestas para la pregunta | PARÁMETRO de diseño |
+| `20` | cuerpo | …o. ::: Fuente: . Las distancias de 20 m y 500 m están puestas para… | distancias puestas para la pregunta | PARÁMETRO de diseño |
+| `500` | cuerpo | …Fuente: . Las distancias de 20 m y 500 m están puestas para la pregu… | distancias puestas para la pregunta | PARÁMETRO de diseño |
 
 ### Diapositiva 35 · g mira solo el anillo: vuelve a 1 en r = 0.1450 mientras K sigue por encima
 
@@ -432,7 +434,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
 | `0.82371` | cuerpo | …ia al vecino, sobre la del azar \| R = 0.82371 \| \| χ² de cuadrantes … | datos › m3.bogota.clark_evans = 0.8237083333; recómputo independiente «ce:bogota» = 0.8237083333 | VERIFICADA · recómputo independiente |
-| `10` | cuerpo | …rente a los del azar \| rechaza en las 10 rejillas \| \| G(r) \| Punto… | soluciones › e3.solucion.rechazos_urbana = 10 | CONTRASTADA · salida de R (JSON) |
+| `10` | cuerpo | …rente a los del azar \| rechaza en las 10 rejillas \| \| G(r) \| Punto… | rejillas en que Bogotá rechaza = 10 | VERIFICADA · aritmética sobre el JSON |
 | `145.52` | cuerpo | …ntos con vecino a r o menos \| mediana 145.52 m, sin corregir el borde… | datos › m7.bogota.g_mediana = 145.523 | CONTRASTADA · salida de R (JSON) |
 | `196.86` | cuerpo | …145.52 m, sin corregir el borde (CSR: 196.86 m) \| \| F(r) \| Sitios c… | datos › m7.bogota.csr_mediana = 196.861; recómputo independiente «csrmed:bogota» = 196.8609488 | VERIFICADA · recómputo independiente |
 | `222.83` | cuerpo | …nto a r o menos: los huecos \| mediana 222.83 m \| \| J(r) \| (1 − G) … | datos › m7.bogota.f_mediana = 222.833 | CONTRASTADA · salida de R (JSON) |
@@ -460,7 +462,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
 | `4.4.1` | cuerpo | …= **5868** m. En el Mac del autor (R 4.4.1, 12 núcleos), la isotrópica… | datos › m10.coste.medido_en = R 4.4.1, aarch64-apple-darwin20 | CONTRASTADA · salida de R (JSON) |
-| `29.6` | cuerpo | …to La K sin corregir queda hasta un **29.6 %** por debajo de la correg… | datos › m10.sesgo_max_pct = 29.6050985 \| soluciones › e5.solucion.sesgo_max_pct = 29.6050985 | CONTRASTADA · salida de R (JSON) |
+| `29.6` | cuerpo | …to La K sin corregir queda hasta un **29.6 %** por debajo de la correg… | datos › m10.sesgo_max_pct = 29.6050985 | CONTRASTADA · salida de R (JSON) |
 | `5868` | cuerpo | …de la corregida; el máximo, en r = **5868** m. En el Mac del autor (R… | datos › m10.r_sesgo_max = 5868.12 \| un cuarto del lado corto de la ventana = 5868.125 | VERIFICADA · aritmética sobre el JSON |
 | `12` | cuerpo | …**5868** m. En el Mac del autor (R , 12 núcleos), la isotrópica tardó… | datos › m10.coste.nucleos = 12 | CONTRASTADA · salida de R (JSON) |
 | `555` | cuerpo | …, 12 núcleos), la isotrópica tardó **555** veces más que la de traslac… | datos › m10.coste.veces_isotropica_sobre_traslacion = 555; datos › m10.correcciones: segundos isotrópica / traslación = 555 | VERIFICADA · aritmética sobre el JSON |
@@ -475,7 +477,7 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `0.22` | notas | …paga es el borde, no n. Los tiempos (0.22 s la de traslación y 122.66 … | datos › m10.correcciones (translate).segundos = 0.221 | CONTRASTADA · salida de R (JSON) |
 | `122.66` | notas | …os tiempos (0.22 s la de traslación y 122.66 s la isotrópica por estim… | datos › m10.correcciones (isotropic).segundos = 122.655 | CONTRASTADA · salida de R (JSON) |
 | `12` | notas | …lculo, medidos en R sobre un Mac de 12 núcleos: en otra máquina será… | datos › m10.coste.nucleos = 12 | CONTRASTADA · salida de R (JSON) |
-| `29.6` | notas | …iapositiva dice dónde se midieron. El 29.6 % se mide en K, respecto de… | datos › m10.sesgo_max_pct = 29.6050985 \| soluciones › e5.solucion.sesgo_max_pct = 29.6050985 | CONTRASTADA · salida de R (JSON) |
+| `29.6` | notas | …iapositiva dice dónde se midieron. El 29.6 % se mide en K, respecto de… | datos › m10.sesgo_max_pct = 29.6050985 | CONTRASTADA · salida de R (JSON) |
 | `5868` | notas | …(r) − r, donde la diferencia se ve: a 5868 m, 317 m la de traslación y… | datos › m10.r_sesgo_max = 5868.12 \| un cuarto del lado corto de la ventana = 5868.125 | VERIFICADA · aritmética sobre el JSON |
 | `317` | notas | …donde la diferencia se ve: a 5868 m, 317 m la de traslación y −678 m l… | √(K/π) − r en la última distancia, K de traslación (m10) = 317.4926009 | VERIFICADA · aritmética sobre el JSON |
 | `-678` | notas | …e: a 5868 m, 317 m la de traslación y −678 m la sin corregir.… | √(K/π) − r en la última distancia, K sin corregir (m10) = -678.2964496 | VERIFICADA · aritmética sobre el JSON |
@@ -522,16 +524,13 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `999` | cuerpo | …** y **0.31800** sobre los pinos. Con 999 simulaciones, el p mínimo po… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
 | `0.00100` | cuerpo | …aciones, el p mínimo posible es = **0.00100**. ::: ::: tip Interpretac… | datos › m11.p_minimo = 0.001 \| 1 / (nsim + 1) = 0.001 | VERIFICADA · aritmética sobre el JSON |
 | `999` | cuerpo | …\|\|\| ::: info Dato · células, mismas 999 simulaciones \| DCLF sobre…… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
-| `0.08100` | cuerpo | …\| \|---\|---\| \| K, todo el rango de r \| 0.08100 \| \| K, r hasta e… | soluciones › e4.solucion.tramos[2].dclf_p = 0.081 | CONTRASTADA · salida de R (JSON) |
-| `20` | cuerpo | …ango de r \| 0.08100 \| \| K, r hasta el 20 % \| 0.04900 \| \| K, r ha… | fracción del rango de r del primer tramo (20 %) = 20 | VERIFICADA · aritmética sobre el JSON |
-| `0.04900` | cuerpo | …r \| 0.08100 \| \| K, r hasta el 20 % \| 0.04900 \| \| K, r hasta el 4… | soluciones › e4.solucion.tramos[0].dclf_p = 0.049 | CONTRASTADA · salida de R (JSON) |
-| `40` | cuerpo | …a el 20 % \| 0.04900 \| \| K, r hasta el 40 % \| 0.00500 \| \| L, todo… | fracción del rango de r del segundo tramo (40 %) = 40 | VERIFICADA · aritmética sobre el JSON |
-| `0.00500` | cuerpo | …% \| 0.04900 \| \| K, r hasta el 40 % \| 0.00500 \| \| L, todo el rang… | soluciones › e4.solucion.tramos[1].dclf_p = 0.005 | CONTRASTADA · salida de R (JSON) |
-| `0.00100` | cuerpo | …40 % \| 0.00500 \| \| L, todo el rango \| 0.00100 \| ::: ::: warn Crit… | soluciones › e4.solucion.dclf_L = 0.001 | CONTRASTADA · salida de R (JSON) |
+| `0.08100` | cuerpo | …\| \|---\|---\| \| K, todo el rango de r \| 0.08100 \| \| K, solo dist… | soluciones › m11_celulas.dclf_K_completo = 0.081 | CONTRASTADA · salida de R (JSON) |
+| `0.00500` | cuerpo | …08100 \| \| K, solo distancias cortas \| 0.00500 \| \| L, todo el rang… | soluciones › m11_celulas.dclf_K_corto = 0.005 | CONTRASTADA · salida de R (JSON) |
+| `0.00100` | cuerpo | …rtas \| 0.00500 \| \| L, todo el rango \| 0.00100 \| ::: ::: warn Crit… | soluciones › m11_celulas.dclf_L = 0.001 | CONTRASTADA · salida de R (JSON) |
 | `42` | notas | …s células biológicas (Crick y Ripley; 42 puntos), 999 simulaciones de… | datos › m3.cells.n = 42; recómputo independiente «n:cells» = 42 | VERIFICADA · recómputo independiente |
 | `999` | notas | …ológicas (Crick y Ripley; 42 puntos), 999 simulaciones de CSR con corr… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
-| `0.08100` | notas | …iluye. Es el del : de no rechazar (0.08100) a rechazar al máximo (0.00… | soluciones › e4.solucion.tramos[2].dclf_p = 0.081 | CONTRASTADA · salida de R (JSON) |
-| `0.00100` | notas | …hazar (0.08100) a rechazar al máximo (0.00100) sin cambiar el patrón n… | soluciones › e4.solucion.dclf_L = 0.001 | CONTRASTADA · salida de R (JSON) |
+| `0.08100` | notas | …da estas tres cifras: de no rechazar (0.08100) a rechazar al máximo (0… | soluciones › m11_celulas.dclf_K_completo = 0.081 | CONTRASTADA · salida de R (JSON) |
+| `0.00100` | notas | …hazar (0.08100) a rechazar al máximo (0.00100) sin cambiar el patrón n… | soluciones › m11_celulas.dclf_L = 0.001 | CONTRASTADA · salida de R (JSON) |
 | `999` | notas | …la observada quedó más lejos que las 999 simulaciones y el p ya no pod… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
 
 ### Diapositiva 43 · De 39 a 999 simulaciones, sin tocar nada más: ¿qué le pasa a la banda por defecto?
@@ -556,9 +555,16 @@ Discrepancias que aparecieron al cotejar. No son errores de la presentación: se
 | `0.026` | cuerpo | …de 0.022 a 0.044 con 39 y de 0.024 a 0.026 con 999. ::: ::: warn Crite… | datos › m11.semillas.fijo999_max = 0.0263555 | CONTRASTADA · salida de R (JSON) |
 | `999` | cuerpo | …a 0.044 con 39 y de 0.024 a 0.026 con 999. ::: ::: warn Criterio Elegi… | datos › m11.nsim = 999 | CONTRASTADA · salida de R (JSON) |
 
-### Diapositiva 46 · Cinco ejercicios, cinco decisiones que hay que defender
+### Diapositiva 46 · Once ejercicios, once decisiones que hay que defender
 
 | Cifra | Dónde | Contexto | Comprobación | Estado |
 |---|---|---|---|---|
-| `5.7` | cuerpo | …que decides \| ¿Qué ventana respalda «5,7 colegios por km²», y qué hab… | 5,7 = λ urbana (5.6932) redondeada a 1 decimal = 5.693212583 | VERIFICADA · aritmética sobre el JSON |
-| `1972` | cuerpo | …Ejemplo del : pinos suecos (Strand, 1972).… | Strand (1972): `swedishpines`; 71 árboles en una parcela de 9.6 × 10 m · https://rdrr.io/cran/spatstat.data/man/swedishpines.html | REFERENCIA externa cotejada |
+| `3` | cuerpo | …a una λ para las sedes oficiales? \| \| 3 \| ¿Qué dice una R cercana a… | número de ejercicio del módulo 12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] | VERIFICADA · aritmética sobre el JSON |
+| `4` | cuerpo | …3 \| ¿Qué dice una R cercana a 1? \| \| 4 \| ¿Qué se pone al lado del … | número de ejercicio del módulo 12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] | VERIFICADA · aritmética sobre el JSON |
+| `5` | cuerpo | …4 \| ¿Qué se pone al lado del χ²? \| \| 5 \| ¿Qué rejilla se publica? … | número de ejercicio del módulo 12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] | VERIFICADA · aritmética sobre el JSON |
+| `6` | cuerpo | …\| \| 5 \| ¿Qué rejilla se publica? \| \| 6 \| ¿Por qué no se lee F en… | número de ejercicio del módulo 12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] | VERIFICADA · aritmética sobre el JSON |
+| `7` | cuerpo | …l \| N.º \| La decisión \| \|---\|---\| \| 7 \| Dos sedes en un punto:… | número de ejercicio del módulo 12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] | VERIFICADA · aritmética sobre el JSON |
+| `8` | cuerpo | …sedes en un punto: ¿se conservan? \| \| 8 \| Con seis puntos, ¿se escr… | número de ejercicio del módulo 12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] | VERIFICADA · aritmética sobre el JSON |
+| `9` | cuerpo | …s puntos, ¿se escribe «agrupado»? \| \| 9 \| ¿Qué frase aguanta los tr… | número de ejercicio del módulo 12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] | VERIFICADA · aritmética sobre el JSON |
+| `10` | cuerpo | …é frase aguanta los tres anillos? \| \| 10 \| ¿Qué se dice de las veci… | número de ejercicio del módulo 12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] | VERIFICADA · aritmética sobre el JSON |
+| `11` | cuerpo | …e dice de las vecinas que faltan? \| \| 11 \| ¿Vale un p si ya se miró… | número de ejercicio del módulo 12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] | VERIFICADA · aritmética sobre el JSON |

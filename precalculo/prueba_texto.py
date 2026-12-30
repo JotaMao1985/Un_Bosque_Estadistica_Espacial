@@ -1936,11 +1936,11 @@ def defectos_cap4() -> list[tuple[str, str, str]]:
         # eso las dos partes —el objetivo y el sustituto— van con f() y con la
         # perturbación por defecto.
         ("una cifra de la solución del ejercicio 1",
-         f"<td>{f(S['e1']['pasos'][3]['valor'])}</td>",
-         f"<td>{perturba(S['e1']['pasos'][3]['valor'])}</td>"),
-        ("una cifra de la solución del ejercicio 5",
-         f"<td>{f(S['e5']['pasos'][3]['valor'])}</td>",
-         f"<td>{perturba(S['e5']['pasos'][3]['valor'])}</td>"),
+         f"<span style=\"display:block; max-width:44cqw;\">{f(S['e1']['pasos'][3]['valor'])}</span>",
+         f"<span style=\"display:block; max-width:44cqw;\">{perturba(S['e1']['pasos'][3]['valor'])}</span>"),
+        ("una cifra de la solución del ejercicio 4",
+         f"<span style=\"display:block; max-width:44cqw;\">{f(S['e4']['pasos'][4]['valor'])}</span>",
+         f"<span style=\"display:block; max-width:44cqw;\">{perturba(S['e4']['pasos'][4]['valor'])}</span>"),
         # --- 4. Un tema del temario que desaparece --------------------
         ("el capítulo deja de hablar del MAUP",
          "MAUP", "problema-de-la-unidad", True),
@@ -2048,9 +2048,9 @@ def defectos_cap4() -> list[tuple[str, str, str]]:
         # ejercicio 1 y del quiz iba con coma; se decidió punto, porque el
         # estudiante lo compara con lambdas que la página escribe con punto.
         ("el titular del ejercicio 1 vuelve a la coma",
-         "hay 5.7 colegios por kilómetro", "hay 5,7 colegios por kilómetro"),
+         "hay 1.9 colegios oficiales por kilómetro", "hay 1,9 colegios oficiales por kilómetro"),
         ("el titular del quiz vuelve a la coma",
-         "«en Bogotá hay 5.7 colegios por km²»", "«en Bogotá hay 5,7 colegios por km²»"),
+         "«en Bogotá hay 5.7 sedes educativas por km²»", "«en Bogotá hay 5,7 sedes educativas por km²»"),
     ]
 
 
